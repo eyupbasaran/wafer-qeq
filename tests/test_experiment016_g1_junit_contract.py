@@ -125,7 +125,7 @@ def _collection_receipt(
     origin_workspace = PurePosixPath("/srv/wafer-qeq/collection-origin")
     evidence_root = PurePosixPath("/srv/wafer-qeq/collection-evidence")
     dynamic_root = evidence_root / "exp016-g1-collect-fixture"
-    python_directory = PurePosixPath("/usr/bin")
+    python_directory = PurePosixPath("/opt/waferqeq-g1-venv/bin")
     environment = dict(CONTRACT.FIXED_ENVIRONMENT)
     environment.update(
         {

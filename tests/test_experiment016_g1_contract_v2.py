@@ -606,7 +606,7 @@ def _collection_receipt_bytes(
     origin_workspace = PurePosixPath("/srv/waferqeq/mint-origin")
     evidence_root = PurePosixPath("/srv/waferqeq/mint-evidence")
     collection_root = evidence_root / "exp016-g1-collect-fixture"
-    python_directory = PurePosixPath("/usr/bin")
+    python_directory = PurePosixPath("/opt/waferqeq-g1-venv/bin")
     environment = dict(CONTRACT.FIXED_ENVIRONMENT)
     environment.update(
         {

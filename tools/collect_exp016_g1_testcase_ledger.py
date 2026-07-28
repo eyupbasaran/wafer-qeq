@@ -241,6 +241,41 @@ def _require_host() -> None:
         raise CollectionError("collection requires Ubuntu 24.04")
     if importlib.metadata.version("pytest") != EXPECTED_PYTEST:
         raise CollectionError("collection requires exact pytest 9.1.1")
+    _active_venv_python()
+
+
+def _active_venv_python() -> Path:
+    values = (
+        sys.executable,
+        sys.prefix,
+        sys.base_prefix,
+        sys.exec_prefix,
+        sys.base_exec_prefix,
+    )
+    if any(type(value) is not str or value == "" for value in values):
+        raise CollectionError("Python environment identity is absent")
+    executable = Path(sys.executable)
+    prefix = Path(sys.prefix)
+    if (
+        not executable.is_absolute()
+        or str(executable) != sys.executable
+        or executable != Path(os.path.abspath(sys.executable))
+        or not prefix.is_absolute()
+        or str(prefix) != sys.prefix
+        or prefix != Path(os.path.abspath(sys.prefix))
+    ):
+        raise CollectionError(
+            "Python environment paths are not canonical absolute paths"
+        )
+    if (
+        sys.prefix == sys.base_prefix
+        or sys.exec_prefix != sys.prefix
+        or sys.base_exec_prefix != sys.base_prefix
+    ):
+        raise CollectionError("collection requires an active virtual environment")
+    if executable != prefix / "bin" / "python":
+        raise CollectionError("the active virtual-environment Python path differs")
+    return executable
 
 
 def _owned_environment(
@@ -248,7 +283,7 @@ def _owned_environment(
 ) -> dict[str, str]:
     for name in ("home", "tmp", "xdg-cache"):
         (root / name).mkdir(mode=0o700)
-    python_directory = Path(sys.executable).resolve().parent
+    python_directory = _active_venv_python().parent
     environment = dict(runner.FIXED_ENVIRONMENT)
     environment.update(
         {

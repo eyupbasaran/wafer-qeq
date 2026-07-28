@@ -185,14 +185,49 @@ def test_empty_duplicate_or_unsorted_ledgers_are_rejected(records):
         )
 
 
-def test_collection_argv_is_outcome_free_and_uses_the_runner_selection(tmp_path):
+def test_collection_argv_is_outcome_free_and_uses_the_runner_selection(
+    tmp_path,
+    monkeypatch,
+):
     from _pytest.config import PytestPluginManager
 
     runner = SimpleNamespace(
         TEST_FILES=("tests/a.py", "tests/b.py"),
         DESELECTED_NODES=("tests/a.py::test_windows",),
+        FIXED_ENVIRONMENT={"PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"},
     )
     workspace = tmp_path / "workspace"
+    with monkeypatch.context() as active:
+        prefix = (tmp_path / "venv").resolve()
+        base_prefix = (tmp_path / "base-python").resolve()
+        executable = prefix / "bin" / "python"
+        active.setattr(COLLECT.sys, "executable", str(executable))
+        active.setattr(COLLECT.sys, "prefix", str(prefix))
+        active.setattr(COLLECT.sys, "exec_prefix", str(prefix))
+        active.setattr(COLLECT.sys, "base_prefix", str(base_prefix))
+        active.setattr(COLLECT.sys, "base_exec_prefix", str(base_prefix))
+        active.setattr(COLLECT.os, "environ", {})
+        assert COLLECT._active_venv_python() == executable
+        owned_root = tmp_path / "owned-environment"
+        owned_root.mkdir()
+        environment = COLLECT._owned_environment(
+            runner,
+            workspace,
+            owned_root,
+        )
+        assert environment["PATH"].startswith(f"{executable.parent}:")
+        active.setattr(COLLECT.sys, "base_prefix", str(prefix))
+        with pytest.raises(COLLECT.CollectionError, match="active virtual environment"):
+            COLLECT._active_venv_python()
+        active.setattr(COLLECT.sys, "base_prefix", str(base_prefix))
+        active.setattr(
+            COLLECT.sys,
+            "executable",
+            str(base_prefix / "bin" / "python3.12"),
+        )
+        with pytest.raises(COLLECT.CollectionError, match="Python path differs"):
+            COLLECT._active_venv_python()
+
     arguments = COLLECT._collection_args(runner, workspace, tmp_path / "basetemp")
     assert arguments == [
         "-c",

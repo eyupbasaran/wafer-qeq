@@ -107,6 +107,10 @@ TRUST_PATHS = (
         "provenance/g1/exp016-g1-source-v1-failure-record-v1.json",
     ),
     (
+        "failed_v2_pretag_smoke_record",
+        "provenance/g1/exp016-g1-source-v2-pretag-smoke-failure-record-v1.json",
+    ),
+    (
         "v2_prospective_correction",
         "experiments/016_generic_csl_backend/"
         "G1_SOURCE_V2_PROSPECTIVE_CORRECTION_2026-07-28.md",
@@ -220,7 +224,7 @@ def _environment_template() -> dict[str, str]:
 
 def _actual_argv(workspace: Path, temporary_root: Path) -> list[str]:
     replacements = {
-        "{python_executable}": str(Path(os.sys.executable).resolve()),
+        "{python_executable}": str(Path(os.sys.executable)),
         "--rootdir={workspace}": f"--rootdir={workspace}",
         "--confcutdir={workspace}": f"--confcutdir={workspace}",
         "--basetemp={temporary_root}/pytest-basetemp": (
@@ -242,7 +246,7 @@ def _actual_environment(
         {
             "HOME": str(temporary_root / "home"),
             "PATH": (
-                f"{Path(os.sys.executable).resolve().parent}:"
+                f"{Path(os.sys.executable).parent}:"
                 "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
             ),
             "PYTHONPATH": str(workspace / "src"),
@@ -394,7 +398,7 @@ def _collection_receipt(
     origin = "/srv/waferqeq/g1-source-origin"
     evidence_root = "/srv/waferqeq/g1-collection-evidence"
     root = f"{evidence_root}/exp016-g1-collect-fixture"
-    python_directory = "/opt/cpython/3.12.3/bin"
+    python_directory = "/opt/waferqeq-g1-venv/bin"
     environment = dict(STATIC_ENVIRONMENT)
     environment.update(
         {
@@ -798,7 +802,7 @@ def _make_fixture(tmp_path: Path) -> Fixture:
     origin_workspace = PurePosixPath("/srv/waferqeq/g1-run-origin")
     origin_evidence = PurePosixPath("/srv/waferqeq/g1-run-evidence")
     origin_temporary_root = origin_evidence / "exp016-g1-source-golden"
-    origin_python = PurePosixPath("/opt/cpython/3.12.3/bin/python")
+    origin_python = PurePosixPath("/opt/waferqeq-g1-venv/bin/python")
     environment = _origin_environment(
         origin_workspace,
         origin_temporary_root,
@@ -1032,8 +1036,18 @@ def test_outer_verifier_has_no_forbidden_project_imports() -> None:
     }
 
 
-def test_real_runner_constants_match_independent_outer_contract(tmp_path: Path) -> None:
+def test_real_runner_constants_match_independent_outer_contract(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
     runner = importlib.import_module("tools.run_exp016_g1_source_gate")
+    python_executable = (tmp_path / "venv" / "bin" / "python").resolve()
+    monkeypatch.setattr(os.sys, "executable", str(python_executable))
+    monkeypatch.setattr(
+        runner,
+        "_active_venv_python",
+        lambda: python_executable,
+    )
     workspace = (tmp_path / "workspace").resolve()
     temporary_root = (tmp_path / "attempt").resolve()
     workspace.mkdir()

@@ -376,6 +376,38 @@ def _require_linux() -> None:
         raise RunnerError("the G1 source gate requires Linux/POSIX")
 
 
+def _active_venv_python() -> Path:
+    values = (
+        sys.executable,
+        sys.prefix,
+        sys.base_prefix,
+        sys.exec_prefix,
+        sys.base_exec_prefix,
+    )
+    if any(type(value) is not str or value == "" for value in values):
+        raise RunnerError("Python environment identity is absent")
+    executable = Path(sys.executable)
+    prefix = Path(sys.prefix)
+    if (
+        not executable.is_absolute()
+        or str(executable) != sys.executable
+        or executable != Path(os.path.abspath(sys.executable))
+        or not prefix.is_absolute()
+        or str(prefix) != sys.prefix
+        or prefix != Path(os.path.abspath(sys.prefix))
+    ):
+        raise RunnerError("Python environment paths are not canonical absolute paths")
+    if (
+        sys.prefix == sys.base_prefix
+        or sys.exec_prefix != sys.prefix
+        or sys.base_exec_prefix != sys.base_prefix
+    ):
+        raise RunnerError("the G1 source gate requires an active virtual environment")
+    if executable != prefix / "bin" / "python":
+        raise RunnerError("the active virtual-environment Python path differs")
+    return executable
+
+
 def _validate_workspace(workspace: Path) -> Path:
     try:
         resolved = workspace.resolve(strict=True)
@@ -453,7 +485,7 @@ def _build_child_environment(
 
     for directory in (home, pytest_tmp, cache):
         directory.mkdir(mode=0o700)
-    python_directory = Path(sys.executable).resolve().parent
+    python_directory = _active_venv_python().parent
     environment = dict(FIXED_ENVIRONMENT)
     environment.update(
         {
@@ -476,8 +508,9 @@ def _pytest_argv(
     junit_path: Path,
     basetemp: Path,
 ) -> tuple[str, ...]:
+    python_executable = _active_venv_python()
     options = (
-        str(Path(sys.executable).resolve()),
+        str(python_executable),
         "-B",
         "-m",
         "pytest",
@@ -510,7 +543,7 @@ def _pytest_argv(
         *TEST_FILES,
     )
     if options[:4] != (
-        str(Path(sys.executable).resolve()),
+        str(python_executable),
         "-B",
         "-m",
         "pytest",
@@ -527,7 +560,7 @@ def _render_contract_template(
 ) -> str:
     if not isinstance(value, str):
         raise RunnerError("contract template value must be a string")
-    python_executable = Path(sys.executable).resolve()
+    python_executable = _active_venv_python()
     replacements = (
         ("{temporary_root}/", f"{temporary_root}{os.sep}"),
         ("{workspace}/", f"{workspace}{os.sep}"),
@@ -970,6 +1003,7 @@ def run_gate(
         _require_fresh_output(stdout_output, label="stdout")
         _require_fresh_output(stderr_output, label="stderr")
         _require_linux()
+        _active_venv_python()
         workspace_path = _validate_workspace(workspace_path)
         receipt["workspace"] = str(workspace_path)
 

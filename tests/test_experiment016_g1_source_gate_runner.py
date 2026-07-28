@@ -53,6 +53,18 @@ def _workspace(tmp_path: Path) -> Path:
     return workspace
 
 
+def _bind_active_venv(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    prefix = (tmp_path / "venv").resolve()
+    base_prefix = (tmp_path / "base-python").resolve()
+    executable = prefix / "bin" / "python"
+    monkeypatch.setattr(RUNNER.sys, "executable", str(executable))
+    monkeypatch.setattr(RUNNER.sys, "prefix", str(prefix))
+    monkeypatch.setattr(RUNNER.sys, "exec_prefix", str(prefix))
+    monkeypatch.setattr(RUNNER.sys, "base_prefix", str(base_prefix))
+    monkeypatch.setattr(RUNNER.sys, "base_exec_prefix", str(base_prefix))
+    return executable
+
+
 class _FakeVerifier:
     def __init__(
         self,
@@ -178,6 +190,11 @@ def _run(
         ):
             output.write_text("stale evidence", encoding="utf-8")
     monkeypatch.setattr(RUNNER, "_require_linux", lambda: None)
+    monkeypatch.setattr(
+        RUNNER,
+        "_active_venv_python",
+        lambda: Path(RUNNER.sys.executable),
+    )
     monkeypatch.setattr(RUNNER, "_validate_source_residency", lambda **_kwargs: None)
     _install_contract(monkeypatch, verifier)
     default_inventory = {
@@ -218,9 +235,23 @@ def test_fixed_selection_and_command_have_no_sdk_launch_path(tmp_path, monkeypat
     junit = tmp_path / "owned-junit.xml"
     basetemp = tmp_path / "owned-basetemp"
     workspace = tmp_path / "workspace"
+    python_executable = _bind_active_venv(monkeypatch, tmp_path)
+    assert RUNNER._active_venv_python() == python_executable
+    with monkeypatch.context() as inactive:
+        inactive.setattr(RUNNER.sys, "base_prefix", RUNNER.sys.prefix)
+        with pytest.raises(RUNNER.RunnerError, match="active virtual environment"):
+            RUNNER._active_venv_python()
+    with monkeypatch.context() as substituted:
+        substituted.setattr(
+            RUNNER.sys,
+            "executable",
+            str(Path(RUNNER.sys.base_prefix) / "bin" / "python3.12"),
+        )
+        with pytest.raises(RUNNER.RunnerError, match="Python path differs"):
+            RUNNER._active_venv_python()
     argv = RUNNER._pytest_argv(workspace=workspace, junit_path=junit, basetemp=basetemp)
     assert argv[:4] == (
-        str(Path(RUNNER.sys.executable).resolve()),
+        str(python_executable),
         "-B",
         "-m",
         "pytest",
@@ -282,6 +313,7 @@ def test_child_environment_is_allowlisted_and_uses_controlled_source(
     workspace = _workspace(tmp_path)
     temporary_root = tmp_path / "owned-root"
     temporary_root.mkdir()
+    python_executable = _bind_active_venv(monkeypatch, tmp_path)
     environment = RUNNER._build_child_environment(workspace, temporary_root)
     assert set(environment) == set(RUNNER.FIXED_ENVIRONMENT) | {
         "HOME",
@@ -291,6 +323,7 @@ def test_child_environment_is_allowlisted_and_uses_controlled_source(
         "XDG_CACHE_HOME",
     }
     assert environment["PYTHONPATH"] == str(workspace / "src")
+    assert environment["PATH"].startswith(f"{python_executable.parent}:")
     for forbidden in ("CMADDR", "CS_IP_ADDR", "PYTEST_ADDOPTS"):
         assert forbidden not in environment
     assert environment["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] == "1"
@@ -340,10 +373,14 @@ def _contract_execution_record() -> dict[str, object]:
     }
 
 
-def test_frozen_contract_templates_equal_the_actual_runner_boundary(tmp_path):
+def test_frozen_contract_templates_equal_the_actual_runner_boundary(
+    tmp_path,
+    monkeypatch,
+):
     workspace = _workspace(tmp_path)
     temporary_root = tmp_path / "owned-contract-root"
     temporary_root.mkdir()
+    _bind_active_venv(monkeypatch, tmp_path)
     environment = RUNNER._build_child_environment(workspace, temporary_root)
     argv = RUNNER._pytest_argv(
         workspace=workspace,
