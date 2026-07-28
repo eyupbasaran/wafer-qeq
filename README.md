@@ -44,14 +44,17 @@ outcome shard belongs in this source baseline.
 
 ## Canonical Linux verification
 
-Use Git and CPython 3.11 on Linux. The Python dependency graph is hash-locked in
-[`requirements/linux-py311-dev-formal.txt`](requirements/linux-py311-dev-formal.txt).
+Use Git and CPython 3.12.3 on x86_64 Linux; this is the exact runtime identity
+recorded in the retained plan. Exact validation package versions are frozen in
+[`requirements/linux-py312-runtime-constraints.txt`](requirements/linux-py312-runtime-constraints.txt),
+and the complete installation graph is hash-locked in
+[`requirements/linux-py312-dev-formal.txt`](requirements/linux-py312-dev-formal.txt).
 Dependency installation and package-index access are separate provisioning
 steps; the source audit itself uses only Python's standard library and Git.
 
 ```bash
 python -m pip install --require-hashes \
-  -r requirements/linux-py311-dev-formal.txt
+  -r requirements/linux-py312-dev-formal.txt
 
 export BLIS_NUM_THREADS=1
 export MKL_NUM_THREADS=1

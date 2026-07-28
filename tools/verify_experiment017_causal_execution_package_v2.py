@@ -115,7 +115,7 @@ MANDATORY_PACKAGE_MARKER_PATHS: Final = ("tests/__init__.py", "tools/__init__.py
 MANDATORY_RUNNER_PLAN_PATH: Final = (
     "provenance/g0/experiment017-causal-runner-plan-v2-linux.json"
 )
-MANDATORY_VALIDATION_LOCK_PATH: Final = "requirements/linux-py311-dev-formal.txt"
+MANDATORY_VALIDATION_LOCK_PATH: Final = "requirements/linux-py312-dev-formal.txt"
 MANDATORY_BOUNDARY_SUPPORT_CLASSIFICATIONS: Final[Mapping[str, frozenset[str]]] = {
     ".gitattributes": frozenset({"source-custody-support"}),
     MANDATORY_PROTOCOL_BUILDER_PATH: frozenset(
