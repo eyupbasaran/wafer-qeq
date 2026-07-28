@@ -25,15 +25,22 @@ import tempfile
 from types import ModuleType
 
 
-RECEIPT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-runner-receipt.v1"
-JUNIT_SUITE_NAME = "exp016-g1-source-v1"
+RECEIPT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-receipt.v2"
+RECEIPT_PATH_SEMANTICS = (
+    "absolute-execution-origin-provenance-with-role-relative-replay-v1"
+)
+JUNIT_SUITE_NAME = "exp016-g1-source-v2"
 PYTEST_TIMEOUT_SECONDS = 900
 TERMINATION_GRACE_SECONDS = 10
 MAX_JUNIT_BYTES = 16 * 1024 * 1024
+MAX_STDOUT_BYTES = 16 * 1024 * 1024
+MAX_STDERR_BYTES = 16 * 1024 * 1024
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
-SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v1.jsonl"
+SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v2.jsonl"
 SOURCE_MANIFEST_TOOL = "build_exp016_g1_source_manifest.py"
 
+RUNNER_SOURCE_PATH = "tools/run_exp016_g1_source_gate.py"
+CONTRACT_SOURCE_PATH = "provenance/g1/exp016-g1-linux-source-gate-v3.json"
 TEST_FILES = (
     "tests/test_experiment016_device_program.py",
     "tests/test_experiment016_csl_source.py",
@@ -138,6 +145,7 @@ def _read_bounded_regular_file(
     *,
     label: str,
     max_bytes: int,
+    allow_empty: bool = False,
 ) -> bytes:
     try:
         before = path.lstat()
@@ -145,7 +153,11 @@ def _read_bounded_regular_file(
         raise RunnerError(f"{label} cannot be stated") from error
     if not stat.S_ISREG(before.st_mode):
         raise RunnerError(f"{label} must be a regular file")
-    if before.st_size <= 0 or before.st_size > max_bytes:
+    if (
+        before.st_size < 0
+        or (before.st_size == 0 and not allow_empty)
+        or before.st_size > max_bytes
+    ):
         raise RunnerError(f"{label} size is outside the accepted envelope")
 
     flags = (
@@ -246,6 +258,8 @@ def _fsync_parent(path: Path) -> None:
 
 def _atomic_write_bytes(path: Path, payload: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() or path.is_symlink():
+        raise RunnerError("evidence output path must be fresh")
     descriptor, temporary_name = tempfile.mkstemp(
         dir=path.parent,
         prefix=f".{path.name}.",
@@ -258,15 +272,19 @@ def _atomic_write_bytes(path: Path, payload: bytes) -> None:
             stream.write(payload)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, path)
+        try:
+            os.link(temporary, path)
+        except FileExistsError as error:
+            raise RunnerError("evidence output path must be fresh") from error
+        except OSError as error:
+            raise RunnerError(
+                "evidence output cannot be atomically published"
+            ) from error
         _fsync_parent(path.parent)
     finally:
         if descriptor >= 0:
             os.close(descriptor)
-        try:
-            temporary.unlink()
-        except FileNotFoundError:
-            pass
+        temporary.unlink(missing_ok=True)
 
 
 def _atomic_write_json(path: Path, value: Mapping[str, object]) -> None:
@@ -281,11 +299,29 @@ def _junit_sibling(receipt_path: Path) -> Path:
     return receipt_path.with_suffix(".junit.xml")
 
 
-def _publish_junit(source: Path, destination: Path) -> dict[str, object]:
+def _process_stream_sibling(receipt_path: Path, stream: str) -> Path:
+    if stream not in {"stdout", "stderr"}:
+        raise RunnerError("unknown pytest process stream")
+    suffix = ".receipt.json"
+    if receipt_path.name.endswith(suffix):
+        stem = receipt_path.name[: -len(suffix)]
+        return receipt_path.with_name(f"{stem}.{stream}.txt")
+    return receipt_path.with_suffix(f".{stream}.txt")
+
+
+def _publish_regular_file(
+    source: Path,
+    destination: Path,
+    *,
+    label: str,
+    max_bytes: int,
+    allow_empty: bool,
+) -> dict[str, object]:
     payload = _read_bounded_regular_file(
         source,
-        label="pytest JUnit",
-        max_bytes=MAX_JUNIT_BYTES,
+        label=label,
+        max_bytes=max_bytes,
+        allow_empty=allow_empty,
     )
     _atomic_write_bytes(destination, payload)
     return {
@@ -295,6 +331,44 @@ def _publish_junit(source: Path, destination: Path) -> dict[str, object]:
         "size_bytes": len(payload),
         "sha256": _sha256_bytes(payload),
     }
+
+
+def _publish_junit(source: Path, destination: Path) -> dict[str, object]:
+    return _publish_regular_file(
+        source,
+        destination,
+        label="pytest JUnit",
+        max_bytes=MAX_JUNIT_BYTES,
+        allow_empty=False,
+    )
+
+
+def _publish_process_stream(
+    source: Path,
+    destination: Path,
+    *,
+    stream: str,
+) -> dict[str, object]:
+    limits = {
+        "stdout": MAX_STDOUT_BYTES,
+        "stderr": MAX_STDERR_BYTES,
+    }
+    try:
+        max_bytes = limits[stream]
+    except KeyError as error:
+        raise RunnerError("unknown pytest process stream") from error
+    return _publish_regular_file(
+        source,
+        destination,
+        label=f"pytest {stream}",
+        max_bytes=max_bytes,
+        allow_empty=True,
+    )
+
+
+def _require_fresh_output(path: Path, *, label: str) -> None:
+    if path.exists() or path.is_symlink():
+        raise RunnerError(f"pre-existing {label} output is forbidden")
 
 
 def _require_linux() -> None:
@@ -338,6 +412,37 @@ def _validate_workspace(workspace: Path) -> Path:
     return resolved
 
 
+def _validate_source_residency(
+    *,
+    workspace: Path,
+    contract_path: Path,
+) -> None:
+    expected_runner = workspace / RUNNER_SOURCE_PATH
+    expected_contract = workspace / CONTRACT_SOURCE_PATH
+    try:
+        executing_runner = Path(__file__).resolve(strict=True)
+    except OSError as error:
+        raise RunnerError("executing runner source cannot be resolved") from error
+    if executing_runner != expected_runner:
+        raise RunnerError("executing runner is not the exact workspace-resident source")
+    if contract_path != expected_contract:
+        raise RunnerError("contract is not the exact workspace-resident v3 source")
+
+    for path, label in (
+        (expected_runner, "workspace runner source"),
+        (expected_contract, "workspace contract source"),
+    ):
+        try:
+            info = path.lstat()
+            resolved = path.resolve(strict=True)
+        except OSError as error:
+            raise RunnerError(f"{label} cannot be resolved") from error
+        if not stat.S_ISREG(info.st_mode):
+            raise RunnerError(f"{label} must be a regular file")
+        if resolved != path:
+            raise RunnerError(f"{label} must not traverse a symlink")
+
+
 def _build_child_environment(
     workspace: Path,
     temporary_root: Path,
@@ -345,6 +450,7 @@ def _build_child_environment(
     home = temporary_root / "home"
     pytest_tmp = temporary_root / "tmp"
     cache = temporary_root / "xdg-cache"
+
     for directory in (home, pytest_tmp, cache):
         directory.mkdir(mode=0o700)
     python_directory = Path(sys.executable).resolve().parent
@@ -411,6 +517,7 @@ def _pytest_argv(
     ):
         raise RunnerError("internal pytest command invariant failed")
     return options
+
 
 def _render_contract_template(
     value: object,
@@ -535,6 +642,8 @@ def _validate_contract_execution(
         limits.get(key) != expected
         for key, expected in {
             "max_junit_bytes": MAX_JUNIT_BYTES,
+            "max_stdout_bytes": MAX_STDOUT_BYTES,
+            "max_stderr_bytes": MAX_STDERR_BYTES,
             "max_manifest_bytes": MAX_MANIFEST_BYTES,
             "pytest_timeout_seconds": PYTEST_TIMEOUT_SECONDS,
             "termination_grace_seconds": TERMINATION_GRACE_SECONDS,
@@ -766,7 +875,8 @@ def _base_receipt(
     runner_path = Path(__file__).resolve()
     return {
         "schema": RECEIPT_SCHEMA,
-        "version": 1,
+        "version": 2,
+        "path_semantics": RECEIPT_PATH_SEMANTICS,
         "status": "fail",
         "outcome": "runner-not-started",
         "started_at_utc": _utc_now(),
@@ -799,6 +909,14 @@ def _base_receipt(
             "returncode": None,
             "timed_out": False,
             "signal": None,
+            "stdout": {
+                "exists": False,
+                "path": str(_process_stream_sibling(receipt_path, "stdout")),
+            },
+            "stderr": {
+                "exists": False,
+                "path": str(_process_stream_sibling(receipt_path, "stderr")),
+            },
         },
         "verifier": {
             "invoked": False,
@@ -829,6 +947,7 @@ def run_gate(
     workspace_path = Path(workspace).resolve(strict=False)
     receipt_path = Path(receipt_path).resolve(strict=False)
     receipt_path.parent.mkdir(parents=True, exist_ok=True)
+    _require_fresh_output(receipt_path, label="receipt")
     receipt = _base_receipt(
         contract_path=contract_path,
         workspace=workspace_path,
@@ -837,29 +956,27 @@ def run_gate(
     errors = receipt["errors"]
     assert isinstance(errors, list)
     junit_output = _junit_sibling(receipt_path)
+    stdout_output = _process_stream_sibling(receipt_path, "stdout")
+    stderr_output = _process_stream_sibling(receipt_path, "stderr")
 
     temporary_root: Path | None = None
     outcome = "runner-preflight-failed"
     post_inventory_failed = False
     try:
-        if junit_output.exists() or junit_output.is_symlink():
-            output_info = junit_output.lstat()
-            if not (
-                stat.S_ISREG(output_info.st_mode) or stat.S_ISLNK(output_info.st_mode)
-            ):
-                raise RunnerError("pre-existing JUnit output is not replaceable")
-            junit_output.unlink()
-            junit_receipt = receipt["junit"]
-            assert isinstance(junit_receipt, dict)
-            junit_receipt["preexisting_removed"] = True
-        else:
-            junit_receipt = receipt["junit"]
-            assert isinstance(junit_receipt, dict)
-            junit_receipt["preexisting_removed"] = False
+        junit_receipt = receipt["junit"]
+        assert isinstance(junit_receipt, dict)
+        junit_receipt["preexisting_removed"] = False
+        _require_fresh_output(junit_output, label="JUnit")
+        _require_fresh_output(stdout_output, label="stdout")
+        _require_fresh_output(stderr_output, label="stderr")
         _require_linux()
         workspace_path = _validate_workspace(workspace_path)
         receipt["workspace"] = str(workspace_path)
 
+        _validate_source_residency(
+            workspace=workspace_path,
+            contract_path=contract_path,
+        )
         verifier, contract, record = _load_contract_context(contract_path)
         contract_receipt = receipt["contract"]
         assert isinstance(contract_receipt, dict)
@@ -920,12 +1037,28 @@ def run_gate(
         )
         receipt["process"] = process
 
-        publication_failed = False
+        process_publication_failed = False
+        for stream, source, destination in (
+            ("stdout", temporary_root / "pytest.stdout", stdout_output),
+            ("stderr", temporary_root / "pytest.stderr", stderr_output),
+        ):
+            try:
+                process[stream] = _publish_process_stream(
+                    source,
+                    destination,
+                    stream=stream,
+                )
+            except Exception as error:
+                process_publication_failed = True
+                process[stream] = _file_evidence(destination)
+                errors.append(_error_record(f"pytest-{stream}-publication", error))
+
+        junit_publication_failed = False
         if junit_private.exists() or junit_private.is_symlink():
             try:
                 receipt["junit"] = _publish_junit(junit_private, junit_output)
             except Exception as error:
-                publication_failed = True
+                junit_publication_failed = True
                 errors.append(_error_record("junit-publication", error))
 
         returncode = process.get("returncode")
@@ -969,9 +1102,7 @@ def run_gate(
             assert isinstance(source_inventory_receipt, dict)
             source_inventory_receipt["post"] = post_inventory
             pre_inventory = source_inventory_receipt["pre"]
-            source_inventory_receipt["pre_post_equal"] = (
-                pre_inventory == post_inventory
-            )
+            source_inventory_receipt["pre_post_equal"] = pre_inventory == post_inventory
             if not source_inventory_receipt["pre_post_equal"]:
                 raise RunnerError("pre/post source inventories differ")
         except Exception as error:
@@ -992,7 +1123,9 @@ def run_gate(
             outcome = "pytest-execution-failed"
         elif process.get("cleanup_error") is not None:
             outcome = "pytest-process-cleanup-failed"
-        elif publication_failed:
+        elif process_publication_failed:
+            outcome = "process-evidence-publication-failed"
+        elif junit_publication_failed:
             outcome = "junit-publication-failed"
         elif not verifier_receipt["passed"]:
             outcome = "junit-verifier-rejected"
@@ -1050,11 +1183,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--receipt", required=True, type=Path)
     args = parser.parse_args(argv)
-    receipt = run_gate(
-        contract_path=args.contract,
-        workspace=args.workspace,
-        receipt_path=args.receipt,
-    )
+    try:
+        receipt = run_gate(
+            contract_path=args.contract,
+            workspace=args.workspace,
+            receipt_path=args.receipt,
+        )
+    except (RunnerError, OSError, ValueError) as error:
+        message = " ".join(str(error).split())[:256]
+        print(f"G1 source gate rejected: {message}", file=sys.stderr)
+        return 2
     print(
         json.dumps(
             {

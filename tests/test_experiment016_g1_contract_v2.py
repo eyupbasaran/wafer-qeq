@@ -1,4 +1,4 @@
-"""Adversarial tests for the canonical Experiment016 G1 v2 contract."""
+"""Adversarial tests for the canonical Experiment016 G1 v3 contract."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from copy import deepcopy
 import hashlib
 import importlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -50,14 +50,40 @@ def _record() -> dict[str, object]:
                 "tree": "f7993213ffc9836cbed716ecb44096e252abb395",
                 "path_count": 106,
             },
+            "failed_g1_predecessor": {
+                "tag": "private-g1-exp016-source-v1",
+                "tag_object": "0acd11cc226174738de2752c9ce06c587d04322b",
+                "commit": "9957a4c1e9a92919236c1ca51772d52d4fd9a2dd",
+                "tree": "3c7e7f83c077d8f5186e255e3b4d370a3ae9b3d1",
+                "contract_sha256": (
+                    "3a76746992533a7610011aa7028e735ced8150d984e5e4db05db507847e1eb49"
+                ),
+                "source_manifest_sha256": (
+                    "67dcbc7099c0e21aa3b9a7ccda544ff69f867b89e948359747ae415931a19f04"
+                ),
+                "collection_receipt_sha256": (
+                    "598e0090540a25138842ac8925e93e632cc3532733bd947a2b52a5cfe412d553"
+                ),
+                "collection_ledger_sha256": (
+                    "489c6bf8eb48d3cc140c1f4c7e082d6b014827365321496c317296b820e19093"
+                ),
+                "github_run_id": 30394824374,
+                "github_artifact_id": 8702364426,
+                "terminal_state": "runner-preflight-failed",
+                "process_launched": False,
+                "tag_ref_reemission_disclosed": True,
+                "immutable_and_execution_ineligible": True,
+            },
             "g1_tag_policy": {
-                "required_tag": "private-g1-exp016-source-v1",
+                "required_tag": "private-g1-exp016-source-v2",
                 "annotated_required": True,
                 "signature_required": False,
                 "g0_ancestry_required": True,
+                "failed_g1_predecessor_ancestry_required": True,
                 "contract_sha256_in_message_required": True,
                 "manifest_sha256_in_message_required": True,
                 "workflow_sha256_in_message_required": True,
+                "prior_failed_tag_object_in_message_required": True,
             },
             "worktree_policy": {
                 "clean_required": True,
@@ -133,7 +159,7 @@ def _record() -> dict[str, object]:
             "strict_markers": True,
             "warnings": "error",
             "junit_family": "xunit2",
-            "junit_suite_name": "exp016-g1-source-v1",
+            "junit_suite_name": "exp016-g1-source-v2",
         },
         "command": {
             "normalized_argv": argv,
@@ -173,7 +199,7 @@ def _record() -> dict[str, object]:
             "nodeid_sha256": ZERO_SHA256,
             "expected_root": "testsuites",
             "expected_suite_count": 1,
-            "expected_suite_name": "exp016-g1-source-v1",
+            "expected_suite_name": "exp016-g1-source-v2",
             "expected_passed": 256,
             "passed_testcase_tuples_sha256": ZERO_SHA256,
             "expected_failures": 0,
@@ -193,6 +219,7 @@ def _record() -> dict[str, object]:
             "external_receipt_sha256_required": True,
             "retain_all_attempts": True,
             "raw_junit_sha256_recorded": True,
+            "runner_receipt_path_semantics": (CONTRACT.RUNNER_RECEIPT_PATH_SEMANTICS),
         },
         "authorization": dict(CONTRACT.AUTHORIZATION),
     }
@@ -347,14 +374,10 @@ def test_g1_tag_policy_is_annotated_but_intentionally_unsigned(tmp_path):
         CONTRACT.load_contract(_write(tmp_path, signed, name="signed.json"))
 
     lightweight = deepcopy(envelope)
-    lightweight["record"]["repository"]["g1_tag_policy"][
-        "annotated_required"
-    ] = False
+    lightweight["record"]["repository"]["g1_tag_policy"]["annotated_required"] = False
     _rehash(lightweight)
     with pytest.raises(CONTRACT.ContractError, match="annotated_required"):
-        CONTRACT.load_contract(
-            _write(tmp_path, lightweight, name="lightweight.json")
-        )
+        CONTRACT.load_contract(_write(tmp_path, lightweight, name="lightweight.json"))
 
 
 def test_source_manifest_binding_has_exact_scope_hash_and_control_exclusions(
@@ -402,9 +425,7 @@ def test_all_eight_execution_control_bindings_are_exact_and_hash_bound(tmp_path)
     assert bindings["source_manifest_builder"]["path"] == (
         "tools/build_exp016_g1_source_manifest.py"
     )
-    assert bindings["contract_minter"]["path"] == (
-        "tools/mint_exp016_g1_contract.py"
-    )
+    assert bindings["contract_minter"]["path"] == ("tools/mint_exp016_g1_contract.py")
 
     missing = deepcopy(envelope)
     del missing["record"]["repository"]["control_bindings"]["runner"]
@@ -413,14 +434,12 @@ def test_all_eight_execution_control_bindings_are_exact_and_hash_bound(tmp_path)
         CONTRACT.load_contract(_write(tmp_path, missing, name="missing.json"))
 
     wrong_path = deepcopy(envelope)
-    wrong_path["record"]["repository"]["control_bindings"][
-        "source_manifest_builder"
-    ]["path"] = "tools/other.py"
+    wrong_path["record"]["repository"]["control_bindings"]["source_manifest_builder"][
+        "path"
+    ] = "tools/other.py"
     _rehash(wrong_path)
     with pytest.raises(CONTRACT.ContractError, match="frozen path"):
-        CONTRACT.load_contract(
-            _write(tmp_path, wrong_path, name="wrong-path.json")
-        )
+        CONTRACT.load_contract(_write(tmp_path, wrong_path, name="wrong-path.json"))
 
 
 def test_junit_ledger_has_exact_final_19_key_artifact_binding(tmp_path):
@@ -453,9 +472,7 @@ def test_junit_ledger_has_exact_final_19_key_artifact_binding(tmp_path):
     assert ledger["collection_receipt_path"] == CONTRACT.COLLECTION_RECEIPT_PATH
 
     bad_hash = deepcopy(envelope)
-    bad_hash["record"]["junit_ledger"]["collection_receipt_raw_sha256"] = (
-        "A" * 64
-    )
+    bad_hash["record"]["junit_ledger"]["collection_receipt_raw_sha256"] = "A" * 64
     _rehash(bad_hash)
     with pytest.raises(CONTRACT.ContractError, match="lowercase SHA-256"):
         CONTRACT.load_contract(_write(tmp_path, bad_hash, name="hash.json"))
@@ -464,9 +481,7 @@ def test_junit_ledger_has_exact_final_19_key_artifact_binding(tmp_path):
     boolean_size["record"]["junit_ledger"]["collection_ledger_size_bytes"] = True
     _rehash(boolean_size)
     with pytest.raises(CONTRACT.ContractError, match="must be an integer"):
-        CONTRACT.load_contract(
-            _write(tmp_path, boolean_size, name="boolean-size.json")
-        )
+        CONTRACT.load_contract(_write(tmp_path, boolean_size, name="boolean-size.json"))
 
 
 def test_authorization_and_nested_key_sets_are_exact(tmp_path):
@@ -489,9 +504,7 @@ def test_authorization_and_nested_key_sets_are_exact(tmp_path):
     del missing["record"]["receipt_policy"]["retain_all_attempts"]
     _rehash(missing)
     with pytest.raises(CONTRACT.ContractError, match="key set differs"):
-        CONTRACT.load_contract(
-            _write(tmp_path, missing, name="missing-policy.json")
-        )
+        CONTRACT.load_contract(_write(tmp_path, missing, name="missing-policy.json"))
 
 
 def _assembly_inputs() -> dict[str, object]:
@@ -532,8 +545,7 @@ def _write_workspace_file(
 
 def _testcase_digest(records: list[dict[str, str]]) -> str:
     rows = sorted(
-        _canonical_line([record["classname"], record["name"]])
-        for record in records
+        _canonical_line([record["classname"], record["name"]]) for record in records
     )
     return hashlib.sha256(b"".join(rows)).hexdigest()
 
@@ -550,8 +562,7 @@ def _collection_ledger_bytes() -> tuple[bytes, dict[str, object]]:
             "classname": "tests.test_experiment016_device_program",
             "name": "test_minted_identity",
             "nodeid": (
-                "tests/test_experiment016_device_program.py::"
-                "test_minted_identity"
+                "tests/test_experiment016_device_program.py::test_minted_identity"
             ),
         }
     ]
@@ -565,7 +576,7 @@ def _collection_ledger_bytes() -> tuple[bytes, dict[str, object]]:
         "nodeid_digest_scope": CONTRACT.NODEID_DIGEST_SCOPE,
         "nodeid_sha256": _nodeid_digest(records),
         "pytest_version": "9.1.1",
-        "suite_name": "exp016-g1-source-v1",
+        "suite_name": "exp016-g1-source-v2",
         "test_files": list(CONTRACT.EXPECTED_TEST_FILES),
         "deselected_nodes": list(CONTRACT.EXPECTED_DESELECTED_NODES),
         "marker_expression": "not artifact_required",
@@ -575,7 +586,7 @@ def _collection_ledger_bytes() -> tuple[bytes, dict[str, object]]:
     ), header
 
 
-def _file_evidence(path: Path, payload: bytes) -> dict[str, object]:
+def _file_evidence(path: Path | PurePosixPath, payload: bytes) -> dict[str, object]:
     return {
         "path": str(path),
         "size_bytes": len(payload),
@@ -592,16 +603,19 @@ def _collection_receipt_bytes(
     collector_raw: bytes,
     overrides: dict[str, object] | None = None,
 ) -> bytes:
-    collection_root = workspace.parent / "outcome-free-collection"
+    origin_workspace = PurePosixPath("/srv/waferqeq/mint-origin")
+    evidence_root = PurePosixPath("/srv/waferqeq/mint-evidence")
+    collection_root = evidence_root / "exp016-g1-collect-fixture"
+    python_directory = PurePosixPath("/usr/bin")
     environment = dict(CONTRACT.FIXED_ENVIRONMENT)
     environment.update(
         {
             "HOME": str(collection_root / "home"),
             "PATH": (
-                "C:/python:/usr/local/sbin:/usr/local/bin:"
+                f"{python_directory}:/usr/local/sbin:/usr/local/bin:"
                 "/usr/sbin:/usr/bin:/sbin:/bin"
             ),
-            "PYTHONPATH": str(workspace / "src"),
+            "PYTHONPATH": str(origin_workspace / "src"),
             "TMPDIR": str(collection_root / "tmp"),
             "XDG_CACHE_HOME": str(collection_root / "xdg-cache"),
         }
@@ -609,8 +623,8 @@ def _collection_receipt_bytes(
     argv = [
         "-c",
         "/dev/null",
-        f"--rootdir={workspace}",
-        f"--confcutdir={workspace}",
+        f"--rootdir={origin_workspace}",
+        f"--confcutdir={origin_workspace}",
         "-q",
         "--noconftest",
         "--strict-config",
@@ -626,22 +640,19 @@ def _collection_receipt_bytes(
         "markers=artifact_required: requires an external artifact",
         f"--basetemp={collection_root / 'pytest-basetemp'}",
         "--collect-only",
-        *(
-            f"--deselect={node}"
-            for node in CONTRACT.EXPECTED_DESELECTED_NODES
-        ),
+        *(f"--deselect={node}" for node in CONTRACT.EXPECTED_DESELECTED_NODES),
         *CONTRACT.EXPECTED_TEST_FILES,
     ]
-    empty = b""
     receipt: dict[str, object] = {
-        "schema": "waferqeq.exp016.g1-testcase-collection-receipt.v1",
-        "version": 1,
+        "schema": "waferqeq.exp016.g1-testcase-collection-receipt.v2",
+        "version": 2,
         "status": "pass",
         "collection_only": True,
         "test_call_executed": False,
         "started_at_utc": "2026-07-28T17:59:58Z",
         "finished_at_utc": "2026-07-28T17:59:59Z",
-        "workspace": str(workspace),
+        "workspace": str(origin_workspace),
+        "path_semantics": "absolute-collection-origin-provenance-with-role-relative-replay-v1",
         "selection": {
             "test_files": list(CONTRACT.EXPECTED_TEST_FILES),
             "deselected_nodes": list(CONTRACT.EXPECTED_DESELECTED_NODES),
@@ -650,25 +661,23 @@ def _collection_receipt_bytes(
         "authorization": dict(CONTRACT.AUTHORIZATION),
         "pytest_version": "9.1.1",
         "pytest_exit_code": 0,
-        "command": {"argv": argv, "cwd": str(workspace)},
+        "command": {"argv": argv, "cwd": str(origin_workspace)},
         "environment": environment,
         "collected": ledger_header["entry_count"],
         "tuple_sha256": ledger_header["tuple_sha256"],
         "nodeid_sha256": ledger_header["nodeid_sha256"],
         "ledger": _file_evidence(
-            collection_root / "collection-ledger.jsonl",
+            evidence_root / "collection-ledger.jsonl",
             ledger_raw,
         ),
         "runner": _file_evidence(
-            workspace / CONTRACT.CONTROL_BINDING_PATHS["runner"],
+            origin_workspace / CONTRACT.CONTROL_BINDING_PATHS["runner"],
             runner_raw,
         ),
         "collector": _file_evidence(
-            workspace / CONTRACT.CONTROL_BINDING_PATHS["ledger_collector"],
+            origin_workspace / CONTRACT.CONTROL_BINDING_PATHS["ledger_collector"],
             collector_raw,
         ),
-        "stdout": _file_evidence(collection_root / "stdout", empty),
-        "stderr": _file_evidence(collection_root / "stderr", empty),
     }
     if overrides:
         receipt.update(overrides)
@@ -706,9 +715,7 @@ def _minter_workspace(
     )
     payloads[CONTRACT.COLLECTION_LEDGER_PATH] = ledger_raw
     runner_raw = payloads[CONTRACT.CONTROL_BINDING_PATHS["runner"]]
-    collector_raw = payloads[
-        CONTRACT.CONTROL_BINDING_PATHS["ledger_collector"]
-    ]
+    collector_raw = payloads[CONTRACT.CONTROL_BINDING_PATHS["ledger_collector"]]
     receipt_raw = _collection_receipt_bytes(
         workspace,
         ledger_raw=ledger_raw,
@@ -754,10 +761,7 @@ def test_minter_pure_assembly_binds_dynamic_inputs_without_mutation():
             == inputs["dependency_lock_sha256"][role]
         )
     for binding in record["repository"]["trust_documents"]:
-        assert (
-            binding["sha256"]
-            == inputs["trust_document_sha256"][binding["role"]]
-        )
+        assert binding["sha256"] == inputs["trust_document_sha256"][binding["role"]]
     assert envelope["record_sha256"] == _digest(record)
 
 
@@ -796,9 +800,10 @@ def test_minter_builds_dynamic_hashes_counts_and_canonical_bytes(tmp_path):
     assert payload.isascii()
     assert not payload.endswith(b"\n")
     assert record["source_manifest"]["entry_count"] == manifest_header["entry_count"]
-    assert record["source_manifest"]["raw_sha256"] == hashlib.sha256(
-        payloads[CONTRACT.SOURCE_MANIFEST_PATH]
-    ).hexdigest()
+    assert (
+        record["source_manifest"]["raw_sha256"]
+        == hashlib.sha256(payloads[CONTRACT.SOURCE_MANIFEST_PATH]).hexdigest()
+    )
     assert record["junit_ledger"]["expected_passed"] == 1
     assert record["junit_ledger"]["collection_ledger_raw_sha256"] == (
         hashlib.sha256(payloads[CONTRACT.COLLECTION_LEDGER_PATH]).hexdigest()
@@ -817,16 +822,22 @@ def test_minter_builds_dynamic_hashes_counts_and_canonical_bytes(tmp_path):
             == hashlib.sha256(payloads[relative]).hexdigest()
         )
     trust_bindings = {
-        binding["role"]: binding
-        for binding in record["repository"]["trust_documents"]
+        binding["role"]: binding for binding in record["repository"]["trust_documents"]
     }
     for role, relative in CONTRACT.TRUST_DOCUMENT_PATHS:
-        assert trust_bindings[role]["sha256"] == hashlib.sha256(
-            payloads[relative]
-        ).hexdigest()
+        assert (
+            trust_bindings[role]["sha256"]
+            == hashlib.sha256(payloads[relative]).hexdigest()
+        )
 
 
-def test_minter_atomically_creates_exact_path_and_refuses_overwrite(tmp_path):
+def test_minter_atomically_creates_exact_path_and_refuses_overwrite(
+    tmp_path,
+    monkeypatch,
+):
+    executing_workspace = Path(MINT.__file__).resolve().parents[1]
+    MINT._require_executing_tool_residency(executing_workspace)
+
     workspace, _payloads = _minter_workspace(tmp_path)
     kwargs = {
         "frozen_at_utc": "2026-07-28T18:00:00Z",
@@ -835,24 +846,27 @@ def test_minter_atomically_creates_exact_path_and_refuses_overwrite(tmp_path):
         workspace,
         **kwargs,
     )
+    with pytest.raises(MINT.MintError, match="workspace-resident"):
+        MINT.mint_contract(workspace, **kwargs)
+    monkeypatch.setattr(
+        MINT,
+        "_require_executing_tool_residency",
+        lambda _workspace: None,
+    )
     result = MINT.mint_contract(workspace, **kwargs)
     output = workspace.joinpath(*Path(CONTRACT.CONTRACT_PATH).parts)
 
     assert output.read_bytes() == expected_payload
     assert CONTRACT.load_contract(output) == expected_envelope
     assert result["contract_path"] == CONTRACT.CONTRACT_PATH
-    assert result["contract_sha256"] == hashlib.sha256(
-        expected_payload
-    ).hexdigest()
+    assert result["contract_sha256"] == hashlib.sha256(expected_payload).hexdigest()
     with pytest.raises(MINT.MintError, match="already exists"):
         MINT.mint_contract(workspace, **kwargs)
 
 
 def test_minter_rejects_workspace_tamper_against_manifest(tmp_path):
     workspace, _payloads = _minter_workspace(tmp_path)
-    runner = workspace.joinpath(
-        *Path(CONTRACT.CONTROL_BINDING_PATHS["runner"]).parts
-    )
+    runner = workspace.joinpath(*Path(CONTRACT.CONTROL_BINDING_PATHS["runner"]).parts)
     runner.write_bytes(runner.read_bytes() + b"# post-manifest tamper\n")
     with pytest.raises(MINT.MintError, match="source manifest rejected"):
         MINT.build_contract_bytes(

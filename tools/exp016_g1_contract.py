@@ -1,4 +1,4 @@
-"""Strict static loader for the self-hashed Experiment016 G1 v2 contract.
+"""Strict static loader for the self-hashed Experiment016 G1 v3 contract.
 
 This module validates only the canonical contract bytes and their internal
 cross-bindings.  It intentionally does not inspect the repository, referenced
@@ -17,21 +17,24 @@ import stat
 from typing import NoReturn
 
 
-SCHEMA = "waferqeq.exp016.g1-linux-source-gate.v2"
-RECORD_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-record.v2"
-VERSION = 2
+SCHEMA = "waferqeq.exp016.g1-linux-source-gate.v3"
+RECORD_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-record.v3"
+VERSION = 3
 GATE_ID = "EXP016-G1-SOURCE"
 FROZEN_STATE = "frozen-source-only"
 
-CONTRACT_PATH = "provenance/g1/exp016-g1-linux-source-gate-v2.json"
-SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v1.jsonl"
+CONTRACT_PATH = "provenance/g1/exp016-g1-linux-source-gate-v3.json"
+SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v2.jsonl"
 SOURCE_MANIFEST_SCHEMA = "waferqeq.exp016.g1-source-manifest.v1"
 SOURCE_INVENTORY_SCOPE = (
     "all-regular-workspace-files-except-dot-git-and-two-control-files-v1"
 )
-COLLECTION_LEDGER_PATH = "provenance/g1/exp016-g1-linux-testcase-ledger-v1.jsonl"
+COLLECTION_LEDGER_PATH = "provenance/g1/exp016-g1-linux-testcase-ledger-v2.jsonl"
 COLLECTION_RECEIPT_PATH = (
-    "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v1.json"
+    "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v2.json"
+)
+RUNNER_RECEIPT_PATH_SEMANTICS = (
+    "absolute-execution-origin-provenance-with-role-relative-replay-v1"
 )
 SOURCE_RECORDS_DIGEST_SCOPE = (
     "sha256-of-sorted-canonical-ascii-json-file-records-with-lf-v1"
@@ -39,9 +42,7 @@ SOURCE_RECORDS_DIGEST_SCOPE = (
 TESTCASE_DIGEST_SCOPE = (
     "sha256-of-sorted-canonical-ascii-json-testcase-tuples-with-lf-v1"
 )
-NODEID_DIGEST_SCOPE = (
-    "sha256-of-sorted-canonical-ascii-json-nodeids-with-lf-v1"
-)
+NODEID_DIGEST_SCOPE = "sha256-of-sorted-canonical-ascii-json-nodeids-with-lf-v1"
 
 MAX_CONTRACT_BYTES = 1024 * 1024
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
@@ -134,7 +135,7 @@ CONTROL_BINDING_PATHS = {
     "ledger_collector": "tools/collect_exp016_g1_testcase_ledger.py",
     "outer_receipt_verifier": "tools/verify_exp016_g1_source_receipt.py",
     "runner": "tools/run_exp016_g1_source_gate.py",
-    "workflow": ".github/workflows/exp016-g1-source.yml",
+    "workflow": ".github/workflows/exp016-g1-source-v2.yml",
 }
 
 TRUST_DOCUMENT_PATHS = (
@@ -159,6 +160,15 @@ TRUST_DOCUMENT_PATHS = (
     (
         "audit_runtime_protocol",
         "experiments/016_generic_csl_backend/G1_AUDIT_RUNTIME_PROTOCOL.md",
+    ),
+    (
+        "failed_v1_campaign_record",
+        "provenance/g1/exp016-g1-source-v1-failure-record-v1.json",
+    ),
+    (
+        "v2_prospective_correction",
+        "experiments/016_generic_csl_backend/"
+        "G1_SOURCE_V2_PROSPECTIVE_CORRECTION_2026-07-28.md",
     ),
 )
 
@@ -198,7 +208,7 @@ EXPECTED_NORMALIZED_ARGV = (
     "-o",
     "markers=artifact_required: requires an external artifact",
     "-o",
-    "junit_suite_name=exp016-g1-source-v1",
+    "junit_suite_name=exp016-g1-source-v2",
     "-o",
     "junit_logging=no",
     "--basetemp={temporary_root}/pytest-basetemp",
@@ -217,7 +227,7 @@ UTC_SECONDS_RE = re.compile(
 
 
 class ContractError(ValueError):
-    """The v2 contract is not the exact frozen static record."""
+    """The v3 contract is not the exact frozen static record."""
 
 
 def canonical_json_bytes(value: object) -> bytes:
@@ -311,9 +321,7 @@ def _integer(
     maximum: int = 2**63 - 1,
 ) -> int:
     if type(value) is not int or not minimum <= value <= maximum:
-        raise ContractError(
-            f"{label} must be an integer in [{minimum}, {maximum}]"
-        )
+        raise ContractError(f"{label} must be an integer in [{minimum}, {maximum}]")
     return value
 
 
@@ -447,6 +455,7 @@ def _validate_repository(value: object) -> None:
             "origin",
             "visibility",
             "g0_parent",
+            "failed_g1_predecessor",
             "g1_tag_policy",
             "worktree_policy",
             "control_bindings",
@@ -483,14 +492,80 @@ def _validate_repository(value: object) -> None:
     }.items():
         actual = _git_oid(g0[key], label=f"record.repository.g0_parent.{key}")
         if actual != expected:
-            raise ContractError(
-                f"record.repository.g0_parent.{key} differs from G0"
-            )
+            raise ContractError(f"record.repository.g0_parent.{key} differs from G0")
     _exact_integer(
         g0["path_count"],
         106,
         label="record.repository.g0_parent.path_count",
     )
+    predecessor = _keys(
+        record["failed_g1_predecessor"],
+        {
+            "tag",
+            "tag_object",
+            "commit",
+            "tree",
+            "contract_sha256",
+            "source_manifest_sha256",
+            "collection_receipt_sha256",
+            "collection_ledger_sha256",
+            "github_run_id",
+            "github_artifact_id",
+            "terminal_state",
+            "process_launched",
+            "tag_ref_reemission_disclosed",
+            "immutable_and_execution_ineligible",
+        },
+        label="record.repository.failed_g1_predecessor",
+    )
+    for key, expected in {
+        "tag": "private-g1-exp016-source-v1",
+        "tag_object": "0acd11cc226174738de2752c9ce06c587d04322b",
+        "commit": "9957a4c1e9a92919236c1ca51772d52d4fd9a2dd",
+        "tree": "3c7e7f83c077d8f5186e255e3b4d370a3ae9b3d1",
+        "contract_sha256": (
+            "3a76746992533a7610011aa7028e735ced8150d984e5e4db05db507847e1eb49"
+        ),
+        "source_manifest_sha256": (
+            "67dcbc7099c0e21aa3b9a7ccda544ff69f867b89e948359747ae415931a19f04"
+        ),
+        "collection_receipt_sha256": (
+            "598e0090540a25138842ac8925e93e632cc3532733bd947a2b52a5cfe412d553"
+        ),
+        "collection_ledger_sha256": (
+            "489c6bf8eb48d3cc140c1f4c7e082d6b014827365321496c317296b820e19093"
+        ),
+        "terminal_state": "runner-preflight-failed",
+    }.items():
+        _exact_string(
+            predecessor[key],
+            expected,
+            label=f"record.repository.failed_g1_predecessor.{key}",
+        )
+    _exact_integer(
+        predecessor["github_run_id"],
+        30394824374,
+        label="record.repository.failed_g1_predecessor.github_run_id",
+    )
+    _exact_integer(
+        predecessor["github_artifact_id"],
+        8702364426,
+        label="record.repository.failed_g1_predecessor.github_artifact_id",
+    )
+    _exact_bool(
+        predecessor["process_launched"],
+        False,
+        label="record.repository.failed_g1_predecessor.process_launched",
+    )
+    for key in (
+        "tag_ref_reemission_disclosed",
+        "immutable_and_execution_ineligible",
+    ):
+        _exact_bool(
+            predecessor[key],
+            True,
+            label=f"record.repository.failed_g1_predecessor.{key}",
+        )
 
     tag = _keys(
         record["g1_tag_policy"],
@@ -499,15 +574,17 @@ def _validate_repository(value: object) -> None:
             "annotated_required",
             "signature_required",
             "g0_ancestry_required",
+            "failed_g1_predecessor_ancestry_required",
             "contract_sha256_in_message_required",
             "manifest_sha256_in_message_required",
             "workflow_sha256_in_message_required",
+            "prior_failed_tag_object_in_message_required",
         },
         label="record.repository.g1_tag_policy",
     )
     _exact_string(
         tag["required_tag"],
-        "private-g1-exp016-source-v1",
+        "private-g1-exp016-source-v2",
         label="record.repository.g1_tag_policy.required_tag",
     )
     _exact_bool(
@@ -794,7 +871,7 @@ def _validate_selection(value: object) -> None:
         "confcutdir": "{workspace}",
         "warnings": "error",
         "junit_family": "xunit2",
-        "junit_suite_name": "exp016-g1-source-v1",
+        "junit_suite_name": "exp016-g1-source-v2",
     }.items():
         _exact_string(
             record[key],
@@ -944,7 +1021,7 @@ def _validate_junit_ledger(value: object) -> None:
         "digest_scope": TESTCASE_DIGEST_SCOPE,
         "nodeid_digest_scope": NODEID_DIGEST_SCOPE,
         "expected_root": "testsuites",
-        "expected_suite_name": "exp016-g1-source-v1",
+        "expected_suite_name": "exp016-g1-source-v2",
     }.items():
         _exact_string(
             record[key],
@@ -1018,10 +1095,17 @@ def _validate_receipt_policy(value: object) -> None:
         "external_receipt_sha256_required",
         "retain_all_attempts",
         "raw_junit_sha256_recorded",
+        "runner_receipt_path_semantics",
     }
     record = _keys(value, expected, label="record.receipt_policy")
+    _exact_string(
+        record["runner_receipt_path_semantics"],
+        RUNNER_RECEIPT_PATH_SEMANTICS,
+        label="record.receipt_policy.runner_receipt_path_semantics",
+    )
     for key, item in record.items():
-        _exact_bool(item, True, label=f"record.receipt_policy.{key}")
+        if key != "runner_receipt_path_semantics":
+            _exact_bool(item, True, label=f"record.receipt_policy.{key}")
 
 
 def _validate_authorization(value: object) -> None:
@@ -1152,9 +1236,8 @@ def _read_contract_bytes(path: Path) -> bytes:
         after_path = path.lstat()
     except OSError as error:
         raise ContractError("contract disappeared after reading") from error
-    if (
-        _snapshot(opened) != _snapshot(after_read)
-        or _snapshot(opened) != _snapshot(after_path)
+    if _snapshot(opened) != _snapshot(after_read) or _snapshot(opened) != _snapshot(
+        after_path
     ):
         raise ContractError("contract identity or metadata changed while reading")
     if len(payload) != opened.st_size or len(payload) > MAX_CONTRACT_BYTES:
@@ -1163,7 +1246,7 @@ def _read_contract_bytes(path: Path) -> bytes:
 
 
 def load_contract(path: str | Path) -> dict[str, object]:
-    """Load one canonical v2 envelope and validate all static bindings."""
+    """Load one canonical v3 envelope and validate all static bindings."""
 
     payload = _read_contract_bytes(Path(path))
     if payload.startswith(b"\xef\xbb\xbf"):
@@ -1182,7 +1265,9 @@ def load_contract(path: str | Path) -> dict[str, object]:
     try:
         canonical = canonical_json_bytes(value)
     except (TypeError, ValueError) as error:
-        raise ContractError("contract cannot be represented as canonical JSON") from error
+        raise ContractError(
+            "contract cannot be represented as canonical JSON"
+        ) from error
     if payload != canonical:
         raise ContractError(
             "contract bytes are noncanonical or contain a trailing newline"

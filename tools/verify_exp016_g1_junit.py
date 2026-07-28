@@ -1,6 +1,6 @@
 """Verify the exact, zero-skip Experiment016 G1 Linux JUnit ledger.
 
-This verifier is deliberately source-only. It reads the frozen v2 contract,
+This verifier is deliberately source-only. It reads the frozen v3 contract,
 the source-resident outcome-free collection ledger and receipt, and one JUnit
 file. It never imports test modules or invokes pytest, an SDK, a compiler, a
 simulator, or an experiment.
@@ -25,16 +25,15 @@ from typing import NoReturn
 import xml.etree.ElementTree as ET
 
 
-COLLECTION_LEDGER_PATH = (
-    "provenance/g1/exp016-g1-linux-testcase-ledger-v1.jsonl"
-)
+COLLECTION_LEDGER_PATH = "provenance/g1/exp016-g1-linux-testcase-ledger-v2.jsonl"
 COLLECTION_RECEIPT_PATH = (
-    "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v1.json"
+    "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v2.json"
 )
 LEDGER_HEADER_SCHEMA = "waferqeq.exp016.g1-testcase-ledger-header.v1"
 LEDGER_ENTRY_SCHEMA = "waferqeq.exp016.g1-testcase-ledger-entry.v1"
-COLLECTION_RECEIPT_SCHEMA = (
-    "waferqeq.exp016.g1-testcase-collection-receipt.v1"
+COLLECTION_RECEIPT_SCHEMA = "waferqeq.exp016.g1-testcase-collection-receipt.v2"
+COLLECTION_PATH_SEMANTICS = (
+    "absolute-collection-origin-provenance-with-role-relative-replay-v1"
 )
 COLLECTION_MODE = "pytest-collect-only-no-test-call-v1"
 EXPECTED_PYTEST = "9.1.1"
@@ -62,12 +61,12 @@ def _load_contract_helper() -> ModuleType:
         path,
     )
     if spec is None or spec.loader is None:
-        raise GateError("strict v2 contract helper cannot be imported")
+        raise GateError("strict v3 contract helper cannot be imported")
     module = importlib.util.module_from_spec(spec)
     try:
         spec.loader.exec_module(module)
     except Exception as error:
-        raise GateError("strict v2 contract helper cannot be imported") from error
+        raise GateError("strict v3 contract helper cannot be imported") from error
     return module
 
 
@@ -80,7 +79,7 @@ MAX_XML_DEPTH = _CONTRACT_HELPER.MAX_XML_DEPTH
 DIGEST_SCOPE = _CONTRACT_HELPER.TESTCASE_DIGEST_SCOPE
 NODEID_DIGEST_SCOPE = _CONTRACT_HELPER.NODEID_DIGEST_SCOPE
 
-# A plain v2 envelope cannot carry process-local path metadata without changing
+# A plain v3 envelope cannot carry process-local path metadata without changing
 # its self-hash. Keep the exact object returned by load_contract alive and bind
 # only that identity to its derived workspace.
 _CONTRACT_CONTEXTS: dict[int, tuple[dict[str, object], Path]] = {}
@@ -208,6 +207,25 @@ def _safe_text(value: object, *, label: str, maximum: int = 8192) -> str:
     ):
         raise GateError(f"{label} is absent or unsafe")
     return value
+
+
+def _absolute_posix_path(value: object, *, label: str) -> PurePosixPath:
+    text = _safe_text(value, label=label)
+    path = PurePosixPath(text)
+    if (
+        not text.startswith("/")
+        or text.startswith("//")
+        or "\\" in text
+        or path == PurePosixPath("/")
+        or path.as_posix() != text
+        or any(part in {".", ".."} for part in path.parts)
+    ):
+        raise GateError(f"{label} must be a canonical absolute POSIX path")
+    return path
+
+
+def _paths_overlap(left: PurePosixPath, right: PurePosixPath) -> bool:
+    return left == right or left in right.parents or right in left.parents
 
 
 def _exact_integer(
@@ -461,6 +479,7 @@ def _validate_collection_receipt(
             "started_at_utc",
             "finished_at_utc",
             "workspace",
+            "path_semantics",
             "selection",
             "authorization",
             "pytest_version",
@@ -473,8 +492,6 @@ def _validate_collection_receipt(
             "ledger",
             "runner",
             "collector",
-            "stdout",
-            "stderr",
         },
         label="collection receipt",
     )
@@ -492,14 +509,18 @@ def _validate_collection_receipt(
         "deselected_nodes": selection["deselected_nodes"],
         "marker_expression": selection["marker_expression"],
     }
+    origin_workspace = _absolute_posix_path(
+        receipt["workspace"],
+        label="collection receipt workspace",
+    )
     if (
         receipt["schema"] != COLLECTION_RECEIPT_SCHEMA
         or type(receipt["version"]) is not int
-        or receipt["version"] != 1
+        or receipt["version"] != 2
+        or receipt["path_semantics"] != COLLECTION_PATH_SEMANTICS
         or receipt["status"] != "pass"
         or receipt["collection_only"] is not True
         or receipt["test_call_executed"] is not False
-        or receipt["workspace"] != str(workspace)
         or receipt["selection"] != expected_selection
         or receipt["authorization"] != dict(authorization)
         or receipt["pytest_version"] != EXPECTED_PYTEST
@@ -516,36 +537,119 @@ def _validate_collection_receipt(
     if finished < started:
         raise GateError("collection receipt timestamps are reversed")
 
-    command = _exact_keys(
-        receipt["command"],
-        {"argv", "cwd"},
-        label="collection receipt command",
-    )
-    argv = command["argv"]
-    if (
-        type(argv) is not list
-        or any(type(item) is not str for item in argv)
-        or command["cwd"] != str(workspace)
-        or "--collect-only" not in argv
-        or any(item.startswith("--junitxml=") for item in argv)
-        or argv[-len(selection["test_files"]) :] != selection["test_files"]
-        or not all(
-            f"--deselect={node}" in argv for node in selection["deselected_nodes"]
-        )
-    ):
-        raise GateError("collection receipt command differs")
-
     environment = receipt["environment"]
     fixed_environment = _CONTRACT_HELPER.FIXED_ENVIRONMENT
     dynamic_environment = _CONTRACT_HELPER.DYNAMIC_ENVIRONMENT
     if (
         type(environment) is not dict
         or set(environment) != set(fixed_environment) | set(dynamic_environment)
-        or any(environment.get(key) != value for key, value in fixed_environment.items())
-        or environment.get("PYTHONPATH") != str(workspace / "src")
         or any(type(item) is not str or not item for item in environment.values())
     ):
         raise GateError("collection receipt environment differs")
+    home = _absolute_posix_path(
+        environment["HOME"],
+        label="collection receipt HOME",
+    )
+    collection_root = home.parent
+    root_prefix = "exp016-g1-collect-"
+    if (
+        home != collection_root / "home"
+        or not collection_root.name.startswith(root_prefix)
+        or len(collection_root.name) == len(root_prefix)
+        or _paths_overlap(collection_root, origin_workspace)
+    ):
+        raise GateError("collection receipt environment differs")
+    python_path = _absolute_posix_path(
+        environment["PYTHONPATH"],
+        label="collection receipt PYTHONPATH",
+    )
+    temporary_directory = _absolute_posix_path(
+        environment["TMPDIR"],
+        label="collection receipt TMPDIR",
+    )
+    cache_directory = _absolute_posix_path(
+        environment["XDG_CACHE_HOME"],
+        label="collection receipt XDG_CACHE_HOME",
+    )
+    path_value = _safe_text(
+        environment["PATH"],
+        label="collection receipt PATH",
+    )
+    path_components = path_value.split(":")
+    path_tail = [
+        "/usr/local/sbin",
+        "/usr/local/bin",
+        "/usr/sbin",
+        "/usr/bin",
+        "/sbin",
+        "/bin",
+    ]
+    if len(path_components) != len(path_tail) + 1:
+        raise GateError("collection receipt environment differs")
+    python_directory = _absolute_posix_path(
+        path_components[0],
+        label="collection receipt Python directory",
+    )
+    expected_environment = dict(fixed_environment)
+    expected_environment.update(
+        {
+            "HOME": str(collection_root / "home"),
+            "PATH": ":".join([str(python_directory), *path_tail]),
+            "PYTHONPATH": str(origin_workspace / "src"),
+            "TMPDIR": str(collection_root / "tmp"),
+            "XDG_CACHE_HOME": str(collection_root / "xdg-cache"),
+        }
+    )
+    if (
+        environment != expected_environment
+        or python_path != origin_workspace / "src"
+        or temporary_directory != collection_root / "tmp"
+        or cache_directory != collection_root / "xdg-cache"
+    ):
+        raise GateError("collection receipt environment differs")
+
+    command = _exact_keys(
+        receipt["command"],
+        {"argv", "cwd"},
+        label="collection receipt command",
+    )
+    command_cwd = _absolute_posix_path(
+        command["cwd"],
+        label="collection receipt command cwd",
+    )
+    argv = command["argv"]
+    expected_argv = [
+        "-c",
+        "/dev/null",
+        f"--rootdir={origin_workspace}",
+        f"--confcutdir={origin_workspace}",
+        "-q",
+        "--noconftest",
+        "--strict-config",
+        "--strict-markers",
+        "-p",
+        "no:cacheprovider",
+        "-m",
+        "not artifact_required",
+        "-W",
+        "error",
+        "--color=no",
+        "-o",
+        "markers=artifact_required: requires an external artifact",
+        f"--basetemp={collection_root / 'pytest-basetemp'}",
+        "--collect-only",
+        *(f"--deselect={node}" for node in selection["deselected_nodes"]),
+        *selection["test_files"],
+    ]
+    if (
+        type(argv) is not list
+        or any(type(item) is not str for item in argv)
+        or argv != expected_argv
+        or command_cwd != origin_workspace
+        or "--collect-only" not in argv
+        or any(item.startswith("--junitxml=") for item in argv)
+    ):
+        raise GateError("collection receipt command differs")
 
     runner_path = workspace / "tools/run_exp016_g1_source_gate.py"
     collector_path = workspace / "tools/collect_exp016_g1_testcase_ledger.py"
@@ -559,36 +663,49 @@ def _validate_collection_receipt(
         label="collection-bound collector source",
         max_bytes=MAX_SOURCE_FILE_BYTES,
     )
-    _evidence(
+    ledger_evidence = _evidence(
         receipt["ledger"],
         label="collection receipt ledger",
         payload=ledger_raw,
         maximum=MAX_LEDGER_BYTES,
     )
-    _evidence(
+    runner_evidence = _evidence(
         receipt["runner"],
         label="collection receipt runner",
         payload=runner_raw,
         maximum=MAX_SOURCE_FILE_BYTES,
     )
-    _evidence(
+    collector_evidence = _evidence(
         receipt["collector"],
         label="collection receipt collector",
         payload=collector_raw,
         maximum=MAX_SOURCE_FILE_BYTES,
     )
-    _evidence(
-        receipt["stdout"],
-        label="collection receipt stdout",
-        payload=None,
-        maximum=MAX_STDIO_BYTES,
-    )
-    _evidence(
-        receipt["stderr"],
-        label="collection receipt stderr",
-        payload=None,
-        maximum=MAX_STDIO_BYTES,
-    )
+
+    evidence_root = collection_root.parent
+    evidence_paths = {
+        "ledger": _absolute_posix_path(
+            ledger_evidence["path"],
+            label="collection receipt ledger path",
+        ),
+        "runner": _absolute_posix_path(
+            runner_evidence["path"],
+            label="collection receipt runner path",
+        ),
+        "collector": _absolute_posix_path(
+            collector_evidence["path"],
+            label="collection receipt collector path",
+        ),
+    }
+    expected_evidence_paths = {
+        "ledger": evidence_root / "collection-ledger.jsonl",
+        "runner": origin_workspace / "tools/run_exp016_g1_source_gate.py",
+        "collector": (origin_workspace / "tools/collect_exp016_g1_testcase_ledger.py"),
+    }
+    if evidence_paths != expected_evidence_paths or _paths_overlap(
+        evidence_paths["ledger"], origin_workspace
+    ):
+        raise GateError("collection receipt evidence paths differ")
 
 
 def _resident_file(workspace: Path, relative: object, *, expected: str) -> Path:
@@ -599,7 +716,9 @@ def _resident_file(workspace: Path, relative: object, *, expected: str) -> Path:
         resolved = path.resolve(strict=True)
         resolved.relative_to(workspace)
     except (OSError, ValueError) as error:
-        raise GateError("source-resident collection artifact escapes workspace") from error
+        raise GateError(
+            "source-resident collection artifact escapes workspace"
+        ) from error
     if resolved != path:
         raise GateError("source-resident collection artifact path is indirect")
     return path
@@ -636,8 +755,7 @@ def _validate_collection_artifacts(
         ledger_binding.get("collection_ledger_size_bytes") != len(ledger_raw)
         or ledger_binding.get("collection_ledger_raw_sha256") != _sha256(ledger_raw)
         or ledger_binding.get("collection_receipt_size_bytes") != len(receipt_raw)
-        or ledger_binding.get("collection_receipt_raw_sha256")
-        != _sha256(receipt_raw)
+        or ledger_binding.get("collection_receipt_raw_sha256") != _sha256(receipt_raw)
     ):
         raise GateError("contract collection-artifact byte binding differs")
     header, records = _parse_collection_ledger(ledger_raw, record=record)
@@ -664,16 +782,16 @@ def _workspace_for_contract(path: Path) -> Path:
 
 
 def load_contract(path: str | Path) -> dict[str, object]:
-    """Load a strict v2 envelope and validate resident collection evidence."""
+    """Load a strict v3 envelope and validate resident collection evidence."""
 
     contract_path = Path(path)
     try:
         contract = _CONTRACT_HELPER.load_contract(contract_path)
         record = _CONTRACT_HELPER.contract_record(contract)
     except _CONTRACT_HELPER.ContractError as error:
-        raise GateError(f"strict v2 contract rejected: {error}") from error
+        raise GateError(f"strict v3 contract rejected: {error}") from error
     if type(contract) is not dict or type(record) is not dict:
-        raise GateError("strict v2 contract helper returned an invalid value")
+        raise GateError("strict v3 contract helper returned an invalid value")
     workspace = _workspace_for_contract(contract_path)
     _validate_collection_artifacts(workspace, record)
     _CONTRACT_CONTEXTS[id(contract)] = (contract, workspace)
@@ -689,9 +807,9 @@ def _contract_context(
     try:
         record = _CONTRACT_HELPER.contract_record(contract)
     except _CONTRACT_HELPER.ContractError as error:
-        raise GateError(f"strict v2 contract rejected after load: {error}") from error
+        raise GateError(f"strict v3 contract rejected after load: {error}") from error
     if type(record) is not dict:
-        raise GateError("strict v2 contract record is invalid")
+        raise GateError("strict v3 contract record is invalid")
     return context[0], context[1], record
 
 

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import hashlib
 import importlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -46,7 +46,10 @@ def _write(path: Path, payload: bytes) -> None:
     path.write_bytes(payload)
 
 
-def _evidence(path: Path, payload: bytes) -> dict[str, object]:
+def _evidence(
+    path: Path | PurePosixPath,
+    payload: bytes,
+) -> dict[str, object]:
     return {
         "path": str(path),
         "size_bytes": len(payload),
@@ -98,19 +101,20 @@ def _ledger(
         "nodeid_digest_scope": VERIFY.NODEID_DIGEST_SCOPE,
         "nodeid_sha256": VERIFY._nodeid_digest(nodeids),
         "pytest_version": VERIFY.EXPECTED_PYTEST,
-        "suite_name": "exp016-g1-source-v1",
+        "suite_name": "exp016-g1-source-v2",
         "test_files": list(CONTRACT.EXPECTED_TEST_FILES),
         "deselected_nodes": list(CONTRACT.EXPECTED_DESELECTED_NODES),
         "marker_expression": "not artifact_required",
     }
-    raw = b"\n".join(
-        [_canonical(header)] + [_canonical(item) for item in records]
-    ) + b"\n"
+    raw = (
+        b"\n".join([_canonical(header)] + [_canonical(item) for item in records])
+        + b"\n"
+    )
     return raw, header
 
 
 def _collection_receipt(
-    workspace: Path,
+    _workspace: Path,
     *,
     ledger_raw: bytes,
     ledger_header: dict[str, object],
@@ -118,16 +122,19 @@ def _collection_receipt(
     collector_raw: bytes,
     overrides: dict[str, object] | None = None,
 ) -> bytes:
-    dynamic_root = workspace.parent / "outcome-free-collection-root"
+    origin_workspace = PurePosixPath("/srv/wafer-qeq/collection-origin")
+    evidence_root = PurePosixPath("/srv/wafer-qeq/collection-evidence")
+    dynamic_root = evidence_root / "exp016-g1-collect-fixture"
+    python_directory = PurePosixPath("/usr/bin")
     environment = dict(CONTRACT.FIXED_ENVIRONMENT)
     environment.update(
         {
             "HOME": str(dynamic_root / "home"),
             "PATH": (
-                "C:/python:/usr/local/sbin:/usr/local/bin:"
+                f"{python_directory}:/usr/local/sbin:/usr/local/bin:"
                 "/usr/sbin:/usr/bin:/sbin:/bin"
             ),
-            "PYTHONPATH": str(workspace / "src"),
+            "PYTHONPATH": str(origin_workspace / "src"),
             "TMPDIR": str(dynamic_root / "tmp"),
             "XDG_CACHE_HOME": str(dynamic_root / "xdg-cache"),
         }
@@ -135,8 +142,8 @@ def _collection_receipt(
     command = [
         "-c",
         "/dev/null",
-        f"--rootdir={workspace}",
-        f"--confcutdir={workspace}",
+        f"--rootdir={origin_workspace}",
+        f"--confcutdir={origin_workspace}",
         "-q",
         "--noconftest",
         "--strict-config",
@@ -152,22 +159,19 @@ def _collection_receipt(
         "markers=artifact_required: requires an external artifact",
         f"--basetemp={dynamic_root / 'pytest-basetemp'}",
         "--collect-only",
-        *(
-            f"--deselect={node}"
-            for node in CONTRACT.EXPECTED_DESELECTED_NODES
-        ),
+        *(f"--deselect={node}" for node in CONTRACT.EXPECTED_DESELECTED_NODES),
         *CONTRACT.EXPECTED_TEST_FILES,
     ]
-    empty = b""
     receipt: dict[str, object] = {
         "schema": VERIFY.COLLECTION_RECEIPT_SCHEMA,
-        "version": 1,
+        "version": 2,
         "status": "pass",
         "collection_only": True,
         "test_call_executed": False,
         "started_at_utc": "2026-07-28T10:00:00Z",
         "finished_at_utc": "2026-07-28T10:00:01Z",
-        "workspace": str(workspace),
+        "workspace": str(origin_workspace),
+        "path_semantics": VERIFY.COLLECTION_PATH_SEMANTICS,
         "selection": {
             "test_files": list(CONTRACT.EXPECTED_TEST_FILES),
             "deselected_nodes": list(CONTRACT.EXPECTED_DESELECTED_NODES),
@@ -176,25 +180,23 @@ def _collection_receipt(
         "authorization": dict(CONTRACT.AUTHORIZATION),
         "pytest_version": VERIFY.EXPECTED_PYTEST,
         "pytest_exit_code": 0,
-        "command": {"argv": command, "cwd": str(workspace)},
+        "command": {"argv": command, "cwd": str(origin_workspace)},
         "environment": environment,
         "collected": ledger_header["entry_count"],
         "tuple_sha256": ledger_header["tuple_sha256"],
         "nodeid_sha256": ledger_header["nodeid_sha256"],
         "ledger": _evidence(
-            workspace.parent / "collected-ledger.jsonl",
+            evidence_root / "collection-ledger.jsonl",
             ledger_raw,
         ),
         "runner": _evidence(
-            workspace / "tools/run_exp016_g1_source_gate.py",
+            origin_workspace / "tools/run_exp016_g1_source_gate.py",
             runner_raw,
         ),
         "collector": _evidence(
-            workspace / "tools/collect_exp016_g1_testcase_ledger.py",
+            origin_workspace / "tools/collect_exp016_g1_testcase_ledger.py",
             collector_raw,
         ),
-        "stdout": _evidence(dynamic_root / "pytest-collect.stdout", empty),
-        "stderr": _evidence(dynamic_root / "pytest-collect.stderr", empty),
     }
     if overrides:
         receipt.update(overrides)
@@ -234,7 +236,7 @@ def _record(
         "nodeid_sha256": ledger_header["nodeid_sha256"],
         "expected_root": "testsuites",
         "expected_suite_count": 1,
-        "expected_suite_name": "exp016-g1-source-v1",
+        "expected_suite_name": "exp016-g1-source-v2",
         "expected_passed": ledger_header["entry_count"],
         "passed_testcase_tuples_sha256": ledger_header["tuple_sha256"],
         "expected_failures": 0,
@@ -270,14 +272,40 @@ def _record(
                 "tree": "f7993213ffc9836cbed716ecb44096e252abb395",
                 "path_count": 106,
             },
+            "failed_g1_predecessor": {
+                "tag": "private-g1-exp016-source-v1",
+                "tag_object": "0acd11cc226174738de2752c9ce06c587d04322b",
+                "commit": "9957a4c1e9a92919236c1ca51772d52d4fd9a2dd",
+                "tree": "3c7e7f83c077d8f5186e255e3b4d370a3ae9b3d1",
+                "contract_sha256": (
+                    "3a76746992533a7610011aa7028e735ced8150d984e5e4db05db507847e1eb49"
+                ),
+                "source_manifest_sha256": (
+                    "67dcbc7099c0e21aa3b9a7ccda544ff69f867b89e948359747ae415931a19f04"
+                ),
+                "collection_receipt_sha256": (
+                    "598e0090540a25138842ac8925e93e632cc3532733bd947a2b52a5cfe412d553"
+                ),
+                "collection_ledger_sha256": (
+                    "489c6bf8eb48d3cc140c1f4c7e082d6b014827365321496c317296b820e19093"
+                ),
+                "github_run_id": 30394824374,
+                "github_artifact_id": 8702364426,
+                "terminal_state": "runner-preflight-failed",
+                "process_launched": False,
+                "tag_ref_reemission_disclosed": True,
+                "immutable_and_execution_ineligible": True,
+            },
             "g1_tag_policy": {
-                "required_tag": "private-g1-exp016-source-v1",
+                "required_tag": "private-g1-exp016-source-v2",
                 "annotated_required": True,
                 "signature_required": False,
                 "g0_ancestry_required": True,
+                "failed_g1_predecessor_ancestry_required": True,
                 "contract_sha256_in_message_required": True,
                 "manifest_sha256_in_message_required": True,
                 "workflow_sha256_in_message_required": True,
+                "prior_failed_tag_object_in_message_required": True,
             },
             "worktree_policy": {
                 "clean_required": True,
@@ -349,7 +377,7 @@ def _record(
             "strict_markers": True,
             "warnings": "error",
             "junit_family": "xunit2",
-            "junit_suite_name": "exp016-g1-source-v1",
+            "junit_suite_name": "exp016-g1-source-v2",
         },
         "command": {
             "normalized_argv": normalized_argv,
@@ -389,6 +417,7 @@ def _record(
             "external_receipt_sha256_required": True,
             "retain_all_attempts": True,
             "raw_junit_sha256_recorded": True,
+            "runner_receipt_path_semantics": (CONTRACT.RUNNER_RECEIPT_PATH_SEMANTICS),
         },
         "authorization": dict(CONTRACT.AUTHORIZATION),
     }
@@ -414,9 +443,7 @@ def _fixture(
     (workspace / "src").mkdir(parents=True)
     records = _records(identities, nodeids=nodeids)
     ledger_raw, header = _ledger(records)
-    ledger_path = workspace.joinpath(
-        *Path(VERIFY.COLLECTION_LEDGER_PATH).parts
-    )
+    ledger_path = workspace.joinpath(*Path(VERIFY.COLLECTION_LEDGER_PATH).parts)
     _write(ledger_path, ledger_raw)
     collection_receipt_raw = _collection_receipt(
         workspace,
@@ -468,7 +495,7 @@ def _junit(
     cases: str,
     *,
     bare_suite_root: bool = False,
-    suite_name: str = "exp016-g1-source-v1",
+    suite_name: str = "exp016-g1-source-v2",
 ) -> Path:
     path = tmp_path / "junit.xml"
     count = cases.count("<testcase ")
@@ -482,36 +509,21 @@ def _junit(
 
 
 def test_exact_v2_zero_skip_ledger_passes(tmp_path: Path) -> None:
-    assert (
-        VERIFY.MAX_TESTCASE_TEXT_CHARS
-        == COLLECT.MAX_TESTCASE_TEXT_CHARS
-        == 32_768
-    )
+    assert VERIFY.MAX_TESTCASE_TEXT_CHARS == COLLECT.MAX_TESTCASE_TEXT_CHARS == 32_768
     maximum = VERIFY.MAX_TESTCASE_TEXT_CHARS
     long_name_prefix = "test_request_utf8_depth_and_size_are_bounded["
-    long_name = (
-        long_name_prefix
-        + "x" * (16_443 - len(long_name_prefix) - 1)
-        + "]"
-    )
-    long_nodeid = (
-        "tests/test_experiment016_runtime_production.py::" + long_name
-    )
+    long_name = long_name_prefix + "x" * (16_443 - len(long_name_prefix) - 1) + "]"
+    long_nodeid = "tests/test_experiment016_runtime_production.py::" + long_name
     assert len(long_name) == 16_443
     assert len(long_nodeid) == 16_491
     boundary_classname = "c" * maximum
     boundary_name = "n" * maximum
-    boundary_nodeid_prefix = (
-        "tests/test_experiment016_device_program.py::"
-    )
+    boundary_nodeid_prefix = "tests/test_experiment016_device_program.py::"
     boundary_nodeid = boundary_nodeid_prefix + "z" * (
         maximum - len(boundary_nodeid_prefix)
     )
     assert (
-        len(boundary_classname)
-        == len(boundary_name)
-        == len(boundary_nodeid)
-        == maximum
+        len(boundary_classname) == len(boundary_name) == len(boundary_nodeid) == maximum
     )
     identities = [
         ("suite.alpha", long_name),
@@ -547,6 +559,10 @@ def test_exact_v2_zero_skip_ledger_passes(tmp_path: Path) -> None:
     assert result["junit_size_bytes"] == len(junit_raw)
     assert result["junit_sha256"] == _sha(junit_raw)
     envelope = json.loads(fixture.contract.read_text(encoding="ascii"))
+    receipt = json.loads(fixture.collection_receipt.read_text(encoding="ascii"))
+    assert receipt["workspace"] == "/srv/wafer-qeq/collection-origin"
+    assert receipt["workspace"] != str(fixture.workspace)
+    assert receipt["path_semantics"] == VERIFY.COLLECTION_PATH_SEMANTICS
     assert result["contract_record_sha256"] == envelope["record_sha256"]
     verifier_path = Path(VERIFY.__file__)
     assert result["verifier_path"] == "tools/verify_exp016_g1_junit.py"
@@ -639,6 +655,143 @@ def test_collection_receipt_must_prove_no_test_call(tmp_path: Path) -> None:
     with pytest.raises(VERIFY.GateError, match="escapes the frozen selection"):
         VERIFY.load_contract(deselected_fixture.contract)
 
+    valid = _fixture(tmp_path, [("suite.alpha", "test_a")])
+    receipt = json.loads(valid.collection_receipt.read_text(encoding="ascii"))
+    envelope = json.loads(valid.contract.read_text(encoding="ascii"))
+    record = envelope["record"]
+    assert isinstance(record, dict)
+    ledger_raw = valid.ledger.read_bytes()
+    ledger_header, _records_value = VERIFY._parse_collection_ledger(
+        ledger_raw,
+        record=record,
+    )
+
+    def replaced(keys: tuple[str, ...], value: object) -> dict[str, object]:
+        result = json.loads(json.dumps(receipt))
+        cursor = result
+        for key in keys[:-1]:
+            child = cursor[key]
+            assert isinstance(child, dict)
+            cursor = child
+        cursor[keys[-1]] = value
+        return result
+
+    command = receipt["command"]
+    assert isinstance(command, dict)
+    argv = command["argv"]
+    assert isinstance(argv, list)
+    argument_mutations = []
+    for index, option in (
+        (2, "--rootdir=/srv/wafer-qeq/wrong-origin"),
+        (3, "--confcutdir=/srv/wafer-qeq/wrong-origin"),
+        (
+            17,
+            "--basetemp=/srv/wafer-qeq/collection-evidence/wrong-root/pytest-basetemp",
+        ),
+    ):
+        changed = list(argv)
+        changed[index] = option
+        argument_mutations.append(
+            (f"argv-{index}", replaced(("command", "argv"), changed))
+        )
+
+    invalid_receipts = [
+        ("receipt-version", replaced(("version",), 1)),
+        (
+            "path-semantics",
+            replaced(("path_semantics",), "current-workspace-paths"),
+        ),
+        (
+            "noncanonical-workspace",
+            replaced(
+                ("workspace",),
+                "/srv/wafer-qeq/origin/../collection-origin",
+            ),
+        ),
+        (
+            "command-cwd",
+            replaced(("command", "cwd"), "/srv/wafer-qeq/wrong-origin"),
+        ),
+        *argument_mutations,
+        (
+            "home-overlaps-origin",
+            replaced(
+                ("environment", "HOME"),
+                "/srv/wafer-qeq/collection-origin/exp016-g1-collect-overlap/home",
+            ),
+        ),
+        (
+            "path-tail",
+            replaced(
+                ("environment", "PATH"),
+                "/usr/bin:/usr/local/sbin:/usr/local/bin:"
+                "/usr/sbin:/usr/bin:/sbin:/wrong-bin",
+            ),
+        ),
+        (
+            "pythonpath",
+            replaced(
+                ("environment", "PYTHONPATH"),
+                "/srv/wafer-qeq/wrong-origin/src",
+            ),
+        ),
+        (
+            "tmpdir",
+            replaced(
+                ("environment", "TMPDIR"),
+                "/srv/wafer-qeq/collection-evidence/"
+                "exp016-g1-collect-fixture/wrong-tmp",
+            ),
+        ),
+        (
+            "xdg-cache",
+            replaced(
+                ("environment", "XDG_CACHE_HOME"),
+                "/srv/wafer-qeq/collection-evidence/"
+                "exp016-g1-collect-fixture/wrong-cache",
+            ),
+        ),
+        (
+            "ledger",
+            replaced(
+                ("ledger", "path"),
+                "/srv/wafer-qeq/collection-evidence/wrong-ledger.jsonl",
+            ),
+        ),
+        (
+            "runner-noncanonical",
+            replaced(
+                ("runner", "path"),
+                "/srv/wafer-qeq/collection-origin/tools/../tools/"
+                "run_exp016_g1_source_gate.py",
+            ),
+        ),
+        (
+            "collector",
+            replaced(
+                ("collector", "path"),
+                "/srv/wafer-qeq/collection-origin/tools/wrong-collector.py",
+            ),
+        ),
+        (
+            "stdout",
+            replaced(("stdout",), {"unretained_diagnostic": "forged"}),
+        ),
+        (
+            "stderr",
+            replaced(("stderr",), {"unretained_diagnostic": "forged"}),
+        ),
+    ]
+    for _label, invalid_receipt in invalid_receipts:
+        with pytest.raises(VERIFY.GateError, match="collection receipt"):
+            VERIFY._validate_collection_receipt(
+                _canonical(invalid_receipt) + b"\n",
+                workspace=valid.workspace,
+                record=record,
+                ledger_raw=ledger_raw,
+                ledger_header=ledger_header,
+            )
+
 
 def test_collection_ledger_and_receipt_are_rechecked_after_load(
     tmp_path: Path,
@@ -696,7 +849,7 @@ def test_unsafe_or_ambiguous_xml_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(VERIFY.GateError, match="DTD or entity"):
         VERIFY.verify_junit(junit, contract, pytest_exit_code=0)
     junit.write_text(
-        '<testsuites><testsuite name="exp016-g1-source-v1" tests="1" '
+        '<testsuites><testsuite name="exp016-g1-source-v2" tests="1" '
         'failures="0" errors="0" skipped="0">'
         '<testcase classname="suite.alpha" /></testsuite></testsuites>',
         encoding="utf-8",
@@ -713,7 +866,7 @@ def test_utf16_dtd_and_entity_expansion_are_rejected_before_parse(
     text = (
         '<?xml version="1.0" encoding="UTF-16"?>'
         '<!DOCTYPE x [<!ENTITY y "test_a">]>'
-        '<testsuites><testsuite name="exp016-g1-source-v1" tests="1" '
+        '<testsuites><testsuite name="exp016-g1-source-v2" tests="1" '
         'failures="0" errors="0" skipped="0">'
         '<testcase classname="suite.alpha" name="&y;" />'
         "</testsuite></testsuites>"
@@ -729,7 +882,7 @@ def test_contradictory_suite_counters_and_case_status_are_rejected(
     _fixture_value, contract = _loaded(tmp_path, [("suite.alpha", "test_a")])
     junit = tmp_path / "junit.xml"
     junit.write_text(
-        '<testsuites><testsuite name="exp016-g1-source-v1" tests="1" '
+        '<testsuites><testsuite name="exp016-g1-source-v2" tests="1" '
         'failures="1" errors="0" skipped="0">'
         '<testcase classname="suite.alpha" name="test_a" />'
         "</testsuite></testsuites>",
@@ -738,7 +891,7 @@ def test_contradictory_suite_counters_and_case_status_are_rejected(
     with pytest.raises(VERIFY.GateError, match="non-pass count"):
         VERIFY.verify_junit(junit, contract, pytest_exit_code=0)
     junit.write_text(
-        '<testsuites><testsuite name="exp016-g1-source-v1" tests="1" '
+        '<testsuites><testsuite name="exp016-g1-source-v2" tests="1" '
         'failures="0" errors="0" skipped="0">'
         '<testcase classname="suite.alpha" name="test_a" '
         'status="notrun" result="skipped" /></testsuite></testsuites>',
@@ -828,7 +981,7 @@ def test_namespaced_status_metadata_is_rejected(tmp_path: Path) -> None:
     junit = tmp_path / "namespaced.xml"
     junit.write_text(
         '<testsuites xmlns:x="urn:waferqeq:adversarial"><testsuite '
-        'name="exp016-g1-source-v1" tests="1" failures="0" errors="0" '
+        'name="exp016-g1-source-v2" tests="1" failures="0" errors="0" '
         'skipped="0"><testcase classname="suite.alpha" name="test_a" '
         'x:status="notrun" /></testsuite></testsuites>',
         encoding="utf-8",
@@ -842,7 +995,7 @@ def test_testsuites_aggregate_counters_are_rejected(tmp_path: Path) -> None:
     junit = tmp_path / "aggregate.xml"
     junit.write_text(
         '<testsuites tests="1" failures="1" errors="0" skipped="0">'
-        '<testsuite name="exp016-g1-source-v1" tests="1" failures="0" '
+        '<testsuite name="exp016-g1-source-v2" tests="1" failures="0" '
         'errors="0" skipped="0"><testcase classname="suite.alpha" '
         'name="test_a" /></testsuite></testsuites>',
         encoding="utf-8",
@@ -867,7 +1020,7 @@ def test_unfrozen_outcome_attributes_are_rejected(
     _fixture_value, contract = _loaded(tmp_path, [("suite.alpha", "test_a")])
     junit = tmp_path / "outcome-attribute.xml"
     junit.write_text(
-        '<testsuites><testsuite name="exp016-g1-source-v1" tests="1" '
+        '<testsuites><testsuite name="exp016-g1-source-v2" tests="1" '
         f'failures="0" errors="0" skipped="0"{suite_attribute}>'
         f'<testcase classname="suite.alpha" name="test_a"{case_attribute} />'
         "</testsuite></testsuites>",
@@ -900,7 +1053,7 @@ def test_zero_disabled_count_and_wrong_suite_name_are_rejected(
     _fixture_value, contract = _loaded(tmp_path, [("suite.alpha", "test_a")])
     junit = tmp_path / "suite-metadata.xml"
     junit.write_text(
-        '<testsuites><testsuite name="exp016-g1-source-v1" disabled="0" '
+        '<testsuites><testsuite name="exp016-g1-source-v2" disabled="0" '
         'tests="1" failures="0" errors="0" skipped="0">'
         '<testcase classname="suite.alpha" name="test_a" />'
         "</testsuite></testsuites>",
@@ -948,7 +1101,7 @@ def test_control_characters_in_testcase_identity_are_rejected(
             attributes[attribute] = value
             junit = _junit(
                 tmp_path,
-                '<testcase '
+                "<testcase "
                 f'classname="{attributes["classname"]}" '
                 f'name="{attributes["name"]}" />',
             )

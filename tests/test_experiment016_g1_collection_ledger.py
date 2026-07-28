@@ -48,14 +48,8 @@ def test_identity_derivation_matches_pytest_xunit2_for_function_class_and_params
         )
 
     long_name_prefix = "test_request_utf8_depth_and_size_are_bounded["
-    long_name = (
-        long_name_prefix
-        + "x" * (16_443 - len(long_name_prefix) - 1)
-        + "]"
-    )
-    long_nodeid = (
-        "tests/test_experiment016_runtime_production.py::" + long_name
-    )
+    long_name = long_name_prefix + "x" * (16_443 - len(long_name_prefix) - 1) + "]"
+    long_nodeid = "tests/test_experiment016_runtime_production.py::" + long_name
     assert len(long_name) == 16_443
     assert len(long_nodeid) == 16_491
     assert COLLECT.testcase_identity(
@@ -99,7 +93,7 @@ def test_ledger_is_canonical_sorted_self_describing_and_digest_bound():
         records,
         test_files=("tests/alpha.py", "tests/beta.py"),
         deselected_nodes=("tests/alpha.py::test_no_windows",),
-        suite_name="exp016-g1-source-v1",
+        suite_name="exp016-g1-source-v2",
     )
     assert payload.endswith(b"\n")
     assert b"\r" not in payload
@@ -115,7 +109,7 @@ def test_ledger_is_canonical_sorted_self_describing_and_digest_bound():
         "nodeid_digest_scope": COLLECT.NODEID_DIGEST_SCOPE,
         "nodeid_sha256": COLLECT.nodeid_digest(records),
         "pytest_version": COLLECT.EXPECTED_PYTEST,
-        "suite_name": "exp016-g1-source-v1",
+        "suite_name": "exp016-g1-source-v2",
         "test_files": ["tests/alpha.py", "tests/beta.py"],
         "deselected_nodes": ["tests/alpha.py::test_no_windows"],
         "marker_expression": "not artifact_required",
@@ -192,19 +186,58 @@ def test_empty_duplicate_or_unsorted_ledgers_are_rejected(records):
 
 
 def test_collection_argv_is_outcome_free_and_uses_the_runner_selection(tmp_path):
+    from _pytest.config import PytestPluginManager
+
     runner = SimpleNamespace(
         TEST_FILES=("tests/a.py", "tests/b.py"),
         DESELECTED_NODES=("tests/a.py::test_windows",),
     )
     workspace = tmp_path / "workspace"
     arguments = COLLECT._collection_args(runner, workspace, tmp_path / "basetemp")
-    assert "--collect-only" in arguments
+    assert arguments == [
+        "-c",
+        "/dev/null",
+        f"--rootdir={workspace}",
+        f"--confcutdir={workspace}",
+        "-q",
+        "--noconftest",
+        "--strict-config",
+        "--strict-markers",
+        "-p",
+        "no:cacheprovider",
+        "-m",
+        "not artifact_required",
+        "-W",
+        "error",
+        "--color=no",
+        "-o",
+        "markers=artifact_required: requires an external artifact",
+        f"--basetemp={tmp_path / 'basetemp'}",
+        "--collect-only",
+        "--deselect=tests/a.py::test_windows",
+        "tests/a.py",
+        "tests/b.py",
+    ]
     assert not any(argument.startswith("--junitxml=") for argument in arguments)
-    assert arguments[-2:] == ["tests/a.py", "tests/b.py"]
-    assert "--deselect=tests/a.py::test_windows" in arguments
-    assert arguments[:2] == ["-c", "/dev/null"]
-    assert "--noconftest" in arguments
-    assert "not artifact_required" in arguments
+    assert COLLECT.RECEIPT_SCHEMA.endswith("collection-receipt.v2")
+    assert COLLECT.RECEIPT_VERSION == 2
+    assert COLLECT.COLLECTION_PATH_SEMANTICS == (
+        "absolute-collection-origin-provenance-with-role-relative-replay-v1"
+    )
+
+    plugin = COLLECT._CollectionPlugin(
+        mangle=lambda nodeid: ["tests", nodeid],
+        escape_name=lambda name: name,
+    )
+    plugin_manager = PytestPluginManager()
+    assert plugin_manager.register(plugin, name="g1-collection-smoke") == (
+        "g1-collection-smoke"
+    )
+    assert plugin_manager.unregister(plugin) is plugin
+    assert plugin.test_call_executed is False
+    with pytest.raises(COLLECT.CollectionError, match="test call phase"):
+        plugin.pytest_runtest_call(None)
+    assert plugin.test_call_executed is True
 
 
 def test_collection_outputs_must_be_external_fresh_paths(tmp_path, monkeypatch):
@@ -215,6 +248,12 @@ def test_collection_outputs_must_be_external_fresh_paths(tmp_path, monkeypatch):
         COLLECT.collect_ledger(
             workspace=workspace,
             ledger_path=workspace / "ledger.jsonl",
+            receipt_path=tmp_path / "receipt.json",
+        )
+    with pytest.raises(COLLECT.CollectionError, match="roles or layout"):
+        COLLECT.collect_ledger(
+            workspace=workspace,
+            ledger_path=tmp_path / "ledger.jsonl",
             receipt_path=tmp_path / "receipt.json",
         )
 
@@ -247,8 +286,8 @@ def test_source_manifest_exactly_rebuilds_workspace_and_excludes_control_cycle(
     (workspace / "README.md").write_text("source\n", encoding="utf-8")
     (workspace / ".git").mkdir()
     (workspace / ".git" / "config").write_text("ignored\n", encoding="utf-8")
-    contract = "provenance/g1/exp016-g1-linux-source-gate-v2.json"
-    manifest = "provenance/g1/exp016-g1-source-manifest-v1.jsonl"
+    contract = "provenance/g1/exp016-g1-linux-source-gate-v3.json"
+    manifest = "provenance/g1/exp016-g1-source-manifest-v2.jsonl"
     (workspace / contract).parent.mkdir(parents=True)
     (workspace / contract).write_text("excluded contract\n", encoding="utf-8")
     (workspace / manifest).write_text("excluded manifest\n", encoding="utf-8")

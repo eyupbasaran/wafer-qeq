@@ -10,7 +10,8 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = ROOT / ".github/workflows/exp016-g1-source.yml"
+WORKFLOW = ROOT / ".github/workflows/exp016-g1-source-v2.yml"
+FAILED_V1_WORKFLOW = ROOT / ".github/workflows/exp016-g1-source.yml"
 DECISION = ROOT / "provenance/g1/exp016-simulator-trust-boundary-v1.json"
 
 
@@ -254,9 +255,13 @@ def test_g1_authorizations_are_all_false_and_gate_order_is_orthogonal():
 
 def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     payload = WORKFLOW.read_bytes()
+    assert hashlib.sha256(FAILED_V1_WORKFLOW.read_bytes()).hexdigest() == (
+        "44f50bdc9d0b6b77013cbb2bc7b499daab214e774249ffecc5831949db0c0da4"
+    )
+
     assert payload and b"\r" not in payload and payload.endswith(b"\n")
     text = payload.decode("ascii")
-    assert "\n  push:\n    tags:\n      - private-g1-exp016-source-v1\n" in text
+    assert "\n  push:\n    tags:\n      - private-g1-exp016-source-v2\n" in text
     assert "workflow_dispatch" not in text
     assert "pull_request" not in text
     assert "branches:" not in text
@@ -279,7 +284,12 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert "c12837f173799602ae19e7232279c9ec08cb610a" in text
     assert 'git rev-parse "${g0_ref}^{commit}"' in text
     assert "private-g0-source-v2" in text
+    assert "private-g1-exp016-source-v2" in text
     assert "private-g1-exp016-source-v1" in text
+    assert "0acd11cc226174738de2752c9ce06c587d04322b" in text
+    assert "9957a4c1e9a92919236c1ca51772d52d4fd9a2dd" in text
+    assert "prior-failed-tag-object: 0acd11cc226174738de2752c9ce06c587d04322b" in text
+    assert 'git cat-file -t "${failed_ref}"' in text
     assert "git merge-base --is-ancestor" in text
     assert "a29d94637e2e4cab3c217ad6f28db26f588dde14" in text
     assert "git status --porcelain=v1 --untracked-files=all" in text
@@ -305,7 +315,7 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert "/usr/bin/cc --version" in text
     assert "-m pytest" not in text
     assert "tools/run_exp016_g1_source_gate.py" in text
-    assert "--contract provenance/g1/exp016-g1-linux-source-gate-v2.json" in text
+    assert "--contract provenance/g1/exp016-g1-linux-source-gate-v3.json" in text
     assert "tools/verify_exp016_g1_source_receipt.py" in text
     for forbidden in (
         " cslc ",

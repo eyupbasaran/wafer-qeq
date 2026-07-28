@@ -171,11 +171,14 @@ def _run(
     receipt = tmp_path / "evidence" / "gate.receipt.json"
     if preexisting_junit:
         receipt.parent.mkdir(parents=True)
-        receipt.with_name("gate.junit.xml").write_text(
-            "stale evidence",
-            encoding="utf-8",
-        )
+        for output in (
+            receipt.with_name("gate.junit.xml"),
+            receipt.with_name("gate.stdout.txt"),
+            receipt.with_name("gate.stderr.txt"),
+        ):
+            output.write_text("stale evidence", encoding="utf-8")
     monkeypatch.setattr(RUNNER, "_require_linux", lambda: None)
+    monkeypatch.setattr(RUNNER, "_validate_source_residency", lambda **_kwargs: None)
     _install_contract(monkeypatch, verifier)
     default_inventory = {
         "manifest_path": str(workspace / "provenance/g1/source-manifest.jsonl"),
@@ -209,7 +212,7 @@ def _run(
     return result, receipt
 
 
-def test_fixed_selection_and_command_have_no_sdk_launch_path(tmp_path):
+def test_fixed_selection_and_command_have_no_sdk_launch_path(tmp_path, monkeypatch):
     assert RUNNER.TEST_FILES == EXPECTED_TEST_FILES
     assert RUNNER.DESELECTED_NODES == EXPECTED_DESELECTIONS
     junit = tmp_path / "owned-junit.xml"
@@ -242,6 +245,30 @@ def test_fixed_selection_and_command_have_no_sdk_launch_path(tmp_path):
         item in {"cslc", "cs_python", "csrun", "fabric_simulator", "apptainer"}
         for item in argv
     )
+    resident_runner = workspace / RUNNER.RUNNER_SOURCE_PATH
+    resident_contract = workspace / RUNNER.CONTRACT_SOURCE_PATH
+    resident_runner.parent.mkdir(parents=True)
+    resident_contract.parent.mkdir(parents=True)
+    resident_runner.write_text("# exact runner source\n", encoding="utf-8")
+    resident_contract.write_text("{}\n", encoding="utf-8")
+    monkeypatch.setattr(RUNNER, "__file__", str(resident_runner))
+    RUNNER._validate_source_residency(
+        workspace=workspace.resolve(),
+        contract_path=resident_contract.resolve(),
+    )
+    with pytest.raises(RUNNER.RunnerError, match="contract is not the exact"):
+        RUNNER._validate_source_residency(
+            workspace=workspace.resolve(),
+            contract_path=(tmp_path / "substituted-contract.json").resolve(),
+        )
+    substituted_runner = tmp_path / "substituted-runner.py"
+    substituted_runner.write_text("# substituted runner\n", encoding="utf-8")
+    monkeypatch.setattr(RUNNER, "__file__", str(substituted_runner))
+    with pytest.raises(RUNNER.RunnerError, match="runner is not the exact"):
+        RUNNER._validate_source_residency(
+            workspace=workspace.resolve(),
+            contract_path=resident_contract.resolve(),
+        )
 
 
 def test_child_environment_is_allowlisted_and_uses_controlled_source(
@@ -267,6 +294,7 @@ def test_child_environment_is_allowlisted_and_uses_controlled_source(
     for forbidden in ("CMADDR", "CS_IP_ADDR", "PYTEST_ADDOPTS"):
         assert forbidden not in environment
     assert environment["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] == "1"
+
 
 def _contract_execution_record() -> dict[str, object]:
     return {
@@ -302,6 +330,8 @@ def _contract_execution_record() -> dict[str, object]:
         },
         "limits": {
             "max_junit_bytes": CONTRACT.MAX_JUNIT_BYTES,
+            "max_stdout_bytes": CONTRACT.MAX_STDOUT_BYTES,
+            "max_stderr_bytes": CONTRACT.MAX_STDERR_BYTES,
             "max_manifest_bytes": CONTRACT.MAX_MANIFEST_BYTES,
             "pytest_timeout_seconds": CONTRACT.PYTEST_TIMEOUT_SECONDS,
             "termination_grace_seconds": CONTRACT.TERMINATION_GRACE_SECONDS,
@@ -350,6 +380,9 @@ def test_success_uses_actual_zero_exit_and_publishes_owned_junit(
     result, receipt = _run(tmp_path, monkeypatch, verifier)
     assert result["status"] == "pass"
     assert result["outcome"] == "source-gate-passed"
+    assert result["schema"] == RUNNER.RECEIPT_SCHEMA
+    assert result["version"] == 2
+    assert result["path_semantics"] == RUNNER.RECEIPT_PATH_SEMANTICS
     assert result["process"]["returncode"] == 0
     assert result["process"]["timed_out"] is False
     assert result["process"]["signal"] is None
@@ -363,12 +396,21 @@ def test_success_uses_actual_zero_exit_and_publishes_owned_junit(
     junit = receipt.with_name("gate.junit.xml")
     assert result["junit"]["path"] == str(junit)
     assert junit.is_file()
+    stdout = receipt.with_name("gate.stdout.txt")
+    stderr = receipt.with_name("gate.stderr.txt")
+    assert result["process"]["stdout"]["path"] == str(stdout)
+    assert result["process"]["stderr"]["path"] == str(stderr)
+    assert stdout.read_bytes() == b"mocked pytest stdout\n"
+    assert stderr.read_bytes() == b""
+    assert result["process"]["stdout"]["sha256"] == RUNNER._sha256_bytes(
+        stdout.read_bytes()
+    )
+    assert result["process"]["stderr"]["sha256"] == RUNNER._sha256_bytes(b"")
     assert not Path(result["temporary_root"]["path"]).exists()
     kwargs = observed["kwargs"]
     assert kwargs["shell"] is False
     assert kwargs["start_new_session"] is True
     assert kwargs["env"] == result["environment"]["values"]
-
 
 
 def test_post_source_inventory_change_is_fail_closed(tmp_path, monkeypatch):
@@ -399,6 +441,8 @@ def test_post_source_inventory_change_is_fail_closed(tmp_path, monkeypatch):
     }
     assert result["errors"][-1]["stage"] == "post-source-inventory"
     assert "inventories differ" in result["errors"][-1]["message"]
+
+
 def test_nonzero_exit_is_not_replaceable_by_a_claimed_zero(
     tmp_path,
     monkeypatch,
@@ -516,9 +560,18 @@ def test_preexisting_junit_is_removed_before_launch_failure(tmp_path, monkeypatc
         verifier,
         preexisting_junit=True,
     )
-    assert result["outcome"] == "pytest-launch-failed"
-    assert result["junit"]["preexisting_removed"] is True
-    assert not receipt.with_name("gate.junit.xml").exists()
+    assert result["outcome"] == "runner-preflight-failed"
+    assert result["junit"]["preexisting_removed"] is False
+    assert receipt.with_name("gate.junit.xml").read_text(encoding="utf-8") == (
+        "stale evidence"
+    )
+    assert receipt.with_name("gate.stdout.txt").read_text(encoding="utf-8") == (
+        "stale evidence"
+    )
+    assert receipt.with_name("gate.stderr.txt").read_text(encoding="utf-8") == (
+        "stale evidence"
+    )
+    assert "pre-existing JUnit output is forbidden" in result["errors"][0]["message"]
 
 
 def test_published_and_verified_junit_digest_must_match(tmp_path, monkeypatch):

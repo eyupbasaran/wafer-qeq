@@ -1,7 +1,7 @@
 """Mint the prospective Experiment016 G1 JUnit identity ledger by collection only.
 
 This tool imports and collects the frozen test selection but never executes a
-test call phase.  Its deterministic JSONL output is later bound by the G1 v2
+test call phase.  Its deterministic JSONL output is later bound by the G1 v3
 contract before the qualifying source gate is allowed to run.
 """
 
@@ -26,7 +26,11 @@ from types import ModuleType
 
 LEDGER_HEADER_SCHEMA = "waferqeq.exp016.g1-testcase-ledger-header.v1"
 LEDGER_ENTRY_SCHEMA = "waferqeq.exp016.g1-testcase-ledger-entry.v1"
-RECEIPT_SCHEMA = "waferqeq.exp016.g1-testcase-collection-receipt.v1"
+RECEIPT_SCHEMA = "waferqeq.exp016.g1-testcase-collection-receipt.v2"
+RECEIPT_VERSION = 2
+COLLECTION_PATH_SEMANTICS = (
+    "absolute-collection-origin-provenance-with-role-relative-replay-v1"
+)
 DIGEST_SCOPE = "sha256-of-sorted-canonical-ascii-json-testcase-tuples-with-lf-v1"
 NODEID_DIGEST_SCOPE = "sha256-of-sorted-canonical-ascii-json-nodeids-with-lf-v1"
 EXPECTED_PYTHON = (3, 12, 3)
@@ -272,6 +276,7 @@ class _CollectionPlugin:
     ) -> None:
         self._mangle = mangle
         self._escape_name = escape_name
+        self.test_call_executed = False
         self.records: list[dict[str, str]] = []
 
     def pytest_collection_finish(self, session) -> None:
@@ -298,6 +303,11 @@ class _CollectionPlugin:
                 record["nodeid"],
             ),
         )
+
+    def pytest_runtest_call(self, item) -> None:
+        del item
+        self.test_call_executed = True
+        raise CollectionError("test call phase is forbidden during collection")
 
 
 def _atomic_write(path: Path, payload: bytes) -> None:
@@ -349,19 +359,26 @@ def collect_ledger(
             raise CollectionError("collection outputs must be outside the workspace")
         if output.exists() or output.is_symlink():
             raise CollectionError("collection output already exists")
+    if (
+        ledger_path.parent != receipt_path.parent
+        or ledger_path.name != "collection-ledger.jsonl"
+        or receipt_path.name != "collection-receipt.json"
+    ):
+        raise CollectionError("collection output roles or layout differ")
 
     runner = _load_runner(workspace)
     root = Path(tempfile.mkdtemp(prefix="exp016-g1-collect-", dir=receipt_path.parent))
     started = _utc_now()
     receipt: dict[str, object] = {
         "schema": RECEIPT_SCHEMA,
-        "version": 1,
+        "version": RECEIPT_VERSION,
         "status": "fail",
         "collection_only": True,
         "test_call_executed": False,
         "started_at_utc": started,
         "finished_at_utc": None,
         "workspace": str(workspace),
+        "path_semantics": COLLECTION_PATH_SEMANTICS,
         "selection": {
             "test_files": list(runner.TEST_FILES),
             "deselected_nodes": list(runner.DESELECTED_NODES),
@@ -394,6 +411,10 @@ def collect_ledger(
                 exit_code = int(pytest.main(arguments, plugins=[plugin]))
         finally:
             os.chdir(previous)
+        receipt["test_call_executed"] = plugin.test_call_executed
+        if plugin.test_call_executed:
+            raise CollectionError("test call phase occurred during collection")
+
         if exit_code != 0:
             raise CollectionError(f"pytest collection exit code was {exit_code}")
         ledger = render_ledger(
@@ -416,8 +437,6 @@ def collect_ledger(
                 "ledger": _evidence(ledger_path),
                 "runner": _evidence(workspace / "tools/run_exp016_g1_source_gate.py"),
                 "collector": _evidence(Path(__file__).resolve()),
-                "stdout": _evidence(stdout_path),
-                "stderr": _evidence(stderr_path),
             }
         )
     finally:

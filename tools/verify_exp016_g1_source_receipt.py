@@ -1,7 +1,7 @@
 """Independently verify an Experiment016 G1 source-gate success receipt.
 
 This verifier deliberately does not import the gate runner, the JUnit verifier,
-or the v2 contract helper.  It reconstructs their security-relevant constants,
+or the v3 contract helper.  It reconstructs their security-relevant constants,
 parses the retained JUnit independently, and compares the frozen source
 manifest with a fresh inventory of the whole workspace.
 """
@@ -21,34 +21,32 @@ import sys
 import xml.etree.ElementTree as ET
 
 
-CONTRACT_PATH = "provenance/g1/exp016-g1-linux-source-gate-v2.json"
-SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v1.jsonl"
-RECEIPT_NAME = "exp016-g1-source-v1.receipt.json"
-JUNIT_NAME = "exp016-g1-source-v1.junit.xml"
+CONTRACT_PATH = "provenance/g1/exp016-g1-linux-source-gate-v3.json"
+SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v2.jsonl"
+RECEIPT_NAME = "exp016-g1-source-v2.receipt.json"
+JUNIT_NAME = "exp016-g1-source-v2.junit.xml"
+STDOUT_NAME = "exp016-g1-source-v2.stdout.txt"
+STDERR_NAME = "exp016-g1-source-v2.stderr.txt"
 RUNNER_PATH = "tools/run_exp016_g1_source_gate.py"
-COLLECTION_LEDGER_PATH = (
-    "provenance/g1/exp016-g1-linux-testcase-ledger-v1.jsonl"
-)
+COLLECTION_LEDGER_PATH = "provenance/g1/exp016-g1-linux-testcase-ledger-v2.jsonl"
 COLLECTION_RECEIPT_PATH = (
-    "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v1.json"
+    "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v2.json"
 )
 JUNIT_VERIFIER_PATH = "tools/verify_exp016_g1_junit.py"
 OUTER_VERIFIER_PATH = "tools/verify_exp016_g1_source_receipt.py"
 
-CONTRACT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate.v2"
-RECORD_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-record.v2"
+CONTRACT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate.v3"
+RECORD_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-record.v3"
 COLLECTOR_PATH = "tools/collect_exp016_g1_testcase_ledger.py"
-RECEIPT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-runner-receipt.v1"
+RECEIPT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-receipt.v2"
 INNER_RESULT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-result.v1"
 OUTER_RESULT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-outer-result.v1"
 SOURCE_MANIFEST_SCHEMA = "waferqeq.exp016.g1-source-manifest.v1"
-SOURCE_RECORDS_SCOPE = (
-    "sha256-of-sorted-canonical-ascii-json-file-records-with-lf-v1"
-)
+SOURCE_RECORDS_SCOPE = "sha256-of-sorted-canonical-ascii-json-file-records-with-lf-v1"
 TESTCASE_DIGEST_SCOPE = (
     "sha256-of-sorted-canonical-ascii-json-testcase-tuples-with-lf-v1"
 )
-JUNIT_SUITE_NAME = "exp016-g1-source-v1"
+JUNIT_SUITE_NAME = "exp016-g1-source-v2"
 SOURCE_INVENTORY_SCOPE = (
     "all-regular-workspace-files-except-dot-git-and-two-control-files-v1"
 )
@@ -62,7 +60,15 @@ MAX_STDIO_BYTES = 16 * 1024 * 1024
 NODEID_DIGEST_SCOPE = "sha256-of-sorted-canonical-ascii-json-nodeids-with-lf-v1"
 LEDGER_HEADER_SCHEMA = "waferqeq.exp016.g1-testcase-ledger-header.v1"
 LEDGER_ENTRY_SCHEMA = "waferqeq.exp016.g1-testcase-ledger-entry.v1"
-COLLECTION_RECEIPT_SCHEMA = "waferqeq.exp016.g1-testcase-collection-receipt.v1"
+COLLECTION_RECEIPT_SCHEMA = "waferqeq.exp016.g1-testcase-collection-receipt.v2"
+COLLECTION_RECEIPT_VERSION = 2
+COLLECTION_PATH_SEMANTICS = (
+    "absolute-collection-origin-provenance-with-role-relative-replay-v1"
+)
+RECEIPT_PATH_SEMANTICS = (
+    "absolute-execution-origin-provenance-with-role-relative-replay-v1"
+)
+COLLECTION_SYSTEM_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 COLLECTION_MODE = "pytest-collect-only-no-test-call-v1"
 EXPECTED_PYTEST = "9.1.1"
 MAX_RECEIPT_BYTES = 8 * 1024 * 1024
@@ -147,7 +153,7 @@ CONTROL_BINDING_PATHS = {
     "ledger_collector": COLLECTOR_PATH,
     "outer_receipt_verifier": OUTER_VERIFIER_PATH,
     "runner": RUNNER_PATH,
-    "workflow": ".github/workflows/exp016-g1-source.yml",
+    "workflow": ".github/workflows/exp016-g1-source-v2.yml",
 }
 
 TRUST_DOCUMENT_PATHS = (
@@ -169,6 +175,15 @@ TRUST_DOCUMENT_PATHS = (
     (
         "audit_runtime_protocol",
         "experiments/016_generic_csl_backend/G1_AUDIT_RUNTIME_PROTOCOL.md",
+    ),
+    (
+        "failed_v1_campaign_record",
+        "provenance/g1/exp016-g1-source-v1-failure-record-v1.json",
+    ),
+    (
+        "v2_prospective_correction",
+        "experiments/016_generic_csl_backend/"
+        "G1_SOURCE_V2_PROSPECTIVE_CORRECTION_2026-07-28.md",
     ),
 )
 
@@ -237,9 +252,7 @@ def _validate_json_tree(value: object, *, depth: int = 0) -> int:
     if isinstance(value, float):
         _reject("E125", "JSON floating-point values are forbidden")
     if isinstance(value, list):
-        nodes = 1 + sum(
-            _validate_json_tree(item, depth=depth + 1) for item in value
-        )
+        nodes = 1 + sum(_validate_json_tree(item, depth=depth + 1) for item in value)
     elif isinstance(value, dict):
         if any(not isinstance(key, str) for key in value):
             _reject("E126", "JSON object key is not text")
@@ -463,7 +476,7 @@ def _mode_string(info: os.stat_result) -> str:
 def _file_evidence(
     value: object,
     *,
-    path: Path,
+    path: Path | PurePosixPath,
     code: str,
     label: str,
     payload: bytes | None,
@@ -484,12 +497,11 @@ def _file_evidence(
     )
     if size > max_size:
         _reject(code, f"{label} size exceeds the accepted limit")
-    digest = _lower_sha256(
-        evidence["sha256"], code=code, label=f"{label} digest"
-    )
+    digest = _lower_sha256(evidence["sha256"], code=code, label=f"{label} digest")
     if payload is not None and (size != len(payload) or digest != _sha256(payload)):
         _reject(code, f"{label} byte evidence differs")
     return evidence
+
 
 def _parse_source_manifest(payload: bytes) -> tuple[dict, list[dict]]:
     if not payload.endswith(b"\n") or b"\r" in payload:
@@ -530,8 +542,7 @@ def _parse_source_manifest(payload: bytes) -> tuple[dict, list[dict]]:
         or header["inventory_scope"] != SOURCE_INVENTORY_SCOPE
         or header["hash_algorithm"] != "sha256"
         or header["records_digest_scope"] != SOURCE_RECORDS_SCOPE
-        or header["control_paths_excluded_from_records"]
-        != list(CONTROL_EXCLUSIONS)
+        or header["control_paths_excluded_from_records"] != list(CONTROL_EXCLUSIONS)
     ):
         _reject("E142", "source manifest header identity differs")
     records = parsed[1:]
@@ -646,9 +657,7 @@ def _inventory_workspace(workspace: Path) -> tuple[list[dict], dict[str, bytes]]
                 )
                 total_bytes += len(payload)
                 if total_bytes > MAX_SOURCE_TOTAL_BYTES:
-                    _reject(
-                        "E152", "workspace source bytes exceed the accepted limit"
-                    )
+                    _reject("E152", "workspace source bytes exceed the accepted limit")
                 records.append(
                     {
                         "path": relative,
@@ -670,9 +679,7 @@ def _inventory_workspace(workspace: Path) -> tuple[list[dict], dict[str, bytes]]
 
 
 def _contract_file_binding(value: object, *, label: str, path: str) -> dict:
-    binding = _exact_keys(
-        value, {"path", "sha256"}, code="E131", label=label
-    )
+    binding = _exact_keys(value, {"path", "sha256"}, code="E131", label=label)
     if _safe_relative_path(binding["path"], code="E131", label=f"{label} path") != path:
         _reject("E131", f"{label} path differs")
     _lower_sha256(binding["sha256"], code="E131", label=f"{label} digest")
@@ -711,18 +718,14 @@ def _validate_claim_boundary(value: object) -> None:
 
 
 def _validate_authorization_map(value: object, *, code: str, label: str) -> dict:
-    authorization = _exact_keys(
-        value, set(AUTHORIZATION), code=code, label=label
-    )
+    authorization = _exact_keys(value, set(AUTHORIZATION), code=code, label=label)
     if any(authorization[key] is not False for key in AUTHORIZATION):
         _reject(code, f"{label} differs")
     return authorization
 
 
 def _validate_owner(value: object) -> None:
-    owner = _exact_keys(
-        value, set(EXPECTED_OWNER), code="E131", label="contract owner"
-    )
+    owner = _exact_keys(value, set(EXPECTED_OWNER), code="E131", label="contract owner")
     if owner != EXPECTED_OWNER:
         _reject("E131", "contract owner differs")
 
@@ -764,6 +767,7 @@ def _validate_repository(value: object) -> None:
             "origin",
             "visibility",
             "g0_parent",
+            "failed_g1_predecessor",
             "g1_tag_policy",
             "worktree_policy",
             "control_bindings",
@@ -795,6 +799,45 @@ def _validate_repository(value: object) -> None:
         for key in ("tag_object", "commit", "tree")
     ):
         _reject("E131", "contract G0 parent differs")
+    predecessor = _exact_keys(
+        repository["failed_g1_predecessor"],
+        {
+            "tag",
+            "tag_object",
+            "commit",
+            "tree",
+            "contract_sha256",
+            "source_manifest_sha256",
+            "collection_receipt_sha256",
+            "collection_ledger_sha256",
+            "github_run_id",
+            "github_artifact_id",
+            "terminal_state",
+            "process_launched",
+            "tag_ref_reemission_disclosed",
+            "immutable_and_execution_ineligible",
+        },
+        code="E131",
+        label="contract failed G1 predecessor",
+    )
+    if predecessor != {
+        "tag": "private-g1-exp016-source-v1",
+        "tag_object": "0acd11cc226174738de2752c9ce06c587d04322b",
+        "commit": "9957a4c1e9a92919236c1ca51772d52d4fd9a2dd",
+        "tree": "3c7e7f83c077d8f5186e255e3b4d370a3ae9b3d1",
+        "contract_sha256": "3a76746992533a7610011aa7028e735ced8150d984e5e4db05db507847e1eb49",
+        "source_manifest_sha256": "67dcbc7099c0e21aa3b9a7ccda544ff69f867b89e948359747ae415931a19f04",
+        "collection_receipt_sha256": "598e0090540a25138842ac8925e93e632cc3532733bd947a2b52a5cfe412d553",
+        "collection_ledger_sha256": "489c6bf8eb48d3cc140c1f4c7e082d6b014827365321496c317296b820e19093",
+        "github_run_id": 30394824374,
+        "github_artifact_id": 8702364426,
+        "terminal_state": "runner-preflight-failed",
+        "process_launched": False,
+        "tag_ref_reemission_disclosed": True,
+        "immutable_and_execution_ineligible": True,
+    }:
+        _reject("E131", "contract failed G1 predecessor differs")
+
     tag = _exact_keys(
         repository["g1_tag_policy"],
         {
@@ -802,15 +845,17 @@ def _validate_repository(value: object) -> None:
             "annotated_required",
             "signature_required",
             "g0_ancestry_required",
+            "failed_g1_predecessor_ancestry_required",
             "contract_sha256_in_message_required",
             "manifest_sha256_in_message_required",
             "workflow_sha256_in_message_required",
+            "prior_failed_tag_object_in_message_required",
         },
         code="E131",
         label="contract G1 tag policy",
     )
     if (
-        tag.get("required_tag") != "private-g1-exp016-source-v1"
+        tag.get("required_tag") != "private-g1-exp016-source-v2"
         or tag.get("signature_required") is not False
         or any(
             item is not True
@@ -899,9 +944,7 @@ def _validate_repository(value: object) -> None:
             label="contract trust-document binding",
         )
         identities.append((document["role"], document["path"]))
-        _lower_sha256(
-            document["sha256"], code="E131", label="trust-document digest"
-        )
+        _lower_sha256(document["sha256"], code="E131", label="trust-document digest")
     if tuple(identities) != TRUST_DOCUMENT_PATHS:
         _reject("E131", "contract trust-document identities differ")
 
@@ -947,14 +990,14 @@ def _validate_contract(contract: dict, manifest_raw: bytes) -> tuple[dict, dict]
         contract,
         {"schema", "version", "record", "record_sha256"},
         code="E130",
-        label="v2 contract envelope",
+        label="v3 contract envelope",
     )
     if (
         envelope["schema"] != CONTRACT_SCHEMA
-        or envelope["version"] != 2
+        or envelope["version"] != 3
         or type(envelope["version"]) is not int
     ):
-        _reject("E130", "v2 contract envelope identity differs")
+        _reject("E130", "v3 contract envelope identity differs")
     record = _exact_keys(
         envelope["record"],
         {
@@ -977,16 +1020,16 @@ def _validate_contract(contract: dict, manifest_raw: bytes) -> tuple[dict, dict]
             "authorization",
         },
         code="E131",
-        label="v2 contract record",
+        label="v3 contract record",
     )
     if (
         record["schema"] != RECORD_SCHEMA
-        or record["version"] != 2
+        or record["version"] != 3
         or type(record["version"]) is not int
         or record["gate_id"] != "EXP016-G1-SOURCE"
         or record["state"] != "frozen-source-only"
     ):
-        _reject("E131", "v2 contract record identity differs")
+        _reject("E131", "v3 contract record identity differs")
     _utc_seconds(record["frozen_at_utc"], code="E131", label="contract frozen time")
     _validate_claim_boundary(record["claim_boundary"])
     _validate_owner(record["owner"])
@@ -1271,11 +1314,18 @@ def _validate_receipt_policy(value: object) -> None:
             "external_receipt_sha256_required",
             "retain_all_attempts",
             "raw_junit_sha256_recorded",
+            "runner_receipt_path_semantics",
         },
         code="E139",
         label="contract receipt policy",
     )
-    if any(item is not True for item in policy.values()):
+    if policy["runner_receipt_path_semantics"] != RECEIPT_PATH_SEMANTICS:
+        _reject("E139", "contract runner-receipt path semantics differ")
+    if any(
+        item is not True
+        for key, item in policy.items()
+        if key != "runner_receipt_path_semantics"
+    ):
         _reject("E139", "contract receipt policy is not fully enabled")
 
 
@@ -1349,9 +1399,7 @@ def _validate_junit_ledger(value: object) -> dict:
         label="collection receipt size",
         minimum=1,
     )
-    _lower_sha256(
-        ledger["nodeid_sha256"], code="E145", label="nodeid digest"
-    )
+    _lower_sha256(ledger["nodeid_sha256"], code="E145", label="nodeid digest")
     _exact_int(
         ledger["expected_passed"],
         code="E145",
@@ -1520,12 +1568,32 @@ def _collection_evidence(
     return evidence
 
 
-def _expected_collection_argv(workspace: Path, root: Path) -> list[str]:
+def _canonical_posix_absolute_path(
+    value: object,
+    *,
+    code: str,
+    label: str,
+) -> PurePosixPath:
+    text = _exact_text(value, code=code, label=label, maximum=8192)
+    path = PurePosixPath(text)
+    if (
+        not path.is_absolute()
+        or text.startswith("//")
+        or "\\" in text
+        or path == PurePosixPath("/")
+        or path.as_posix() != text
+        or any(part in {".", ".."} for part in path.parts)
+    ):
+        _reject(code, f"{label} is not a canonical absolute POSIX path")
+    return path
+
+
+def _expected_collection_argv(origin: PurePosixPath, root: PurePosixPath) -> list[str]:
     return [
         "-c",
         "/dev/null",
-        f"--rootdir={workspace}",
-        f"--confcutdir={workspace}",
+        f"--rootdir={origin}",
+        f"--confcutdir={origin}",
         "-q",
         "--noconftest",
         "--strict-config",
@@ -1546,6 +1614,24 @@ def _expected_collection_argv(workspace: Path, root: Path) -> list[str]:
     ]
 
 
+def _expected_collection_environment(
+    origin: PurePosixPath,
+    root: PurePosixPath,
+    python_directory: PurePosixPath,
+) -> dict[str, str]:
+    result = dict(FIXED_ENVIRONMENT)
+    result.update(
+        {
+            "HOME": str(root / "home"),
+            "PATH": f"{python_directory}:{COLLECTION_SYSTEM_PATH}",
+            "PYTHONPATH": str(origin / "src"),
+            "TMPDIR": str(root / "tmp"),
+            "XDG_CACHE_HOME": str(root / "xdg-cache"),
+        }
+    )
+    return result
+
+
 def _validate_collection_receipt(
     payload: bytes,
     *,
@@ -1564,6 +1650,7 @@ def _validate_collection_receipt(
         {
             "schema",
             "version",
+            "path_semantics",
             "status",
             "collection_only",
             "test_call_executed",
@@ -1582,20 +1669,23 @@ def _validate_collection_receipt(
             "ledger",
             "runner",
             "collector",
-            "stdout",
-            "stderr",
         },
         code="E225",
         label="collection receipt",
     )
+    origin = _canonical_posix_absolute_path(
+        value["workspace"],
+        code="E225",
+        label="collection origin workspace",
+    )
     if (
         value["schema"] != COLLECTION_RECEIPT_SCHEMA
-        or value["version"] != 1
         or type(value["version"]) is not int
+        or value["version"] != COLLECTION_RECEIPT_VERSION
+        or value["path_semantics"] != COLLECTION_PATH_SEMANTICS
         or value["status"] != "pass"
         or value["collection_only"] is not True
         or value["test_call_executed"] is not False
-        or value["workspace"] != str(workspace)
         or value["pytest_version"] != EXPECTED_PYTEST
         or value["pytest_exit_code"] != 0
         or type(value["pytest_exit_code"]) is not int
@@ -1632,26 +1722,41 @@ def _validate_collection_receipt(
         code="E226",
         label="collection environment",
     )
-    home = _exact_text(
+    home = _canonical_posix_absolute_path(
         environment["HOME"],
         code="E226",
         label="collection HOME",
+    )
+    collection_root = home.parent
+    path_value = _exact_text(
+        environment["PATH"],
+        code="E226",
+        label="collection PATH",
         maximum=8192,
     )
-    collection_root = Path(home).parent
+    python_text, separator, system_path = path_value.partition(":")
+    python_directory = _canonical_posix_absolute_path(
+        python_text,
+        code="E226",
+        label="collection Python directory",
+    )
     if (
-        not collection_root.is_absolute()
-        or collection_root.name == ""
+        collection_root.name == ""
         or not collection_root.name.startswith("exp016-g1-collect-")
-        or home != str(collection_root / "home")
-        or command["cwd"] != str(workspace)
+        or collection_root.name == "exp016-g1-collect-"
+        or home != collection_root / "home"
+        or origin.is_relative_to(collection_root)
+        or collection_root.is_relative_to(origin)
+        or separator != ":"
+        or system_path != COLLECTION_SYSTEM_PATH
+        or command["cwd"] != str(origin)
         or type(command["argv"]) is not list
-        or command["argv"] != _expected_collection_argv(
-            workspace, collection_root
-        )
+        or command["argv"] != _expected_collection_argv(origin, collection_root)
     ):
         _reject("E226", "collection receipt command differs")
-    if environment != _expected_actual_environment(workspace, collection_root):
+    if environment != _expected_collection_environment(
+        origin, collection_root, python_directory
+    ):
         _reject("E226", "collection receipt environment differs")
 
     ledger_evidence = _collection_evidence(
@@ -1675,28 +1780,27 @@ def _validate_collection_receipt(
         payload=source_payloads[COLLECTOR_PATH],
         maximum=MAX_SOURCE_FILE_BYTES,
     )
-    stdout_evidence = _collection_evidence(
-        value["stdout"],
-        label="collection receipt stdout",
+
+    ledger_path = _canonical_posix_absolute_path(
+        ledger_evidence["path"],
         code="E227",
-        payload=None,
-        maximum=MAX_STDIO_BYTES,
+        label="collection receipt ledger path",
     )
-    stderr_evidence = _collection_evidence(
-        value["stderr"],
-        label="collection receipt stderr",
+    runner_path = _canonical_posix_absolute_path(
+        runner_evidence["path"],
         code="E227",
-        payload=None,
-        maximum=MAX_STDIO_BYTES,
+        label="collection receipt runner path",
     )
+    collector_path = _canonical_posix_absolute_path(
+        collector_evidence["path"],
+        code="E227",
+        label="collection receipt collector path",
+    )
+
     if (
-        ledger_evidence["path"] == ""
-        or runner_evidence["path"] != str(workspace / RUNNER_PATH)
-        or collector_evidence["path"] != str(workspace / COLLECTOR_PATH)
-        or stdout_evidence["path"]
-        != str(collection_root / "pytest-collect.stdout")
-        or stderr_evidence["path"]
-        != str(collection_root / "pytest-collect.stderr")
+        ledger_path != collection_root.parent / "collection-ledger.jsonl"
+        or runner_path != origin / RUNNER_PATH
+        or collector_path != origin / COLLECTOR_PATH
     ):
         _reject("E227", "collection receipt evidence path differs")
 
@@ -1893,14 +1997,13 @@ def _verify_junit(payload: bytes, ledger: dict) -> tuple[int, str]:
     return len(identities), digest
 
 
-def _expected_actual_argv(
-    workspace: Path,
-    temporary_root: Path,
+def _expected_origin_argv(
+    workspace: PurePosixPath,
+    temporary_root: PurePosixPath,
+    python_executable: PurePosixPath,
 ) -> list[str]:
-    result = _expected_normalized_argv()
-    python = str(Path(sys.executable).resolve())
     replacements = {
-        "{python_executable}": python,
+        "{python_executable}": str(python_executable),
         "--rootdir={workspace}": f"--rootdir={workspace}",
         "--confcutdir={workspace}": f"--confcutdir={workspace}",
         "--basetemp={temporary_root}/pytest-basetemp": (
@@ -1910,15 +2013,15 @@ def _expected_actual_argv(
             f"--junitxml={temporary_root / 'pytest.junit.xml'}"
         ),
     }
-    return [replacements.get(item, item) for item in result]
+    return [replacements.get(item, item) for item in _expected_normalized_argv()]
 
 
-def _expected_actual_environment(
-    workspace: Path,
-    temporary_root: Path,
+def _expected_origin_environment(
+    workspace: PurePosixPath,
+    temporary_root: PurePosixPath,
+    python_directory: PurePosixPath,
 ) -> dict[str, str]:
     result = dict(FIXED_ENVIRONMENT)
-    python_directory = Path(sys.executable).resolve().parent
     result.update(
         {
             "HOME": str(temporary_root / "home"),
@@ -1939,6 +2042,8 @@ def _validate_receipt(
     *,
     receipt_path: Path,
     junit_path: Path,
+    stdout_path: Path,
+    stderr_path: Path,
     workspace: Path,
     contract_path: Path,
     contract_raw: bytes,
@@ -1947,6 +2052,8 @@ def _validate_receipt(
     manifest_raw: bytes,
     manifest_header: dict,
     junit_raw: bytes,
+    stdout_raw: bytes,
+    stderr_raw: bytes,
     source_payloads: dict[str, bytes],
     passed: int,
     testcase_digest: str,
@@ -1956,6 +2063,7 @@ def _validate_receipt(
         {
             "schema",
             "version",
+            "path_semantics",
             "status",
             "outcome",
             "started_at_utc",
@@ -1981,8 +2089,9 @@ def _validate_receipt(
     )
     if (
         value["schema"] != RECEIPT_SCHEMA
-        or value["version"] != 1
+        or value["version"] != 2
         or type(value["version"]) is not int
+        or value["path_semantics"] != RECEIPT_PATH_SEMANTICS
         or value["status"] != "pass"
         or value["outcome"] != "source-gate-passed"
         or value["source_only"] is not True
@@ -2005,10 +2114,30 @@ def _validate_receipt(
     )
     if receipt_authorization != contract_authorization:
         _reject("E162", "receipt and contract authorization differ")
-    if value["workspace"] != str(workspace) or value["receipt_path"] != str(
-        receipt_path
+    origin_workspace = _canonical_posix_absolute_path(
+        value["workspace"],
+        code="E163",
+        label="receipt origin workspace",
+    )
+    origin_receipt_path = _canonical_posix_absolute_path(
+        value["receipt_path"],
+        code="E163",
+        label="receipt origin path",
+    )
+    origin_evidence = origin_receipt_path.parent
+    if (
+        origin_receipt_path.name != RECEIPT_NAME
+        or origin_workspace == origin_evidence
+        or origin_workspace.is_relative_to(origin_evidence)
+        or origin_evidence.is_relative_to(origin_workspace)
+        or receipt_path.name != RECEIPT_NAME
+        or junit_path.name != JUNIT_NAME
+        or stdout_path.name != STDOUT_NAME
+        or stderr_path.name != STDERR_NAME
+        or type(value["command"]) is not dict
+        or value["command"].get("cwd") != str(origin_workspace)
     ):
-        _reject("E163", "receipt workspace or receipt path differs")
+        _reject("E163", "receipt origin or replay role paths differ")
 
     inventory = _exact_keys(
         value["source_inventory"],
@@ -2019,7 +2148,7 @@ def _validate_receipt(
     if inventory["pre_post_equal"] is not True or inventory["pre"] != inventory["post"]:
         _reject("E167", "receipt pre/post source inventories differ")
     expected_inventory = {
-        "manifest_path": str(workspace / SOURCE_MANIFEST_PATH),
+        "manifest_path": str(origin_workspace / SOURCE_MANIFEST_PATH),
         "manifest_size_bytes": len(manifest_raw),
         "manifest_sha256": _sha256(manifest_raw),
         "entry_count": manifest_header["entry_count"],
@@ -2056,28 +2185,29 @@ def _validate_receipt(
         code="E164",
         label="receipt contract",
     )
+    origin_contract_path = origin_workspace / CONTRACT_PATH
     if (
-        contract_receipt["path"] != str(contract_path)
+        contract_receipt["path"] != str(origin_contract_path)
         or contract_receipt["schema"] != CONTRACT_SCHEMA
-        or contract_receipt["version"] != 2
+        or contract_receipt["version"] != 3
         or type(contract_receipt["version"]) is not int
         or contract_receipt["record_schema"] != RECORD_SCHEMA
-        or contract_receipt["record_version"] != 2
+        or contract_receipt["record_version"] != 3
         or type(contract_receipt["record_version"]) is not int
     ):
         _reject("E164", "receipt contract identity differs")
     _file_evidence(
         contract_receipt["file"],
-        path=contract_path,
+        path=origin_contract_path,
         code="E164",
         label="receipt contract file",
         payload=contract_raw,
         max_size=MAX_CONTRACT_BYTES,
     )
-    runner_path = workspace / RUNNER_PATH
+    origin_runner_path = origin_workspace / RUNNER_PATH
     _file_evidence(
         value["runner"],
-        path=runner_path,
+        path=origin_runner_path,
         code="E165",
         label="receipt runner",
         payload=source_payloads[RUNNER_PATH],
@@ -2085,7 +2215,7 @@ def _validate_receipt(
     )
     _file_evidence(
         value["junit"],
-        path=junit_path,
+        path=origin_evidence / JUNIT_NAME,
         code="E166",
         label="receipt JUnit",
         payload=junit_raw,
@@ -2129,19 +2259,18 @@ def _validate_receipt(
     )
     if temporary["created"] is not True or temporary["cleanup_succeeded"] is not True:
         _reject("E171", "receipt temporary-root lifecycle differs")
-    temporary_text = _exact_text(
+    temporary_root = _canonical_posix_absolute_path(
         temporary["path"],
         code="E171",
         label="receipt temporary-root path",
-        maximum=8192,
     )
-    temporary_root = Path(temporary_text)
+    replay_temporary_root = receipt_path.parent / temporary_root.name
     if (
-        not temporary_root.is_absolute()
-        or temporary_root.parent != receipt_path.parent
+        temporary_root.parent != origin_evidence
         or not temporary_root.name.startswith("exp016-g1-source-")
-        or temporary_root.exists()
-        or temporary_root.is_symlink()
+        or temporary_root.name == "exp016-g1-source-"
+        or replay_temporary_root.exists()
+        or replay_temporary_root.is_symlink()
     ):
         _reject("E171", "receipt temporary-root path or cleanup differs")
 
@@ -2151,9 +2280,26 @@ def _validate_receipt(
         code="E180",
         label="receipt command",
     )
+    argv = command["argv"]
     if (
-        command["argv"] != _expected_actual_argv(workspace, temporary_root)
-        or command["cwd"] != str(workspace)
+        type(argv) is not list
+        or not argv
+        or any(type(argument) is not str for argument in argv)
+    ):
+        _reject("E180", "receipt command argv differs")
+    python_executable = _canonical_posix_absolute_path(
+        argv[0],
+        code="E180",
+        label="receipt Python executable",
+    )
+    if (
+        argv
+        != _expected_origin_argv(
+            origin_workspace,
+            temporary_root,
+            python_executable,
+        )
+        or command["cwd"] != str(origin_workspace)
         or command["shell"] is not False
         or command["timeout_seconds"] != PYTEST_TIMEOUT_SECONDS
         or type(command["timeout_seconds"]) is not int
@@ -2166,7 +2312,11 @@ def _validate_receipt(
         code="E181",
         label="receipt environment",
     )
-    expected_environment = _expected_actual_environment(workspace, temporary_root)
+    expected_environment = _expected_origin_environment(
+        origin_workspace,
+        temporary_root,
+        python_executable.parent,
+    )
     if (
         environment["values"] != expected_environment
         or environment["constructed_without_inheritance"] is not True
@@ -2224,18 +2374,18 @@ def _validate_receipt(
         _reject("E191", "process timestamps escape the receipt interval")
     _file_evidence(
         process["stdout"],
-        path=temporary_root / "pytest.stdout",
+        path=origin_evidence / STDOUT_NAME,
         code="E192",
         label="receipt process stdout",
-        payload=None,
+        payload=stdout_raw,
         max_size=MAX_STDIO_BYTES,
     )
     _file_evidence(
         process["stderr"],
-        path=temporary_root / "pytest.stderr",
+        path=origin_evidence / STDERR_NAME,
         code="E192",
         label="receipt process stderr",
-        payload=None,
+        payload=stderr_raw,
         max_size=MAX_STDIO_BYTES,
     )
 
@@ -2289,10 +2439,12 @@ def verify_source_receipt(
     outer_path = workspace_path / OUTER_VERIFIER_PATH
     receipt_path = evidence_path / RECEIPT_NAME
     junit_path = evidence_path / JUNIT_NAME
+    stdout_path = evidence_path / STDOUT_NAME
+    stderr_path = evidence_path / STDERR_NAME
 
     contract_raw, _ = _read_regular_bytes(
         contract_path,
-        label="v2 contract",
+        label="v3 contract",
         max_bytes=MAX_CONTRACT_BYTES,
     )
     manifest_raw, _ = _read_regular_bytes(
@@ -2310,10 +2462,22 @@ def verify_source_receipt(
         label="retained JUnit",
         max_bytes=MAX_JUNIT_BYTES,
     )
+    stdout_raw, _ = _read_regular_bytes(
+        stdout_path,
+        label="retained pytest stdout",
+        max_bytes=MAX_STDIO_BYTES,
+        allow_empty=True,
+    )
+    stderr_raw, _ = _read_regular_bytes(
+        stderr_path,
+        label="retained pytest stderr",
+        max_bytes=MAX_STDIO_BYTES,
+        allow_empty=True,
+    )
 
     contract = _parse_json_bytes(
         contract_raw,
-        label="v2 contract",
+        label="v3 contract",
         canonical_document=True,
         trailing_lf=False,
     )
@@ -2379,6 +2543,8 @@ def verify_source_receipt(
         receipt,
         receipt_path=receipt_path,
         junit_path=junit_path,
+        stdout_path=stdout_path,
+        stderr_path=stderr_path,
         workspace=workspace_path,
         contract_path=contract_path,
         contract_raw=contract_raw,
@@ -2388,6 +2554,8 @@ def verify_source_receipt(
         source_payloads=source_payloads,
         manifest_raw=manifest_raw,
         manifest_header=manifest_header,
+        stdout_raw=stdout_raw,
+        stderr_raw=stderr_raw,
         passed=passed,
         testcase_digest=testcase_digest,
     )

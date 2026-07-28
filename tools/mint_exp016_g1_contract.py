@@ -1,4 +1,4 @@
-"""Mint the canonical Experiment016 G1 v2 source-only contract.
+"""Mint the canonical Experiment016 G1 v3 source-only contract.
 
 The minter reads and verifies already-produced source evidence. It never runs
 pytest, an SDK, a compiler, a simulator, or an experiment. The freeze timestamp
@@ -69,6 +69,20 @@ _JUNIT = _load_sibling(
     "_waferqeq_exp016_g1_junit_for_minter",
 )
 
+_EXECUTING_TOOL_PATHS = {
+    "minter": "tools/mint_exp016_g1_contract.py",
+    "contract": "tools/exp016_g1_contract.py",
+    "manifest": "tools/build_exp016_g1_source_manifest.py",
+    "outer_verifier": "tools/verify_exp016_g1_source_receipt.py",
+    "junit_verifier": "tools/verify_exp016_g1_junit.py",
+}
+_EXECUTING_TOOL_MODULES = {
+    "contract": _CONTRACT,
+    "manifest": _MANIFEST,
+    "outer_verifier": _OUTER,
+    "junit_verifier": _JUNIT,
+}
+
 
 def _sha256(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
@@ -135,15 +149,29 @@ def _read_regular_bytes(
         after_path = path.lstat()
     except OSError as error:
         raise MintError(f"{label} disappeared after reading") from error
-    if (
-        _snapshot(opened) != _snapshot(after_read)
-        or _snapshot(opened) != _snapshot(after_path)
+    if _snapshot(opened) != _snapshot(after_read) or _snapshot(opened) != _snapshot(
+        after_path
     ):
         raise MintError(f"{label} changed while reading")
     payload = b"".join(chunks)
     if len(payload) != opened.st_size:
         raise MintError(f"{label} size changed while reading")
     return payload
+
+
+_EXECUTING_TOOL_IMPORT_STATE = {
+    "minter": (
+        Path(__file__).resolve(),
+        _sha256(Path(__file__).resolve().read_bytes()),
+    ),
+    **{
+        role: (
+            Path(module.__file__).resolve(),
+            _sha256(Path(module.__file__).resolve().read_bytes()),
+        )
+        for role, module in _EXECUTING_TOOL_MODULES.items()
+    },
+}
 
 
 def _real_workspace(path: Path) -> Path:
@@ -177,6 +205,28 @@ def _workspace_file(
     return path, _read_regular_bytes(path, label=label, maximum=maximum)
 
 
+def _require_executing_tool_residency(workspace: Path) -> None:
+    if set(_EXECUTING_TOOL_IMPORT_STATE) != set(_EXECUTING_TOOL_PATHS):
+        raise MintError("executing tool residency map differs")
+    for role, relative in _EXECUTING_TOOL_PATHS.items():
+        expected = workspace.joinpath(*PurePosixPath(relative).parts)
+        actual, imported_sha256 = _EXECUTING_TOOL_IMPORT_STATE[role]
+        try:
+            resolved = expected.resolve(strict=True)
+            resolved.relative_to(workspace)
+        except (OSError, ValueError) as error:
+            raise MintError(f"executing {role} tool escapes the workspace") from error
+        if resolved != expected or actual != expected:
+            raise MintError(f"executing {role} tool is not workspace-resident")
+        payload = _read_regular_bytes(
+            expected,
+            label=f"executing {role} tool",
+            maximum=MAX_BOUND_FILE_BYTES,
+        )
+        if _sha256(payload) != imported_sha256:
+            raise MintError(f"executing {role} tool changed after import")
+
+
 def _contract_output_path(workspace: Path) -> Path:
     parts = PurePosixPath(_CONTRACT.CONTRACT_PATH).parts
     parent = workspace.joinpath(*parts[:-1])
@@ -185,7 +235,9 @@ def _contract_output_path(workspace: Path) -> Path:
         resolved_parent = parent.resolve(strict=True)
         resolved_parent.relative_to(workspace)
     except (OSError, ValueError) as error:
-        raise MintError("contract parent directory is absent or escapes workspace") from error
+        raise MintError(
+            "contract parent directory is absent or escapes workspace"
+        ) from error
     if not stat.S_ISDIR(parent_info.st_mode) or resolved_parent != parent:
         raise MintError("contract parent must be a direct real directory")
     return parent / parts[-1]
@@ -217,7 +269,7 @@ def assemble_contract(
     dependency_lock_sha256: Mapping[str, str],
     trust_document_sha256: Mapping[str, str],
 ) -> dict[str, object]:
-    """Purely assemble and strict-validate one canonical v2 envelope."""
+    """Purely assemble and strict-validate one canonical v3 envelope."""
 
     control_hashes = _validated_hash_map(
         control_sha256,
@@ -269,14 +321,40 @@ def assemble_contract(
                 "tree": "f7993213ffc9836cbed716ecb44096e252abb395",
                 "path_count": 106,
             },
+            "failed_g1_predecessor": {
+                "tag": "private-g1-exp016-source-v1",
+                "tag_object": "0acd11cc226174738de2752c9ce06c587d04322b",
+                "commit": "9957a4c1e9a92919236c1ca51772d52d4fd9a2dd",
+                "tree": "3c7e7f83c077d8f5186e255e3b4d370a3ae9b3d1",
+                "contract_sha256": (
+                    "3a76746992533a7610011aa7028e735ced8150d984e5e4db05db507847e1eb49"
+                ),
+                "source_manifest_sha256": (
+                    "67dcbc7099c0e21aa3b9a7ccda544ff69f867b89e948359747ae415931a19f04"
+                ),
+                "collection_receipt_sha256": (
+                    "598e0090540a25138842ac8925e93e632cc3532733bd947a2b52a5cfe412d553"
+                ),
+                "collection_ledger_sha256": (
+                    "489c6bf8eb48d3cc140c1f4c7e082d6b014827365321496c317296b820e19093"
+                ),
+                "github_run_id": 30394824374,
+                "github_artifact_id": 8702364426,
+                "terminal_state": "runner-preflight-failed",
+                "process_launched": False,
+                "tag_ref_reemission_disclosed": True,
+                "immutable_and_execution_ineligible": True,
+            },
             "g1_tag_policy": {
-                "required_tag": "private-g1-exp016-source-v1",
+                "required_tag": "private-g1-exp016-source-v2",
                 "annotated_required": True,
                 "signature_required": False,
                 "g0_ancestry_required": True,
+                "failed_g1_predecessor_ancestry_required": True,
                 "contract_sha256_in_message_required": True,
                 "manifest_sha256_in_message_required": True,
                 "workflow_sha256_in_message_required": True,
+                "prior_failed_tag_object_in_message_required": True,
             },
             "worktree_policy": {
                 "clean_required": True,
@@ -345,7 +423,7 @@ def assemble_contract(
             "strict_markers": True,
             "warnings": "error",
             "junit_family": "xunit2",
-            "junit_suite_name": "exp016-g1-source-v1",
+            "junit_suite_name": "exp016-g1-source-v2",
         },
         "command": {
             "normalized_argv": normalized_argv,
@@ -389,6 +467,7 @@ def assemble_contract(
             "external_receipt_sha256_required": True,
             "retain_all_attempts": True,
             "raw_junit_sha256_recorded": True,
+            "runner_receipt_path_semantics": (_CONTRACT.RUNNER_RECEIPT_PATH_SEMANTICS),
         },
         "authorization": dict(_CONTRACT.AUTHORIZATION),
     }
@@ -582,6 +661,8 @@ def _hash_bound_files(
         )
         trust_hashes[role] = _sha256(payload)
     return control_hashes, lock_hashes, trust_hashes
+
+
 def build_contract_bytes(
     workspace: str | Path,
     *,
@@ -659,7 +740,9 @@ def _atomic_create_contract(
         except FileExistsError as error:
             raise MintError("contract output already exists") from error
         except OSError as error:
-            raise MintError("contract cannot be atomically linked into place") from error
+            raise MintError(
+                "contract cannot be atomically linked into place"
+            ) from error
         try:
             loaded = _CONTRACT.load_contract(output)
         except _CONTRACT.ContractError as error:
@@ -688,6 +771,7 @@ def mint_contract(
     output = _contract_output_path(root)
     if output.exists() or output.is_symlink():
         raise MintError("contract output already exists")
+    _require_executing_tool_residency(root)
     payload, envelope = build_contract_bytes(
         root,
         frozen_at_utc=frozen_at_utc,
@@ -716,10 +800,7 @@ def _validate_cli_host(
         raise MintError("CLI minting requires Linux/POSIX")
     if architecture != "x86_64":
         raise MintError("CLI minting requires x86_64")
-    if (
-        python_implementation != "cpython"
-        or python_version != (3, 12, 3)
-    ):
+    if python_implementation != "cpython" or python_version != (3, 12, 3):
         raise MintError("CLI minting requires exact CPython 3.12.3")
     if pytest_version != "9.1.1":
         raise MintError("CLI minting requires pytest 9.1.1")
