@@ -1,0 +1,118 @@
+// Experiment016 descriptor-driven 2D CSL candidate v1.
+//
+// This is source for a compiler spike.  No compiler, simulator, hardware, or
+// performance claim follows from emitting it.
+
+param width: i16;
+param height: i16;
+param FIXTURE_ID: i16;
+param REDUCE_COLOR_ID: i16;
+
+const C0: color = @get_color(0);
+const C1: color = @get_color(1);
+const C2: color = @get_color(2);
+const C3: color = @get_color(3);
+const C4: color = @get_color(4);
+const C5: color = @get_color(5);
+const C6: color = @get_color(6);
+const C7: color = @get_color(7);
+const reduce_color: color = @get_color(REDUCE_COLOR_ID);
+
+// Local tasks 14--16 and exchange DSR/queue IDs 2--6 are disjoint from the
+// all-reduce entrypoints 17--20 and its queue/DSR ID 1 allocation.
+const send_task: local_task_id = @get_local_task_id(14);
+const receive_task: local_task_id = @get_local_task_id(15);
+const stage_task: local_task_id = @get_local_task_id(16);
+const reduce_entry_0: local_task_id = @get_local_task_id(17);
+const reduce_entry_1: local_task_id = @get_local_task_id(18);
+const reduce_entry_2: local_task_id = @get_local_task_id(19);
+const reduce_entry_3: local_task_id = @get_local_task_id(20);
+
+const reduce = @import_module(
+    "third_party/cerebras_allreduce/layout.csl", .{
+  .colors = [1]color{reduce_color},
+  .entrypoints = [4]local_task_id{
+    reduce_entry_0,
+    reduce_entry_1,
+    reduce_entry_2,
+    reduce_entry_3,
+  },
+  .width = width,
+  .height = height,
+});
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+  .width = width,
+  .height = height,
+});
+
+const ExchangeColors = struct {
+  receive_west: color,
+  send_east: color,
+  receive_east: color,
+  send_west: color,
+  receive_south: color,
+  send_north: color,
+  receive_north: color,
+  send_south: color,
+};
+
+fn exchange_colors(px: i16, py: i16) ExchangeColors {
+  const x_even: bool = (px % 2) == 0;
+  const y_even: bool = (py % 2) == 0;
+  return ExchangeColors{
+    .receive_west = if (x_even) C1 else C0,
+    .send_east = if (x_even) C0 else C1,
+    .receive_east = if (x_even) C2 else C3,
+    .send_west = if (x_even) C3 else C2,
+    .receive_south = if (y_even) C4 else C5,
+    .send_north = if (y_even) C5 else C4,
+    .receive_north = if (y_even) C7 else C6,
+    .send_south = if (y_even) C6 else C7,
+  };
+}
+
+layout {
+  // Only the three frozen synthetic fixtures are compile candidates.
+  @comptime_assert(
+      ((FIXTURE_ID == 1) and (width == 3) and (height == 1)) or
+      ((FIXTURE_ID == 2) and (width == 2) and (height == 2)) or
+      ((FIXTURE_ID == 3) and (width == 3) and (height == 1)));
+  @comptime_assert(REDUCE_COLOR_ID == 8);
+  @set_rectangle(width, height);
+
+  var py: i16 = 0;
+  while (py < height) : (py += 1) {
+    var px: i16 = 0;
+    while (px < width) : (px += 1) {
+      const colors = exchange_colors(px, py);
+      @set_tile_code(px, py, "pe.csl", .{
+        .memcpy_params = memcpy.get_params(px),
+        .reduce_params = reduce.get_params(px, py),
+        .px = px,
+        .py = py,
+        .width = width,
+        .height = height,
+        .c_receive_west = colors.receive_west,
+        .c_send_east = colors.send_east,
+        .c_receive_east = colors.receive_east,
+        .c_send_west = colors.send_west,
+        .c_receive_south = colors.receive_south,
+        .c_send_north = colors.send_north,
+        .c_receive_north = colors.receive_north,
+        .c_send_south = colors.send_south,
+        .SEND_TASK = send_task,
+        .RECEIVE_TASK = receive_task,
+        .STAGE_TASK = stage_task,
+      });
+    }
+  }
+
+  @export_name("program", [*]u32, true);
+  @export_name("arena", [*]u32, true);
+  @export_name("status", [*]u32, true);
+  @export_name("trace", [*]u32, true);
+
+  @export_name("reset_and_validate", fn()void);
+  @export_name("run_program", fn()void);
+}

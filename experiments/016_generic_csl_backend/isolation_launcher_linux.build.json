@@ -1,0 +1,75 @@
+{
+  "build": {
+    "argv": [
+      "{cc}",
+      "-std=c17",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-Wpedantic",
+      "-fno-common",
+      "-fno-ident",
+      "-ffile-prefix-map={repo_root}=.",
+      "-Wl,--build-id=none",
+      "{source}",
+      "-o",
+      "{output}"
+    ],
+    "environment": {
+      "LANG": "C",
+      "LC_ALL": "C",
+      "PATH": "/usr/bin:/bin",
+      "SOURCE_DATE_EPOCH": "0",
+      "TMPDIR": "{tmpdir}",
+      "TZ": "UTC"
+    },
+    "shell": false
+  },
+  "compiler": {
+    "binary_sha256": null,
+    "driver": "cc",
+    "identity_frozen": false,
+    "version": null
+  },
+  "forbidden_invocations": [
+    "apptainer",
+    "cs_python",
+    "cslc",
+    "fabric_simulator",
+    "wse"
+  ],
+  "operations": {
+    "cgroup": false,
+    "compile": false,
+    "fd_pinned_execution": false,
+    "inert_probe": false,
+    "isolation": false,
+    "namespace": false,
+    "native_launcher": false,
+    "production": false,
+    "protocol": false,
+    "trust_roots": false
+  },
+  "output": "isolation_launcher_linux",
+  "output_retention": "delete-after-test-never-publish",
+  "protocol_version": 2,
+  "qualification": {
+    "binary_reproducibility_claim": false,
+    "linux_runtime_qualified": false,
+    "privileged_host_qualified": false,
+    "release_eligible": false
+  },
+  "schema": "waferqeq.exp016.native-launcher-build.v1",
+  "source": {
+    "bytes": 2787,
+    "path": "isolation_launcher_linux.c",
+    "sha256": "0679e36116559ec0a1169c10637a2601ba18315271f6af3d1c20af3b65ec8e10"
+  },
+  "state": "development-disabled",
+  "target": {
+    "architecture": null,
+    "libc": null,
+    "os": "linux"
+  }
+}

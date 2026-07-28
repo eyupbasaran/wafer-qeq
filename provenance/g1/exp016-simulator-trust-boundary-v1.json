@@ -1,0 +1,111 @@
+{
+  "schema": "waferqeq.exp016.simulator-trust-boundary.v1",
+  "version": 1,
+  "decision_utc": "2026-07-28T15:37:30Z",
+  "owner": {
+    "name": "Eyüp Başaran",
+    "github": "eyupbasaran",
+    "email": "ebasaran21@ku.edu.tr"
+  },
+  "state": "prospective-pre-d0",
+  "repository": {
+    "visibility": "private",
+    "g0_parent_tag": "private-g0-source-v2",
+    "g0_parent_commit": "a29d94637e2e4cab3c217ad6f28db26f588dde14"
+  },
+  "document_bindings": {
+    "amendment_path": "experiments/016_generic_csl_backend/G1_SIMULATOR_TRUST_BOUNDARY_AMENDMENT_2026-07-28.md",
+    "amendment_sha256": "396fbfe02a29c0f3e2e7d7c2267ff1511158ce0756a335ef1a26b79659bee7b1",
+    "amended_b0_path": "experiments/016_generic_csl_backend/B0_EXECUTABLE_READINESS_AND_RUNBOOK_2026-07-26.md",
+    "amended_b0_sha256": "9f8731ec660102d3a47f09f39f4c9c4b162151c612240ee9b4d3ee8921cf0a5f"
+  },
+  "amendment": {
+    "amends": "experiments/016_generic_csl_backend/B0_EXECUTABLE_READINESS_AND_RUNBOOK_2026-07-26.md",
+    "reason": "The original hostile-same-UID isolation model exceeds the scientific claim needed for a dedicated simulator VM and is not implemented on the current host.",
+    "claim_boundary": "non-hostile dedicated-VM scientific reproducibility",
+    "malicious_same_uid_tamper_resistance_claimed": false,
+    "malicious_root_tamper_resistance_claimed": false,
+    "vendor_sdk_and_container_runtime_trusted": true,
+    "operator_trusted": true
+  },
+  "host_requirements": {
+    "os": "Ubuntu 24.04 LTS",
+    "architecture": "x86_64",
+    "host_control_python": "CPython 3.12.3",
+    "sdk_internal_python": "CPython 3.11.8",
+    "exclusive_vm_required": true,
+    "concurrent_experiments_allowed": false,
+    "clean_source_tag_required": true,
+    "fresh_campaign_roots_required": true,
+    "pre_and_post_process_census_required": true,
+    "exclusive_campaign_lock_required": true,
+    "endpoint_environment_keys_forbidden": [
+      "CMADDR",
+      "CS_IP_ADDR"
+    ],
+    "network_egress_state_must_be_recorded": true,
+    "bounded_process_group_cleanup_required": true,
+    "all_attempts_retained_in_denominator": true
+  },
+  "authenticated_external_tcb": {
+    "required": [
+      "host cslc wrapper bytes and filesystem identity",
+      "host version-probe launcher bytes and filesystem identity",
+      "host sdk_debug_shell wrapper bytes and filesystem identity",
+      "Apptainer executable, configuration, helpers, and version",
+      "SDK 2.10 SIF bytes, size, and SHA-256",
+      "in-SIF cslc-driver path, version stdout, and independently observed SHA-256",
+      "in-SIF Python path and version",
+      "hash-locked host-side Python compiler-audit and test dependencies"
+    ],
+    "sdk_sif_candidate": {
+      "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif",
+      "size_bytes": 3456897024,
+      "sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a",
+      "qualified_same_host": false
+    },
+    "cslc_driver_candidate": {
+      "internal_path": "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc-driver",
+      "version_stdout": "CSL version 2.10 (Cerebras SDK)\n",
+      "qualified_same_host": false
+    }
+  },
+  "evidence_policy": {
+    "development_compile_d0_promotable": false,
+    "failed_fixtures_remain_in_denominator": true,
+    "repair_requires_new_source_tag_and_campaign": true,
+    "compiled_vendor_artifacts_repository_policy": "external-private-evidence-only",
+    "simulator_stats_before_timing_freeze": "hash-and-quarantine-without-parsing",
+    "host_wall_time_scientifically_eligible": false,
+    "device_cycles_eligible_before_t0_freeze": false,
+    "result_based_reruns_allowed": false,
+    "sdk_version_shopping_allowed": false
+  },
+  "gate_order": [
+    "G1-S source and protocol freeze",
+    "G1-L same-host SDK and runtime qualification",
+    "D0 nonpromotable compiler observation",
+    "F0 observed output-schema freeze",
+    "C0 two fresh compile audits",
+    "C1 independent legality and resource headroom audit",
+    "U0 untimed synthetic Fabric Simulator transduction",
+    "N0 timer-free chemistry numerical correctness",
+    "T0 prospectively frozen simulator timing",
+    "H0 physical WSE-3 untimed qualification",
+    "H1 physical WSE-3 timing"
+  ],
+  "authorization": {
+    "compiler_observation": false,
+    "compile_promotion": false,
+    "simulator_launch": false,
+    "timing_analysis": false,
+    "wse_launch": false,
+    "performance_claim": false
+  },
+  "physical_wse3": {
+    "required_now": false,
+    "first_indispensable_gate": "H0 physical WSE-3 untimed qualification",
+    "contact_trigger": "After line, branch, and congested U0 simulator fixtures pass and the readiness packet is frozen; earlier contact is optional lead-time management.",
+    "professor_or_pi_required_now": false
+  }
+}
