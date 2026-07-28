@@ -1,0 +1,78 @@
+{
+  "schema": "waferqeq.experiment017-primary-sham-outcome-execution-policy",
+  "version": 1,
+  "status": "frozen-after-one-disclosed-post-policy-diagnostic-before-sentinel-and-matrix-execution",
+  "bindings": {
+    "manifest_sha256": "eab5c6a223ea0009a20137c4bbb2c88a8c129ed2d0181d84994b6cbffb460693",
+    "analysis_addendum_sha256": "2ceff15691bc87220c3ad36b27add15706f2da8db8426ec21fc1d632730ef52b",
+    "analysis_custody_sha256": "056775d176d84c6f6dc12cb12a54add1c284ac38b33eb58a63abfa63ca221fb2",
+    "sentinel_plan_sha256": "c8aaa400322e85efa12d465ad6898c3489954b01fe011395973685f3d5389bcc"
+  },
+  "reason": {
+    "trigger": "pre-execution fail-closed review found that accepting a merely self-hashed preexisting shard and an undefined retry namespace would permit unverifiable resume state",
+    "outcome_driven_selection": false,
+    "known_diagnostic_fact_when_frozen": "ordinal 0 had completed once without an asserted stage failure; no objective tuple, stop reason, endpoint class, or result digest value was exposed or retained",
+    "security_or_custody_scope_only": true
+  },
+  "supersession": {
+    "analysis_field": "failure_and_cap_policy.retry_policy",
+    "superseded_value": "retain every immutable attempt; infrastructure retries use a new attempt namespace and never replace the original shard",
+    "replacement_value": "v1 permits no in-campaign retry or attempt namespace; infrastructure-class failure aborts before shard publication, and any retry requires a new campaign directory and newly bound execution closure"
+  },
+  "resume_policy": {
+    "preexisting_shard_skips_execution": false,
+    "exact_cell_is_always_reexecuted": true,
+    "preexisting_shard_must_validate_before_comparison": true,
+    "fresh_and_preexisting_canonical_bytes_must_match": true,
+    "byte_mismatch_is_campaign_fatal": true,
+    "self_hash_establishes_integrity_not_authenticity": true,
+    "committed_shard_may_be_replaced": false
+  },
+  "failure_classification": {
+    "campaign_fatal_without_cell_shard": [
+      "runner integrity or reconstruction error",
+      "source or runtime environment drift",
+      "filesystem or operating-system error",
+      "memory exhaustion",
+      "interpreter system error",
+      "source snapshot mutation",
+      "publication race or no-clobber failure"
+    ],
+    "retained_as_immutable_cell_stage_failure": [
+      "deterministic optimizer exception not classified as campaign-fatal",
+      "deterministic independent-certifier exception not classified as campaign-fatal",
+      "deterministic synthetic-lowering exception not classified as campaign-fatal",
+      "deterministic synthetic-verifier exception not classified as campaign-fatal"
+    ],
+    "classification_is_a_complete_infrastructure_oracle": false,
+    "ambiguous_failure_action": "abort the campaign and investigate before assigning a scientific cell status",
+    "candidate_solve_cap_is_exception": false,
+    "candidate_solve_cap_remains_equal_budget_censoring": true
+  },
+  "new_campaign_policy": {
+    "required_after_infrastructure_failure": true,
+    "required_after_source_or_environment_change": true,
+    "requires_new_output_directory": true,
+    "requires_new_execution_source_and_environment_closure": true,
+    "may_replace_or_delete_prior_campaign_shards": false
+  },
+  "scientific_policy_unchanged": {
+    "planned_cell_count": 560,
+    "matrix_members_payloads_capacities_or_arms_changed": false,
+    "objective_contract_changed": false,
+    "candidate_solve_cap_changed": false,
+    "strata_changed": false,
+    "success_filtering_allowed": false,
+    "failed_or_capped_cell_exclusion_allowed": false,
+    "matched_main_comparator_requirement_changed": false,
+    "restricted_four_state_followup_requirement_changed": false
+  },
+  "claim_boundary": {
+    "evidence_eligible": false,
+    "formal_external_preregistration_claim_allowed": false,
+    "chemistry_relevance_verified": false,
+    "csl_generated_or_compiled": false,
+    "fabric_simulator_execution_verified": false,
+    "physical_wse3_execution_verified": false
+  }
+}
