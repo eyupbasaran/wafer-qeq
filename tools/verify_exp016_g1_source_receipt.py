@@ -185,6 +185,10 @@ TRUST_DOCUMENT_PATHS = (
         "provenance/g1/exp016-g1-source-v2-pretag-smoke-failure-record-v1.json",
     ),
     (
+        "failed_v2_pretag_source_gate_record",
+        "provenance/g1/exp016-g1-source-v2-pretag-source-gate-failure-record-v1.json",
+    ),
+    (
         "v2_prospective_correction",
         "experiments/016_generic_csl_backend/"
         "G1_SOURCE_V2_PROSPECTIVE_CORRECTION_2026-07-28.md",

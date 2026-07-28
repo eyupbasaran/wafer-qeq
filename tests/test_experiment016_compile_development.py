@@ -507,7 +507,7 @@ def test_executable_disappearance_is_retained_as_identity_failure(
     )
     result = COMPILE.run_development_compile(
         workspace=tmp_path,
-        run_name=f"self-delete-{stage}",
+        run_name=f"self-delete-run-{stage}",
         cslc_path=compiler_path,
         cslc_version_probe_path=probe_path,
         _process_runner=compiler,
@@ -736,7 +736,10 @@ def test_output_tree_rejects_symlink(tmp_path: Path) -> None:
         (root / "escape.bin").symlink_to(outside)
     except OSError:
         pytest.skip("host cannot create a test symlink")
-    with pytest.raises(COMPILE.TreeInventoryError, match="forbidden"):
+    with pytest.raises(
+        COMPILE.TreeInventoryError,
+        match="unsafe file entry in tree",
+    ):
         COMPILE._inventory_tree(
             root,
             max_entries=10,
