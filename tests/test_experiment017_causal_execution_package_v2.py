@@ -184,8 +184,10 @@ def _refresh_source_boundary(
         "inventory_sha256_scope": package.SOURCE_INVENTORY_SHA256_SCOPE,
         "legal_clearance_claimed": False,
         "mandatory_support_paths": list(package.MANDATORY_BOUNDARY_SUPPORT_PATHS),
-        "minimum_boundary_file_count": 87,
-        "minimum_scientific_dependency_file_count": 86,
+        "minimum_boundary_file_count": package.MINIMUM_BOUNDARY_FILE_COUNT,
+        "minimum_scientific_dependency_file_count": (
+            package.MINIMUM_SCIENTIFIC_DEPENDENCY_FILE_COUNT
+        ),
         "protocol_builder_is_nonfunctional_support": True,
         "public_release_policy_satisfied": True,
         "release_scope": package.SOURCE_BOUNDARY_RELEASE_SCOPE,
@@ -335,6 +337,20 @@ def _build_repository(
         package.MANDATORY_PROTOCOL_BUILDER_PATH,
         b"# synthetic nonfunctional protocol builder\n",
     )
+    for path in package.MANDATORY_BOUNDARY_SUPPORT_PATHS:
+        if path in {
+            ".gitattributes",
+            package.MANDATORY_PROTOCOL_BUILDER_PATH,
+            package.MANDATORY_RUNNER_PLAN_PATH,
+        }:
+            continue
+        if path in package.MANDATORY_PACKAGE_MARKER_PATHS:
+            raw = b""
+        elif path == package.MANDATORY_VALIDATION_LOCK_PATH:
+            raw = b"pytest==9.1.1\n"
+        else:
+            raw = b"# Synthetic mandatory self-audit support\n"
+        _write(root, path, raw)
     if include_public_release_metadata:
         _write(root, "LICENSE", b"Synthetic project license for fixture use.\n")
         blockers = (
@@ -525,16 +541,14 @@ def _build_repository(
         "status": "causal-followup-dry-plan-verified",
     }
     plan_bytes = _canonical(plan)
+    _write(root, package.MANDATORY_RUNNER_PLAN_PATH, plan_bytes)
 
     phase3_paths = {path for _role, path in layout.phase3_components}
     portfolio_paths = {path for _role, path in layout.portfolio_components}
     closure_runner_paths = set(runner_paths)
     if wrong_runner_closure:
         closure_runner_paths.remove(layout.preflight_relative_path)
-    support_paths = {
-        ".gitattributes",
-        package.MANDATORY_PROTOCOL_BUILDER_PATH,
-    }
+    support_paths = set(package.MANDATORY_BOUNDARY_SUPPORT_PATHS)
     if include_public_release_metadata:
         support_paths.update({"LICENSE", package.THIRD_PARTY_PATH})
     if overlapping_support_closure:
@@ -591,9 +605,14 @@ def _build_repository(
         "functional-source": set(runner_paths) | phase3_paths,
         "sealed-portfolio-evidence": portfolio_paths,
         "source-custody-controls": control_paths,
-        "source-custody-support": {".gitattributes"},
-        "source-custody-tool": {package.MANDATORY_PROTOCOL_BUILDER_PATH},
     }
+    for path, allowed in package.MANDATORY_BOUNDARY_SUPPORT_CLASSIFICATIONS.items():
+        identifier = (
+            "source-custody-tool"
+            if path == package.MANDATORY_PROTOCOL_BUILDER_PATH
+            else sorted(allowed)[0]
+        )
+        classification_groups.setdefault(identifier, set()).add(path)
     extra_paths = set(paths) - set().union(*classification_groups.values())
     if extra_paths:
         classification_groups["release-metadata"] = extra_paths
@@ -690,11 +709,44 @@ def _amend_c0(fixture: SyntheticRepository) -> None:
 
 def _replace_plan(fixture: SyntheticRepository, plan: dict[str, Any]) -> None:
     fixture.plan_bytes = _canonical(plan)
+    _write(fixture.root, package.MANDATORY_RUNNER_PLAN_PATH, fixture.plan_bytes)
+
+    manifest_path = fixture.root / Path(fixture.layout.closure_manifest_relative_path)
+    manifest = json.loads(manifest_path.read_bytes())
+    support = next(
+        closure
+        for closure in manifest["closures"]
+        if closure["id"] == package.SUPPORT_CLOSURE_ID
+    )
+    support_paths = {member["path"] for member in support["members"]}
+    replacement = _closure(fixture.root, package.SUPPORT_CLOSURE_ID, support_paths)
+    manifest["closures"] = sorted(
+        (
+            replacement if closure["id"] == package.SUPPORT_CLOSURE_ID else closure
+            for closure in manifest["closures"]
+        ),
+        key=lambda closure: closure["id"],
+    )
+    manifest_raw = _canonical(manifest)
+    manifest_path.write_bytes(manifest_raw)
+
     policy_path = fixture.root / Path(fixture.layout.policy_relative_path)
     policy = json.loads(policy_path.read_bytes())
-    policy["source_release_boundary"]["runner_plan_sha256"] = package.sha256_bytes(
-        fixture.plan_bytes
-    )
+    policy["required_closure_manifests"] = [
+        {
+            "path": fixture.layout.closure_manifest_relative_path,
+            "sha256": package.sha256_bytes(manifest_raw),
+        }
+    ]
+    policy["required_closures"] = [
+        {
+            "authority_sha256": closure["authority_sha256"],
+            "file_count": closure["file_count"],
+            "id": closure["id"],
+        }
+        for closure in manifest["closures"]
+    ]
+    _refresh_source_boundary(policy, manifest, fixture.plan_bytes)
     policy_path.write_bytes(_canonical(policy))
     _amend_c0(fixture)
 
@@ -990,7 +1042,7 @@ def test_candidate_refuses_nonstable_plan_provider(tmp_path: Path) -> None:
         )
 
 
-def test_public_boundary_is_bound_with_exact_85_86_87_counts(
+def test_public_boundary_is_bound_with_exact_85_86_99_counts(
     tmp_path: Path,
 ) -> None:
     fixture = _build_repository(tmp_path)
@@ -998,9 +1050,9 @@ def test_public_boundary_is_bound_with_exact_85_86_87_counts(
     boundary = custody["source_release_boundary"]
     assert boundary["functional_file_count"] == 85
     assert boundary["minimum_scientific_dependency_file_count"] == 86
-    assert boundary["minimum_boundary_file_count"] == 87
-    assert boundary["file_count"] == 89
-    assert boundary["support_file_count"] == 4
+    assert boundary["minimum_boundary_file_count"] == 99
+    assert boundary["file_count"] == 101
+    assert boundary["support_file_count"] == 16
     assert boundary["visibility"] == "public"
     assert boundary["public_release_policy_satisfied"] is True
     assert boundary["legal_clearance_claimed"] is False
@@ -1718,16 +1770,17 @@ def test_fourth_nonfunctional_support_closure_is_accepted_and_disjoint(
 
     manifest_path = fixture.root / Path(fixture.layout.closure_manifest_relative_path)
     manifest = json.loads(manifest_path.read_bytes())
+    existing_support = next(
+        item
+        for item in manifest["closures"]
+        if item["id"] == package.SUPPORT_CLOSURE_ID
+    )
+    support_paths = {member["path"] for member in existing_support["members"]}
+    support_paths.add(support_path)
     support = _closure(
         fixture.root,
         package.SUPPORT_CLOSURE_ID,
-        {
-            ".gitattributes",
-            "LICENSE",
-            package.MANDATORY_PROTOCOL_BUILDER_PATH,
-            package.THIRD_PARTY_PATH,
-            support_path,
-        },
+        support_paths,
     )
     manifest["closures"] = [
         support if item["id"] == package.SUPPORT_CLOSURE_ID else item

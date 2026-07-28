@@ -97,10 +97,59 @@ SOURCE_BOUNDARY_CLAIM: Final = (
 MANDATORY_PROTOCOL_BUILDER_PATH: Final = (
     "tools/build_experiment017_primary_sham_causal_followup_protocol_v2.py"
 )
-MANDATORY_BOUNDARY_SUPPORT_PATHS: Final = (
-    ".gitattributes",
-    MANDATORY_PROTOCOL_BUILDER_PATH,
+MANDATORY_HISTORICAL_PRESERVATION_PATHS: Final = (
+    "tests/test_experiment017_causal_execution_package_v1.py",
+    "tools/verify_experiment017_causal_execution_package_v1.py",
 )
+MANDATORY_CUSTODY_TOOL_PATHS: Final = (
+    "tools/audit_git_staging_allowlist_v1.py",
+    "tools/build_experiment017_g0_source_controls_v1.py",
+    "tools/verify_experiment017_source_release_boundary_v1.py",
+)
+MANDATORY_CUSTODY_TEST_PATHS: Final = (
+    "tests/test_experiment017_g0_source_controls_v1.py",
+    "tests/test_experiment017_source_release_boundary_v1.py",
+    "tests/test_git_staging_allowlist_v1.py",
+)
+MANDATORY_PACKAGE_MARKER_PATHS: Final = ("tests/__init__.py", "tools/__init__.py")
+MANDATORY_RUNNER_PLAN_PATH: Final = (
+    "provenance/g0/experiment017-causal-runner-plan-v2-linux.json"
+)
+MANDATORY_VALIDATION_LOCK_PATH: Final = "requirements/linux-py311-dev-formal.txt"
+MANDATORY_BOUNDARY_SUPPORT_CLASSIFICATIONS: Final[Mapping[str, frozenset[str]]] = {
+    ".gitattributes": frozenset({"source-custody-support"}),
+    MANDATORY_PROTOCOL_BUILDER_PATH: frozenset(
+        {"source-custody-support", "source-custody-tool"}
+    ),
+    MANDATORY_RUNNER_PLAN_PATH: frozenset({"source-custody-evidence"}),
+    MANDATORY_VALIDATION_LOCK_PATH: frozenset({"build-metadata"}),
+    **{
+        path: frozenset({"source-custody-tool"})
+        for path in (
+            *MANDATORY_CUSTODY_TOOL_PATHS,
+            MANDATORY_HISTORICAL_PRESERVATION_PATHS[1],
+        )
+    },
+    **{
+        path: frozenset({"source-custody-test"})
+        for path in (
+            *MANDATORY_CUSTODY_TEST_PATHS,
+            MANDATORY_HISTORICAL_PRESERVATION_PATHS[0],
+        )
+    },
+    **{
+        path: frozenset({"source-custody-support"})
+        for path in MANDATORY_PACKAGE_MARKER_PATHS
+    },
+}
+MANDATORY_BOUNDARY_SUPPORT_PATHS: Final = tuple(
+    sorted(
+        MANDATORY_BOUNDARY_SUPPORT_CLASSIFICATIONS,
+        key=lambda item: item.encode("utf-8"),
+    )
+)
+MINIMUM_SCIENTIFIC_DEPENDENCY_FILE_COUNT: Final = 86
+MINIMUM_BOUNDARY_FILE_COUNT: Final = 85 + len(MANDATORY_BOUNDARY_SUPPORT_PATHS)
 THIRD_PARTY_PATH: Final = "THIRD_PARTY.json"
 SOURCE_BOUNDARY_ALLOWED_CLASSIFICATIONS: Final = frozenset(
     {
@@ -111,6 +160,7 @@ SOURCE_BOUNDARY_ALLOWED_CLASSIFICATIONS: Final = frozenset(
         "project-test",
         "release-metadata",
         "sealed-portfolio-evidence",
+        "source-custody-evidence",
         "source-custody-support",
         "source-custody-test",
         "source-custody-tool",
@@ -2056,13 +2106,11 @@ def _reconstruct_source_inventory_raw(
         raise CausalExecutionPackageV2Error(
             "runner closure omits reviewed preregistration correction sources"
         )
-    if classifications.get(MANDATORY_PROTOCOL_BUILDER_PATH) not in {
-        "source-custody-support",
-        "source-custody-tool",
-    }:
-        raise CausalExecutionPackageV2Error(
-            "protocol builder is not classified as nonfunctional source custody"
-        )
+    for path, allowed in MANDATORY_BOUNDARY_SUPPORT_CLASSIFICATIONS.items():
+        if path not in support_members or classifications.get(path) not in allowed:
+            raise CausalExecutionPackageV2Error(
+                f"mandatory support is absent or misclassified: {path}"
+            )
     entries.sort(key=lambda item: item["path"].encode("utf-8"))
     inventory_raw = (
         canonical_json_bytes(
@@ -2359,12 +2407,13 @@ def _validate_public_source_release_boundary(
         or record["runner_plan_sha256_scope"] != RUNNER_PLAN_SHA256_SCOPE
         or record["mandatory_support_paths"] != list(MANDATORY_BOUNDARY_SUPPORT_PATHS)
         or record["protocol_builder_is_nonfunctional_support"] is not True
-        or record["minimum_scientific_dependency_file_count"] != 86
-        or record["minimum_boundary_file_count"] != 87
+        or record["minimum_scientific_dependency_file_count"]
+        != MINIMUM_SCIENTIFIC_DEPENDENCY_FILE_COUNT
+        or record["minimum_boundary_file_count"] != MINIMUM_BOUNDARY_FILE_COUNT
         or record["functional_file_count"] != 85
         or record["file_count"] != source_file_count
         or record["support_file_count"] != support_count
-        or source_file_count < 87
+        or source_file_count < MINIMUM_BOUNDARY_FILE_COUNT
         or observed_counts != dict(source_classification_counts)
         or record["inventory_sha256"] != sha256_bytes(source_inventory_raw)
         or _require_sha256(
@@ -2560,6 +2609,14 @@ def _validate_policy(
         closure_summaries=closure_summaries,
         support_members=support_members,
     )
+    retained_plan = committed.get(MANDATORY_RUNNER_PLAN_PATH)
+    if (
+        retained_plan is None
+        or sha256_bytes(retained_plan) != source_release_boundary["runner_plan_sha256"]
+    ):
+        raise CausalExecutionPackageV2Error(
+            "retained Linux runner plan does not match the boundary plan digest"
+        )
     validated = dict(policy)
     validated["source_release_boundary"] = source_release_boundary
     return validated

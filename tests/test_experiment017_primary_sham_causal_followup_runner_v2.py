@@ -42,11 +42,22 @@ PLAN_HASHES = {
         "e419429df14566c71451ab321882fad69d4da93f5a1c6aaf9731da739084ce00"
     ),
 }
-PRODUCTION_V2_ARTIFACTS = (
+RETAINED_OUTCOME_FREE_V2_CONTROLS = (
     runner.PROTOCOL_PATH,
     runner.PROTOCOL_RECEIPT_PATH,
     runner.DISCLOSURE_PATH,
     runner.MASKED_PREFLIGHT_RECEIPT_PATH,
+)
+FORBIDDEN_PRODUCTION_CUSTODY_ARTIFACTS = (
+    runner.EXPERIMENT / "primary_sham_causal_execution_package_v2.json",
+    (
+        runner.EXPERIMENT
+        / "primary_sham_causal_execution_package_external_anchor_v1.json"
+    ),
+    (
+        runner.EXPERIMENT
+        / "primary_sham_causal_execution_package_external_anchor_v2.json"
+    ),
 )
 
 
@@ -221,9 +232,33 @@ def _forbid_execution(*_args: object, **_kwargs: object) -> object:
     raise AssertionError("an outcome executor was reached before all gates passed")
 
 
-def test_production_privacy_v2_artifacts_are_not_retained() -> None:
+def test_retained_v2_controls_are_outcome_free_and_custody_is_absent() -> None:
     assert all(
-        not path.exists() and not path.is_symlink() for path in PRODUCTION_V2_ARTIFACTS
+        path.is_file() and not path.is_symlink()
+        for path in RETAINED_OUTCOME_FREE_V2_CONTROLS
+    )
+    assert runner.PROTOCOL_PATH.read_bytes() == (
+        protocol_builder.build_protocol_candidate_bytes(
+            protocol_builder.ProtocolBuildLayout(root=ROOT.resolve())
+        )
+    )
+    assert runner.PROTOCOL_RECEIPT_PATH.read_bytes() == (
+        protocol_verifier.build_verification_candidate_bytes(
+            protocol_verifier.ProtocolVerificationLayout(root=ROOT.resolve())
+        )
+    )
+    assert runner.DISCLOSURE_PATH.read_bytes() == _disclosure_bytes()
+    assert runner.MASKED_PREFLIGHT_RECEIPT_PATH.read_bytes() == (
+        preflight.build_preflight_candidate_bytes(
+            preflight.PreflightLayout(
+                repository_root=ROOT.resolve(),
+                artifact_root=ROOT.resolve(),
+            )
+        )
+    )
+    assert all(
+        not path.exists() and not path.is_symlink()
+        for path in FORBIDDEN_PRODUCTION_CUSTODY_ARTIFACTS
     )
 
 
@@ -731,6 +766,9 @@ def test_no_clobber_resume_requires_a_fresh_byte_exact_replay(
 def test_plan_and_snapshot_read_no_raw_diagnostics_or_outcomes(
     campaign: IsolatedCampaign,
 ) -> None:
+    retained_before = {
+        path: path.read_bytes() for path in RETAINED_OUTCOME_FREE_V2_CONTROLS
+    }
     before = {
         path.relative_to(campaign.root).as_posix()
         for path in campaign.root.rglob("*")
@@ -751,7 +789,13 @@ def test_plan_and_snapshot_read_no_raw_diagnostics_or_outcomes(
     assert not any("diag" + "nostics" in Path(path).parts for path in source_paths)
     assert not any("/shards/" in path for path in source_paths)
     assert not any("causal-followup-outcome-" in path for path in source_paths)
-    assert all(not path.exists() for path in PRODUCTION_V2_ARTIFACTS)
+    assert {
+        path: path.read_bytes() for path in RETAINED_OUTCOME_FREE_V2_CONTROLS
+    } == retained_before
+    assert all(
+        not path.exists() and not path.is_symlink()
+        for path in FORBIDDEN_PRODUCTION_CUSTODY_ARTIFACTS
+    )
 
 
 def test_runner_source_has_only_plan_and_bounded_run_cli() -> None:
