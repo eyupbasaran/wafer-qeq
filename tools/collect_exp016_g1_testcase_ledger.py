@@ -32,6 +32,7 @@ NODEID_DIGEST_SCOPE = "sha256-of-sorted-canonical-ascii-json-nodeids-with-lf-v1"
 EXPECTED_PYTHON = (3, 12, 3)
 EXPECTED_PYTEST = "9.1.1"
 MAX_LEDGER_BYTES = 4 * 1024 * 1024
+MAX_TESTCASE_TEXT_CHARS = 32_768
 
 
 class CollectionError(RuntimeError):
@@ -58,6 +59,22 @@ def _sha256(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+def _safe_testcase_text(value: object, *, label: str) -> str:
+    if (
+        type(value) is not str
+        or not value
+        or len(value) > MAX_TESTCASE_TEXT_CHARS
+        or any(
+            ord(character) < 32
+            or ord(character) == 127
+            or 0xD800 <= ord(character) <= 0xDFFF
+            for character in value
+        )
+    ):
+        raise CollectionError(f"{label} is absent or unsafe")
+    return value
+
+
 def testcase_tuple_digest(records: Sequence[Mapping[str, str]]) -> str:
     rows = sorted(
         _canonical_json_bytes([record["classname"], record["name"]]) + b"\n"
@@ -77,16 +94,18 @@ def testcase_identity(
     mangle: Callable[[str], list[str]],
     escape_name: Callable[[str], str],
 ) -> tuple[str, str]:
-    if not nodeid or any(ord(character) < 32 for character in nodeid):
-        raise CollectionError("collected nodeid is absent or unsafe")
-    address = mangle(nodeid)
-    if len(address) < 2 or any(not component for component in address):
+    safe_nodeid = _safe_testcase_text(nodeid, label="collected nodeid")
+    address = mangle(safe_nodeid)
+    if len(address) < 2 or any(
+        type(component) is not str or not component for component in address
+    ):
         raise CollectionError("pytest produced an invalid JUnit address")
     classname = ".".join(address[:-1])
     name = escape_name(address[-1])
-    if not classname or not name:
-        raise CollectionError("pytest produced an empty JUnit identity")
-    return classname, name
+    return (
+        _safe_testcase_text(classname, label="pytest JUnit classname"),
+        _safe_testcase_text(name, label="pytest JUnit name"),
+    )
 
 
 def _validate_records(records: Sequence[Mapping[str, str]]) -> None:
@@ -99,14 +118,20 @@ def _validate_records(records: Sequence[Mapping[str, str]]) -> None:
     for record in records:
         if set(record) != expected_keys or record["schema"] != LEDGER_ENTRY_SCHEMA:
             raise CollectionError("testcase ledger entry shape differs")
-        values = (record["classname"], record["name"], record["nodeid"])
-        if any(
-            not isinstance(value, str)
-            or not value
-            or any(ord(character) < 32 or ord(character) == 127 for character in value)
-            for value in values
-        ):
-            raise CollectionError("testcase ledger entry contains an unsafe value")
+        values = (
+            _safe_testcase_text(
+                record["classname"],
+                label="testcase ledger classname",
+            ),
+            _safe_testcase_text(
+                record["name"],
+                label="testcase ledger name",
+            ),
+            _safe_testcase_text(
+                record["nodeid"],
+                label="testcase ledger nodeid",
+            ),
+        )
         identity = values[:2]
         if identity in identities or values[2] in nodeids:
             raise CollectionError("testcase ledger identities must be unique")

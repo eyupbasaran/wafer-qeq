@@ -301,13 +301,13 @@ def _collection_ledger() -> tuple[bytes, dict[str, object]]:
             "schema": "waferqeq.exp016.g1-testcase-ledger-entry.v1",
             "classname": "tests.alpha",
             "name": "test_a",
-            "nodeid": "tests/alpha.py::test_a",
+            "nodeid": f"{FILES[0]}::test_a",
         },
         {
             "schema": "waferqeq.exp016.g1-testcase-ledger-entry.v1",
             "classname": "tests.beta",
             "name": "test_b[x]",
-            "nodeid": "tests/beta.py::test_b[x]",
+            "nodeid": f"{FILES[1]}::test_b[x]",
         },
     ]
     tuple_rows = sorted(
@@ -1068,6 +1068,109 @@ def test_junit_identity_is_recomputed_independently(tmp_path: Path) -> None:
     )
     _assert_rejected(fixture, "E205")
 
+    base_ledger = json.loads(fixture.contract.read_text(encoding="ascii"))[
+        "record"
+    ]["junit_ledger"]
+
+    def render_junit(classname_attribute: str, name_attribute: str) -> bytes:
+        return (
+            '<?xml version="1.0" encoding="utf-8"?>'
+            '<testsuites name="pytest tests">'
+            '<testsuite name="exp016-g1-source-v1" errors="0" failures="0" '
+            'skipped="0" tests="1" time="0.010">'
+            f'<testcase classname="{classname_attribute}" '
+            f'name="{name_attribute}" time="0.004" />'
+            "</testsuite></testsuites>"
+        ).encode("utf-8")
+
+    def matching_ledger(
+        classname: str,
+        name: str,
+    ) -> tuple[dict[str, object], str]:
+        digest = VERIFY._testcase_digest([(classname, name)])
+        ledger = dict(base_ledger)
+        ledger["expected_passed"] = 1
+        ledger["passed_testcase_tuples_sha256"] = digest
+        return ledger, digest
+
+    observed_classname = "A" * 8_193
+    observed_name = "b" * 16_443
+    observed_ledger, observed_digest = matching_ledger(
+        observed_classname,
+        observed_name,
+    )
+    assert VERIFY._verify_junit(
+        render_junit(observed_classname, observed_name),
+        observed_ledger,
+    ) == (1, observed_digest)
+
+    for field in ("classname", "name"):
+        exact_identity = {
+            "classname": "tests.alpha",
+            "name": "test_a",
+        }
+        exact_identity[field] = "x" * VERIFY.MAX_TESTCASE_TEXT_CHARS
+        exact_ledger, exact_digest = matching_ledger(
+            exact_identity["classname"],
+            exact_identity["name"],
+        )
+        assert VERIFY._verify_junit(
+            render_junit(
+                exact_identity["classname"],
+                exact_identity["name"],
+            ),
+            exact_ledger,
+        ) == (1, exact_digest)
+
+        oversized_identity = {
+            "classname": "tests.alpha",
+            "name": "test_a",
+        }
+        oversized_identity[field] = (
+            "z" * (VERIFY.MAX_TESTCASE_TEXT_CHARS + 1)
+        )
+        oversized_ledger, _ = matching_ledger(
+            oversized_identity["classname"],
+            oversized_identity["name"],
+        )
+        with pytest.raises(VERIFY.ReceiptError) as raised:
+            VERIFY._verify_junit(
+                render_junit(
+                    oversized_identity["classname"],
+                    oversized_identity["name"],
+                ),
+                oversized_ledger,
+            )
+        assert raised.value.code == "E204"
+
+    for field in ("classname", "name"):
+        for entity, decoded in (
+            ("&#9;", "\t"),
+            ("&#10;", "\n"),
+            ("&#13;", "\r"),
+            ("&#127;", "\x7f"),
+        ):
+            logical_identity = {
+                "classname": "tests.alpha",
+                "name": "test_a",
+            }
+            serialized_identity = dict(logical_identity)
+            logical_identity[field] = decoded
+            serialized_identity[field] = entity
+            unsafe_ledger, _ = matching_ledger(
+                logical_identity["classname"],
+                logical_identity["name"],
+            )
+            with pytest.raises(VERIFY.ReceiptError) as raised:
+                VERIFY._verify_junit(
+                    render_junit(
+                        serialized_identity["classname"],
+                        serialized_identity["name"],
+                    ),
+                    unsafe_ledger,
+                )
+            assert raised.value.code == "E204"
+
 
 def test_junit_root_is_bound_to_testsuites(tmp_path: Path) -> None:
     fixture = _make_fixture(tmp_path)
@@ -1085,6 +1188,144 @@ def test_collection_ledger_is_independently_recomputed(tmp_path: Path) -> None:
     )
     assert header["entry_count"] == len(records) == 2
     assert header["tuple_sha256"] == _junit()[2]
+    assert VERIFY.MAX_TESTCASE_TEXT_CHARS == 32_768
+
+    def render_ledger(candidate_records: list[dict[str, object]]) -> bytes:
+        candidate_header = dict(header)
+        tuple_rows = sorted(
+            _canonical([record["classname"], record["name"]]) + b"\n"
+            for record in candidate_records
+        )
+        nodeid_rows = sorted(
+            _canonical(record["nodeid"]) + b"\n" for record in candidate_records
+        )
+        candidate_header["tuple_sha256"] = _sha(b"".join(tuple_rows))
+        candidate_header["nodeid_sha256"] = _sha(b"".join(nodeid_rows))
+        return b"".join(
+            _canonical(item) + b"\n"
+            for item in [candidate_header, *candidate_records]
+        )
+
+    long_nodeid_prefix = f"{FILES[0]}::"
+    long_records = [dict(record) for record in records]
+    long_records[0].update(
+        {
+            "classname": "A" * 8_193,
+            "name": "b" * 16_443,
+            "nodeid": long_nodeid_prefix
+            + "c" * (16_491 - len(long_nodeid_prefix)),
+        }
+    )
+    long_ledger_raw = render_ledger(long_records)
+    _, accepted_records = VERIFY._parse_collection_ledger(long_ledger_raw)
+    assert len(accepted_records[0]["classname"]) == 8_193
+    assert len(accepted_records[0]["name"]) == 16_443
+    assert len(accepted_records[0]["nodeid"]) == 16_491
+
+    for field in ("classname", "name", "nodeid"):
+        exact_records = [dict(record) for record in records]
+        if field == "classname":
+            exact_value = "A" * VERIFY.MAX_TESTCASE_TEXT_CHARS
+        elif field == "name":
+            exact_value = "x" * VERIFY.MAX_TESTCASE_TEXT_CHARS
+        else:
+            exact_value = long_nodeid_prefix + "n" * (
+                VERIFY.MAX_TESTCASE_TEXT_CHARS - len(long_nodeid_prefix)
+            )
+        exact_records[0][field] = exact_value
+        _, accepted_exact_records = VERIFY._parse_collection_ledger(
+            render_ledger(exact_records)
+        )
+        assert len(accepted_exact_records[0][field]) == (
+            VERIFY.MAX_TESTCASE_TEXT_CHARS
+        )
+
+    minter = importlib.import_module("tools.mint_exp016_g1_contract")
+    collection_receipt_raw = fixture.collection_receipt.read_bytes()
+
+    def minter_manifest_records(
+        ledger_raw: bytes,
+    ) -> dict[str, dict[str, object]]:
+        return {
+            VERIFY.COLLECTION_LEDGER_PATH: {
+                "size_bytes": len(ledger_raw),
+                "sha256": _sha(ledger_raw),
+            },
+            VERIFY.COLLECTION_RECEIPT_PATH: {
+                "size_bytes": len(collection_receipt_raw),
+                "sha256": _sha(collection_receipt_raw),
+            },
+        }
+
+    fixture.collection_ledger.write_bytes(long_ledger_raw)
+    minter_binding, minter_ledger_raw, _ = minter._junit_ledger_binding(
+        fixture.workspace,
+        minter_manifest_records(long_ledger_raw),
+    )
+    assert minter_ledger_raw == long_ledger_raw
+    assert minter_binding["passed_testcase_tuples_sha256"] == (
+        VERIFY._testcase_digest(
+            [
+                (record["classname"], record["name"])
+                for record in accepted_records
+            ]
+        )
+    )
+
+    minter_oversized_records = [dict(record) for record in records]
+    minter_oversized_records[0]["nodeid"] = long_nodeid_prefix + "z" * (
+        VERIFY.MAX_TESTCASE_TEXT_CHARS + 1 - len(long_nodeid_prefix)
+    )
+    minter_oversized_raw = render_ledger(minter_oversized_records)
+    fixture.collection_ledger.write_bytes(minter_oversized_raw)
+    with pytest.raises(minter.MintError, match="collection ledger rejected"):
+        minter._junit_ledger_binding(
+            fixture.workspace,
+            minter_manifest_records(minter_oversized_raw),
+        )
+
+    for field in ("classname", "name", "nodeid"):
+        oversized_records = [dict(record) for record in records]
+        record_index = 1 if field == "classname" else 0
+        oversized_value = "z" * (VERIFY.MAX_TESTCASE_TEXT_CHARS + 1)
+        if field == "nodeid":
+            oversized_value = long_nodeid_prefix + "z" * (
+                VERIFY.MAX_TESTCASE_TEXT_CHARS + 1 - len(long_nodeid_prefix)
+            )
+        oversized_records[record_index][field] = oversized_value
+        with pytest.raises(VERIFY.ReceiptError) as raised:
+            VERIFY._parse_collection_ledger(render_ledger(oversized_records))
+        assert raised.value.code == "E223"
+
+    for unsafe_text in ("\x00", "\x7f", "\ud800"):
+        unsafe_records = [dict(record) for record in records]
+        unsafe_records[0]["name"] = unsafe_text
+        with pytest.raises(VERIFY.ReceiptError) as raised:
+            VERIFY._parse_collection_ledger(render_ledger(unsafe_records))
+        assert raised.value.code == "E223"
+
+    nested_parameter_records = [dict(record) for record in records]
+    nested_parameter_records[0]["nodeid"] = f"{FILES[0]}::test_a[a::b]"
+    _, accepted_nested_parameter_records = VERIFY._parse_collection_ledger(
+        render_ledger(nested_parameter_records)
+    )
+    assert accepted_nested_parameter_records[0]["nodeid"].endswith("[a::b]")
+
+    invalid_nodeids = (
+        FILES[0],
+        "tests/foreign.py::test_a",
+        f"{FILES[0]}-suffix::test_a",
+        DESELECTED[0],
+        f"{DESELECTED[0]}[parameter]",
+    )
+    for invalid_nodeid in invalid_nodeids:
+        invalid_nodeid_records = [dict(record) for record in records]
+        invalid_nodeid_records[0]["nodeid"] = invalid_nodeid
+        with pytest.raises(VERIFY.ReceiptError) as raised:
+            VERIFY._parse_collection_ledger(
+                render_ledger(invalid_nodeid_records)
+            )
+        assert raised.value.code == "E223"
 
 
 def test_collection_ledger_selection_substitution_is_rejected(tmp_path: Path) -> None:

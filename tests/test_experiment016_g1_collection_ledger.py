@@ -25,6 +25,7 @@ def _record(classname: str, name: str, nodeid: str) -> dict[str, str]:
 def test_identity_derivation_matches_pytest_xunit2_for_function_class_and_params():
     from _pytest.junitxml import bin_xml_escape, mangle_test_address
 
+    assert COLLECT.MAX_TESTCASE_TEXT_CHARS == 32_768
     cases = {
         "tests/test_alpha.py::test_plain": ("tests.test_alpha", "test_plain"),
         "tests/test_alpha.py::TestGroup::test_member": (
@@ -45,6 +46,48 @@ def test_identity_derivation_matches_pytest_xunit2_for_function_class_and_params
             )
             == expected
         )
+
+    long_name_prefix = "test_request_utf8_depth_and_size_are_bounded["
+    long_name = (
+        long_name_prefix
+        + "x" * (16_443 - len(long_name_prefix) - 1)
+        + "]"
+    )
+    long_nodeid = (
+        "tests/test_experiment016_runtime_production.py::" + long_name
+    )
+    assert len(long_name) == 16_443
+    assert len(long_nodeid) == 16_491
+    assert COLLECT.testcase_identity(
+        long_nodeid,
+        mangle=mangle_test_address,
+        escape_name=bin_xml_escape,
+    ) == ("tests.test_experiment016_runtime_production", long_name)
+
+    boundary_prefix = "tests/test_alpha.py::"
+    boundary_nodeid = boundary_prefix + "x" * (
+        COLLECT.MAX_TESTCASE_TEXT_CHARS - len(boundary_prefix)
+    )
+    assert len(boundary_nodeid) == COLLECT.MAX_TESTCASE_TEXT_CHARS
+    COLLECT.testcase_identity(
+        boundary_nodeid,
+        mangle=mangle_test_address,
+        escape_name=bin_xml_escape,
+    )
+    unsafe_nodeids = (
+        "",
+        "tests/test_alpha.py::test_bad\tvalue",
+        "tests/test_alpha.py::test_bad\x7fvalue",
+        "tests/test_alpha.py::test_bad\ud800value",
+        "x" * (COLLECT.MAX_TESTCASE_TEXT_CHARS + 1),
+    )
+    for nodeid in unsafe_nodeids:
+        with pytest.raises(COLLECT.CollectionError, match="absent or unsafe"):
+            COLLECT.testcase_identity(
+                nodeid,
+                mangle=mangle_test_address,
+                escape_name=bin_xml_escape,
+            )
 
 
 def test_ledger_is_canonical_sorted_self_describing_and_digest_bound():
@@ -83,6 +126,45 @@ def test_ledger_is_canonical_sorted_self_describing_and_digest_bound():
         == b"\n".join(COLLECT._canonical_json_bytes(json.loads(line)) for line in lines)
         + b"\n"
     )
+
+    boundary_prefix = "tests/alpha.py::"
+    boundary_record = _record(
+        "c" * COLLECT.MAX_TESTCASE_TEXT_CHARS,
+        "n" * COLLECT.MAX_TESTCASE_TEXT_CHARS,
+        boundary_prefix
+        + "x" * (COLLECT.MAX_TESTCASE_TEXT_CHARS - len(boundary_prefix)),
+    )
+    COLLECT.render_ledger(
+        [boundary_record],
+        test_files=("tests/alpha.py",),
+        deselected_nodes=(),
+        suite_name="g1",
+    )
+    unsafe_values = (
+        "",
+        "x" * (COLLECT.MAX_TESTCASE_TEXT_CHARS + 1),
+        "bad\x00value",
+        "bad\x7fvalue",
+        "bad\ud800value",
+    )
+    for field in ("classname", "name", "nodeid"):
+        for value in unsafe_values:
+            unsafe_record = _record(
+                "tests.alpha",
+                "test_a",
+                "tests/alpha.py::test_a",
+            )
+            unsafe_record[field] = value
+            with pytest.raises(
+                COLLECT.CollectionError,
+                match="absent or unsafe",
+            ):
+                COLLECT.render_ledger(
+                    [unsafe_record],
+                    test_files=("tests/alpha.py",),
+                    deselected_nodes=(),
+                    suite_name="g1",
+                )
 
 
 @pytest.mark.parametrize(

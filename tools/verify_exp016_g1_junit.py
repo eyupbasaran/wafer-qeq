@@ -42,6 +42,7 @@ MAX_LEDGER_BYTES = 4 * 1024 * 1024
 MAX_COLLECTION_RECEIPT_BYTES = 8 * 1024 * 1024
 MAX_SOURCE_FILE_BYTES = 4 * 1024 * 1024
 MAX_STDIO_BYTES = 16 * 1024 * 1024
+MAX_TESTCASE_TEXT_CHARS = 32_768
 SHA256 = re.compile(r"[0-9a-f]{64}")
 UTC_SECONDS = re.compile(
     r"[0-9]{4}-(?:0[1-9]|1[0-2])-"
@@ -350,15 +351,27 @@ def _parse_collection_ledger(
         )
         if entry["schema"] != LEDGER_ENTRY_SCHEMA:
             raise GateError("collection ledger entry schema differs")
-        classname = _safe_text(entry["classname"], label="ledger classname")
-        name = _safe_text(entry["name"], label="ledger name")
-        nodeid = _safe_text(entry["nodeid"], label="ledger nodeid")
+        classname = _safe_text(
+            entry["classname"],
+            label="ledger classname",
+            maximum=MAX_TESTCASE_TEXT_CHARS,
+        )
+        name = _safe_text(
+            entry["name"],
+            label="ledger name",
+            maximum=MAX_TESTCASE_TEXT_CHARS,
+        )
+        nodeid = _safe_text(
+            entry["nodeid"],
+            label="ledger nodeid",
+            maximum=MAX_TESTCASE_TEXT_CHARS,
+        )
         node_path, separator, node_name = nodeid.partition("::")
         if (
             separator != "::"
             or not node_name
             or node_path not in test_files
-            or nodeid in deselected_nodes
+            or any(nodeid.startswith(prefix) for prefix in deselected_nodes)
         ):
             raise GateError("collection ledger nodeid escapes the frozen selection")
         ordering = (classname, name, nodeid)
@@ -829,20 +842,16 @@ def verify_junit(
                 case.tail is not None and case.tail.strip()
             ):
                 raise GateError("JUnit testcase contains unsupported text")
-            classname = case.attrib.get("classname")
-            name = case.attrib.get("name")
-            if (
-                not classname
-                or not name
-                or any(
-                    ord(character) < 32 or ord(character) == 127
-                    for character in classname
-                )
-                or any(
-                    ord(character) < 32 or ord(character) == 127 for character in name
-                )
-            ):
-                raise GateError("JUnit testcase identity is absent or unsafe")
+            classname = _safe_text(
+                case.attrib.get("classname"),
+                label="JUnit testcase identity",
+                maximum=MAX_TESTCASE_TEXT_CHARS,
+            )
+            name = _safe_text(
+                case.attrib.get("name"),
+                label="JUnit testcase identity",
+                maximum=MAX_TESTCASE_TEXT_CHARS,
+            )
             identities.append((classname, name))
 
     all_case_count = sum(

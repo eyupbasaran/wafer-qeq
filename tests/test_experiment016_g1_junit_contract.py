@@ -12,6 +12,7 @@ import pytest
 
 
 VERIFY = importlib.import_module("tools.verify_exp016_g1_junit")
+COLLECT = importlib.import_module("tools.collect_exp016_g1_testcase_ledger")
 CONTRACT = VERIFY._CONTRACT_HELPER
 ZERO_SHA = "0" * 64
 
@@ -55,15 +56,23 @@ def _evidence(path: Path, payload: bytes) -> dict[str, object]:
 
 def _records(
     identities: list[tuple[str, str]],
+    *,
+    nodeids: list[str] | None = None,
 ) -> list[dict[str, str]]:
+    if nodeids is not None and len(nodeids) != len(identities):
+        raise ValueError("nodeid fixture count differs")
     records = [
         {
             "schema": VERIFY.LEDGER_ENTRY_SCHEMA,
             "classname": classname,
             "name": name,
             "nodeid": (
-                f"{CONTRACT.EXPECTED_TEST_FILES[index % len(CONTRACT.EXPECTED_TEST_FILES)]}"
-                f"::test_frozen_{index}"
+                nodeids[index]
+                if nodeids is not None
+                else (
+                    f"{CONTRACT.EXPECTED_TEST_FILES[index % len(CONTRACT.EXPECTED_TEST_FILES)]}"
+                    f"::test_frozen_{index}"
+                )
             ),
         }
         for index, (classname, name) in enumerate(identities)
@@ -389,6 +398,7 @@ def _fixture(
     tmp_path: Path,
     identities: list[tuple[str, str]],
     *,
+    nodeids: list[str] | None = None,
     ledger_overrides: dict[str, object] | None = None,
     receipt_overrides: dict[str, object] | None = None,
 ) -> Fixture:
@@ -402,7 +412,7 @@ def _fixture(
         collector_raw,
     )
     (workspace / "src").mkdir(parents=True)
-    records = _records(identities)
+    records = _records(identities, nodeids=nodeids)
     ledger_raw, header = _ledger(records)
     ledger_path = workspace.joinpath(
         *Path(VERIFY.COLLECTION_LEDGER_PATH).parts
@@ -472,17 +482,59 @@ def _junit(
 
 
 def test_exact_v2_zero_skip_ledger_passes(tmp_path: Path) -> None:
-    identities = [("suite.alpha", "test_a"), ("suite.beta", "test_b")]
-    fixture, contract = _loaded(tmp_path, identities)
+    assert (
+        VERIFY.MAX_TESTCASE_TEXT_CHARS
+        == COLLECT.MAX_TESTCASE_TEXT_CHARS
+        == 32_768
+    )
+    maximum = VERIFY.MAX_TESTCASE_TEXT_CHARS
+    long_name_prefix = "test_request_utf8_depth_and_size_are_bounded["
+    long_name = (
+        long_name_prefix
+        + "x" * (16_443 - len(long_name_prefix) - 1)
+        + "]"
+    )
+    long_nodeid = (
+        "tests/test_experiment016_runtime_production.py::" + long_name
+    )
+    assert len(long_name) == 16_443
+    assert len(long_nodeid) == 16_491
+    boundary_classname = "c" * maximum
+    boundary_name = "n" * maximum
+    boundary_nodeid_prefix = (
+        "tests/test_experiment016_device_program.py::"
+    )
+    boundary_nodeid = boundary_nodeid_prefix + "z" * (
+        maximum - len(boundary_nodeid_prefix)
+    )
+    assert (
+        len(boundary_classname)
+        == len(boundary_name)
+        == len(boundary_nodeid)
+        == maximum
+    )
+    identities = [
+        ("suite.alpha", long_name),
+        ("suite.beta", "test_b[a::b]"),
+        (boundary_classname, boundary_name),
+    ]
+    nodeids = [
+        long_nodeid,
+        "tests/test_experiment016_device_program.py::test_b[a::b]",
+        boundary_nodeid,
+    ]
+    fixture, contract = _loaded(tmp_path, identities, nodeids=nodeids)
     junit = _junit(
         tmp_path,
-        '<testcase classname="suite.beta" name="test_b" />'
-        '<testcase classname="suite.alpha" name="test_a" />',
+        '<testcase classname="suite.beta" name="test_b[a::b]" />'
+        f'<testcase classname="suite.alpha" name="{long_name}" />'
+        f'<testcase classname="{boundary_classname}" '
+        f'name="{boundary_name}" />',
     )
     result = VERIFY.verify_junit(junit, contract, pytest_exit_code=0)
     expected = {
         "schema": "waferqeq.exp016.g1-linux-source-gate-result.v1",
-        "passed": 2,
+        "passed": len(identities),
         "passed_testcase_tuples_sha256": VERIFY.testcase_tuple_digest(identities),
         "digest_scope": VERIFY.DIGEST_SCOPE,
         "failures": 0,
@@ -576,6 +628,16 @@ def test_collection_receipt_must_prove_no_test_call(tmp_path: Path) -> None:
     )
     with pytest.raises(VERIFY.GateError, match="receipt outcome"):
         VERIFY.load_contract(fixture.contract)
+
+    deselected_prefix = CONTRACT.EXPECTED_DESELECTED_NODES[0]
+    deselected_nodeid = f"{deselected_prefix}[a::b]"
+    deselected_fixture = _fixture(
+        tmp_path,
+        [("suite.alpha", "test_deselected[a::b]")],
+        nodeids=[deselected_nodeid],
+    )
+    with pytest.raises(VERIFY.GateError, match="escapes the frozen selection"):
+        VERIFY.load_contract(deselected_fixture.contract)
 
 
 def test_collection_ledger_and_receipt_are_rechecked_after_load(
@@ -875,12 +937,44 @@ def test_control_characters_in_testcase_identity_are_rejected(
     tmp_path: Path,
 ) -> None:
     _fixture_value, contract = _loaded(tmp_path, [("suite.alpha", "test_a")])
-    junit = _junit(
-        tmp_path,
-        '<testcase classname="suite.alpha" name="test&#9;a" />',
+    invalid_values = (
+        "test&#9;a",
+        "test&#127;a",
+        "x" * (VERIFY.MAX_TESTCASE_TEXT_CHARS + 1),
     )
-    with pytest.raises(VERIFY.GateError, match="identity is absent or unsafe"):
-        VERIFY.verify_junit(junit, contract, pytest_exit_code=0)
+    for attribute in ("classname", "name"):
+        for value in invalid_values:
+            attributes = {"classname": "suite.alpha", "name": "test_a"}
+            attributes[attribute] = value
+            junit = _junit(
+                tmp_path,
+                '<testcase '
+                f'classname="{attributes["classname"]}" '
+                f'name="{attributes["name"]}" />',
+            )
+            with pytest.raises(
+                VERIFY.GateError,
+                match="identity is absent or unsafe",
+            ):
+                VERIFY.verify_junit(junit, contract, pytest_exit_code=0)
+
+    oversized = "x" * (VERIFY.MAX_TESTCASE_TEXT_CHARS + 1)
+    oversized_ledger_fields = (
+        ("classname", [(oversized, "test_a")], None),
+        ("name", [("suite.alpha", oversized)], None),
+        ("nodeid", [("suite.alpha", "test_a")], [oversized]),
+    )
+    for field, identities, nodeids in oversized_ledger_fields:
+        oversized_fixture = _fixture(
+            tmp_path,
+            identities,
+            nodeids=nodeids,
+        )
+        with pytest.raises(
+            VERIFY.GateError,
+            match=rf"ledger {field} is absent or unsafe",
+        ):
+            VERIFY.load_contract(oversized_fixture.contract)
 
 
 def test_cli_rejection_is_bounded_and_has_no_traceback(

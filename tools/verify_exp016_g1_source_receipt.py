@@ -68,6 +68,7 @@ EXPECTED_PYTEST = "9.1.1"
 MAX_RECEIPT_BYTES = 8 * 1024 * 1024
 MAX_XML_ELEMENTS = 10_000
 MAX_XML_DEPTH = 8
+MAX_TESTCASE_TEXT_CHARS = 32_768
 MAX_SOURCE_FILE_BYTES = 64 * 1024 * 1024
 MAX_SOURCE_FILES = 100_000
 MAX_SOURCE_TOTAL_BYTES = 8 * 1024 * 1024 * 1024
@@ -404,6 +405,27 @@ def _exact_text(
         or any(ord(character) < 32 or ord(character) == 127 for character in value)
     ):
         _reject(code, f"{label} is not accepted text")
+    return value
+
+
+def _testcase_identity_text(
+    value: object,
+    *,
+    code: str,
+    label: str,
+) -> str:
+    if (
+        not isinstance(value, str)
+        or not value
+        or len(value) > MAX_TESTCASE_TEXT_CHARS
+        or any(
+            ord(character) < 32
+            or ord(character) == 127
+            or 0xD800 <= ord(character) <= 0xDFFF
+            for character in value
+        )
+    ):
+        _reject(code, f"{label} is not accepted testcase identity text")
     return value
 
 
@@ -1416,24 +1438,30 @@ def _parse_collection_ledger(payload: bytes) -> tuple[dict, list[dict]]:
         )
         if entry["schema"] != LEDGER_ENTRY_SCHEMA:
             _reject("E223", "collection ledger entry schema differs")
-        classname = _exact_text(
+        classname = _testcase_identity_text(
             entry["classname"],
             code="E223",
             label="collection ledger classname",
-            maximum=8192,
         )
-        name = _exact_text(
+        name = _testcase_identity_text(
             entry["name"],
             code="E223",
             label="collection ledger name",
-            maximum=8192,
         )
-        nodeid = _exact_text(
+        nodeid = _testcase_identity_text(
             entry["nodeid"],
             code="E223",
             label="collection ledger nodeid",
-            maximum=8192,
         )
+        node_path, separator, tail = nodeid.partition("::")
+        if (
+            separator != "::"
+            or not node_path
+            or not tail
+            or node_path not in TEST_FILES
+            or any(nodeid.startswith(prefix) for prefix in DESELECTED_NODES)
+        ):
+            _reject("E223", "collection ledger nodeid selection differs")
         ordering = (classname, name, nodeid)
         identity = (classname, name)
         if (
@@ -1838,21 +1866,16 @@ def _verify_junit(payload: bytes, ledger: dict) -> tuple[int, str]:
                 _reject("E204", "JUnit testcase shape differs")
             if "status" in case.attrib or "result" in case.attrib:
                 _reject("E204", "JUnit testcase has ambiguous status")
-            classname = case.attrib.get("classname")
-            name = case.attrib.get("name")
-            if (
-                not classname
-                or not name
-                or any(
-                    ord(character) < 32 or ord(character) == 127
-                    for character in classname
-                )
-                or any(
-                    ord(character) < 32 or ord(character) == 127
-                    for character in name
-                )
-            ):
-                _reject("E204", "JUnit testcase identity is absent or unsafe")
+            classname = _testcase_identity_text(
+                case.attrib.get("classname"),
+                code="E204",
+                label="JUnit testcase classname",
+            )
+            name = _testcase_identity_text(
+                case.attrib.get("name"),
+                code="E204",
+                label="JUnit testcase name",
+            )
             identities.append((classname, name))
     all_cases = sum(
         1 for element in root.iter() if _local_name(element.tag) == "testcase"
