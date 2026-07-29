@@ -58,6 +58,12 @@ The descendant test must establish a positive readiness fact after the descendan
 
 The production limit model must stop describing a fixed `RLIMIT_NPROC` value as a process-group-local bound. Its semantics and claim boundary must be explicit and must work on the supported hosted same-UID environment. The correction cannot merely loosen the assertion, ignore Git stderr, retry until green, or raise the number without documenting what is actually bounded.
 
+## Recorded external portability corroboration
+
+The repaired source at commit `69e5b11da94de614ada4d29430ee9b5be8f3458e` passed the two exact v2 failed-node identities in 100 consecutive fresh processes on an external AWS Ubuntu 24.04 host, on attempt 1, with zero retries and zero failed repetitions. The raw 22,819-byte log is archived outside the repository in two independently hashed copies under SHA-256 `ba17fbe7268de35cd7ee8c158935ed5c0ff21eb33d6a86059f2c1503d995c7ec`. The canonical machine-readable record is `provenance/g1/exp016-g1-v3-external-portability-stress-v1.json`.
+
+This is supportive pre-control portability evidence only. It binds the tested ancestor commit, tree, bundle, exact exercised source bytes, exact node IDs, environment facts, counters, timestamps, external-log digest, and independent post-run custody checks. It is not a full source gate, did not test the later control-bearing v3 commit, does not replace the three required GitHub-hosted pretag replicas, and grants no compiler, simulator, timing, chemistry, performance, or WSE authorization.
+
 ## Pretag requirements
 
 Before a v3 tag exists:

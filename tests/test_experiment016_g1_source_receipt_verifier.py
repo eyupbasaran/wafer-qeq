@@ -129,6 +129,10 @@ TRUST_PATHS = (
         "experiments/016_generic_csl_backend/"
         "G1_SOURCE_V3_PROSPECTIVE_CORRECTION_2026-07-29.md",
     ),
+    (
+        "v3_external_portability_stress",
+        "provenance/g1/exp016-g1-v3-external-portability-stress-v1.json",
+    ),
 )
 
 LOCK_PATHS = (
@@ -1121,6 +1125,7 @@ def test_real_runner_constants_match_independent_outer_contract(
 def test_real_contract_control_set_matches_independent_outer_contract() -> None:
     contract = importlib.import_module("tools.exp016_g1_contract")
     assert contract.CONTROL_BINDING_PATHS == CONTROL_PATHS
+    assert contract.TRUST_DOCUMENT_PATHS == TRUST_PATHS
     assert contract.CONTRACT_PATH == VERIFY.CONTRACT_PATH
     assert contract.SOURCE_MANIFEST_PATH == VERIFY.SOURCE_MANIFEST_PATH
     assert contract.SOURCE_MANIFEST_SCHEMA == VERIFY.SOURCE_MANIFEST_SCHEMA
@@ -1132,6 +1137,142 @@ def test_real_contract_control_set_matches_independent_outer_contract() -> None:
     assert tuple(contract.EXPECTED_DESELECTED_NODES) == DESELECTED
     assert contract.FIXED_ENVIRONMENT == STATIC_ENVIRONMENT
     assert contract.AUTHORIZATION == AUTHORIZATION
+
+    root = Path(contract.__file__).resolve().parents[1]
+    stress_path = root / dict(TRUST_PATHS)["v3_external_portability_stress"]
+    stress_raw = stress_path.read_bytes()
+    stress = json.loads(stress_raw.decode("ascii"))
+    assert stress_raw == _canonical(stress)
+    assert set(stress) == {
+        "authorization",
+        "claim_boundary",
+        "environment",
+        "evidence",
+        "observed_source",
+        "protocol",
+        "recorded_at_utc",
+        "result",
+        "schema",
+        "version",
+    }
+    assert stress["schema"] == (
+        "waferqeq.exp016.g1-v3-external-portability-stress-record.v1"
+    )
+    assert stress["version"] == 1
+    assert stress["authorization"] == {
+        "chemistry_observation": False,
+        "compile_promotion": False,
+        "compiler_observation": False,
+        "performance_claim": False,
+        "simulator_launch": False,
+        "timing_analysis": False,
+        "wse_launch": False,
+    }
+    assert stress["claim_boundary"] == {
+        "external_scientific_system_invoked": False,
+        "final_v3_commit_tested": False,
+        "hosted_pretag_still_required": True,
+        "purpose": "supportive-pre-control-portability-evidence",
+        "qualifying_source_gate": False,
+        "raw_log_archived_outside_repository": True,
+        "raw_log_repository_resident": False,
+    }
+    environment = stress["environment"]
+    assert environment["host_scope"] == "external-aws-ubuntu-24.04"
+    assert environment["os_release_id"] == "ubuntu"
+    assert environment["os_release_version_id"] == "24.04"
+    assert environment["architecture"] == "x86_64"
+    assert environment["python_implementation"] == "CPython"
+    assert environment["python_version"] == "3.12.3"
+    assert environment["pytest_version"] == "9.1.1"
+    assert environment["ambient_uid_process_count"] == 11
+    assert environment["ulimit_nproc"] == 62630
+    assert environment["git"] == {
+        "path": "/usr/bin/git",
+        "sha256": ("2a8c18fbf43da9f692d75474c72bea9dfd796c260b0f3dfe456376abc3bbd668"),
+        "version": "2.43.0",
+    }
+    assert environment["development_lock"]["sha256"] == (
+        "6d0f2d3600b25e7feaa2283dc2ef03cb598ce94cb88b0586da46f938602ed51b"
+    )
+    assert environment["runtime_constraints"]["sha256"] == (
+        "9942c5707c1486dad29df31f73910ae72c559caa2e44fc2c246d66e4202dc62e"
+    )
+
+    source = stress["observed_source"]
+    assert source["commit"] == "69e5b11da94de614ada4d29430ee9b5be8f3458e"
+    assert source["tree"] == "5d832b72bcec6af85cec7fda7e889c6ce1624573"
+    assert source["path_count"] == 199
+    assert source["bundle"] == {
+        "archive_name": "wafer-qeq-g1-v3-69e5b11.bundle",
+        "sha256": ("23229df640f270361bafbf20712e9d523a8ea151b4da93bfc08a433e581ca1b6"),
+        "size_bytes": 1982075,
+    }
+    assert source["exercised_files"] == [
+        {
+            "path": ("experiments/016_generic_csl_backend/observation_supervisor.py"),
+            "sha256": (
+                "fee11d6acd15be8b85ef97c3e5f6c90e69eeeb9b52b0486e721a843b9f59d351"
+            ),
+            "size_bytes": 66911,
+        },
+        {
+            "path": "tests/test_experiment016_observation_supervisor.py",
+            "sha256": (
+                "a07587d2ccd676013adf88201385f5aa93d193bbfe1b1aa8dd92e0a7db812bcc"
+            ),
+            "size_bytes": 25377,
+        },
+    ]
+
+    protocol = stress["protocol"]
+    assert protocol == {
+        "attempt": 1,
+        "constructed_environment_without_inheritance": True,
+        "failed_repetitions": 0,
+        "fresh_home_tmp_cache_and_basetemp_per_repetition": True,
+        "fresh_processes": 100,
+        "nodes": [
+            (
+                "tests/test_experiment016_observation_supervisor.py::"
+                "test_descendant_holding_pipes_cannot_extend_deadline"
+            ),
+            (
+                "tests/test_experiment016_observation_supervisor.py::"
+                "test_git_preflight_accepts_exact_seal_then_rejects_dirty_tree"
+            ),
+        ],
+        "outer_timeout_seconds_per_repetition": 20,
+        "passed_repetitions": 100,
+        "repetitions_required": 100,
+        "retries": 0,
+        "stop_on_first_failure": True,
+        "testcases_per_repetition": 2,
+        "total_passing_testcases": 200,
+    }
+    evidence = stress["evidence"]
+    assert evidence["started_at_utc"] == "2026-07-29T00:45:52Z"
+    assert evidence["finished_at_utc"] == "2026-07-29T00:47:10Z"
+    assert evidence["independent_audit_completed_at_utc"] == ("2026-07-29T00:52:03Z")
+    assert evidence["raw_log"] == {
+        "archive_name": "exp016-g1-source-v3.external-portability-stress.txt",
+        "schema": "waferqeq.exp016.g1-v3-external-portability-stress-log.v1",
+        "sha256": ("ba17fbe7268de35cd7ee8c158935ed5c0ff21eb33d6a86059f2c1503d995c7ec"),
+        "size_bytes": 22819,
+    }
+    assert evidence["log_line_count"] == 443
+    assert evidence["iteration_sequence_exact_001_through_100"] is True
+    assert evidence["iteration_start_markers"] == 100
+    assert evidence["iteration_pass_markers"] == 100
+    assert evidence["pytest_two_pass_summaries"] == 100
+    assert evidence["forbidden_outcome_markers"] == 0
+    assert evidence["no_leaked_related_processes_after_run"] is True
+    assert len(evidence["archive_copies"]) == 2
+    assert {item["sha256"] for item in evidence["archive_copies"]} == {
+        "ba17fbe7268de35cd7ee8c158935ed5c0ff21eb33d6a86059f2c1503d995c7ec"
+    }
+    assert stress["result"]["status"] == "pass"
+    assert stress["result"]["portability_correction_supported"] is True
 
 
 def test_outer_golden_contract_is_accepted_by_production_helper(

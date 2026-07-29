@@ -188,6 +188,10 @@ TRUST_DOCUMENT_PATHS = (
         "experiments/016_generic_csl_backend/"
         "G1_SOURCE_V3_PROSPECTIVE_CORRECTION_2026-07-29.md",
     ),
+    (
+        "v3_external_portability_stress",
+        "provenance/g1/exp016-g1-v3-external-portability-stress-v1.json",
+    ),
 )
 
 EXPECTED_DISTRIBUTIONS = (
