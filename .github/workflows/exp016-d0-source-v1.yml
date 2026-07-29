@@ -1,0 +1,653 @@
+name: Experiment016 D0 source qualification v1
+
+on:
+  push:
+    tags:
+      - private-d0-exp016-source-v1
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: exp016-d0-source-v1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  qualify-d0-source:
+    name: Exact D0 source v1 tagged gate
+    if: >-
+      ${{
+        github.repository == 'eyupbasaran/wafer-qeq' &&
+        github.event_name == 'push' &&
+        github.ref_type == 'tag' &&
+        github.ref == 'refs/tags/private-d0-exp016-source-v1' &&
+        github.ref_name == 'private-d0-exp016-source-v1' &&
+        github.run_attempt == 1
+      }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      TZ: UTC
+      PYTHONHASHSEED: "0"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONNOUSERSITE: "1"
+      PYTHONUTF8: "1"
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+      PIP_CONFIG_FILE: /dev/null
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PIP_NO_INPUT: "1"
+      PIP_NO_CACHE_DIR: "1"
+      PIP_INDEX_URL: https://pypi.org/simple
+      PIP_EXTRA_INDEX_URL: ""
+      PIP_FIND_LINKS: ""
+      PIP_TRUSTED_HOST: ""
+      EVIDENCE_STEM: exp016-d0-source-v1
+      ARTIFACT_NAME: >-
+        exp016-d0-source-v1-${{ github.sha }}-${{ github.run_id }}-${{
+        github.run_attempt }}
+
+    steps:
+      - name: Check out the exact source tag without credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+          lfs: false
+          submodules: false
+          show-progress: false
+          set-safe-directory: false
+
+      - name: Verify annotated source tag and qualified parent custody
+        run: |
+          set -euo pipefail
+          tag_ref='refs/tags/private-d0-exp016-source-v1'
+          parent_ref='refs/tags/private-g1-exp016-source-v4'
+          parent_object='1954d4da2979b12153c5404548ad7753a5a7e402'
+          parent_commit='6690c1571445c067ae705d8c18ea8cb67495e21b'
+          parent_tree='3fabe660644a0c54d6e4ff2752fbf107105d2e6d'
+
+          test "${GITHUB_REPOSITORY}" = 'eyupbasaran/wafer-qeq'
+          test "${GITHUB_EVENT_NAME}" = 'push'
+          test "${GITHUB_REF_TYPE}" = 'tag'
+          test "${GITHUB_REF}" = "${tag_ref}"
+          test "${GITHUB_REF_NAME}" = 'private-d0-exp016-source-v1'
+          test "${GITHUB_RUN_ATTEMPT}" = '1'
+          test "$(git cat-file -t "${tag_ref}")" = 'tag'
+          tagged_commit="$(git rev-parse "${tag_ref}^{commit}")"
+          test "${tagged_commit}" = "${GITHUB_SHA}"
+          test "$(git rev-parse HEAD)" = "${tagged_commit}"
+          test -z "$(git symbolic-ref -q HEAD || true)"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          test "$(git cat-file -t "${parent_ref}")" = 'tag'
+          test "$(git rev-parse "${parent_ref}")" = "${parent_object}"
+          test "$(git rev-parse "${parent_ref}^{commit}")" = "${parent_commit}"
+          test "$(git rev-parse "${parent_ref}^{tree}")" = "${parent_tree}"
+          git merge-base --is-ancestor "${parent_commit}" "${tagged_commit}"
+
+      - name: Set up exact CPython 3.12.3
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12.3"
+          architecture: x64
+          check-latest: false
+
+      - name: Verify source tag bindings and inspect pretag evidence bytes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -I -B - <<'PY'
+          import hashlib
+          import io
+          import json
+          import os
+          from pathlib import Path, PurePosixPath
+          import re
+          import stat
+          import subprocess
+          import urllib.parse
+          import urllib.request
+          import zipfile
+
+          repository = os.environ["GITHUB_REPOSITORY"]
+          head = os.environ["GITHUB_SHA"]
+          token = os.environ["GITHUB_TOKEN"]
+          assert repository == "eyupbasaran/wafer-qeq"
+          assert re.fullmatch(r"[0-9a-f]{40}", head)
+          assert token
+
+          tag_name = "private-d0-exp016-source-v1"
+          tag_ref = f"refs/tags/{tag_name}"
+          tag_object = subprocess.check_output(
+              ["git", "rev-parse", tag_ref],
+              text=True,
+              encoding="ascii",
+          ).strip()
+          assert re.fullmatch(r"[0-9a-f]{40}", tag_object)
+          raw_tag = subprocess.check_output(
+              ["git", "cat-file", "tag", tag_object]
+          )
+          assert len(raw_tag) <= 16 * 1024
+          assert b"\r" not in raw_tag and b"\0" not in raw_tag
+          header, separator, body = raw_tag.partition(b"\n\n")
+          assert separator == b"\n\n"
+          headers = header.split(b"\n")
+          assert len(headers) == 4
+          assert headers[0] == f"object {head}".encode("ascii")
+          assert headers[1] == b"type commit"
+          assert headers[2] == f"tag {tag_name}".encode("ascii")
+          tagger_header = headers[3].decode("utf-8", errors="strict")
+          assert tagger_header.startswith("tagger ")
+          assert tagger_header != "tagger "
+
+          required = [
+              "d0-source-pretag-status",
+              "d0-source-pretag-receipt-sha256",
+              "d0-source-pretag-outer-result-sha256",
+              "contract-sha256",
+              "source-manifest-sha256",
+              "protocol-sha256",
+              "workflow-sha256",
+              "pretag-workflow-sha256",
+              "parent-g1s-v4-tag-object",
+              "parent-g1s-v4-commit",
+              "parent-g1s-v4-tree",
+              "pretag-run-id",
+              "pretag-run-attempt",
+              "pretag-job-id",
+          ]
+          for replica in (1, 2, 3):
+              for field in ("id", "name", "digest", "size-bytes"):
+                  required.append(
+                      f"pretag-artifact-replica-{replica}-{field}"
+                  )
+
+          field_pattern = re.compile(r"([a-z0-9][a-z0-9-]*): ([^\r\n]+)")
+          fields = {}
+          order = []
+          narrative_rows = 0
+          started = False
+          for line in body.decode("ascii").split("\n"):
+              if not line:
+                  continue
+              match = field_pattern.fullmatch(line)
+              if match is None:
+                  assert not started and narrative_rows == 0
+                  narrative_rows += 1
+                  continue
+              started = True
+              key, value = match.groups()
+              assert key in required and key not in fields
+              assert value == value.strip()
+              fields[key] = value
+              order.append(key)
+          assert narrative_rows == 1
+          assert order == required
+          assert set(fields) == set(required)
+
+          def sha_field(name: str) -> str:
+              value = fields[name]
+              assert re.fullmatch(r"[0-9a-f]{64}", value)
+              return value
+
+          def positive(name: str) -> int:
+              value = fields[name]
+              assert re.fullmatch(r"[1-9][0-9]*", value)
+              return int(value)
+
+          def digest_field(name: str) -> str:
+              value = fields[name]
+              assert re.fullmatch(r"sha256:[0-9a-f]{64}", value)
+              return value
+
+          assert fields["d0-source-pretag-status"] == "qualified"
+          assert fields["pretag-run-attempt"] == "1"
+          assert fields["parent-g1s-v4-tag-object"] == (
+              "1954d4da2979b12153c5404548ad7753a5a7e402"
+          )
+          assert fields["parent-g1s-v4-commit"] == (
+              "6690c1571445c067ae705d8c18ea8cb67495e21b"
+          )
+          assert fields["parent-g1s-v4-tree"] == (
+              "3fabe660644a0c54d6e4ff2752fbf107105d2e6d"
+          )
+
+          live_bindings = {
+              "contract-sha256": (
+                  "provenance/d0/"
+                  "exp016-d0-compiler-observation-contract-v1.json"
+              ),
+              "source-manifest-sha256": (
+                  "provenance/d0/exp016-d0-source-manifest-v1.jsonl"
+              ),
+              "protocol-sha256": (
+                  "experiments/016_generic_csl_backend/"
+                  "D0_COMPILER_OBSERVATION_PROTOCOL_2026-07-29.md"
+              ),
+              "workflow-sha256": (
+                  ".github/workflows/exp016-d0-source-v1.yml"
+              ),
+              "pretag-workflow-sha256": (
+                  ".github/workflows/exp016-d0-source-v1-pretag.yml"
+              ),
+          }
+          for field, path in live_bindings.items():
+              payload = Path(path).read_bytes()
+              assert hashlib.sha256(payload).hexdigest() == sha_field(field)
+
+          run_id = positive("pretag-run-id")
+          designated_receipt_sha = sha_field(
+              "d0-source-pretag-receipt-sha256"
+          )
+          designated_outer_sha = sha_field(
+              "d0-source-pretag-outer-result-sha256"
+          )
+          expected_artifacts = {}
+          artifact_ids = set()
+          for replica in (1, 2, 3):
+              prefix = f"pretag-artifact-replica-{replica}-"
+              artifact_id = positive(prefix + "id")
+              assert artifact_id not in artifact_ids
+              artifact_ids.add(artifact_id)
+              expected_name = (
+                  f"exp016-d0-source-v1-pretag-replica-{replica}-"
+                  f"{head}-{run_id}-1"
+              )
+              assert fields[prefix + "name"] == expected_name
+              expected_artifacts[replica] = {
+                  "id": artifact_id,
+                  "name": expected_name,
+                  "digest": digest_field(prefix + "digest"),
+                  "size": positive(prefix + "size-bytes"),
+              }
+
+          headers_http = {
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "waferqeq-exp016-d0-source-v1-tag-verifier",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          def get_bytes(url: str, maximum: int) -> bytes:
+              request = urllib.request.Request(
+                  url, headers=headers_http, method="GET"
+              )
+              request.add_unredirected_header(
+                  "Authorization", f"Bearer {token}"
+              )
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  assert response.status == 200
+                  payload = response.read(maximum + 1)
+              assert len(payload) <= maximum
+              return payload
+
+          def api(path: str) -> object:
+              return json.loads(
+                  get_bytes(
+                      f"https://api.github.com/repos/{repository}{path}",
+                      4 * 1024 * 1024,
+                  )
+              )
+
+          campaign_query = urllib.parse.urlencode(
+              {
+                  "branch": "agent/private-d0-exp016-source-v1",
+                  "event": "push",
+                  "per_page": 100,
+              }
+          )
+          campaign_response = api(
+              "/actions/workflows/"
+              "exp016-d0-source-v1-pretag.yml/runs?"
+              f"{campaign_query}"
+          )
+          assert isinstance(campaign_response, dict)
+          campaign_runs = campaign_response["workflow_runs"]
+          assert campaign_response["total_count"] == 1
+          assert isinstance(campaign_runs, list)
+          assert len(campaign_runs) == 1
+          sole_run = campaign_runs[0]
+          assert sole_run["id"] == run_id
+          assert sole_run["event"] == "push"
+          assert sole_run["run_attempt"] == 1
+          assert sole_run["head_branch"] == (
+              "agent/private-d0-exp016-source-v1"
+          )
+          assert sole_run["head_sha"] == head
+
+          run = api(f"/actions/runs/{run_id}")
+          assert isinstance(run, dict)
+          assert run["id"] == run_id
+          assert run["name"] == (
+              "Experiment016 D0 source qualification v1 pretag"
+          )
+          assert run["path"] == (
+              ".github/workflows/exp016-d0-source-v1-pretag.yml"
+          )
+          assert run["event"] == "push"
+          assert run["status"] == "completed"
+          assert run["conclusion"] == "success"
+          assert run["run_attempt"] == 1
+          assert run["previous_attempt_url"] is None
+          assert run["head_branch"] == "agent/private-d0-exp016-source-v1"
+          assert run["head_sha"] == head
+          assert run["head_commit"]["id"] == head
+          assert run["repository"]["full_name"] == repository
+          assert run["head_repository"]["full_name"] == repository
+
+          branch_ref = api(
+              "/git/ref/heads/agent/private-d0-exp016-source-v1"
+          )
+          assert isinstance(branch_ref, dict)
+          assert branch_ref["ref"] == (
+              "refs/heads/agent/private-d0-exp016-source-v1"
+          )
+          assert branch_ref["object"]["type"] == "commit"
+          assert branch_ref["object"]["sha"] == head
+
+          jobs_response = api(
+              f"/actions/runs/{run_id}/jobs?per_page=100"
+          )
+          assert isinstance(jobs_response, dict)
+          jobs = jobs_response["jobs"]
+          assert jobs_response["total_count"] == 3
+          assert isinstance(jobs, list) and len(jobs) == 3
+          jobs_by_name = {job["name"]: job for job in jobs}
+          assert len(jobs_by_name) == 3
+          for replica in (1, 2, 3):
+              name = f"Exact D0 source v1 pretag replica {replica}"
+              job = jobs_by_name[name]
+              assert job["status"] == "completed"
+              assert job["conclusion"] == "success"
+              assert job["run_attempt"] == 1
+              assert job["head_sha"] == head
+              if replica == 1:
+                  assert job["id"] == positive("pretag-job-id")
+
+          artifact_response = api(
+              f"/actions/runs/{run_id}/artifacts?per_page=100"
+          )
+          assert isinstance(artifact_response, dict)
+          artifacts = artifact_response["artifacts"]
+          assert artifact_response["total_count"] == 3
+          assert isinstance(artifacts, list) and len(artifacts) == 3
+          by_name = {artifact["name"]: artifact for artifact in artifacts}
+          assert len(by_name) == 3
+          designated = None
+          for replica in (1, 2, 3):
+              expected = expected_artifacts[replica]
+              artifact = by_name[expected["name"]]
+              assert artifact["id"] == expected["id"]
+              assert artifact["digest"] == expected["digest"]
+              assert artifact["size_in_bytes"] == expected["size"]
+              assert artifact["expired"] is False
+              workflow_run = artifact["workflow_run"]
+              assert workflow_run["id"] == run_id
+              assert workflow_run["head_branch"] == (
+                  "agent/private-d0-exp016-source-v1"
+              )
+              assert workflow_run["head_sha"] == head
+              if replica == 1:
+                  designated = artifact
+          assert designated is not None
+
+          archive_url = (
+              f"https://api.github.com/repos/{repository}/actions/"
+              f"artifacts/{designated['id']}/zip"
+          )
+          assert designated["archive_download_url"] == archive_url
+          archive_payload = get_bytes(archive_url, 32 * 1024 * 1024)
+          assert len(archive_payload) == designated["size_in_bytes"]
+          assert "sha256:" + hashlib.sha256(archive_payload).hexdigest() == (
+              designated["digest"]
+          )
+
+          stem = "exp016-d0-source-v1"
+          expected_names = (
+              f"{stem}.receipt.json",
+              f"{stem}.junit.xml",
+              f"{stem}.stdout.txt",
+              f"{stem}.stderr.txt",
+              f"{stem}.outer-result.json",
+              f"{stem}.external.sha256",
+              "exp016-d0-source-host-provenance.txt",
+              "exp016-d0-source-installed-packages.txt",
+          )
+          members = {}
+          total_uncompressed = 0
+          with zipfile.ZipFile(io.BytesIO(archive_payload), "r") as archive:
+              infos = archive.infolist()
+              assert len(infos) == len(expected_names)
+              assert len({info.filename for info in infos}) == len(infos)
+              assert {info.filename for info in infos} == set(expected_names)
+              for info in infos:
+                  name = info.filename
+                  pure = PurePosixPath(name)
+                  assert chr(92) not in name
+                  assert not pure.is_absolute()
+                  assert pure.parts == (name,)
+                  assert name not in {".", ".."}
+                  assert not info.is_dir()
+                  assert info.flag_bits & 0x1 == 0
+                  file_type = (info.external_attr >> 16) & 0o170000
+                  assert file_type in {0, stat.S_IFREG}
+                  assert 0 <= info.file_size <= 16 * 1024 * 1024
+                  total_uncompressed += info.file_size
+                  assert total_uncompressed <= 32 * 1024 * 1024
+                  with archive.open(info, "r") as member:
+                      payload = member.read(16 * 1024 * 1024 + 1)
+                  assert len(payload) == info.file_size
+                  members[name] = payload
+
+          digest_names = (
+              f"{stem}.receipt.json",
+              f"{stem}.junit.xml",
+              f"{stem}.stdout.txt",
+              f"{stem}.stderr.txt",
+              f"{stem}.outer-result.json",
+          )
+          ledger = members[f"{stem}.external.sha256"].decode("ascii")
+          assert ledger.endswith("\n")
+          lines = ledger.splitlines()
+          assert len(lines) == len(digest_names)
+          for line, name in zip(lines, digest_names, strict=True):
+              match = re.fullmatch(
+                  r"([0-9a-f]{64})  ([A-Za-z0-9._-]+)", line
+              )
+              assert match is not None
+              assert match.group(2) == name
+              assert match.group(1) == hashlib.sha256(
+                  members[name]
+              ).hexdigest()
+
+          receipt_payload = members[f"{stem}.receipt.json"]
+          outer_payload = members[f"{stem}.outer-result.json"]
+          assert hashlib.sha256(receipt_payload).hexdigest() == (
+              designated_receipt_sha
+          )
+          assert hashlib.sha256(outer_payload).hexdigest() == (
+              designated_outer_sha
+          )
+          receipt = json.loads(receipt_payload)
+          outer = json.loads(outer_payload)
+          assert receipt["schema"] == (
+              "waferqeq.experiment016.d0-source-gate-receipt.v1"
+          )
+          assert receipt["status"] == "pass"
+          assert receipt["outcome"] == "source-qualified"
+          assert all(value is False for value in receipt["authority"].values())
+          assert outer["status"] == "qualified"
+          assert outer["source_qualified"] is True
+          assert outer["live_workspace_verified"] is True
+          assert outer["receipt_sha256"] == designated_receipt_sha
+          PY
+
+      - name: Verify exact dependency lock bytes
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = 'x86_64'
+          grep -qx 'ID=ubuntu' /etc/os-release
+          grep -qx 'VERSION_ID="24.04"' /etc/os-release
+          python -I -c 'import platform, sys; assert platform.python_implementation() == "CPython"; assert sys.version_info[:3] == (3, 12, 3)'
+          printf '%s  %s\n' \
+            '6d0f2d3600b25e7feaa2283dc2ef03cb598ce94cb88b0586da46f938602ed51b' \
+            'requirements/linux-py312-dev-formal.txt' \
+            '9942c5707c1486dad29df31f73910ae72c559caa2e44fc2c246d66e4202dc62e' \
+            'requirements/linux-py312-runtime-constraints.txt' \
+            | sha256sum --check --strict -
+
+      - name: Install the hash-locked source-gate closure in a fresh venv
+        run: |
+          set -euo pipefail
+          python -I -m venv "${RUNNER_TEMP}/exp016-d0-source-venv"
+          "${RUNNER_TEMP}/exp016-d0-source-venv/bin/python" -I -m pip install \
+            --require-hashes \
+            --only-binary=:all: \
+            --no-cache-dir \
+            --no-deps \
+            -r requirements/linux-py312-dev-formal.txt
+          "${RUNNER_TEMP}/exp016-d0-source-venv/bin/python" -I -m pip check
+
+      - name: Capture nonqualifying host and package provenance
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          evidence_dir="${RUNNER_TEMP}/${ARTIFACT_NAME}"
+          install -d -m 700 "${evidence_dir}"
+          {
+            printf 'SCHEMA=waferqeq.exp016.d0-source-host-provenance.v1\n'
+            printf 'QUALIFYING=false\n'
+            printf 'GITHUB_REPOSITORY=%s\n' "${GITHUB_REPOSITORY:-}"
+            printf 'GITHUB_EVENT_NAME=%s\n' "${GITHUB_EVENT_NAME:-}"
+            printf 'GITHUB_REF=%s\n' "${GITHUB_REF:-}"
+            printf 'GITHUB_REF_NAME=%s\n' "${GITHUB_REF_NAME:-}"
+            printf 'GITHUB_REF_TYPE=%s\n' "${GITHUB_REF_TYPE:-}"
+            printf 'GITHUB_SHA=%s\n' "${GITHUB_SHA:-}"
+            printf 'GITHUB_RUN_ID=%s\n' "${GITHUB_RUN_ID:-}"
+            printf 'GITHUB_RUN_ATTEMPT=%s\n' "${GITHUB_RUN_ATTEMPT:-}"
+            printf 'GITHUB_WORKFLOW_REF=%s\n' "${GITHUB_WORKFLOW_REF:-}"
+            printf 'GITHUB_WORKFLOW_SHA=%s\n' "${GITHUB_WORKFLOW_SHA:-}"
+            printf 'RUNNER_OS=%s\n' "${RUNNER_OS:-}"
+            printf 'RUNNER_ARCH=%s\n' "${RUNNER_ARCH:-}"
+            uname -a
+            cat /etc/os-release
+            python -VV
+            git --version
+            printf 'GIT_HEAD=%s\n' "$(git rev-parse HEAD)"
+            printf '%s\n' 'GIT_STATUS_PORCELAIN_BEGIN'
+            git status --porcelain=v1 --untracked-files=all
+            printf '%s\n' 'GIT_STATUS_PORCELAIN_END'
+          } > "${evidence_dir}/exp016-d0-source-host-provenance.txt" 2>&1
+
+          if test -x "${RUNNER_TEMP}/exp016-d0-source-venv/bin/python"; then
+            "${RUNNER_TEMP}/exp016-d0-source-venv/bin/python" -I -m pip \
+              list --format=freeze \
+              | LC_ALL=C sort \
+              > "${evidence_dir}/exp016-d0-source-installed-packages.txt"
+          else
+            printf '%s\n' 'fresh venv unavailable' \
+              > "${evidence_dir}/exp016-d0-source-installed-packages.txt"
+          fi
+
+      - name: Run the sole D0 source-only tagged gate
+        id: source_gate
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence_dir="${RUNNER_TEMP}/${ARTIFACT_NAME}"
+          "${RUNNER_TEMP}/exp016-d0-source-venv/bin/python" -I -B \
+            tools/run_exp016_d0_source_gate.py \
+            --workspace "${GITHUB_WORKSPACE}" \
+            --contract \
+              provenance/d0/exp016-d0-compiler-observation-contract-v1.json \
+            --receipt \
+              "${evidence_dir}/${EVIDENCE_STEM}.receipt.json" \
+            --mode tag
+
+      - name: Independently verify the source receipt and live workspace
+        id: outer_verify
+        if: ${{ always() && steps.source_gate.outcome != 'skipped' }}
+        run: |
+          set -euo pipefail
+          evidence_dir="${RUNNER_TEMP}/${ARTIFACT_NAME}"
+          "${RUNNER_TEMP}/exp016-d0-source-venv/bin/python" -I -B \
+            tools/verify_exp016_d0_source_receipt.py \
+            --receipt "${evidence_dir}/${EVIDENCE_STEM}.receipt.json" \
+            --workspace "${GITHUB_WORKSPACE}" \
+            > "${evidence_dir}/${EVIDENCE_STEM}.outer-result.json"
+
+      - name: Close exact source evidence digests once
+        id: close_evidence
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence_dir="${RUNNER_TEMP}/${ARTIFACT_NAME}"
+          install -d -m 700 "${evidence_dir}"
+
+          evidence_names=(
+            exp016-d0-source-v1.receipt.json
+            exp016-d0-source-v1.junit.xml
+            exp016-d0-source-v1.stdout.txt
+            exp016-d0-source-v1.stderr.txt
+            exp016-d0-source-v1.outer-result.json
+            exp016-d0-source-host-provenance.txt
+            exp016-d0-source-installed-packages.txt
+          )
+          test "${#evidence_names[@]}" -eq 7
+          for name in "${evidence_names[@]}"; do
+            path="${evidence_dir}/${name}"
+            if ! test -e "${path}" && ! test -L "${path}"; then
+              # Post-verification transport placeholder; never qualifying.
+              (set -o noclobber; : > "${path}")
+            fi
+            test ! -L "${path}"
+            test -f "${path}"
+          done
+
+          digest_names=(
+            exp016-d0-source-v1.receipt.json
+            exp016-d0-source-v1.junit.xml
+            exp016-d0-source-v1.stdout.txt
+            exp016-d0-source-v1.stderr.txt
+            exp016-d0-source-v1.outer-result.json
+          )
+          test "${#digest_names[@]}" -eq 5
+          digest_path="${evidence_dir}/exp016-d0-source-v1.external.sha256"
+          test ! -e "${digest_path}"
+          test ! -L "${digest_path}"
+          (set -o noclobber; : > "${digest_path}")
+          for name in "${digest_names[@]}"; do
+            (cd "${evidence_dir}" && sha256sum -- "${name}") >> \
+              "${digest_path}"
+          done
+          test "$(wc -l < "${digest_path}" | tr -d '[:space:]')" -eq 5
+
+      - name: Always upload the exact eight-file source evidence set
+        if: ${{ always() && steps.close_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: |
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-v1.receipt.json
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-v1.junit.xml
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-v1.stdout.txt
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-v1.stderr.txt
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-v1.outer-result.json
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-v1.external.sha256
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-host-provenance.txt
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-installed-packages.txt
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+          include-hidden-files: true
+          overwrite: false
