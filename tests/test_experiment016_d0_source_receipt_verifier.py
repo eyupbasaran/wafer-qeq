@@ -134,8 +134,8 @@ def _make_fixture(tmp_path: Path, *, mode: str = "pretag") -> Fixture:
             *VERIFY.CONTROL_PATHS.values(),
             "experiments/016_generic_csl_backend/"
             "D0_COMPILER_OBSERVATION_PROTOCOL_2026-07-29.md",
-            ".github/workflows/exp016-d0-source-v1-pretag.yml",
-            ".github/workflows/exp016-d0-source-v1.yml",
+            ".github/workflows/exp016-d0-source-v2-pretag.yml",
+            ".github/workflows/exp016-d0-source-v2.yml",
         )
     ):
         payload = f"fixture source: {relative}\n".encode("ascii")
@@ -201,13 +201,13 @@ def _make_fixture(tmp_path: Path, *, mode: str = "pretag") -> Fixture:
     contract_path = workspace / Path(*PurePosixPath(VERIFY.CONTRACT_PATH).parts)
     _write(contract_path, contract_raw)
 
-    name = "exp016-d0-source-v1"
+    name = "exp016-d0-source-v2"
     receipt_path = evidence / f"{name}.receipt.json"
     junit_path = evidence / f"{name}.junit.xml"
     stdout_path = evidence / f"{name}.stdout.txt"
     stderr_path = evidence / f"{name}.stderr.txt"
     junit_raw = (
-        b'<testsuites><testsuite name="exp016-d0-source-v1" tests="2" '
+        b'<testsuites><testsuite name="exp016-d0-source-v2" tests="2" '
         b'failures="0" errors="0" skipped="0">'
         b'<testcase classname="tests.alpha" name="test_a" />'
         b'<testcase classname="tests.beta" name="test_b" />'
@@ -244,7 +244,7 @@ def _make_fixture(tmp_path: Path, *, mode: str = "pretag") -> Fixture:
         "-o",
         "junit_family=xunit2",
         "-o",
-        "junit_suite_name=exp016-d0-source-v1",
+        "junit_suite_name=exp016-d0-source-v2",
         "-o",
         "junit_logging=no",
         f"--basetemp={temporary_root}/pytest-basetemp",

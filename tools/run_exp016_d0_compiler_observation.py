@@ -39,8 +39,8 @@ SHARED_LOCK_PATH: Final = Path(
     "/home/ubuntu/wafer-qeq-evidence/compiler-simulator.lock"
 )
 EXPECTED_RUN_NAME: Final = "run-001"
-EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v1"
-EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v1"
+EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v2"
+EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v2"
 EXPECTED_HEAD_TAGS: Final = [EXPECTED_QUALIFICATION_TAG, EXPECTED_SOURCE_TAG]
 EXPECTED_ORIGIN: Final = "https://github.com/eyupbasaran/wafer-qeq.git"
 PARENT_V4_TAG: Final = "private-g1-exp016-source-v4"
@@ -49,28 +49,28 @@ PARENT_V4_COMMIT: Final = "6690c1571445c067ae705d8c18ea8cb67495e21b"
 PARENT_V4_TREE: Final = "3fabe660644a0c54d6e4ff2752fbf107105d2e6d"
 
 FROZEN_CONTRACT_PATH: Final = (
-    REPOSITORY_ROOT / "provenance/d0/exp016-d0-compiler-observation-contract-v1.json"
+    REPOSITORY_ROOT / "provenance/d0/exp016-d0-compiler-observation-contract-v2.json"
 )
 PROTOCOL_PATH: Final = (
     REPOSITORY_ROOT / "experiments/016_generic_csl_backend/"
     "D0_COMPILER_OBSERVATION_PROTOCOL_2026-07-29.md"
 )
 TAGGED_WORKFLOW_PATH: Final = (
-    REPOSITORY_ROOT / ".github/workflows/exp016-d0-source-v1.yml"
+    REPOSITORY_ROOT / ".github/workflows/exp016-d0-source-v2.yml"
 )
 PRETAG_WORKFLOW_PATH: Final = (
-    REPOSITORY_ROOT / ".github/workflows/exp016-d0-source-v1-pretag.yml"
+    REPOSITORY_ROOT / ".github/workflows/exp016-d0-source-v2-pretag.yml"
 )
 SOURCE_QUALIFICATION_CONTROL_PATHS: Final = {
     "contract": FROZEN_CONTRACT_PATH,
     "pretag_workflow": PRETAG_WORKFLOW_PATH,
     "protocol": PROTOCOL_PATH,
     "source_manifest": (
-        REPOSITORY_ROOT / "provenance/d0/exp016-d0-source-manifest-v1.jsonl"
+        REPOSITORY_ROOT / "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
     ),
     "workflow": TAGGED_WORKFLOW_PATH,
 }
-DEFAULT_D0_MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v1.jsonl"
+DEFAULT_D0_MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
 FIXED_CSLC_PATH: Final = Path("/home/ubuntu/software/cerebras/sdk/cs_sdk/cslc")
 FIXED_SIF_PATH: Final = Path(
     "/home/ubuntu/software/cerebras/sdk/cs_sdk/"
@@ -1183,7 +1183,7 @@ def _source_identity(source_tag: str, frozen: dict[str, object]) -> dict[str, ob
             )
         pretag_artifact_ids.add(artifact_id)
         expected_name = (
-            f"exp016-d0-source-v1-pretag-replica-{replica}-{head}-{pretag_run_id}-1"
+            f"exp016-d0-source-v2-pretag-replica-{replica}-{head}-{pretag_run_id}-1"
         )
         _expect_tag_value(
             source_fields, prefix + "name", expected_name, tag_name=source_tag
@@ -1224,7 +1224,7 @@ def _source_identity(source_tag: str, frozen: dict[str, object]) -> dict[str, ob
         "tagged-run-id",
         tag_name=EXPECTED_QUALIFICATION_TAG,
     )
-    tagged_artifact_name = f"exp016-d0-source-v1-{head}-{tagged_run_id}-1"
+    tagged_artifact_name = f"exp016-d0-source-v2-{head}-{tagged_run_id}-1"
     _expect_tag_value(
         qualification_fields,
         "tagged-artifact-name",

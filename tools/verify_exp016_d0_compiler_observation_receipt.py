@@ -51,23 +51,23 @@ CLAIM_NAME: Final = "attempt.claim"
 RAW_RECEIPT_NAME: Final = "development-compile-receipt.json"
 OBSERVATION_NAME: Final = "exp016-d0-compiler-observation.json"
 
-EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v1"
-EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v1"
+EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v2"
+EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v2"
 EXPECTED_HEAD_TAGS: Final = [EXPECTED_QUALIFICATION_TAG, EXPECTED_SOURCE_TAG]
 EXPECTED_ORIGIN: Final = "https://github.com/eyupbasaran/wafer-qeq.git"
-D0_MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v1.jsonl"
+D0_MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
 D0_CONTRACT_PATH: Final = (
-    "provenance/d0/exp016-d0-compiler-observation-contract-v1.json"
+    "provenance/d0/exp016-d0-compiler-observation-contract-v2.json"
 )
 SOURCE_QUALIFICATION_CONTROL_PATHS: Final = {
     "contract": D0_CONTRACT_PATH,
-    "pretag_workflow": ".github/workflows/exp016-d0-source-v1-pretag.yml",
+    "pretag_workflow": ".github/workflows/exp016-d0-source-v2-pretag.yml",
     "protocol": (
         "experiments/016_generic_csl_backend/"
         "D0_COMPILER_OBSERVATION_PROTOCOL_2026-07-29.md"
     ),
     "source_manifest": D0_MANIFEST_PATH,
-    "workflow": ".github/workflows/exp016-d0-source-v1.yml",
+    "workflow": ".github/workflows/exp016-d0-source-v2.yml",
 }
 PARENT_TAG: Final = "private-g1-exp016-source-v4"
 PARENT_TAG_OBJECT: Final = "1954d4da2979b12153c5404548ad7753a5a7e402"
@@ -973,7 +973,7 @@ def _validate_source_qualification(
         if artifact["replica"] != index:
             _reject("E310", "source pretag artifacts are not ordered 1..3")
         if artifact["name"] != (
-            f"exp016-d0-source-v1-pretag-replica-{index}-{head}-{run_id}-1"
+            f"exp016-d0-source-v2-pretag-replica-{index}-{head}-{run_id}-1"
         ):
             _reject("E310", "source pretag artifact name differs")
         _source_artifact_digest(artifact["digest"], f"{context}.digest")
@@ -1036,7 +1036,7 @@ def _validate_source_qualification(
         "source.source_qualification.tagged.artifact.id",
         minimum=1,
     )
-    if artifact["name"] != f"exp016-d0-source-v1-{head}-{tagged_run_id}-1":
+    if artifact["name"] != f"exp016-d0-source-v2-{head}-{tagged_run_id}-1":
         _reject("E310", "source tagged artifact name differs")
     _source_artifact_digest(
         artifact["digest"],
@@ -2386,7 +2386,7 @@ def _reconstruct_source_qualification(
             _reject("E530", "pretag artifact IDs are not pairwise distinct")
         artifact_ids.add(artifact_id)
         artifact_name = (
-            f"exp016-d0-source-v1-pretag-replica-{replica}-{head}-{pretag_run_id}-1"
+            f"exp016-d0-source-v2-pretag-replica-{replica}-{head}-{pretag_run_id}-1"
         )
         _expect_tag_value(
             source_fields,
@@ -2429,7 +2429,7 @@ def _reconstruct_source_qualification(
         "tagged-run-id",
         tag_name=EXPECTED_QUALIFICATION_TAG,
     )
-    tagged_artifact_name = f"exp016-d0-source-v1-{head}-{tagged_run_id}-1"
+    tagged_artifact_name = f"exp016-d0-source-v2-{head}-{tagged_run_id}-1"
     _expect_tag_value(
         qualification_fields,
         "tagged-artifact-name",

@@ -31,14 +31,14 @@ RECEIPT_SCHEMA: Final = "waferqeq.experiment016.d0-source-gate-receipt.v1"
 RECEIPT_VERSION: Final = 1
 CONTRACT_SCHEMA: Final = "waferqeq.exp016.d0-compiler-observation-contract.v1"
 CONTRACT_VERSION: Final = 1
-CONTRACT_PATH: Final = "provenance/d0/exp016-d0-compiler-observation-contract-v1.json"
-MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v1.jsonl"
+CONTRACT_PATH: Final = "provenance/d0/exp016-d0-compiler-observation-contract-v2.json"
+MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
 MANIFEST_TOOL_PATH: Final = "tools/build_exp016_g1_source_manifest.py"
 RUNNER_PATH: Final = "tools/run_exp016_d0_source_gate.py"
 
 EXPECTED_ORIGIN: Final = "https://github.com/eyupbasaran/wafer-qeq.git"
-EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v1"
-EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v1"
+EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v2"
+EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v2"
 PARENT_G1S_TAG: Final = "private-g1-exp016-source-v4"
 PARENT_G1S_TAG_OBJECT: Final = "1954d4da2979b12153c5404548ad7753a5a7e402"
 PARENT_G1S_COMMIT: Final = "6690c1571445c067ae705d8c18ea8cb67495e21b"
@@ -810,7 +810,7 @@ def _pytest_argv(
         "-o",
         "junit_family=xunit2",
         "-o",
-        "junit_suite_name=exp016-d0-source-v1",
+        "junit_suite_name=exp016-d0-source-v2",
         "-o",
         "junit_logging=no",
         f"--basetemp={basetemp}",

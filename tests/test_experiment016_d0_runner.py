@@ -431,7 +431,7 @@ def _source_case() -> dict[str, object]:
             {
                 prefix + "id": str(300 + replica),
                 prefix + "name": (
-                    f"exp016-d0-source-v1-pretag-replica-{replica}-{head}-101-1"
+                    f"exp016-d0-source-v2-pretag-replica-{replica}-{head}-101-1"
                 ),
                 prefix + "digest": "sha256:" + str(replica + 3) * 64,
                 prefix + "size-bytes": str(400 + replica),
@@ -448,7 +448,7 @@ def _source_case() -> dict[str, object]:
         "tagged-run-attempt": "1",
         "tagged-job-id": "502",
         "tagged-artifact-id": "503",
-        "tagged-artifact-name": f"exp016-d0-source-v1-{head}-501-1",
+        "tagged-artifact-name": f"exp016-d0-source-v2-{head}-501-1",
         "tagged-artifact-digest": "sha256:" + "9" * 64,
         "tagged-artifact-size-bytes": "504",
     }

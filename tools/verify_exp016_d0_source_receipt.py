@@ -34,14 +34,14 @@ RESULT_VERSION = 1
 CONTRACT_VERSION = 1
 MANIFEST_VERSION = 2
 
-CONTRACT_PATH = "provenance/d0/exp016-d0-compiler-observation-contract-v1.json"
-MANIFEST_PATH = "provenance/d0/exp016-d0-source-manifest-v1.jsonl"
+CONTRACT_PATH = "provenance/d0/exp016-d0-compiler-observation-contract-v2.json"
+MANIFEST_PATH = "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
 SOURCE_GATE_PATH = "tools/run_exp016_d0_source_gate.py"
 OUTER_VERIFIER_PATH = "tools/verify_exp016_d0_source_receipt.py"
 
 EXPECTED_ORIGIN = "https://github.com/eyupbasaran/wafer-qeq.git"
-EXPECTED_SOURCE_TAG = "private-d0-exp016-source-v1"
-EXPECTED_QUALIFICATION_TAG = "private-d0-exp016-qualified-v1"
+EXPECTED_SOURCE_TAG = "private-d0-exp016-source-v2"
+EXPECTED_QUALIFICATION_TAG = "private-d0-exp016-qualified-v2"
 PARENT_G1S_TAG = "private-g1-exp016-source-v4"
 PARENT_G1S_TAG_OBJECT = "1954d4da2979b12153c5404548ad7753a5a7e402"
 PARENT_G1S_COMMIT = "6690c1571445c067ae705d8c18ea8cb67495e21b"
@@ -563,7 +563,7 @@ def _validate_junit(payload: bytes, receipt_value: object, expected_path: str) -
             _reject("E212", "retained JUnit root contains an unexpected element")
     else:
         _reject("E212", "retained JUnit root differs")
-    if len(suites) != 1 or suites[0].attrib.get("name") != "exp016-d0-source-v1":
+    if len(suites) != 1 or suites[0].attrib.get("name") != "exp016-d0-source-v2":
         _reject("E212", "retained JUnit suite identity differs")
     element_count = 0
 
@@ -691,7 +691,7 @@ def _validate_commands(
         "-o",
         "junit_family=xunit2",
         "-o",
-        "junit_suite_name=exp016-d0-source-v1",
+        "junit_suite_name=exp016-d0-source-v2",
         "-o",
         "junit_logging=no",
     ]

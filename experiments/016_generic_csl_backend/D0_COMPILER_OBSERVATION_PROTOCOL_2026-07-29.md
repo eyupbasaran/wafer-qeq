@@ -65,19 +65,45 @@ result SHA-256
 `e54f632b5573a64247c8fdba9bb691ba7f6a1d902142a1eddd10ff39b2cd09ae`
 and explicitly advance to D0.
 
+## Retained nonqualifying v1 source campaign
+
+The v1 source campaign is closed and cannot be rerun. Its exact branch commit
+`7d7831baf7cad0be2377d6157a00ef066d0bbcc2`, tree
+`5ec8192c8db90f2613a5a9d851697e4e8b53e08c`, and sole GitHub Actions run
+`30471279437` are retained. All three matrix jobs were rejected before runner
+allocation because the repository owner's hosted-runner payment-or-budget admission was
+blocked. Each job has runner ID zero, an empty step list, the same billing
+annotation, and no artifact; the run produced zero artifacts in total.
+
+Neither `private-d0-exp016-source-v1` nor
+`private-d0-exp016-qualified-v1` was created or pushed. No checkout,
+dependency installation, source gate, compiler, simulator, chemistry, timing,
+performance, or WSE observation occurred. The canonical record is
+`provenance/d0/exp016-d0-source-v1-hosted-pretag-failure-record-v1.json`.
+Its SHA-256 is
+`7228aeff32fd55e04952333ff283abc5f65e01eb9c80c8c5f2fdd28ee7b7052d`
+and its exact size is 6,786 bytes. The v2 manifest binds that record and the
+unchanged v1 frozen contract,
+manifest, and workflows.
+
+The compiler-observation contract and receipt schemas remain version 1
+because no compiler attempt or schema defect occurred. The `v2` frozen
+contract/manifest filenames and source namespace denote a fresh
+source-qualification campaign only; they grant no additional authority.
+
 ## Frozen D0 source objects
 
-The D0 source namespace is:
+The active D0 v2 source namespace is:
 
-- branch `agent/private-d0-exp016-source-v1`;
-- source tag `private-d0-exp016-source-v1`;
-- post-workflow qualification tag `private-d0-exp016-qualified-v1`;
+- branch `agent/private-d0-exp016-source-v2`;
+- source tag `private-d0-exp016-source-v2`;
+- post-workflow qualification tag `private-d0-exp016-qualified-v2`;
 - frozen contract
-  `provenance/d0/exp016-d0-compiler-observation-contract-v1.json`;
+  `provenance/d0/exp016-d0-compiler-observation-contract-v2.json`;
 - source manifest
-  `provenance/d0/exp016-d0-source-manifest-v1.jsonl`;
-- pretag workflow `.github/workflows/exp016-d0-source-v1-pretag.yml`;
-- tagged workflow `.github/workflows/exp016-d0-source-v1.yml`.
+  `provenance/d0/exp016-d0-source-manifest-v2.jsonl`;
+- pretag workflow `.github/workflows/exp016-d0-source-v2-pretag.yml`;
+- tagged workflow `.github/workflows/exp016-d0-source-v2.yml`.
 
 Every parent-v4-to-D0 change must be an added path in the contract's exact
 sorted allowlist. Modifying or deleting a qualified predecessor path is
@@ -99,25 +125,25 @@ annotated tag.
 1. Finish every D0 source, protocol, test, workflow, contract, and manifest
    byte.
 2. Make one final commit and push that exact commit once to
-   `agent/private-d0-exp016-source-v1`.
+   `agent/private-d0-exp016-source-v2`.
 3. Run the source-only pretag workflow once, as run attempt 1. Its fixed
    three-replica matrix must execute the same D0 source gate independently,
    retain exactly one eight-file artifact per replica, and complete all three
    jobs successfully without a rerun. Replica 1 is the prospectively
    designated receipt/outer-result source; all three artifact identities are
    bound into the source tag.
-4. Create annotated tag `private-d0-exp016-source-v1` at the unchanged commit.
+4. Create annotated tag `private-d0-exp016-source-v2` at the unchanged commit.
    Its message must bind the contract, manifest, protocol, both workflows,
    qualified G1-S v4 predecessor, the sole pretag run, designated replica-1
    job and receipt/independent-result hashes, and all three pretag artifact
    identities.
 5. Push only that tag once. The tagged workflow must use the GitHub API to
-   prove that the bound pretag run was the sole v1 pretag workflow run,
+   prove that the bound pretag run was the sole v2 pretag workflow run,
    validate all three artifact identities, safely inspect the downloaded
    designated replica-1 archive bytes, and repeat the same source-only gate
    at the unchanged commit.
 6. After that tagged workflow succeeds in run attempt 1, create annotated tag
-   `private-d0-exp016-qualified-v1` at the same commit. Its message must bind
+   `private-d0-exp016-qualified-v2` at the same commit. Its message must bind
    the source-tag object and the tagged run/job/artifact, receipt, and
    independent-result hashes.
 7. Push only the qualification tag. Before creating `attempt.claim`, the D0
@@ -133,7 +159,7 @@ given to the compiler collector.
 
 No commit may occur between the pretag run and either tag. A failed, cancelled,
 skipped, expired, manually rerun, or attempt-greater-than-one workflow closes
-v1 as nonqualifying. Repair requires a fresh versioned campaign; evidence may
+v2 as nonqualifying. Repair requires a fresh versioned campaign; evidence may
 not be selected or rerun based on compiler or scientific outcomes.
 
 ## Host, exclusivity, and literal environment

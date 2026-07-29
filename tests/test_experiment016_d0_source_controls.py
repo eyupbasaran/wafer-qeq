@@ -10,22 +10,36 @@ import re
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTRACT = ROOT / "provenance/d0/exp016-d0-compiler-observation-contract-v1.json"
-MANIFEST = ROOT / "provenance/d0/exp016-d0-source-manifest-v1.jsonl"
+CONTRACT = ROOT / "provenance/d0/exp016-d0-compiler-observation-contract-v2.json"
+MANIFEST = ROOT / "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
+V1_CONTRACT = ROOT / "provenance/d0/exp016-d0-compiler-observation-contract-v1.json"
+V1_MANIFEST = ROOT / "provenance/d0/exp016-d0-source-manifest-v1.jsonl"
+FAILURE_RECORD_PATH = (
+    "provenance/d0/exp016-d0-source-v1-hosted-pretag-failure-record-v1.json"
+)
+FAILURE_RECORD = ROOT / FAILURE_RECORD_PATH
 MANIFEST_TOOL = ROOT / "tools/build_exp016_g1_source_manifest.py"
 PROTOCOL = (
     ROOT / "experiments/016_generic_csl_backend/"
     "D0_COMPILER_OBSERVATION_PROTOCOL_2026-07-29.md"
 )
-WORKFLOW = ROOT / ".github/workflows/exp016-d0-source-v1.yml"
-PRETAG_WORKFLOW = ROOT / ".github/workflows/exp016-d0-source-v1-pretag.yml"
+WORKFLOW = ROOT / ".github/workflows/exp016-d0-source-v2.yml"
+PRETAG_WORKFLOW = ROOT / ".github/workflows/exp016-d0-source-v2-pretag.yml"
+V1_WORKFLOW = ROOT / ".github/workflows/exp016-d0-source-v1.yml"
+V1_PRETAG_WORKFLOW = ROOT / ".github/workflows/exp016-d0-source-v1-pretag.yml"
 
-CONTRACT_PATH = "provenance/d0/exp016-d0-compiler-observation-contract-v1.json"
-MANIFEST_PATH = "provenance/d0/exp016-d0-source-manifest-v1.jsonl"
+CONTRACT_PATH = "provenance/d0/exp016-d0-compiler-observation-contract-v2.json"
+MANIFEST_PATH = "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
 PARENT_TAG = "private-g1-exp016-source-v4"
 PARENT_TAG_OBJECT = "1954d4da2979b12153c5404548ad7753a5a7e402"
 PARENT_COMMIT = "6690c1571445c067ae705d8c18ea8cb67495e21b"
 PARENT_TREE = "3fabe660644a0c54d6e4ff2752fbf107105d2e6d"
+V1_COMMIT = "7d7831baf7cad0be2377d6157a00ef066d0bbcc2"
+V1_TREE = "5ec8192c8db90f2613a5a9d851697e4e8b53e08c"
+FAILURE_RECORD_SHA256 = (
+    "7228aeff32fd55e04952333ff283abc5f65e01eb9c80c8c5f2fdd28ee7b7052d"
+)
+FAILURE_RECORD_SIZE_BYTES = 6_786
 
 AUTHORITY = {
     "chemistry_claim": False,
@@ -46,13 +60,18 @@ AUTHORITY = {
 ALLOWLIST = [
     ".github/workflows/exp016-d0-source-v1-pretag.yml",
     ".github/workflows/exp016-d0-source-v1.yml",
+    ".github/workflows/exp016-d0-source-v2-pretag.yml",
+    ".github/workflows/exp016-d0-source-v2.yml",
     (
         "experiments/016_generic_csl_backend/"
         "D0_COMPILER_OBSERVATION_PROTOCOL_2026-07-29.md"
     ),
     "experiments/016_generic_csl_backend/d0_contract.py",
+    "provenance/d0/exp016-d0-compiler-observation-contract-v1.json",
     CONTRACT_PATH,
+    "provenance/d0/exp016-d0-source-manifest-v1.jsonl",
     MANIFEST_PATH,
+    FAILURE_RECORD_PATH,
     "tests/test_experiment016_d0_contract.py",
     "tests/test_experiment016_d0_receipt_verifier.py",
     "tests/test_experiment016_d0_runner.py",
@@ -144,6 +163,160 @@ def _upload_paths(workflow_text: str, step_name: str) -> tuple[str, ...]:
     return tuple(line.strip() for line in workflow_text[start:finish].splitlines())
 
 
+def test_d0_v1_hosted_pretag_failure_record_is_canonical_closed_and_bound():
+    payload = FAILURE_RECORD.read_bytes()
+    assert payload and b"\r" not in payload and payload.endswith(b"\n")
+    assert len(payload) == FAILURE_RECORD_SIZE_BYTES
+    assert hashlib.sha256(payload).hexdigest() == FAILURE_RECORD_SHA256
+    record = json.loads(
+        payload.decode("ascii"),
+        object_pairs_hook=_strict_object,
+        parse_constant=lambda item: (_ for _ in ()).throw(ValueError(item)),
+    )
+    assert payload == _canonical(record) + b"\n"
+    assert set(record) == {
+        "authorization",
+        "campaign",
+        "claim_boundary",
+        "controls",
+        "diagnosis",
+        "disposition",
+        "github_actions",
+        "result",
+        "schema",
+        "version",
+    }
+    assert record["schema"] == (
+        "waferqeq.exp016.d0-source-v1-hosted-pretag-failure-record.v1"
+    )
+    assert record["version"] == 1
+    assert record["authorization"] == {name: False for name in AUTHORITY}
+    assert all(value is False for value in record["claim_boundary"].values())
+
+    campaign = record["campaign"]
+    assert campaign == {
+        "branch": "agent/private-d0-exp016-source-v1",
+        "branch_ref_pushed": True,
+        "commit": V1_COMMIT,
+        "commit_parent": PARENT_COMMIT,
+        "intended_qualification_tag": "private-d0-exp016-qualified-v1",
+        "intended_source_tag": "private-d0-exp016-source-v1",
+        "qualification_tag_ref_pushed": False,
+        "source_tag_ref_pushed": False,
+        "tree": V1_TREE,
+    }
+
+    controls = record["controls"]
+    for role, path in (
+        ("contract", V1_CONTRACT),
+        ("source_manifest", V1_MANIFEST),
+    ):
+        binding = controls[role]
+        assert binding["path"] == path.relative_to(ROOT).as_posix()
+        assert binding["sha256"] == _sha256(path)
+        assert binding["size_bytes"] == path.stat().st_size
+    for role, path in (
+        ("pretag", V1_PRETAG_WORKFLOW),
+        ("tagged", V1_WORKFLOW),
+    ):
+        binding = controls["workflows"][role]
+        assert binding["path"] == path.relative_to(ROOT).as_posix()
+        assert binding["sha256"] == _sha256(path)
+        assert binding["size_bytes"] == path.stat().st_size
+    assert controls["protocol"] == {
+        "path": (
+            "experiments/016_generic_csl_backend/"
+            "D0_COMPILER_OBSERVATION_PROTOCOL_2026-07-29.md"
+        ),
+        "sha256": "e7f2885007d6cbeb9016425466e97a45423fe4bb9f2c43204dc1d5bf8528ba88",
+        "size_bytes": 10_858,
+    }
+
+    actions = record["github_actions"]
+    run = actions["run"]
+    assert actions["sole_campaign_run_count"] == 1
+    assert actions["total_job_count"] == 3
+    assert actions["artifacts"] == {"items": [], "total_count": 0}
+    assert run["id"] == 30_471_279_437
+    assert run["workflow_id"] == 323_115_319
+    assert run["check_suite_id"] == 82_603_440_425
+    assert run["run_attempt"] == 1
+    assert run["previous_attempt_url"] is None
+    assert run["status"] == "completed" and run["conclusion"] == "failure"
+    assert run["head_branch"] == "agent/private-d0-exp016-source-v1"
+    assert run["head_sha"] == V1_COMMIT
+
+    annotation_message = (
+        "The job was not started because recent account payments have failed "
+        "or your spending limit needs to be increased. Please check the "
+        "'Billing & plans' section in your settings"
+    )
+    expected_jobs = {
+        1: (90_641_855_876, "2026-07-29T16:33:33Z"),
+        2: (90_641_855_981, "2026-07-29T16:33:33Z"),
+        3: (90_641_855_959, "2026-07-29T16:33:40Z"),
+    }
+    assert [job["replica"] for job in actions["jobs"]] == [1, 2, 3]
+    for job in actions["jobs"]:
+        replica = job["replica"]
+        job_id, completed_at = expected_jobs[replica]
+        assert job["id"] == job_id
+        assert job["completed_at_utc"] == completed_at
+        assert job["name"] == f"Exact D0 source v1 pretag replica {replica}"
+        assert job["head_sha"] == V1_COMMIT
+        assert job["run_attempt"] == 1
+        assert job["status"] == "completed" and job["conclusion"] == "failure"
+        assert job["runner_id"] == 0 and job["runner_name"] == ""
+        assert job["runner_group_id"] == 0 and job["runner_group_name"] == ""
+        assert job["labels"] == ["ubuntu-24.04"]
+        assert job["steps"] == []
+        annotation = job["annotation"]
+        assert annotation["annotation_level"] == "failure"
+        assert annotation["message"] == annotation_message
+        assert annotation["path"] == ".github"
+        assert annotation["start_line"] == annotation["end_line"] == 1
+        assert annotation["start_column"] is annotation["end_column"] is None
+        assert annotation["title"] == annotation["raw_details"] == ""
+
+    diagnosis = record["diagnosis"]
+    assert diagnosis["annotation_message"] == annotation_message
+    assert diagnosis["defect_class"] == (
+        "github-hosted-runner-account-payment-or-budget-admission"
+    )
+    assert diagnosis["scientific_system_implicated"] is False
+    assert diagnosis["source_or_workflow_execution_implicated"] is False
+    disposition = record["disposition"]
+    assert disposition["failed_run_immutable"] is True
+    assert disposition["rerun_for_qualification_forbidden"] is True
+    assert disposition["compiler_observation_remains_unconsumed"] is True
+    assert disposition["fresh_branch"] == "agent/private-d0-exp016-source-v2"
+    assert disposition["fresh_source_tag"] == "private-d0-exp016-source-v2"
+    assert disposition["fresh_qualification_tag"] == ("private-d0-exp016-qualified-v2")
+    assert record["result"] == {
+        "artifacts_created": 0,
+        "compiler_attempt_consumed": False,
+        "github_hosted_runner_allocations": 0,
+        "qualifying_source_gate_runs": 0,
+        "scientific_result_observed": False,
+        "status": "closed-failed-hosted-pretag-platform-admission",
+        "workflow_steps_executed": 0,
+    }
+
+    _header, records = _manifest_module().parse_manifest_bytes(MANIFEST.read_bytes())
+    records_by_path = {row["path"]: row for row in records}
+    for path in (
+        FAILURE_RECORD,
+        V1_CONTRACT,
+        V1_MANIFEST,
+        V1_PRETAG_WORKFLOW,
+        V1_WORKFLOW,
+    ):
+        relative = path.relative_to(ROOT).as_posix()
+        row = records_by_path[relative]
+        assert row["sha256"] == _sha256(path)
+        assert row["size_bytes"] == path.stat().st_size
+
+
 def test_d0_contract_is_canonical_owner_bound_and_exactly_nonpromotable():
     value, _payload = _contract()
     assert set(value) == {
@@ -198,14 +371,15 @@ def test_d0_contract_repository_and_manifest_form_an_acyclic_exact_closure():
     }
     assert repository["visibility"] == "private"
     assert repository["origin"] == ("https://github.com/eyupbasaran/wafer-qeq.git")
-    assert repository["source_tag"] == "private-d0-exp016-source-v1"
-    assert repository["qualification_tag"] == ("private-d0-exp016-qualified-v1")
+    assert repository["source_tag"] == "private-d0-exp016-source-v2"
+    assert repository["qualification_tag"] == ("private-d0-exp016-qualified-v2")
     assert repository["parent_g1s_tag"] == PARENT_TAG
     assert repository["parent_g1s_tag_object"] == PARENT_TAG_OBJECT
     assert repository["parent_g1s_commit"] == PARENT_COMMIT
     assert repository["parent_g1s_tree"] == PARENT_TREE
     assert repository["parent_v4_diff_allowlist"] == ALLOWLIST
     assert ALLOWLIST == sorted(set(ALLOWLIST))
+    assert len(ALLOWLIST) == 21
 
     payload = MANIFEST.read_bytes()
     module = _manifest_module()
@@ -219,6 +393,7 @@ def test_d0_contract_repository_and_manifest_form_an_acyclic_exact_closure():
     assert repository["source_manifest_records_sha256"] == (header["records_sha256"])
     assert repository["source_manifest_size_bytes"] == len(payload)
     assert repository["source_manifest_entry_count"] == len(records)
+    assert len(records) == 240
     assert module.verify_workspace(ROOT, payload) == {
         "entry_count": len(records),
         "raw_sha256": hashlib.sha256(payload).hexdigest(),
@@ -572,11 +747,11 @@ def test_d0_source_workflows_are_pinned_exactly_triggered_and_source_only():
     assert 'header.decode("ascii")' not in text
 
     assert (
-        "\n  push:\n    branches:\n      - agent/private-d0-exp016-source-v1\n"
+        "\n  push:\n    branches:\n      - agent/private-d0-exp016-source-v2\n"
     ) in pretag_text
     assert "tags:" not in pretag_text
     assert "github.ref_type == 'branch'" in pretag_text
-    assert "github.ref == 'refs/heads/agent/private-d0-exp016-source-v1'" in pretag_text
+    assert "github.ref == 'refs/heads/agent/private-d0-exp016-source-v2'" in pretag_text
     assert "fail-fast: false" in pretag_text
     assert "max-parallel: 3" in pretag_text
     assert (
@@ -584,24 +759,38 @@ def test_d0_source_workflows_are_pinned_exactly_triggered_and_source_only():
         in pretag_text
     )
 
-    assert "\n  push:\n    tags:\n      - private-d0-exp016-source-v1\n" in text
+    assert "\n  push:\n    tags:\n      - private-d0-exp016-source-v2\n" in text
     assert "branches:" not in text
     assert "github.ref_type == 'tag'" in text
-    assert "github.ref == 'refs/tags/private-d0-exp016-source-v1'" in text
-    assert "private-d0-exp016-qualified-v1" not in text
+    assert "github.ref == 'refs/tags/private-d0-exp016-source-v2'" in text
+    assert "private-d0-exp016-qualified-v2" not in text
+    assert text.startswith("name: Experiment016 D0 source qualification v2\n")
+    assert pretag_text.startswith(
+        "name: Experiment016 D0 source qualification v2 pretag\n"
+    )
+    assert pretag_text.count(V1_COMMIT) == 1
+    assert pretag_text.count(V1_TREE) == 1
+    assert text.count(V1_COMMIT) == 2
+    assert text.count(V1_TREE) == 1
+    assert 'git rev-parse "${GITHUB_SHA}^"' in pretag_text
+    assert 'git rev-parse "${tagged_commit}^"' in text
+    assert 'git rev-parse "${repair_parent_commit}^{tree}"' in pretag_text
+    assert 'git rev-parse "${repair_parent_commit}^{tree}"' in text
+    assert "/git/ref/heads/agent/private-d0-exp016-source-v1" in text
+    assert "refs/heads/agent/private-d0-exp016-source-v1" in text
 
 
 def test_d0_pretag_workflow_closes_three_exact_eight_file_artifacts():
     text = PRETAG_WORKFLOW.read_text(encoding="ascii")
-    receipt = "exp016-d0-source-v1.receipt.json"
-    junit = "exp016-d0-source-v1.junit.xml"
-    stdout = "exp016-d0-source-v1.stdout.txt"
-    stderr = "exp016-d0-source-v1.stderr.txt"
-    outer = "exp016-d0-source-v1.outer-result.json"
-    external = "exp016-d0-source-v1.external.sha256"
+    receipt = "exp016-d0-source-v2.receipt.json"
+    junit = "exp016-d0-source-v2.junit.xml"
+    stdout = "exp016-d0-source-v2.stdout.txt"
+    stderr = "exp016-d0-source-v2.stderr.txt"
+    outer = "exp016-d0-source-v2.outer-result.json"
+    external = "exp016-d0-source-v2.external.sha256"
     host = "exp016-d0-source-host-provenance.txt"
     packages = "exp016-d0-source-installed-packages.txt"
-    assert "exp016-d0-source-v1-pretag-replica-${{ matrix.replica }}-${{" in text
+    assert "exp016-d0-source-v2-pretag-replica-${{ matrix.replica }}-${{" in text
     assert "REPLICA_ID: ${{ matrix.replica }}" in text
     assert text.count("id: close_evidence") == 1
     assert (
@@ -681,11 +870,20 @@ def test_d0_protocol_matches_the_two_tag_three_replica_one_shot_boundary():
     assert payload and b"\r" not in payload and payload.endswith(b"\n")
     text = " ".join(payload.decode("ascii").split())
     assert "No D0 compiler attempt has occurred under this protocol." in text
+    assert "Retained nonqualifying v1 source campaign" in text
+    assert "`30471279437` are retained" in text
+    assert "runner ID zero, an empty step list" in text
+    assert "payment-or-budget admission was blocked" in text
+    assert f"`{FAILURE_RECORD_PATH}`" in text
+    assert FAILURE_RECORD_SHA256 in text
+    assert "compiler-observation contract and receipt schemas remain version 1" in text
+    assert "sole v2 pretag workflow run" in text
+    assert "workflow closes v2 as nonqualifying" in text
     assert "three-replica matrix" in text
     assert "exactly one eight-file artifact per replica" in text
     assert "Replica 1 is the prospectively" in text
-    assert "`private-d0-exp016-source-v1`" in text
-    assert "`private-d0-exp016-qualified-v1`" in text
+    assert "`private-d0-exp016-source-v2`" in text
+    assert "`private-d0-exp016-qualified-v2`" in text
     assert "`/home/ubuntu/wafer-qeq-evidence/exp016-d0/run-001`" in text
     assert "Its existence permanently consumes" in text
     assert "offline artifact validation" in text
