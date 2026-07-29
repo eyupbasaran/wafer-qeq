@@ -1,7 +1,7 @@
 """Mint the prospective Experiment016 G1 JUnit identity ledger by collection only.
 
 This tool imports and collects the frozen test selection but never executes a
-test call phase.  Its deterministic JSONL output is later bound by the G1 v3
+test call phase.  Its deterministic JSONL output is later bound by the G1-S v4
 contract before the qualifying source gate is allowed to run.
 """
 

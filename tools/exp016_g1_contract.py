@@ -1,4 +1,4 @@
-"""Strict static loader for the self-hashed Experiment016 G1 v5 contract.
+"""Strict static loader for the self-hashed Experiment016 G1 v6 contract.
 
 This module validates only the canonical contract bytes and their internal
 cross-bindings.  It intentionally does not inspect the repository, referenced
@@ -17,14 +17,14 @@ import stat
 from typing import NoReturn
 
 
-SCHEMA = "waferqeq.exp016.g1-linux-source-gate.v5"
-RECORD_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-record.v5"
-VERSION = 5
+SCHEMA = "waferqeq.exp016.g1-linux-source-gate.v6"
+RECORD_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-record.v6"
+VERSION = 6
 GATE_ID = "EXP016-G1-SOURCE"
 FROZEN_STATE = "frozen-source-only"
 
-CONTRACT_PATH = "provenance/g1/exp016-g1-linux-source-gate-v5.json"
-SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v3.jsonl"
+CONTRACT_PATH = "provenance/g1/exp016-g1-linux-source-gate-v6.json"
+SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v4.jsonl"
 SOURCE_MANIFEST_SCHEMA = "waferqeq.exp016.g1-source-manifest.v2"
 SOURCE_MODE_SCOPE = (
     "regular-file-mode-normalized-to-100755-if-any-execute-bit-else-100644-v1"
@@ -32,9 +32,9 @@ SOURCE_MODE_SCOPE = (
 SOURCE_INVENTORY_SCOPE = (
     "all-regular-workspace-files-except-dot-git-and-two-control-files-v1"
 )
-COLLECTION_LEDGER_PATH = "provenance/g1/exp016-g1-linux-testcase-ledger-v3.jsonl"
+COLLECTION_LEDGER_PATH = "provenance/g1/exp016-g1-linux-testcase-ledger-v4.jsonl"
 COLLECTION_RECEIPT_PATH = (
-    "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v3.json"
+    "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v4.json"
 )
 RUNNER_RECEIPT_PATH_SEMANTICS = (
     "absolute-execution-origin-provenance-with-role-relative-replay-v1"
@@ -84,6 +84,9 @@ EXPECTED_TEST_FILES = (
     "tests/test_experiment016_g1_collection_ledger.py",
     "tests/test_experiment016_g1_contract_v2.py",
     "tests/test_experiment016_g1_source_receipt_verifier.py",
+    "tests/test_experiment016_g1l_contract.py",
+    "tests/test_experiment016_g1l_version_probe.py",
+    "tests/test_experiment016_g1l_receipt_verifier.py",
 )
 
 EXPECTED_DESELECTED_NODES = (
@@ -138,8 +141,8 @@ CONTROL_BINDING_PATHS = {
     "ledger_collector": "tools/collect_exp016_g1_testcase_ledger.py",
     "outer_receipt_verifier": "tools/verify_exp016_g1_source_receipt.py",
     "runner": "tools/run_exp016_g1_source_gate.py",
-    "pretag_workflow": ".github/workflows/exp016-g1-source-v3-pretag.yml",
-    "workflow": ".github/workflows/exp016-g1-source-v3.yml",
+    "pretag_workflow": ".github/workflows/exp016-g1-source-v4-pretag.yml",
+    "workflow": ".github/workflows/exp016-g1-source-v4.yml",
 }
 
 TRUST_DOCUMENT_PATHS = (
@@ -237,7 +240,7 @@ EXPECTED_NORMALIZED_ARGV = (
     "-o",
     "markers=artifact_required: requires an external artifact",
     "-o",
-    "junit_suite_name=exp016-g1-source-v3",
+    "junit_suite_name=exp016-g1-source-v4",
     "-o",
     "junit_logging=no",
     "--basetemp={temporary_root}/pytest-basetemp",
@@ -256,7 +259,7 @@ UTC_SECONDS_RE = re.compile(
 
 
 class ContractError(ValueError):
-    """The v5 contract is not the exact frozen static record."""
+    """The v6 contract is not the exact frozen static record."""
 
 
 def canonical_json_bytes(value: object) -> bytes:
@@ -484,7 +487,7 @@ def _validate_repository(value: object) -> None:
             "origin",
             "visibility",
             "g0_parent",
-            "failed_g1_predecessor",
+            "qualified_g1_predecessor",
             "g1_tag_policy",
             "worktree_policy",
             "control_bindings",
@@ -528,7 +531,7 @@ def _validate_repository(value: object) -> None:
         label="record.repository.g0_parent.path_count",
     )
     predecessor = _keys(
-        record["failed_g1_predecessor"],
+        record["qualified_g1_predecessor"],
         {
             "tag",
             "tag_object",
@@ -542,12 +545,20 @@ def _validate_repository(value: object) -> None:
             "collection_receipt_sha256",
             "collection_ledger_sha256",
             "workflow_sha256",
-            "failure_record_sha256",
+            "pretag_workflow_sha256",
             "github_run_id",
+            "github_run_attempt",
             "github_job_id",
             "github_artifact_id",
+            "github_artifact_name",
             "github_artifact_sha256",
-            "terminal_state",
+            "github_artifact_size_bytes",
+            "canonical_source_gate_receipt_replica",
+            "canonical_source_gate_receipt_sha256",
+            "canonical_source_gate_receipt_size_bytes",
+            "canonical_source_gate_outer_result_sha256",
+            "source_gate_status",
+            "source_gate_outcome",
             "process_launched",
             "pytest_executed",
             "passed",
@@ -555,77 +566,102 @@ def _validate_repository(value: object) -> None:
             "errors",
             "skipped",
             "deselected",
-            "immutable_and_execution_ineligible",
-            "rerun_for_qualification_forbidden",
+            "source_only",
+            "authorization",
+            "immutable_and_qualified",
         },
-        label="record.repository.failed_g1_predecessor",
+        label="record.repository.qualified_g1_predecessor",
     )
     for key, expected in {
-        "tag": "private-g1-exp016-source-v2",
-        "tag_object": "43e2235f77d9444ae9fa189e094c86808f9d9005",
-        "commit": "cc2b4726846710a9127595069fd5136c88ded3e9",
-        "tree": "c6641b0c266dad3838cabe9b89b4dec3da0dbca3",
+        "tag": "private-g1-exp016-source-v3",
+        "tag_object": "7fa1b0842d6886ada38cbb14c09da9c647e70dff",
+        "commit": "75f7c64d9c6ba5893b8d6fbe887f4ebf8a49ed33",
+        "tree": "c5956848fb52d45e2d47e3d8a086fe6c04dec8d6",
         "contract_sha256": (
-            "b8f7b107e8d540e867f0ab9890217a9f61fe3f715332743cb6a23c0f543c102b"
+            "7e97ae070607a8cb215d37223c3a8adeebc0ef6a2a35caaa95e6cee77a4c2121"
         ),
         "contract_record_sha256": (
-            "ddfc35f335de0d78af5486cd88ae0edfa4a8e402693d7cbef9d71563d3616668"
+            "69d797785f58260c8f2c747517cc0d16e3d58ff3328438d5236a934c8502ad87"
         ),
         "source_manifest_sha256": (
-            "57d813938b8f29a7225f8c1cb74d6dc11f5717f208c93d3d5b72ab82cea9ad49"
+            "4c5964b039b916248c92f84d88b5bf971b19d7eccb09903c15ccf5964d84b300"
         ),
         "source_manifest_records_sha256": (
-            "4954f3f137442da23fa0e76faaea4f5e49199d440bc3ad069b1daa4e59b5eca5"
+            "08cd9d284c0edc230ec38f9c2c9286f12bc5e158902b786e23643a0ab3097787"
         ),
         "collection_receipt_sha256": (
-            "7ce6ce52a9ab762ca445c7e86fffac59b5372f9825b3de1b13968a26150a1881"
+            "36633d03f8c6f8b5f081b196d072b31d771a3e36148d1241afe4f17047ccbdba"
         ),
         "collection_ledger_sha256": (
-            "6743f4e55aa37084feabc3460ba81ee1264ca7c369090a8281e5527222c38ffc"
+            "1802d4aa9ff0e924906c8d4bf16a8d07401dbd7a367aba3c45f7292722fa4088"
         ),
         "workflow_sha256": (
-            "8edadfcf8d0c5e2aaf9308cdee7f24858fc7ca72d1431fc861644bae68200247"
+            "f0d5749cc1b5bf1287019a55599798b1ae6abe25cb7600c37f709c32b068273f"
+        ),
+        "pretag_workflow_sha256": (
+            "41e93f3e3eb8ad129c20d115f640c9034af1b65251d7a2d8a29d3862804a493f"
         ),
         "github_artifact_sha256": (
-            "d57d92df1588dab1e5263e64a0a886418b95fc3f5b77cb7df669570e6efb9834"
+            "1c7beb33b143b9454e9074ab64c9755b389b72540b520e0822458d1e6de32a7f"
         ),
-        "terminal_state": "closed-failed-test-execution",
+        "github_artifact_name": (
+            "exp016-g1-source-v3-75f7c64d9c6ba5893b8d6fbe887f4ebf8a49ed33-30439974088-1"
+        ),
+        "canonical_source_gate_receipt_sha256": (
+            "c1e04a0b04b8e19dae8335f49a49744b66299a8d84d9f1e48b5c98236da2e98b"
+        ),
+        "canonical_source_gate_outer_result_sha256": (
+            "301b6da185e99ba990f8c3a889b8d35c32ae98fb16282547e6d1beabbdabdf9c"
+        ),
+        "source_gate_status": "pass",
+        "source_gate_outcome": "source-gate-passed",
     }.items():
         _exact_string(
             predecessor[key],
             expected,
-            label=f"record.repository.failed_g1_predecessor.{key}",
+            label=f"record.repository.qualified_g1_predecessor.{key}",
         )
-    predecessor_failure_record_sha256 = _sha(
-        predecessor["failure_record_sha256"],
-        label="record.repository.failed_g1_predecessor.failure_record_sha256",
-    )
     for key, expected in {
-        "path_count": 195,
-        "github_run_id": 30408159828,
-        "github_job_id": 90438196014,
-        "github_artifact_id": 8707371829,
-        "passed": 464,
-        "failed": 2,
+        "path_count": 206,
+        "github_run_id": 30439974088,
+        "github_run_attempt": 1,
+        "github_job_id": 90536676339,
+        "github_artifact_id": 8719024467,
+        "github_artifact_size_bytes": 99864,
+        "canonical_source_gate_receipt_replica": 1,
+        "canonical_source_gate_receipt_size_bytes": 7767,
+        "passed": 466,
+        "failed": 0,
         "errors": 0,
         "skipped": 0,
-        "deselected": 3,
+        "deselected": 2,
     }.items():
         _exact_integer(
             predecessor[key],
             expected,
-            label=f"record.repository.failed_g1_predecessor.{key}",
+            label=f"record.repository.qualified_g1_predecessor.{key}",
         )
     for key in (
         "process_launched",
         "pytest_executed",
-        "immutable_and_execution_ineligible",
-        "rerun_for_qualification_forbidden",
+        "source_only",
+        "immutable_and_qualified",
     ):
         _exact_bool(
             predecessor[key],
             True,
-            label=f"record.repository.failed_g1_predecessor.{key}",
+            label=f"record.repository.qualified_g1_predecessor.{key}",
+        )
+    predecessor_authorization = _keys(
+        predecessor["authorization"],
+        set(AUTHORIZATION),
+        label="record.repository.qualified_g1_predecessor.authorization",
+    )
+    for key in AUTHORIZATION:
+        _exact_bool(
+            predecessor_authorization[key],
+            False,
+            label=(f"record.repository.qualified_g1_predecessor.authorization.{key}"),
         )
 
     tag = _keys(
@@ -636,6 +672,7 @@ def _validate_repository(value: object) -> None:
             "signature_required",
             "g0_ancestry_required",
             "failed_g1_predecessor_ancestry_required",
+            "qualified_g1_predecessor_ancestry_required",
             "contract_sha256_in_message_required",
             "manifest_sha256_in_message_required",
             "workflow_sha256_in_message_required",
@@ -646,12 +683,17 @@ def _validate_repository(value: object) -> None:
             "prior_failed_record_sha256_in_message_required",
             "hosted_pretag_evidence_in_message_required",
             "failed_v3_pretag_record_sha256_in_message_required",
+            "prior_qualified_tag_object_in_message_required",
+            "source_gate_status_in_message_required",
+            "canonical_source_gate_receipt_replica_in_message_required",
+            "canonical_source_gate_receipt_sha256_in_message_required",
+            "canonical_source_gate_outer_result_sha256_in_message_required",
         },
         label="record.repository.g1_tag_policy",
     )
     _exact_string(
         tag["required_tag"],
-        "private-g1-exp016-source-v3",
+        "private-g1-exp016-source-v4",
         label="record.repository.g1_tag_policy.required_tag",
     )
     _exact_bool(
@@ -760,7 +802,6 @@ def _validate_repository(value: object) -> None:
     if type(documents) is not list:
         raise ContractError("record.repository.trust_documents must be an array")
     actual_documents: list[tuple[str, str]] = []
-    actual_document_hashes: dict[str, str] = {}
     for index, item in enumerate(documents):
         binding = _keys(
             item,
@@ -776,23 +817,15 @@ def _validate_repository(value: object) -> None:
             binding["path"],
             label=f"record.repository.trust_documents[{index}].path",
         )
-        digest = _sha(
+        _sha(
             binding["sha256"],
             label=f"record.repository.trust_documents[{index}].sha256",
         )
         actual_documents.append((role, path))
-        actual_document_hashes[role] = digest
     if len(actual_documents) != len(set(actual_documents)):
         raise ContractError("trust document bindings must be unique")
     if tuple(actual_documents) != TRUST_DOCUMENT_PATHS:
         raise ContractError("trust document bindings differ from the frozen set")
-    if (
-        predecessor_failure_record_sha256
-        != actual_document_hashes["failed_v2_ci_campaign_record"]
-    ):
-        raise ContractError(
-            "failed G1 predecessor failure-record SHA differs from its trust document"
-        )
 
 
 def _validate_source_manifest(value: object) -> None:
@@ -953,7 +986,7 @@ def _validate_selection(value: object) -> None:
         "confcutdir": "{workspace}",
         "warnings": "error",
         "junit_family": "xunit2",
-        "junit_suite_name": "exp016-g1-source-v3",
+        "junit_suite_name": "exp016-g1-source-v4",
     }.items():
         _exact_string(
             record[key],
@@ -1103,7 +1136,7 @@ def _validate_junit_ledger(value: object) -> None:
         "digest_scope": TESTCASE_DIGEST_SCOPE,
         "nodeid_digest_scope": NODEID_DIGEST_SCOPE,
         "expected_root": "testsuites",
-        "expected_suite_name": "exp016-g1-source-v3",
+        "expected_suite_name": "exp016-g1-source-v4",
     }.items():
         _exact_string(
             record[key],
@@ -1328,7 +1361,7 @@ def _read_contract_bytes(path: Path) -> bytes:
 
 
 def load_contract(path: str | Path) -> dict[str, object]:
-    """Load one canonical v5 envelope and validate all static bindings."""
+    """Load one canonical v6 envelope and validate all static bindings."""
 
     payload = _read_contract_bytes(Path(path))
     if payload.startswith(b"\xef\xbb\xbf"):

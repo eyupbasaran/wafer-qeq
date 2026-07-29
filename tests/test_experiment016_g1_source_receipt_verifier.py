@@ -36,6 +36,9 @@ FILES = (
     "tests/test_experiment016_g1_collection_ledger.py",
     "tests/test_experiment016_g1_contract_v2.py",
     "tests/test_experiment016_g1_source_receipt_verifier.py",
+    "tests/test_experiment016_g1l_contract.py",
+    "tests/test_experiment016_g1l_version_probe.py",
+    "tests/test_experiment016_g1l_receipt_verifier.py",
 )
 
 DESELECTED = (
@@ -79,8 +82,8 @@ CONTROL_PATHS = {
     "ledger_collector": "tools/collect_exp016_g1_testcase_ledger.py",
     "outer_receipt_verifier": "tools/verify_exp016_g1_source_receipt.py",
     "runner": "tools/run_exp016_g1_source_gate.py",
-    "pretag_workflow": ".github/workflows/exp016-g1-source-v3-pretag.yml",
-    "workflow": ".github/workflows/exp016-g1-source-v3.yml",
+    "pretag_workflow": ".github/workflows/exp016-g1-source-v4-pretag.yml",
+    "workflow": ".github/workflows/exp016-g1-source-v4.yml",
 }
 
 TRUST_PATHS = (
@@ -217,7 +220,7 @@ def _normalized_argv() -> list[str]:
         "-o",
         "markers=artifact_required: requires an external artifact",
         "-o",
-        "junit_suite_name=exp016-g1-source-v3",
+        "junit_suite_name=exp016-g1-source-v4",
         "-o",
         "junit_logging=no",
         "--basetemp={temporary_root}/pytest-basetemp",
@@ -321,8 +324,8 @@ def _origin_environment(
 
 def _inventory(workspace: Path) -> list[dict[str, object]]:
     controls = {
-        "provenance/g1/exp016-g1-linux-source-gate-v5.json",
-        "provenance/g1/exp016-g1-source-manifest-v3.jsonl",
+        "provenance/g1/exp016-g1-linux-source-gate-v6.json",
+        "provenance/g1/exp016-g1-source-manifest-v4.jsonl",
     }
     records: list[dict[str, object]] = []
     for path in sorted(workspace.rglob("*")):
@@ -351,7 +354,7 @@ def _junit() -> tuple[bytes, int, str]:
     payload = (
         b'<?xml version="1.0" encoding="utf-8"?>'
         b'<testsuites name="pytest tests">'
-        b'<testsuite name="exp016-g1-source-v3" errors="0" failures="0" '
+        b'<testsuite name="exp016-g1-source-v4" errors="0" failures="0" '
         b'skipped="0" tests="2" time="0.010">'
         b'<testcase classname="tests.alpha" name="test_a" time="0.004" />'
         b'<testcase classname="tests.beta" name="test_b[x]" time="0.006" />'
@@ -401,7 +404,7 @@ def _collection_ledger() -> tuple[bytes, dict[str, object]]:
         ),
         "nodeid_sha256": _sha(b"".join(nodeid_rows)),
         "pytest_version": "9.1.1",
-        "suite_name": "exp016-g1-source-v3",
+        "suite_name": "exp016-g1-source-v4",
         "test_files": list(FILES),
         "deselected_nodes": list(DESELECTED),
         "marker_expression": "not artifact_required",
@@ -517,11 +520,11 @@ def _make_fixture(tmp_path: Path) -> Fixture:
 
     ledger_raw, ledger_header = _collection_ledger()
     collection_ledger = (
-        workspace / "provenance/g1/exp016-g1-linux-testcase-ledger-v3.jsonl"
+        workspace / "provenance/g1/exp016-g1-linux-testcase-ledger-v4.jsonl"
     )
     _write(collection_ledger, ledger_raw)
     collection_receipt = (
-        workspace / "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v3.json"
+        workspace / "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v4.json"
     )
     collection_receipt_raw = _collection_receipt(workspace, ledger_raw, ledger_header)
     _write(collection_receipt, collection_receipt_raw)
@@ -544,8 +547,8 @@ def _make_fixture(tmp_path: Path) -> Fixture:
         ),
         "records_sha256": _sha(records_raw),
         "control_paths_excluded_from_records": [
-            "provenance/g1/exp016-g1-linux-source-gate-v5.json",
-            "provenance/g1/exp016-g1-source-manifest-v3.jsonl",
+            "provenance/g1/exp016-g1-linux-source-gate-v6.json",
+            "provenance/g1/exp016-g1-source-manifest-v4.jsonl",
         ],
     }
     manifest_raw = (
@@ -553,7 +556,7 @@ def _make_fixture(tmp_path: Path) -> Fixture:
         + b"\n"
         + b"".join(_canonical(item) + b"\n" for item in records)
     )
-    manifest = workspace / "provenance/g1/exp016-g1-source-manifest-v3.jsonl"
+    manifest = workspace / "provenance/g1/exp016-g1-source-manifest-v4.jsonl"
     _write(manifest, manifest_raw)
 
     junit_raw, passed, testcase_digest = _junit()
@@ -581,57 +584,71 @@ def _make_fixture(tmp_path: Path) -> Fixture:
             "tree": "f7993213ffc9836cbed716ecb44096e252abb395",
             "path_count": 106,
         },
-        "failed_g1_predecessor": {
-            "tag": "private-g1-exp016-source-v2",
-            "tag_object": "43e2235f77d9444ae9fa189e094c86808f9d9005",
-            "commit": "cc2b4726846710a9127595069fd5136c88ded3e9",
-            "tree": "c6641b0c266dad3838cabe9b89b4dec3da0dbca3",
-            "path_count": 195,
+        "qualified_g1_predecessor": {
+            "tag": "private-g1-exp016-source-v3",
+            "tag_object": "7fa1b0842d6886ada38cbb14c09da9c647e70dff",
+            "commit": "75f7c64d9c6ba5893b8d6fbe887f4ebf8a49ed33",
+            "tree": "c5956848fb52d45e2d47e3d8a086fe6c04dec8d6",
+            "path_count": 206,
             "contract_sha256": (
-                "b8f7b107e8d540e867f0ab9890217a9f61fe3f715332743cb6a23c0f543c102b"
+                "7e97ae070607a8cb215d37223c3a8adeebc0ef6a2a35caaa95e6cee77a4c2121"
             ),
             "contract_record_sha256": (
-                "ddfc35f335de0d78af5486cd88ae0edfa4a8e402693d7cbef9d71563d3616668"
+                "69d797785f58260c8f2c747517cc0d16e3d58ff3328438d5236a934c8502ad87"
             ),
             "source_manifest_sha256": (
-                "57d813938b8f29a7225f8c1cb74d6dc11f5717f208c93d3d5b72ab82cea9ad49"
+                "4c5964b039b916248c92f84d88b5bf971b19d7eccb09903c15ccf5964d84b300"
             ),
             "source_manifest_records_sha256": (
-                "4954f3f137442da23fa0e76faaea4f5e49199d440bc3ad069b1daa4e59b5eca5"
+                "08cd9d284c0edc230ec38f9c2c9286f12bc5e158902b786e23643a0ab3097787"
             ),
             "collection_receipt_sha256": (
-                "7ce6ce52a9ab762ca445c7e86fffac59b5372f9825b3de1b13968a26150a1881"
+                "36633d03f8c6f8b5f081b196d072b31d771a3e36148d1241afe4f17047ccbdba"
             ),
             "collection_ledger_sha256": (
-                "6743f4e55aa37084feabc3460ba81ee1264ca7c369090a8281e5527222c38ffc"
+                "1802d4aa9ff0e924906c8d4bf16a8d07401dbd7a367aba3c45f7292722fa4088"
             ),
             "workflow_sha256": (
-                "8edadfcf8d0c5e2aaf9308cdee7f24858fc7ca72d1431fc861644bae68200247"
+                "f0d5749cc1b5bf1287019a55599798b1ae6abe25cb7600c37f709c32b068273f"
             ),
-            "failure_record_sha256": next(
-                item["sha256"]
-                for item in trust_documents
-                if item["role"] == "failed_v2_ci_campaign_record"
+            "pretag_workflow_sha256": (
+                "41e93f3e3eb8ad129c20d115f640c9034af1b65251d7a2d8a29d3862804a493f"
             ),
-            "github_run_id": 30408159828,
-            "github_job_id": 90438196014,
-            "github_artifact_id": 8707371829,
+            "github_run_id": 30439974088,
+            "github_run_attempt": 1,
+            "github_job_id": 90536676339,
+            "github_artifact_id": 8719024467,
+            "github_artifact_name": (
+                "exp016-g1-source-v3-"
+                "75f7c64d9c6ba5893b8d6fbe887f4ebf8a49ed33-30439974088-1"
+            ),
             "github_artifact_sha256": (
-                "d57d92df1588dab1e5263e64a0a886418b95fc3f5b77cb7df669570e6efb9834"
+                "1c7beb33b143b9454e9074ab64c9755b389b72540b520e0822458d1e6de32a7f"
             ),
-            "terminal_state": "closed-failed-test-execution",
+            "github_artifact_size_bytes": 99864,
+            "canonical_source_gate_receipt_replica": 1,
+            "canonical_source_gate_receipt_sha256": (
+                "c1e04a0b04b8e19dae8335f49a49744b66299a8d84d9f1e48b5c98236da2e98b"
+            ),
+            "canonical_source_gate_receipt_size_bytes": 7767,
+            "canonical_source_gate_outer_result_sha256": (
+                "301b6da185e99ba990f8c3a889b8d35c32ae98fb16282547e6d1beabbdabdf9c"
+            ),
+            "source_gate_status": "pass",
+            "source_gate_outcome": "source-gate-passed",
             "process_launched": True,
             "pytest_executed": True,
-            "passed": 464,
-            "failed": 2,
+            "passed": 466,
+            "failed": 0,
             "errors": 0,
             "skipped": 0,
-            "deselected": 3,
-            "immutable_and_execution_ineligible": True,
-            "rerun_for_qualification_forbidden": True,
+            "deselected": 2,
+            "source_only": True,
+            "authorization": dict(AUTHORIZATION),
+            "immutable_and_qualified": True,
         },
         "g1_tag_policy": {
-            "required_tag": "private-g1-exp016-source-v3",
+            "required_tag": "private-g1-exp016-source-v4",
             "annotated_required": True,
             "signature_required": False,
             "g0_ancestry_required": True,
@@ -646,6 +663,12 @@ def _make_fixture(tmp_path: Path) -> Fixture:
             "prior_failed_record_sha256_in_message_required": True,
             "hosted_pretag_evidence_in_message_required": True,
             "failed_v3_pretag_record_sha256_in_message_required": True,
+            "qualified_g1_predecessor_ancestry_required": True,
+            "prior_qualified_tag_object_in_message_required": True,
+            "source_gate_status_in_message_required": True,
+            "canonical_source_gate_receipt_replica_in_message_required": True,
+            "canonical_source_gate_receipt_sha256_in_message_required": True,
+            "canonical_source_gate_outer_result_sha256_in_message_required": True,
         },
         "worktree_policy": {
             "clean_required": True,
@@ -686,8 +709,8 @@ def _make_fixture(tmp_path: Path) -> Fixture:
         "trust_documents": trust_documents,
     }
     record = {
-        "schema": "waferqeq.exp016.g1-linux-source-gate-record.v5",
-        "version": 5,
+        "schema": "waferqeq.exp016.g1-linux-source-gate-record.v6",
+        "version": 6,
         "gate_id": "EXP016-G1-SOURCE",
         "frozen_at_utc": "2026-07-28T12:00:00Z",
         "state": "frozen-source-only",
@@ -707,7 +730,7 @@ def _make_fixture(tmp_path: Path) -> Fixture:
         },
         "repository": repository,
         "source_manifest": {
-            "path": "provenance/g1/exp016-g1-source-manifest-v3.jsonl",
+            "path": "provenance/g1/exp016-g1-source-manifest-v4.jsonl",
             "schema": "waferqeq.exp016.g1-source-manifest.v2",
             "inventory_scope": (
                 "all-regular-workspace-files-except-dot-git-and-two-control-files-v1"
@@ -725,8 +748,8 @@ def _make_fixture(tmp_path: Path) -> Fixture:
             ),
             "records_sha256": _sha(records_raw),
             "control_paths_excluded_from_records": [
-                "provenance/g1/exp016-g1-linux-source-gate-v5.json",
-                "provenance/g1/exp016-g1-source-manifest-v3.jsonl",
+                "provenance/g1/exp016-g1-linux-source-gate-v6.json",
+                "provenance/g1/exp016-g1-source-manifest-v4.jsonl",
             ],
         },
         "platform": {
@@ -753,7 +776,7 @@ def _make_fixture(tmp_path: Path) -> Fixture:
             "strict_markers": True,
             "warnings": "error",
             "junit_family": "xunit2",
-            "junit_suite_name": "exp016-g1-source-v3",
+            "junit_suite_name": "exp016-g1-source-v4",
         },
         "command": {
             "normalized_argv": normalized_argv,
@@ -792,12 +815,12 @@ def _make_fixture(tmp_path: Path) -> Fixture:
         "junit_ledger": {
             "collection_mode": "pytest-collect-only-no-test-call-v1",
             "collection_ledger_path": (
-                "provenance/g1/exp016-g1-linux-testcase-ledger-v3.jsonl"
+                "provenance/g1/exp016-g1-linux-testcase-ledger-v4.jsonl"
             ),
             "collection_ledger_raw_sha256": _sha(ledger_raw),
             "collection_ledger_size_bytes": len(ledger_raw),
             "collection_receipt_path": (
-                "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v3.json"
+                "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v4.json"
             ),
             "collection_receipt_raw_sha256": _sha(collection_receipt_raw),
             "collection_receipt_size_bytes": len(collection_receipt_raw),
@@ -810,7 +833,7 @@ def _make_fixture(tmp_path: Path) -> Fixture:
             "nodeid_sha256": ledger_header["nodeid_sha256"],
             "expected_root": "testsuites",
             "expected_suite_count": 1,
-            "expected_suite_name": "exp016-g1-source-v3",
+            "expected_suite_name": "exp016-g1-source-v4",
             "expected_passed": passed,
             "passed_testcase_tuples_sha256": ledger_header["tuple_sha256"],
             "expected_failures": 0,
@@ -837,24 +860,24 @@ def _make_fixture(tmp_path: Path) -> Fixture:
         "authorization": AUTHORIZATION,
     }
     contract_value = {
-        "schema": "waferqeq.exp016.g1-linux-source-gate.v5",
-        "version": 5,
+        "schema": "waferqeq.exp016.g1-linux-source-gate.v6",
+        "version": 6,
         "record": record,
         "record_sha256": _sha(_canonical(record)),
     }
-    contract = workspace / "provenance/g1/exp016-g1-linux-source-gate-v5.json"
+    contract = workspace / "provenance/g1/exp016-g1-linux-source-gate-v6.json"
     _write(contract, _canonical(contract_value))
     contract_raw = contract.read_bytes()
 
-    junit_path = evidence / "exp016-g1-source-v3.junit.xml"
+    junit_path = evidence / "exp016-g1-source-v4.junit.xml"
     _write(junit_path, junit_raw)
     stdout_raw = b"two passed\n"
     stderr_raw = b""
-    stdout_path = evidence / "exp016-g1-source-v3.stdout.txt"
-    stderr_path = evidence / "exp016-g1-source-v3.stderr.txt"
+    stdout_path = evidence / "exp016-g1-source-v4.stdout.txt"
+    stderr_path = evidence / "exp016-g1-source-v4.stderr.txt"
     _write(stdout_path, stdout_raw)
     _write(stderr_path, stderr_raw)
-    receipt_path = evidence / "exp016-g1-source-v3.receipt.json"
+    receipt_path = evidence / "exp016-g1-source-v4.receipt.json"
     temporary_root = evidence / "exp016-g1-source-golden"
 
     origin_workspace = PurePosixPath("/srv/waferqeq/g1-run-origin")
@@ -895,10 +918,10 @@ def _make_fixture(tmp_path: Path) -> Fixture:
                 origin_workspace / VERIFY.CONTRACT_PATH,
                 contract_raw,
             ),
-            "schema": "waferqeq.exp016.g1-linux-source-gate.v5",
-            "version": 5,
-            "record_schema": "waferqeq.exp016.g1-linux-source-gate-record.v5",
-            "record_version": 5,
+            "schema": "waferqeq.exp016.g1-linux-source-gate.v6",
+            "version": 6,
+            "record_schema": "waferqeq.exp016.g1-linux-source-gate-record.v6",
+            "record_version": 6,
         },
         "runner": _evidence(
             origin_workspace / VERIFY.RUNNER_PATH,
@@ -1612,7 +1635,7 @@ def test_junit_identity_is_recomputed_independently(tmp_path: Path) -> None:
         return (
             '<?xml version="1.0" encoding="utf-8"?>'
             '<testsuites name="pytest tests">'
-            '<testsuite name="exp016-g1-source-v3" errors="0" failures="0" '
+            '<testsuite name="exp016-g1-source-v4" errors="0" failures="0" '
             'skipped="0" tests="1" time="0.010">'
             f'<testcase classname="{classname_attribute}" '
             f'name="{name_attribute}" time="0.004" />'
@@ -1877,10 +1900,10 @@ def test_collection_receipt_no_test_call_claim_is_recomputed(tmp_path: Path) -> 
     ledger["collection_receipt_size_bytes"] = len(receipt_raw)
     ledger["collection_receipt_raw_sha256"] = _sha(receipt_raw)
     source_payloads = {
-        "provenance/g1/exp016-g1-linux-testcase-ledger-v3.jsonl": (
+        "provenance/g1/exp016-g1-linux-testcase-ledger-v4.jsonl": (
             fixture.collection_ledger.read_bytes()
         ),
-        "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v3.json": (
+        "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v4.json": (
             receipt_raw
         ),
         "tools/run_exp016_g1_source_gate.py": (
@@ -2189,6 +2212,37 @@ def test_frozen_tag_custody_policy_is_not_self_authorizing(
     with pytest.raises(VERIFY.ReceiptError) as raised:
         VERIFY._validate_contract(false_policy, fixture.manifest.read_bytes())
     assert raised.value.code == "E131"
+
+    if substitution == "old-g0-tag-object":
+        predecessor_substitutions = (
+            ("tag_object", "0" * 40),
+            ("canonical_source_gate_receipt_replica", 2),
+            ("canonical_source_gate_receipt_sha256", "0" * 64),
+            ("canonical_source_gate_outer_result_sha256", "0" * 64),
+            ("source_gate_status", "fail"),
+        )
+        for field, value in predecessor_substitutions:
+            changed = json.loads(fixture.contract.read_text(encoding="ascii"))
+            changed["record"]["repository"]["qualified_g1_predecessor"][field] = value
+            changed["record_sha256"] = _sha(_canonical(changed["record"]))
+            with pytest.raises(VERIFY.ReceiptError) as raised:
+                VERIFY._validate_contract(changed, fixture.manifest.read_bytes())
+            assert raised.value.code == "E131"
+
+        for field in (
+            "qualified_g1_predecessor_ancestry_required",
+            "prior_qualified_tag_object_in_message_required",
+            "source_gate_status_in_message_required",
+            "canonical_source_gate_receipt_replica_in_message_required",
+            "canonical_source_gate_receipt_sha256_in_message_required",
+            "canonical_source_gate_outer_result_sha256_in_message_required",
+        ):
+            changed = json.loads(fixture.contract.read_text(encoding="ascii"))
+            changed["record"]["repository"]["g1_tag_policy"][field] = False
+            changed["record_sha256"] = _sha(_canonical(changed["record"]))
+            with pytest.raises(VERIFY.ReceiptError) as raised:
+                VERIFY._validate_contract(changed, fixture.manifest.read_bytes())
+            assert raised.value.code == "E131"
 
     contract_loader = importlib.import_module("tools.exp016_g1_contract")
     _write(fixture.contract, _canonical(false_policy))

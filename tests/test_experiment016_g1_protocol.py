@@ -10,8 +10,10 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = ROOT / ".github/workflows/exp016-g1-source-v3.yml"
-PRETAG_WORKFLOW = ROOT / ".github/workflows/exp016-g1-source-v3-pretag.yml"
+WORKFLOW = ROOT / ".github/workflows/exp016-g1-source-v4.yml"
+PRETAG_WORKFLOW = ROOT / ".github/workflows/exp016-g1-source-v4-pretag.yml"
+V3_WORKFLOW = ROOT / ".github/workflows/exp016-g1-source-v3.yml"
+V3_PRETAG_WORKFLOW = ROOT / ".github/workflows/exp016-g1-source-v3-pretag.yml"
 FAILED_V1_WORKFLOW = ROOT / ".github/workflows/exp016-g1-source.yml"
 DECISION = ROOT / "provenance/g1/exp016-simulator-trust-boundary-v1.json"
 
@@ -260,6 +262,12 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert hashlib.sha256(FAILED_V1_WORKFLOW.read_bytes()).hexdigest() == (
         "44f50bdc9d0b6b77013cbb2bc7b499daab214e774249ffecc5831949db0c0da4"
     )
+    assert hashlib.sha256(V3_WORKFLOW.read_bytes()).hexdigest() == (
+        "f0d5749cc1b5bf1287019a55599798b1ae6abe25cb7600c37f709c32b068273f"
+    )
+    assert hashlib.sha256(V3_PRETAG_WORKFLOW.read_bytes()).hexdigest() == (
+        "41e93f3e3eb8ad129c20d115f640c9034af1b65251d7a2d8a29d3862804a493f"
+    )
 
     assert payload and b"\r" not in payload and payload.endswith(b"\n")
     assert (
@@ -269,6 +277,7 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     )
     text = payload.decode("ascii")
     pretag_text = pretag_payload.decode("ascii")
+
     failed_v3_pretag_commit = "53e52a70b1152bc569098d3dbe88c62d0de02e22"
     failed_v3_pretag_record = (
         "provenance/g1/exp016-g1-source-v3-hosted-pretag-failure-record-v1.json"
@@ -276,7 +285,29 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     failed_v3_pretag_record_sha256 = (
         "5ff3556cf2c8f0abac7d12f6accff644b228d0abeb501bb73e76aa3efb2bfe70"
     )
+    qualified_v3_tag_object = "7fa1b0842d6886ada38cbb14c09da9c647e70dff"
+    qualified_v3_commit = "75f7c64d9c6ba5893b8d6fbe887f4ebf8a49ed33"
+    qualified_v3_tree = "c5956848fb52d45e2d47e3d8a086fe6c04dec8d6"
+    qualified_v3_artifact_digest = (
+        "sha256:1c7beb33b143b9454e9074ab64c9755b389b72540b520e0822458d1e6de32a7f"
+    )
+    qualified_v3_receipt_sha256 = (
+        "c1e04a0b04b8e19dae8335f49a49744b66299a8d84d9f1e48b5c98236da2e98b"
+    )
+    qualified_v3_outer_sha256 = (
+        "301b6da185e99ba990f8c3a889b8d35c32ae98fb16282547e6d1beabbdabdf9c"
+    )
+
     for workflow_text in (text, pretag_text):
+        assert '"Authorization": f"Bearer {token}",' not in workflow_text
+        assert (
+            workflow_text.count(
+                "request.add_unredirected_header(\n"
+                '                  "Authorization", f"Bearer {token}"\n'
+                "              )"
+            )
+            == 1
+        )
         assert workflow_text.count(failed_v3_pretag_commit) == 1
         assert workflow_text.count(failed_v3_pretag_record) == 1
         assert workflow_text.count(failed_v3_pretag_record_sha256) == 1
@@ -288,20 +319,25 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
             )
             == 1
         )
+        assert qualified_v3_tag_object in workflow_text
+        assert qualified_v3_commit in workflow_text
+        assert qualified_v3_tree in workflow_text
+        assert "qualified_v3_path_count='206'" in workflow_text
+        assert 'git rev-parse "${qualified_v3_ref}^{tree}"' in workflow_text
+        assert 'git ls-tree -r --name-only "${qualified_v3_commit}"' in workflow_text
         assert (
-            workflow_text.count(
-                "git merge-base --is-ancestor \\\n"
-                '            "${failed_v3_pretag_commit}" \\'
-            )
-            == 1
+            "--contract provenance/g1/exp016-g1-linux-source-gate-v6.json"
+            in workflow_text
         )
-        assert (
-            workflow_text.count(
-                "--contract provenance/g1/exp016-g1-linux-source-gate-v5.json"
-            )
-            == 1
-        )
-        assert "exp016-g1-linux-source-gate-v4.json" not in workflow_text
+        assert "exp016-g1-linux-source-gate-v5.json" not in workflow_text
+        for forbidden in (
+            " cslc ",
+            " cs_python ",
+            " csrun ",
+            " fabric_simulator ",
+            " apptainer ",
+        ):
+            assert forbidden not in workflow_text.lower()
 
     def _shell_array(workflow_text: str, name: str) -> tuple[str, ...]:
         marker = f"          {name}=(\n"
@@ -317,17 +353,17 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
         finish = workflow_text.index("          if-no-files-found: error\n", start)
         return tuple(line.strip() for line in workflow_text[start:finish].splitlines())
 
-    receipt = "exp016-g1-source-v3.receipt.json"
-    junit = "exp016-g1-source-v3.junit.xml"
-    stdout = "exp016-g1-source-v3.stdout.txt"
-    stderr = "exp016-g1-source-v3.stderr.txt"
-    outer = "exp016-g1-source-v3.outer-result.json"
-    external = "exp016-g1-source-v3.external.sha256"
+    receipt = "exp016-g1-source-v4.receipt.json"
+    junit = "exp016-g1-source-v4.junit.xml"
+    stdout = "exp016-g1-source-v4.stdout.txt"
+    stderr = "exp016-g1-source-v4.stderr.txt"
+    outer = "exp016-g1-source-v4.outer-result.json"
+    external = "exp016-g1-source-v4.external.sha256"
     host = "exp016-g1-host-provenance.txt"
     packages = "exp016-g1-installed-packages.txt"
-    stress = "exp016-g1-source-v3.portability-stress.txt"
+    stress = "exp016-g1-source-v4.portability-stress.txt"
 
-    assert "\n  push:\n    tags:\n      - private-g1-exp016-source-v3\n" in text
+    assert "\n  push:\n    tags:\n      - private-g1-exp016-source-v4\n" in text
     assert "workflow_dispatch" not in text
     assert "pull_request" not in text
     assert "branches:" not in text
@@ -345,12 +381,12 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert "ref: ${{ github.ref }}" in text
     assert "fetch-depth: 0" in text
     assert 'git cat-file -t "${tag_ref}"' in text
-    assert 'git cat-file -t "${g0_ref}"' in text
-    assert 'git rev-parse "${g0_ref}"' in text
-    assert "c12837f173799602ae19e7232279c9ec08cb610a" in text
-    assert 'git rev-parse "${g0_ref}^{commit}"' in text
+    assert 'git cat-file -t "${qualified_v3_ref}"' in text
+    assert 'git rev-parse "${qualified_v3_ref}"' in text
+    assert (
+        'git merge-base --is-ancestor \\\n            "${qualified_v3_commit}"' in text
+    )
     assert "private-g0-source-v2" in text
-    assert "private-g1-exp016-source-v3" in text
     assert "private-g1-exp016-source-v1" in text
     assert "0acd11cc226174738de2752c9ce06c587d04322b" in text
     assert "9957a4c1e9a92919236c1ca51772d52d4fd9a2dd" in text
@@ -368,18 +404,30 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
         )
         == 1
     )
-    assert ("2e96ce118b4e8a1ed3303e4d78f5b5f44218df036909e72fdef1c52794954dd3") in text
-    assert 'git cat-file -t "${failed_v1_ref}"' in text
-    assert 'git cat-file -t "${failed_v2_ref}"' in text
-    assert text.count("git merge-base --is-ancestor") == 4
+    assert "2e96ce118b4e8a1ed3303e4d78f5b5f44218df036909e72fdef1c52794954dd3" in text
+    assert text.count("git merge-base --is-ancestor") == 5
     assert "a29d94637e2e4cab3c217ad6f28db26f588dde14" in text
     assert "git status --porcelain=v1 --untracked-files=all" in text
-    assert "contract-sha256: ${contract_sha}" in text
-    assert "source-manifest-sha256: ${manifest_sha}" in text
-    assert "workflow-sha256: ${workflow_sha}" in text
-    assert "pretag-workflow-sha256: ${pretag_workflow_sha}" in text
-    assert "collection-ledger-sha256: ${ledger_sha}" in text
-    assert "collection-receipt-sha256: ${collection_receipt_sha}" in text
+    assert "provenance/g1/exp016-g1-source-manifest-v4.jsonl" in text
+    assert "provenance/g1/exp016-g1-linux-testcase-ledger-v4.jsonl" in text
+    assert "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v4.json" in text
+    for field in (
+        "contract-sha256",
+        "source-manifest-sha256",
+        "workflow-sha256",
+        "pretag-workflow-sha256",
+        "collection-ledger-sha256",
+        "collection-receipt-sha256",
+    ):
+        assert f"{field}: ${{" in text
+    assert 'tag_value("source-gate-status", r"qualified")' in text
+    assert 'tag_value("source-gate-receipt-artifact-replica", r"1")' in text
+    assert '"source-gate-receipt-sha256", r"[0-9a-f]{64}"' in text
+    assert '"source-gate-outer-result-sha256", r"[0-9a-f]{64}"' in text
+    assert "prior-qualified-v3-tag-object" in text
+    assert "prior-qualified-v3-commit" in text
+    assert "prior-qualified-v3-tree" in text
+    assert "prior-qualified-v3-path-count" in text
     assert 'tag_value("pretag-run-id", r"[1-9][0-9]*")' in text
     assert 'tag_value("pretag-run-attempt", r"1")' in text
     assert text.count('f"pretag-artifact-replica-{replica}-id"') == 1
@@ -389,6 +437,30 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert 'run["head_sha"] == tagged_sha' in text
     assert 'artifact_response["total_count"] == 3' in text
     assert 'branch_ref["object"]["sha"] == tagged_sha' in text
+    assert "designated_artifact = artifact" in text
+    assert 'artifact["archive_download_url"] == expected_url' in text
+    assert "hashlib.sha256(archive_payload).hexdigest()" in text
+    assert "zipfile.ZipFile" in text
+    assert "PurePosixPath" in text
+    assert "pure.parts == (name,)" in text
+    assert "file_type in {0, stat.S_IFREG}" in text
+    assert "total_uncompressed <= 32 * 1024 * 1024" in text
+    assert 'verify_external_digests(v4_members, "v4", include_stress=True)' in text
+    assert (
+        "hashlib.sha256(receipt_payload).hexdigest() == source_receipt_sha256" in text
+    )
+    assert "hashlib.sha256(outer_payload).hexdigest() == source_outer_sha256" in text
+    assert 'outer["receipt_sha256"] == source_receipt_sha256' in text
+    assert "30439974088" in text
+    assert "90536676339" in text
+    assert "8719024467" in text
+    assert qualified_v3_artifact_digest in text
+    assert qualified_v3_receipt_sha256 in text
+    assert qualified_v3_outer_sha256 in text
+    assert "99864" in text
+    assert "7767" in text
+    assert 'prior_artifact_response["total_count"] == 1' in text
+    assert 'verify_external_digests(v3_members, "v3", include_stress=False)' in text
     assert "git verify-tag" not in text
     assert "fetch-depth: 1" not in text
     assert "submodules: false" in text
@@ -404,23 +476,9 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert "command -v git > /dev/null" in text
     assert "test -x /usr/bin/cc" in text
     assert "AMBIENT_TOOL_IDENTITIES_QUALIFYING=false" in text
-    assert "git --version" in text
-    assert "/usr/bin/cc --version" in text
     assert "-m pytest" not in text
-    assert "tools/run_exp016_g1_source_gate.py" in text
-    assert "--contract provenance/g1/exp016-g1-linux-source-gate-v5.json" in text
-    assert "provenance/g1/exp016-g1-source-manifest-v3.jsonl" in text
-    assert "tools/verify_exp016_g1_source_receipt.py" in text
-    assert text.count("exp016-g1-source-v3.receipt.json") >= 3
-    assert "exp016-g1-source-v3.junit.xml" in text
-    for forbidden in (
-        " cslc ",
-        " cs_python ",
-        " csrun ",
-        " fabric_simulator ",
-        " apptainer ",
-    ):
-        assert forbidden not in text.lower()
+    assert text.count("tools/run_exp016_g1_source_gate.py") == 1
+    assert text.count("tools/verify_exp016_g1_source_receipt.py") == 1
     assert text.count("if: ${{ always() }}") == 2
     assert "retention-days: 90" in text
     assert "overwrite: false" in text
@@ -471,21 +529,21 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     )
 
     assert (
-        "\n  push:\n    branches:\n      - agent/private-g1-exp016-source-v3\n"
+        "\n  push:\n    branches:\n      - agent/private-g1-exp016-source-v4\n"
     ) in pretag_text
     assert "tags:" not in pretag_text
     assert "workflow_dispatch" not in pretag_text
     assert "pull_request" not in pretag_text
+    assert "permissions:\n  actions: read\n  contents: read\n" in pretag_text
     assert "github.event_name == 'push'" in pretag_text
     assert "github.ref_type == 'branch'" in pretag_text
-    assert (
-        "github.ref == 'refs/heads/agent/private-g1-exp016-source-v3'"
-    ) in pretag_text
+    assert "github.ref == 'refs/heads/agent/private-g1-exp016-source-v4'" in pretag_text
     assert "fail-fast: false" in pretag_text
     assert "max-parallel: 3" in pretag_text
     assert (
         "matrix:\n        replica:\n          - 1\n          - 2\n          - 3\n"
-    ) in pretag_text
+        in pretag_text
+    )
     assert "continue-on-error" not in pretag_text
     assert "retry" not in pretag_text.lower()
     assert "rerun" not in pretag_text.lower()
@@ -499,22 +557,35 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert "test_git_preflight_accepts_exact_seal_then_rejects_dirty_tree" in (
         pretag_text
     )
-    assert "exp016-g1-source-v3.portability-stress.txt" in pretag_text
+    assert "waferqeq.exp016.g1-v4-portability-stress-log.v1" in pretag_text
+    assert "exp016-g1-v4-stress-replica" in pretag_text
+    assert "exp016-g1-source-v4.portability-stress.txt" in pretag_text
+    assert "waferqeq.exp016.g1-v3-portability-stress-log.v1" not in pretag_text
+    assert "exp016-g1-v3-stress-replica" not in pretag_text
     assert "exact nine-file replica evidence set" in pretag_text
-    assert pretag_text.count("git merge-base --is-ancestor") == 3
+    assert pretag_text.count("git merge-base --is-ancestor") == 4
     assert "private-g0-source-v2" in pretag_text
     assert "private-g1-exp016-source-v1" in pretag_text
     assert "private-g1-exp016-source-v2" in pretag_text
+    assert "private-g1-exp016-source-v3" in pretag_text
     assert "43e2235f77d9444ae9fa189e094c86808f9d9005" in pretag_text
     assert "cc2b4726846710a9127595069fd5136c88ded3e9" in pretag_text
     assert (
         "2e96ce118b4e8a1ed3303e4d78f5b5f44218df036909e72fdef1c52794954dd3"
-    ) in pretag_text
-    assert "--contract provenance/g1/exp016-g1-linux-source-gate-v5.json" in (
-        pretag_text
+        in pretag_text
     )
-    assert "exp016-g1-source-v3.receipt.json" in pretag_text
-    assert "exp016-g1-source-v3.junit.xml" in pretag_text
+    assert "30439974088" in pretag_text
+    assert "90536676339" in pretag_text
+    assert "8719024467" in pretag_text
+    assert qualified_v3_artifact_digest in pretag_text
+    assert qualified_v3_receipt_sha256 in pretag_text
+    assert qualified_v3_outer_sha256 in pretag_text
+    assert "99864" in pretag_text
+    assert "7767" in pretag_text
+    assert 'artifact["archive_download_url"] == expected_url' in pretag_text
+    assert "hashlib.sha256(archive_payload).hexdigest()" in pretag_text
+    assert "zipfile.ZipFile" in pretag_text
+    assert 'artifact_response["total_count"] == 1' in pretag_text
     assert pretag_text.count("id: close_evidence") == 1
     assert (
         pretag_text.count(

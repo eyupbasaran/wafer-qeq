@@ -1,4 +1,4 @@
-"""Adversarial checks for the exact Exp016 G1 v2 JUnit verifier."""
+"""Adversarial checks for the exact Exp016 G1-S v4 JUnit verifier."""
 
 from __future__ import annotations
 
@@ -104,7 +104,7 @@ def _ledger(
         "nodeid_digest_scope": VERIFY.NODEID_DIGEST_SCOPE,
         "nodeid_sha256": VERIFY._nodeid_digest(nodeids),
         "pytest_version": VERIFY.EXPECTED_PYTEST,
-        "suite_name": "exp016-g1-source-v3",
+        "suite_name": "exp016-g1-source-v4",
         "test_files": list(CONTRACT.EXPECTED_TEST_FILES),
         "deselected_nodes": list(CONTRACT.EXPECTED_DESELECTED_NODES),
         "marker_expression": "not artifact_required",
@@ -247,7 +247,7 @@ def _record(
         "nodeid_sha256": ledger_header["nodeid_sha256"],
         "expected_root": "testsuites",
         "expected_suite_count": 1,
-        "expected_suite_name": "exp016-g1-source-v3",
+        "expected_suite_name": "exp016-g1-source-v4",
         "expected_passed": ledger_header["entry_count"],
         "passed_testcase_tuples_sha256": ledger_header["tuple_sha256"],
         "expected_failures": 0,
@@ -283,53 +283,71 @@ def _record(
                 "tree": "f7993213ffc9836cbed716ecb44096e252abb395",
                 "path_count": 106,
             },
-            "failed_g1_predecessor": {
-                "tag": "private-g1-exp016-source-v2",
-                "tag_object": "43e2235f77d9444ae9fa189e094c86808f9d9005",
-                "commit": "cc2b4726846710a9127595069fd5136c88ded3e9",
-                "tree": "c6641b0c266dad3838cabe9b89b4dec3da0dbca3",
-                "path_count": 195,
+            "qualified_g1_predecessor": {
+                "tag": "private-g1-exp016-source-v3",
+                "tag_object": "7fa1b0842d6886ada38cbb14c09da9c647e70dff",
+                "commit": "75f7c64d9c6ba5893b8d6fbe887f4ebf8a49ed33",
+                "tree": "c5956848fb52d45e2d47e3d8a086fe6c04dec8d6",
+                "path_count": 206,
                 "contract_sha256": (
-                    "b8f7b107e8d540e867f0ab9890217a9f61fe3f715332743cb6a23c0f543c102b"
+                    "7e97ae070607a8cb215d37223c3a8adeebc0ef6a2a35caaa95e6cee77a4c2121"
                 ),
                 "contract_record_sha256": (
-                    "ddfc35f335de0d78af5486cd88ae0edfa4a8e402693d7cbef9d71563d3616668"
+                    "69d797785f58260c8f2c747517cc0d16e3d58ff3328438d5236a934c8502ad87"
                 ),
                 "source_manifest_sha256": (
-                    "57d813938b8f29a7225f8c1cb74d6dc11f5717f208c93d3d5b72ab82cea9ad49"
+                    "4c5964b039b916248c92f84d88b5bf971b19d7eccb09903c15ccf5964d84b300"
                 ),
                 "source_manifest_records_sha256": (
-                    "4954f3f137442da23fa0e76faaea4f5e49199d440bc3ad069b1daa4e59b5eca5"
+                    "08cd9d284c0edc230ec38f9c2c9286f12bc5e158902b786e23643a0ab3097787"
                 ),
                 "collection_receipt_sha256": (
-                    "7ce6ce52a9ab762ca445c7e86fffac59b5372f9825b3de1b13968a26150a1881"
+                    "36633d03f8c6f8b5f081b196d072b31d771a3e36148d1241afe4f17047ccbdba"
                 ),
                 "collection_ledger_sha256": (
-                    "6743f4e55aa37084feabc3460ba81ee1264ca7c369090a8281e5527222c38ffc"
+                    "1802d4aa9ff0e924906c8d4bf16a8d07401dbd7a367aba3c45f7292722fa4088"
                 ),
                 "workflow_sha256": (
-                    "8edadfcf8d0c5e2aaf9308cdee7f24858fc7ca72d1431fc861644bae68200247"
+                    "f0d5749cc1b5bf1287019a55599798b1ae6abe25cb7600c37f709c32b068273f"
                 ),
-                "failure_record_sha256": V2_FAILURE_RECORD_SHA256,
-                "github_run_id": 30408159828,
-                "github_job_id": 90438196014,
-                "github_artifact_id": 8707371829,
+                "pretag_workflow_sha256": (
+                    "41e93f3e3eb8ad129c20d115f640c9034af1b65251d7a2d8a29d3862804a493f"
+                ),
+                "github_run_id": 30439974088,
+                "github_run_attempt": 1,
+                "github_job_id": 90536676339,
+                "github_artifact_id": 8719024467,
+                "github_artifact_name": (
+                    "exp016-g1-source-v3-"
+                    "75f7c64d9c6ba5893b8d6fbe887f4ebf8a49ed33-30439974088-1"
+                ),
                 "github_artifact_sha256": (
-                    "d57d92df1588dab1e5263e64a0a886418b95fc3f5b77cb7df669570e6efb9834"
+                    "1c7beb33b143b9454e9074ab64c9755b389b72540b520e0822458d1e6de32a7f"
                 ),
-                "terminal_state": "closed-failed-test-execution",
+                "github_artifact_size_bytes": 99864,
+                "canonical_source_gate_receipt_replica": 1,
+                "canonical_source_gate_receipt_sha256": (
+                    "c1e04a0b04b8e19dae8335f49a49744b66299a8d84d9f1e48b5c98236da2e98b"
+                ),
+                "canonical_source_gate_receipt_size_bytes": 7767,
+                "canonical_source_gate_outer_result_sha256": (
+                    "301b6da185e99ba990f8c3a889b8d35c32ae98fb16282547e6d1beabbdabdf9c"
+                ),
+                "source_gate_status": "pass",
+                "source_gate_outcome": "source-gate-passed",
                 "process_launched": True,
                 "pytest_executed": True,
-                "passed": 464,
-                "failed": 2,
+                "passed": 466,
+                "failed": 0,
                 "errors": 0,
                 "skipped": 0,
-                "deselected": 3,
-                "immutable_and_execution_ineligible": True,
-                "rerun_for_qualification_forbidden": True,
+                "deselected": 2,
+                "source_only": True,
+                "authorization": dict(CONTRACT.AUTHORIZATION),
+                "immutable_and_qualified": True,
             },
             "g1_tag_policy": {
-                "required_tag": "private-g1-exp016-source-v3",
+                "required_tag": "private-g1-exp016-source-v4",
                 "annotated_required": True,
                 "signature_required": False,
                 "g0_ancestry_required": True,
@@ -344,6 +362,12 @@ def _record(
                 "prior_failed_record_sha256_in_message_required": True,
                 "hosted_pretag_evidence_in_message_required": True,
                 "failed_v3_pretag_record_sha256_in_message_required": True,
+                "qualified_g1_predecessor_ancestry_required": True,
+                "prior_qualified_tag_object_in_message_required": True,
+                "source_gate_status_in_message_required": True,
+                "canonical_source_gate_receipt_replica_in_message_required": True,
+                "canonical_source_gate_receipt_sha256_in_message_required": True,
+                "canonical_source_gate_outer_result_sha256_in_message_required": True,
             },
             "worktree_policy": {
                 "clean_required": True,
@@ -416,7 +440,7 @@ def _record(
             "strict_markers": True,
             "warnings": "error",
             "junit_family": "xunit2",
-            "junit_suite_name": "exp016-g1-source-v3",
+            "junit_suite_name": "exp016-g1-source-v4",
         },
         "command": {
             "normalized_argv": normalized_argv,
@@ -534,7 +558,7 @@ def _junit(
     cases: str,
     *,
     bare_suite_root: bool = False,
-    suite_name: str = "exp016-g1-source-v3",
+    suite_name: str = "exp016-g1-source-v4",
 ) -> Path:
     path = tmp_path / "junit.xml"
     count = cases.count("<testcase ")
@@ -888,7 +912,7 @@ def test_unsafe_or_ambiguous_xml_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(VERIFY.GateError, match="DTD or entity"):
         VERIFY.verify_junit(junit, contract, pytest_exit_code=0)
     junit.write_text(
-        '<testsuites><testsuite name="exp016-g1-source-v3" tests="1" '
+        '<testsuites><testsuite name="exp016-g1-source-v4" tests="1" '
         'failures="0" errors="0" skipped="0">'
         '<testcase classname="suite.alpha" /></testsuite></testsuites>',
         encoding="utf-8",
@@ -905,7 +929,7 @@ def test_utf16_dtd_and_entity_expansion_are_rejected_before_parse(
     text = (
         '<?xml version="1.0" encoding="UTF-16"?>'
         '<!DOCTYPE x [<!ENTITY y "test_a">]>'
-        '<testsuites><testsuite name="exp016-g1-source-v3" tests="1" '
+        '<testsuites><testsuite name="exp016-g1-source-v4" tests="1" '
         'failures="0" errors="0" skipped="0">'
         '<testcase classname="suite.alpha" name="&y;" />'
         "</testsuite></testsuites>"
@@ -921,7 +945,7 @@ def test_contradictory_suite_counters_and_case_status_are_rejected(
     _fixture_value, contract = _loaded(tmp_path, [("suite.alpha", "test_a")])
     junit = tmp_path / "junit.xml"
     junit.write_text(
-        '<testsuites><testsuite name="exp016-g1-source-v3" tests="1" '
+        '<testsuites><testsuite name="exp016-g1-source-v4" tests="1" '
         'failures="1" errors="0" skipped="0">'
         '<testcase classname="suite.alpha" name="test_a" />'
         "</testsuite></testsuites>",
@@ -930,7 +954,7 @@ def test_contradictory_suite_counters_and_case_status_are_rejected(
     with pytest.raises(VERIFY.GateError, match="non-pass count"):
         VERIFY.verify_junit(junit, contract, pytest_exit_code=0)
     junit.write_text(
-        '<testsuites><testsuite name="exp016-g1-source-v3" tests="1" '
+        '<testsuites><testsuite name="exp016-g1-source-v4" tests="1" '
         'failures="0" errors="0" skipped="0">'
         '<testcase classname="suite.alpha" name="test_a" '
         'status="notrun" result="skipped" /></testsuite></testsuites>',
@@ -1020,7 +1044,7 @@ def test_namespaced_status_metadata_is_rejected(tmp_path: Path) -> None:
     junit = tmp_path / "namespaced.xml"
     junit.write_text(
         '<testsuites xmlns:x="urn:waferqeq:adversarial"><testsuite '
-        'name="exp016-g1-source-v3" tests="1" failures="0" errors="0" '
+        'name="exp016-g1-source-v4" tests="1" failures="0" errors="0" '
         'skipped="0"><testcase classname="suite.alpha" name="test_a" '
         'x:status="notrun" /></testsuite></testsuites>',
         encoding="utf-8",
@@ -1034,7 +1058,7 @@ def test_testsuites_aggregate_counters_are_rejected(tmp_path: Path) -> None:
     junit = tmp_path / "aggregate.xml"
     junit.write_text(
         '<testsuites tests="1" failures="1" errors="0" skipped="0">'
-        '<testsuite name="exp016-g1-source-v3" tests="1" failures="0" '
+        '<testsuite name="exp016-g1-source-v4" tests="1" failures="0" '
         'errors="0" skipped="0"><testcase classname="suite.alpha" '
         'name="test_a" /></testsuite></testsuites>',
         encoding="utf-8",
@@ -1059,7 +1083,7 @@ def test_unfrozen_outcome_attributes_are_rejected(
     _fixture_value, contract = _loaded(tmp_path, [("suite.alpha", "test_a")])
     junit = tmp_path / "outcome-attribute.xml"
     junit.write_text(
-        '<testsuites><testsuite name="exp016-g1-source-v3" tests="1" '
+        '<testsuites><testsuite name="exp016-g1-source-v4" tests="1" '
         f'failures="0" errors="0" skipped="0"{suite_attribute}>'
         f'<testcase classname="suite.alpha" name="test_a"{case_attribute} />'
         "</testsuite></testsuites>",
@@ -1092,7 +1116,7 @@ def test_zero_disabled_count_and_wrong_suite_name_are_rejected(
     _fixture_value, contract = _loaded(tmp_path, [("suite.alpha", "test_a")])
     junit = tmp_path / "suite-metadata.xml"
     junit.write_text(
-        '<testsuites><testsuite name="exp016-g1-source-v3" disabled="0" '
+        '<testsuites><testsuite name="exp016-g1-source-v4" disabled="0" '
         'tests="1" failures="0" errors="0" skipped="0">'
         '<testcase classname="suite.alpha" name="test_a" />'
         "</testsuite></testsuites>",

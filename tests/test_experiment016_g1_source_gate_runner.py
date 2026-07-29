@@ -33,6 +33,9 @@ EXPECTED_TEST_FILES = (
     "tests/test_experiment016_g1_collection_ledger.py",
     "tests/test_experiment016_g1_contract_v2.py",
     "tests/test_experiment016_g1_source_receipt_verifier.py",
+    "tests/test_experiment016_g1l_contract.py",
+    "tests/test_experiment016_g1l_version_probe.py",
+    "tests/test_experiment016_g1l_receipt_verifier.py",
 )
 
 EXPECTED_DESELECTIONS = (

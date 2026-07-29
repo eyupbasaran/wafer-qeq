@@ -1,6 +1,6 @@
 """Verify the exact, zero-skip Experiment016 G1 Linux JUnit ledger.
 
-This verifier is deliberately source-only. It reads the frozen v5 contract,
+This verifier is deliberately source-only. It reads the frozen v6 contract,
 the source-resident outcome-free collection ledger and receipt, and one JUnit
 file. It never imports test modules or invokes pytest, an SDK, a compiler, a
 simulator, or an experiment.
@@ -25,9 +25,9 @@ from typing import NoReturn
 import xml.etree.ElementTree as ET
 
 
-COLLECTION_LEDGER_PATH = "provenance/g1/exp016-g1-linux-testcase-ledger-v3.jsonl"
+COLLECTION_LEDGER_PATH = "provenance/g1/exp016-g1-linux-testcase-ledger-v4.jsonl"
 COLLECTION_RECEIPT_PATH = (
-    "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v3.json"
+    "provenance/g1/exp016-g1-linux-testcase-collection-receipt-v4.json"
 )
 LEDGER_HEADER_SCHEMA = "waferqeq.exp016.g1-testcase-ledger-header.v1"
 LEDGER_ENTRY_SCHEMA = "waferqeq.exp016.g1-testcase-ledger-entry.v1"
@@ -61,12 +61,12 @@ def _load_contract_helper() -> ModuleType:
         path,
     )
     if spec is None or spec.loader is None:
-        raise GateError("strict v5 contract helper cannot be imported")
+        raise GateError("strict v6 contract helper cannot be imported")
     module = importlib.util.module_from_spec(spec)
     try:
         spec.loader.exec_module(module)
     except Exception as error:
-        raise GateError("strict v5 contract helper cannot be imported") from error
+        raise GateError("strict v6 contract helper cannot be imported") from error
     return module
 
 
@@ -79,7 +79,7 @@ MAX_XML_DEPTH = _CONTRACT_HELPER.MAX_XML_DEPTH
 DIGEST_SCOPE = _CONTRACT_HELPER.TESTCASE_DIGEST_SCOPE
 NODEID_DIGEST_SCOPE = _CONTRACT_HELPER.NODEID_DIGEST_SCOPE
 
-# A plain v5 envelope cannot carry process-local path metadata without changing
+# A plain v6 envelope cannot carry process-local path metadata without changing
 # its self-hash. Keep the exact object returned by load_contract alive and bind
 # only that identity to its derived workspace.
 _CONTRACT_CONTEXTS: dict[int, tuple[dict[str, object], Path]] = {}
@@ -782,16 +782,16 @@ def _workspace_for_contract(path: Path) -> Path:
 
 
 def load_contract(path: str | Path) -> dict[str, object]:
-    """Load a strict v5 envelope and validate resident collection evidence."""
+    """Load a strict v6 envelope and validate resident collection evidence."""
 
     contract_path = Path(path)
     try:
         contract = _CONTRACT_HELPER.load_contract(contract_path)
         record = _CONTRACT_HELPER.contract_record(contract)
     except _CONTRACT_HELPER.ContractError as error:
-        raise GateError(f"strict v5 contract rejected: {error}") from error
+        raise GateError(f"strict v6 contract rejected: {error}") from error
     if type(contract) is not dict or type(record) is not dict:
-        raise GateError("strict v5 contract helper returned an invalid value")
+        raise GateError("strict v6 contract helper returned an invalid value")
     workspace = _workspace_for_contract(contract_path)
     _validate_collection_artifacts(workspace, record)
     _CONTRACT_CONTEXTS[id(contract)] = (contract, workspace)
@@ -807,9 +807,9 @@ def _contract_context(
     try:
         record = _CONTRACT_HELPER.contract_record(contract)
     except _CONTRACT_HELPER.ContractError as error:
-        raise GateError(f"strict v5 contract rejected after load: {error}") from error
+        raise GateError(f"strict v6 contract rejected after load: {error}") from error
     if type(record) is not dict:
-        raise GateError("strict v5 contract record is invalid")
+        raise GateError("strict v6 contract record is invalid")
     return context[0], context[1], record
 
 
