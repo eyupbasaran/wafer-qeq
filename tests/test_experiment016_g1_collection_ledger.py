@@ -93,7 +93,7 @@ def test_ledger_is_canonical_sorted_self_describing_and_digest_bound():
         records,
         test_files=("tests/alpha.py", "tests/beta.py"),
         deselected_nodes=("tests/alpha.py::test_no_windows",),
-        suite_name="exp016-g1-source-v2",
+        suite_name="exp016-g1-source-v3",
     )
     assert payload.endswith(b"\n")
     assert b"\r" not in payload
@@ -109,7 +109,7 @@ def test_ledger_is_canonical_sorted_self_describing_and_digest_bound():
         "nodeid_digest_scope": COLLECT.NODEID_DIGEST_SCOPE,
         "nodeid_sha256": COLLECT.nodeid_digest(records),
         "pytest_version": COLLECT.EXPECTED_PYTEST,
-        "suite_name": "exp016-g1-source-v2",
+        "suite_name": "exp016-g1-source-v3",
         "test_files": ["tests/alpha.py", "tests/beta.py"],
         "deselected_nodes": ["tests/alpha.py::test_no_windows"],
         "marker_expression": "not artifact_required",
@@ -321,8 +321,8 @@ def test_source_manifest_exactly_rebuilds_workspace_and_excludes_control_cycle(
     (workspace / "README.md").write_text("source\n", encoding="utf-8")
     (workspace / ".git").mkdir()
     (workspace / ".git" / "config").write_text("ignored\n", encoding="utf-8")
-    contract = "provenance/g1/exp016-g1-linux-source-gate-v3.json"
-    manifest = "provenance/g1/exp016-g1-source-manifest-v2.jsonl"
+    contract = "provenance/g1/exp016-g1-linux-source-gate-v4.json"
+    manifest = "provenance/g1/exp016-g1-source-manifest-v3.jsonl"
     (workspace / contract).parent.mkdir(parents=True)
     (workspace / contract).write_text("excluded contract\n", encoding="utf-8")
     (workspace / manifest).write_text("excluded manifest\n", encoding="utf-8")

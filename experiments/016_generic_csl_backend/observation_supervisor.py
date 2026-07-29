@@ -188,6 +188,8 @@ class ResourceLimits:
 
     These limits are defense in depth.  They do not replace the registered
     launcher's cgroup, namespace, mount, and network guarantees.
+    ``max_processes`` is the external launcher's cgroup ``pids.max`` boundary;
+    it is deliberately not mapped to the real-UID-wide POSIX ``RLIMIT_NPROC``.
     """
 
     timeout_seconds: float
@@ -1055,7 +1057,7 @@ def _validate_argv(argv: Sequence[str]) -> tuple[str, ...]:
 
 
 def _set_child_rlimits(limits: ResourceLimits) -> None:
-    """Apply per-process POSIX defense-in-depth limits before exec."""
+    """Apply portable per-process POSIX defense-in-depth limits before exec."""
 
     import resource
 
@@ -1072,11 +1074,9 @@ def _set_child_rlimits(limits: ResourceLimits) -> None:
         resource.RLIMIT_NOFILE,
         (limits.max_open_files, limits.max_open_files),
     )
-    if hasattr(resource, "RLIMIT_NPROC"):
-        resource.setrlimit(
-            resource.RLIMIT_NPROC,
-            (limits.max_processes, limits.max_processes),
-        )
+    # Linux enforces RLIMIT_NPROC across every task with the same real UID,
+    # rather than within this child process group.  The exact process-tree
+    # bound belongs to the external launcher's fresh cgroup-v2 pids.max leaf.
     cpu_seconds = max(1, math.ceil(limits.timeout_seconds) + 1)
     resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
 

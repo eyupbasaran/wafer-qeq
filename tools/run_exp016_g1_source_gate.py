@@ -29,18 +29,18 @@ RECEIPT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-receipt.v2"
 RECEIPT_PATH_SEMANTICS = (
     "absolute-execution-origin-provenance-with-role-relative-replay-v1"
 )
-JUNIT_SUITE_NAME = "exp016-g1-source-v2"
+JUNIT_SUITE_NAME = "exp016-g1-source-v3"
 PYTEST_TIMEOUT_SECONDS = 900
 TERMINATION_GRACE_SECONDS = 10
 MAX_JUNIT_BYTES = 16 * 1024 * 1024
 MAX_STDOUT_BYTES = 16 * 1024 * 1024
 MAX_STDERR_BYTES = 16 * 1024 * 1024
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
-SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v2.jsonl"
+SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v3.jsonl"
 SOURCE_MANIFEST_TOOL = "build_exp016_g1_source_manifest.py"
 
 RUNNER_SOURCE_PATH = "tools/run_exp016_g1_source_gate.py"
-CONTRACT_SOURCE_PATH = "provenance/g1/exp016-g1-linux-source-gate-v3.json"
+CONTRACT_SOURCE_PATH = "provenance/g1/exp016-g1-linux-source-gate-v4.json"
 TEST_FILES = (
     "tests/test_experiment016_device_program.py",
     "tests/test_experiment016_csl_source.py",
@@ -458,7 +458,7 @@ def _validate_source_residency(
     if executing_runner != expected_runner:
         raise RunnerError("executing runner is not the exact workspace-resident source")
     if contract_path != expected_contract:
-        raise RunnerError("contract is not the exact workspace-resident v3 source")
+        raise RunnerError("contract is not the exact workspace-resident v4 source")
 
     for path, label in (
         (expected_runner, "workspace runner source"),

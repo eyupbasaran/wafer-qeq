@@ -10,7 +10,8 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = ROOT / ".github/workflows/exp016-g1-source-v2.yml"
+WORKFLOW = ROOT / ".github/workflows/exp016-g1-source-v3.yml"
+PRETAG_WORKFLOW = ROOT / ".github/workflows/exp016-g1-source-v3-pretag.yml"
 FAILED_V1_WORKFLOW = ROOT / ".github/workflows/exp016-g1-source.yml"
 DECISION = ROOT / "provenance/g1/exp016-simulator-trust-boundary-v1.json"
 
@@ -255,17 +256,24 @@ def test_g1_authorizations_are_all_false_and_gate_order_is_orthogonal():
 
 def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     payload = WORKFLOW.read_bytes()
+    pretag_payload = PRETAG_WORKFLOW.read_bytes()
     assert hashlib.sha256(FAILED_V1_WORKFLOW.read_bytes()).hexdigest() == (
         "44f50bdc9d0b6b77013cbb2bc7b499daab214e774249ffecc5831949db0c0da4"
     )
 
     assert payload and b"\r" not in payload and payload.endswith(b"\n")
+    assert (
+        pretag_payload
+        and b"\r" not in pretag_payload
+        and pretag_payload.endswith(b"\n")
+    )
     text = payload.decode("ascii")
-    assert "\n  push:\n    tags:\n      - private-g1-exp016-source-v2\n" in text
+    pretag_text = pretag_payload.decode("ascii")
+    assert "\n  push:\n    tags:\n      - private-g1-exp016-source-v3\n" in text
     assert "workflow_dispatch" not in text
     assert "pull_request" not in text
     assert "branches:" not in text
-    assert "permissions:\n  contents: read\n" in text
+    assert "permissions:\n  actions: read\n  contents: read\n" in text
     assert "cancel-in-progress: false" in text
     assert text.count("actions/checkout@11d5960a326750d5838078e36cf38b85af677262") == 1
     assert (
@@ -284,18 +292,38 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert "c12837f173799602ae19e7232279c9ec08cb610a" in text
     assert 'git rev-parse "${g0_ref}^{commit}"' in text
     assert "private-g0-source-v2" in text
-    assert "private-g1-exp016-source-v2" in text
+    assert "private-g1-exp016-source-v3" in text
     assert "private-g1-exp016-source-v1" in text
     assert "0acd11cc226174738de2752c9ce06c587d04322b" in text
     assert "9957a4c1e9a92919236c1ca51772d52d4fd9a2dd" in text
-    assert "prior-failed-tag-object: 0acd11cc226174738de2752c9ce06c587d04322b" in text
-    assert 'git cat-file -t "${failed_ref}"' in text
-    assert "git merge-base --is-ancestor" in text
+    assert "private-g1-exp016-source-v2" in text
+    assert "43e2235f77d9444ae9fa189e094c86808f9d9005" in text
+    assert "cc2b4726846710a9127595069fd5136c88ded3e9" in text
+    assert (
+        "prior-failed-v2-tag-object: 43e2235f77d9444ae9fa189e094c86808f9d9005"
+    ) in text
+    assert "v2-failure-record-sha256: ${v2_failure_record_sha}" in text
+    assert ("2e96ce118b4e8a1ed3303e4d78f5b5f44218df036909e72fdef1c52794954dd3") in text
+    assert 'git cat-file -t "${failed_v1_ref}"' in text
+    assert 'git cat-file -t "${failed_v2_ref}"' in text
+    assert text.count("git merge-base --is-ancestor") == 3
     assert "a29d94637e2e4cab3c217ad6f28db26f588dde14" in text
     assert "git status --porcelain=v1 --untracked-files=all" in text
     assert "contract-sha256: ${contract_sha}" in text
     assert "source-manifest-sha256: ${manifest_sha}" in text
     assert "workflow-sha256: ${workflow_sha}" in text
+    assert "pretag-workflow-sha256: ${pretag_workflow_sha}" in text
+    assert "collection-ledger-sha256: ${ledger_sha}" in text
+    assert "collection-receipt-sha256: ${collection_receipt_sha}" in text
+    assert 'tag_value("pretag-run-id", r"[1-9][0-9]*")' in text
+    assert 'tag_value("pretag-run-attempt", r"1")' in text
+    assert text.count('f"pretag-artifact-replica-{replica}-id"') == 1
+    assert text.count('f"pretag-artifact-replica-{replica}-digest"') == 1
+    assert text.count('f"pretag-artifact-replica-{replica}-size-bytes"') == 1
+    assert 'run["conclusion"] == "success"' in text
+    assert 'run["head_sha"] == tagged_sha' in text
+    assert 'artifact_response["total_count"] == 3' in text
+    assert 'branch_ref["object"]["sha"] == tagged_sha' in text
     assert "git verify-tag" not in text
     assert "fetch-depth: 1" not in text
     assert "submodules: false" in text
@@ -315,8 +343,11 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert "/usr/bin/cc --version" in text
     assert "-m pytest" not in text
     assert "tools/run_exp016_g1_source_gate.py" in text
-    assert "--contract provenance/g1/exp016-g1-linux-source-gate-v3.json" in text
+    assert "--contract provenance/g1/exp016-g1-linux-source-gate-v4.json" in text
+    assert "provenance/g1/exp016-g1-source-manifest-v3.jsonl" in text
     assert "tools/verify_exp016_g1_source_receipt.py" in text
+    assert text.count("exp016-g1-source-v3.receipt.json") >= 3
+    assert "exp016-g1-source-v3.junit.xml" in text
     for forbidden in (
         " cslc ",
         " cs_python ",
@@ -328,6 +359,42 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert text.count("if: ${{ always() }}") >= 3
     assert "retention-days: 90" in text
     assert "overwrite: false" in text
+
+    assert (
+        "\n  push:\n    branches:\n      - agent/private-g1-exp016-source-v3\n"
+    ) in pretag_text
+    assert "tags:" not in pretag_text
+    assert "workflow_dispatch" not in pretag_text
+    assert "pull_request" not in pretag_text
+    assert "github.event_name == 'push'" in pretag_text
+    assert "github.ref_type == 'branch'" in pretag_text
+    assert (
+        "github.ref == 'refs/heads/agent/private-g1-exp016-source-v3'"
+    ) in pretag_text
+    assert "fail-fast: false" in pretag_text
+    assert "max-parallel: 3" in pretag_text
+    assert (
+        "matrix:\n        replica:\n          - 1\n          - 2\n          - 3\n"
+    ) in pretag_text
+    assert "continue-on-error" not in pretag_text
+    assert "retry" not in pretag_text.lower()
+    assert "rerun" not in pretag_text.lower()
+    assert pretag_text.count("tools/run_exp016_g1_source_gate.py") == 1
+    assert pretag_text.count("tools/verify_exp016_g1_source_receipt.py") == 1
+    assert pretag_text.count("git merge-base --is-ancestor") == 2
+    assert "private-g0-source-v2" in pretag_text
+    assert "private-g1-exp016-source-v1" in pretag_text
+    assert "private-g1-exp016-source-v2" in pretag_text
+    assert "43e2235f77d9444ae9fa189e094c86808f9d9005" in pretag_text
+    assert "cc2b4726846710a9127595069fd5136c88ded3e9" in pretag_text
+    assert (
+        "2e96ce118b4e8a1ed3303e4d78f5b5f44218df036909e72fdef1c52794954dd3"
+    ) in pretag_text
+    assert "--contract provenance/g1/exp016-g1-linux-source-gate-v4.json" in (
+        pretag_text
+    )
+    assert "exp016-g1-source-v3.receipt.json" in pretag_text
+    assert "exp016-g1-source-v3.junit.xml" in pretag_text
 
 
 def test_physical_wse3_is_deferred_until_the_declared_hardware_gate():

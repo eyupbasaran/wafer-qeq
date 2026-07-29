@@ -166,6 +166,14 @@ first worker instruction is already contained.  Attaching a live process by
 writing `cgroup.procs` leaves a pre-attachment escape window and is not an
 accepted fallback.
 
+`ResourceLimits.max_processes` is the external launcher's exact `pids.max`
+boundary. It is not a request to set `RLIMIT_NPROC`: on Linux that rlimit is
+enforced against every task sharing the worker's real UID, rather than against
+the worker's process group. It can therefore reject legitimate child creation
+because of unrelated ambient services and cannot prove a whole-worker-tree
+bound. The process-group supervisor deliberately leaves `RLIMIT_NPROC`
+unchanged.
+
 The concrete memory and PID values remain unresolved until the compiler's
 minimum compile-only requirements are measured outside the qualifying run.
 The launcher retains a pidfd, bounds both streams, enforces one total deadline,

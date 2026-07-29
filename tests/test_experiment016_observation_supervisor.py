@@ -34,13 +34,14 @@ def _limits(
     *,
     timeout_seconds: float = 2.0,
     max_stream_bytes: int = 1024,
+    max_processes: int = 32,
 ) -> object:
     return SUPERVISOR.ResourceLimits(
         timeout_seconds=timeout_seconds,
         max_stream_bytes=max_stream_bytes,
         max_address_space_bytes=512 * 1024**2,
         max_file_bytes=16 * 1024**2,
-        max_processes=32,
+        max_processes=max_processes,
         max_open_files=128,
     )
 
@@ -564,7 +565,31 @@ def test_host_lock_rejects_attacker_hardlink_without_mutating_target(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX process groups required")
-def test_inert_supervisor_accepts_bounded_output(tmp_path: Path) -> None:
+def test_inert_supervisor_accepts_bounded_output(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import resource
+
+    observed_rlimits: list[tuple[int, tuple[int, int]]] = []
+    with monkeypatch.context() as scoped:
+        scoped.setattr(
+            resource,
+            "setrlimit",
+            lambda kind, values: observed_rlimits.append((kind, values)),
+        )
+        SUPERVISOR._set_child_rlimits(_limits(max_processes=1))
+    observed_kinds = {kind for kind, _values in observed_rlimits}
+    assert {
+        resource.RLIMIT_CORE,
+        resource.RLIMIT_AS,
+        resource.RLIMIT_FSIZE,
+        resource.RLIMIT_NOFILE,
+        resource.RLIMIT_CPU,
+    }.issubset(observed_kinds)
+    if hasattr(resource, "RLIMIT_NPROC"):
+        assert resource.RLIMIT_NPROC not in observed_kinds
+
     executable = os.path.normpath(str(Path(sys.executable).resolve()))
     result = SUPERVISOR._run_supervised(
         (executable, "-c", "print('ok')"),
@@ -631,26 +656,39 @@ def test_total_deadline_kills_a_stubborn_child(tmp_path: Path) -> None:
 def test_descendant_holding_pipes_cannot_extend_deadline(tmp_path: Path) -> None:
     executable = os.path.normpath(str(Path(sys.executable).resolve()))
     pid_path = tmp_path / "leader.pid"
+    descendant_pid_path = tmp_path / "descendant.pid"
     code = (
         "import os,subprocess,sys;"
         f"open({str(pid_path)!r},'w').write(str(os.getpid()));"
-        "subprocess.Popen([sys.executable,'-c',"
+        "child=subprocess.Popen([sys.executable,'-c',"
         "'import signal,time;"
-        "signal.signal(signal.SIGTERM,signal.SIG_IGN);time.sleep(30)'])"
+        "signal.signal(signal.SIGTERM,signal.SIG_IGN);time.sleep(30)']);"
+        f"open({str(descendant_pid_path)!r},'w').write(str(child.pid))"
     )
     started = time.monotonic()
-    with pytest.raises(SUPERVISOR.ChildTimeoutError):
-        SUPERVISOR._run_supervised(
+    try:
+        result = SUPERVISOR._run_supervised(
             (executable, "-c", code),
             cwd=tmp_path,
             environment=os.environ,
-            limits=_limits(timeout_seconds=0.3),
+            limits=_limits(timeout_seconds=0.3, max_processes=1),
+        )
+    except SUPERVISOR.ChildTimeoutError:
+        pass
+    else:
+        pytest.fail(
+            "descendant holder returned without a timeout: "
+            f"returncode={result.returncode}, stderr={result.stderr!r}"
         )
     assert time.monotonic() - started < 1.5
     process_group = int(pid_path.read_text(encoding="utf-8"))
+    descendant_pid = int(descendant_pid_path.read_text(encoding="utf-8"))
+    assert descendant_pid != process_group
     assert SUPERVISOR._posix_group_exists(process_group) is False
     with pytest.raises(ProcessLookupError):
         os.killpg(process_group, 0)
+    with pytest.raises(ProcessLookupError):
+        os.kill(descendant_pid, 0)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX Git custody required")

@@ -1,0 +1,301 @@
+name: Experiment016 G1-S source qualification v3 pretag
+
+on:
+  push:
+    branches:
+      - agent/private-g1-exp016-source-v3
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exp016-g1-s-v3-pretag-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  qualify-g1-source-pretag:
+    name: Exact G1-S v3 pretag replica ${{ matrix.replica }}
+    if: >-
+      ${{
+        github.repository == 'eyupbasaran/wafer-qeq' &&
+        github.event_name == 'push' &&
+        github.ref_type == 'branch' &&
+        github.ref == 'refs/heads/agent/private-g1-exp016-source-v3' &&
+        github.ref_name == 'agent/private-g1-exp016-source-v3'
+      }}
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        replica:
+          - 1
+          - 2
+          - 3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      TZ: UTC
+      PYTHONHASHSEED: "0"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONNOUSERSITE: "1"
+      PYTHONUTF8: "1"
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+      PIP_CONFIG_FILE: /dev/null
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PIP_NO_INPUT: "1"
+      PIP_NO_CACHE_DIR: "1"
+      PIP_INDEX_URL: https://pypi.org/simple
+      PIP_EXTRA_INDEX_URL: ""
+      PIP_FIND_LINKS: ""
+      PIP_TRUSTED_HOST: ""
+      REPLICA_ID: ${{ matrix.replica }}
+      EVIDENCE_STEM: >-
+        exp016-g1-source-v3-replica-${{ matrix.replica }}-run-${{
+        github.run_id }}-attempt-${{ github.run_attempt }}
+
+    steps:
+      - name: Check out the exact branch event commit without credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+          lfs: false
+          submodules: false
+          show-progress: false
+          set-safe-directory: false
+
+      - name: Verify exact branch event custody and failed-v2 ancestry
+        run: |
+          set -euo pipefail
+          branch='agent/private-g1-exp016-source-v3'
+          branch_ref="refs/heads/${branch}"
+          g0_ref='refs/tags/private-g0-source-v2'
+          failed_v1_ref='refs/tags/private-g1-exp016-source-v1'
+          failed_v2_ref='refs/tags/private-g1-exp016-source-v2'
+          v2_failure_record_path='provenance/g1/exp016-g1-source-v2-ci-failure-record-v1.json'
+          v2_failure_record_expected_sha='2e96ce118b4e8a1ed3303e4d78f5b5f44218df036909e72fdef1c52794954dd3'
+
+          test "${GITHUB_REPOSITORY}" = 'eyupbasaran/wafer-qeq'
+          test "${GITHUB_EVENT_NAME}" = 'push'
+          test "${GITHUB_REF_TYPE}" = 'branch'
+          test "${GITHUB_REF_NAME}" = "${branch}"
+          test "${GITHUB_REF}" = "${branch_ref}"
+          test "$(git cat-file -t "${g0_ref}")" = 'tag'
+          test "$(git cat-file -t "${failed_v1_ref}")" = 'tag'
+          test "$(git cat-file -t "${failed_v2_ref}")" = 'tag'
+          test "$(git rev-parse "${g0_ref}")" = \
+            'c12837f173799602ae19e7232279c9ec08cb610a'
+          g0_commit="$(git rev-parse "${g0_ref}^{commit}")"
+          test "${g0_commit}" = \
+            'a29d94637e2e4cab3c217ad6f28db26f588dde14'
+          test "$(git rev-parse "${failed_v1_ref}")" = \
+            '0acd11cc226174738de2752c9ce06c587d04322b'
+          test "$(git rev-parse "${failed_v1_ref}^{commit}")" = \
+            '9957a4c1e9a92919236c1ca51772d52d4fd9a2dd'
+          test "$(git rev-parse "${failed_v2_ref}")" = \
+            '43e2235f77d9444ae9fa189e094c86808f9d9005'
+          failed_v2_commit="$(git rev-parse "${failed_v2_ref}^{commit}")"
+          test "${failed_v2_commit}" = \
+            'cc2b4726846710a9127595069fd5136c88ded3e9'
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          test -z "$(git symbolic-ref -q HEAD || true)"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          git merge-base --is-ancestor \
+            "${g0_commit}" \
+            "${GITHUB_SHA}"
+          git merge-base --is-ancestor \
+            "${failed_v2_commit}" \
+            "${GITHUB_SHA}"
+
+          v2_failure_record_sha="$(sha256sum \
+            "${v2_failure_record_path}" | cut -d ' ' -f 1)"
+          test "${v2_failure_record_sha}" = \
+            "${v2_failure_record_expected_sha}"
+
+      - name: Set up exact CPython 3.12.3
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12.3"
+          architecture: x64
+          check-latest: false
+
+      - name: Require frozen source host and lock bytes
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "x86_64"
+          grep -qx 'ID=ubuntu' /etc/os-release
+          grep -qx 'VERSION_ID="24.04"' /etc/os-release
+          python -I -c 'import platform, sys; assert platform.python_implementation() == "CPython"; assert sys.version_info[:3] == (3, 12, 3)'
+          command -v git > /dev/null
+          test -x /usr/bin/cc
+          printf '%s  %s\n' \
+            '6d0f2d3600b25e7feaa2283dc2ef03cb598ce94cb88b0586da46f938602ed51b' \
+            'requirements/linux-py312-dev-formal.txt' \
+            '9942c5707c1486dad29df31f73910ae72c559caa2e44fc2c246d66e4202dc62e' \
+            'requirements/linux-py312-runtime-constraints.txt' \
+            | sha256sum --check --strict -
+
+      - name: Install the hash-locked G1-S Python closure into a fresh venv
+        run: |
+          set -euo pipefail
+          python -I -m venv "${RUNNER_TEMP}/exp016-g1-venv"
+          "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -I -m pip install \
+            --require-hashes \
+            --only-binary=:all: \
+            --no-cache-dir \
+            --no-deps \
+            -r requirements/linux-py312-dev-formal.txt
+          "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -I -m pip check
+
+      - name: Capture non-qualifying host, process, Git, and dependency provenance
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          evidence_dir="${RUNNER_TEMP}/${EVIDENCE_STEM}"
+          install -d -m 700 "${evidence_dir}"
+          {
+            printf 'MATRIX_REPLICA=%s\n' "${REPLICA_ID}"
+            printf 'EVIDENCE_STEM=%s\n' "${EVIDENCE_STEM}"
+            printf 'GITHUB_REPOSITORY=%s\n' "${GITHUB_REPOSITORY:-}"
+            printf 'GITHUB_EVENT_NAME=%s\n' "${GITHUB_EVENT_NAME:-}"
+            printf 'GITHUB_REF=%s\n' "${GITHUB_REF:-}"
+            printf 'GITHUB_REF_NAME=%s\n' "${GITHUB_REF_NAME:-}"
+            printf 'GITHUB_REF_TYPE=%s\n' "${GITHUB_REF_TYPE:-}"
+            printf 'GITHUB_SHA=%s\n' "${GITHUB_SHA:-}"
+            printf 'GITHUB_RUN_ID=%s\n' "${GITHUB_RUN_ID:-}"
+            printf 'GITHUB_RUN_ATTEMPT=%s\n' "${GITHUB_RUN_ATTEMPT:-}"
+            printf 'GITHUB_WORKFLOW_REF=%s\n' "${GITHUB_WORKFLOW_REF:-}"
+            printf 'GITHUB_WORKFLOW_SHA=%s\n' "${GITHUB_WORKFLOW_SHA:-}"
+            printf 'RUNNER_OS=%s\n' "${RUNNER_OS:-}"
+            printf 'RUNNER_ARCH=%s\n' "${RUNNER_ARCH:-}"
+            printf 'ImageOS=%s\n' "${ImageOS:-}"
+            printf 'ImageVersion=%s\n' "${ImageVersion:-}"
+            printf '%s\n' \
+              'AMBIENT_TOOL_IDENTITIES_QUALIFYING=false'
+            printf '%s\n' \
+              'AMBIENT_PROCESS_LIMIT_PROVENANCE_QUALIFYING=false'
+            ambient_uid="$(id -ru)"
+            ambient_uid_process_count="$(
+              ps -U "${ambient_uid}" -o pid= | wc -l | tr -d '[:space:]'
+            )"
+            printf 'AMBIENT_REAL_UID=%s\n' "${ambient_uid}"
+            printf 'AMBIENT_UID_PROCESS_COUNT=%s\n' \
+              "${ambient_uid_process_count}"
+            printf 'CURRENT_ULIMIT_NPROC=%s\n' "$(ulimit -u)"
+            printf '%s\n' 'CURRENT_ULIMIT_ALL_BEGIN'
+            ulimit -a
+            printf '%s\n' 'CURRENT_ULIMIT_ALL_END'
+            uname -a
+            cat /etc/os-release
+            python -VV
+            python -I -m pip --version
+            if command -v git > /dev/null 2>&1; then
+              command -v git
+              git --version
+              printf 'GIT_HEAD=%s\n' "$(git rev-parse HEAD)"
+              printf '%s\n' 'GIT_STATUS_PORCELAIN_BEGIN'
+              git status --porcelain=v1 --untracked-files=all
+              printf '%s\n' 'GIT_STATUS_PORCELAIN_END'
+              printf '%s\n' 'GIT_CUSTODY_TAGS_BEGIN'
+              git for-each-ref \
+                --format='%(refname) %(objecttype) %(objectname) %(*objectname)' \
+                refs/tags/private-g0-source-v2 \
+                refs/tags/private-g1-exp016-source-v1 \
+                refs/tags/private-g1-exp016-source-v2
+              printf '%s\n' 'GIT_CUSTODY_TAGS_END'
+            else
+              printf '%s\n' 'git unavailable'
+            fi
+            if test -x /usr/bin/cc; then
+              command -v cc
+              readlink -f /usr/bin/cc
+              /usr/bin/cc --version
+              /usr/bin/cc -dumpfullversion -dumpversion
+              /usr/bin/cc -dumpmachine
+            else
+              printf '%s\n' 'cc unavailable'
+            fi
+          } > "${evidence_dir}/exp016-g1-host-provenance.txt" 2>&1
+
+          if test -x "${RUNNER_TEMP}/exp016-g1-venv/bin/python"; then
+            "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -I -m pip list --format=freeze \
+              | LC_ALL=C sort \
+              > "${evidence_dir}/exp016-g1-installed-packages.txt"
+          else
+            printf '%s\n' 'fresh venv unavailable' \
+              > "${evidence_dir}/exp016-g1-installed-packages.txt"
+          fi
+
+      - name: Run the sole G1-S v3 qualifying entrypoint
+        id: g1_source
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence_dir="${RUNNER_TEMP}/${EVIDENCE_STEM}"
+          "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -I -B \
+            tools/run_exp016_g1_source_gate.py \
+            --contract provenance/g1/exp016-g1-linux-source-gate-v4.json \
+            --workspace "${GITHUB_WORKSPACE}" \
+            --receipt "${evidence_dir}/exp016-g1-source-v3.receipt.json"
+
+      - name: Independently verify the closed v3 receipt and source inventory
+        id: outer_verify
+        if: ${{ always() && steps.g1_source.outcome != 'skipped' }}
+        run: |
+          set -euo pipefail
+          evidence_dir="${RUNNER_TEMP}/${EVIDENCE_STEM}"
+          "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -I -B \
+            tools/verify_exp016_g1_source_receipt.py \
+            --workspace "${GITHUB_WORKSPACE}" \
+            --evidence-dir "${evidence_dir}" \
+            > "${evidence_dir}/exp016-g1-source-v3.outer-result.json"
+
+      - name: Close exact external evidence digests once
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          evidence_dir="${RUNNER_TEMP}/${EVIDENCE_STEM}"
+          install -d -m 700 "${evidence_dir}"
+          digest_path="${evidence_dir}/exp016-g1-source-v3.external.sha256"
+          : > "${digest_path}"
+          for name in \
+            exp016-g1-source-v3.receipt.json \
+            exp016-g1-source-v3.junit.xml \
+            exp016-g1-source-v3.stdout.txt \
+            exp016-g1-source-v3.stderr.txt \
+            exp016-g1-source-v3.outer-result.json; do
+            path="${evidence_dir}/${name}"
+            if test -f "${path}"; then
+              (cd "${evidence_dir}" && sha256sum "${name}") >> \
+                "${digest_path}"
+            fi
+          done
+
+      - name: Always upload the exact eight-file replica evidence set
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ env.EVIDENCE_STEM }}
+          path: |
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v3.receipt.json
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v3.junit.xml
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v3.stdout.txt
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v3.stderr.txt
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v3.outer-result.json
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v3.external.sha256
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-host-provenance.txt
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-installed-packages.txt
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+          include-hidden-files: true
+          overwrite: false
