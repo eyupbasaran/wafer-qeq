@@ -133,6 +133,10 @@ TRUST_PATHS = (
         "v3_external_portability_stress",
         "provenance/g1/exp016-g1-v3-external-portability-stress-v1.json",
     ),
+    (
+        "failed_v3_hosted_pretag_campaign_record",
+        "provenance/g1/exp016-g1-source-v3-hosted-pretag-failure-record-v1.json",
+    ),
 )
 
 LOCK_PATHS = (
@@ -317,7 +321,7 @@ def _origin_environment(
 
 def _inventory(workspace: Path) -> list[dict[str, object]]:
     controls = {
-        "provenance/g1/exp016-g1-linux-source-gate-v4.json",
+        "provenance/g1/exp016-g1-linux-source-gate-v5.json",
         "provenance/g1/exp016-g1-source-manifest-v3.jsonl",
     }
     records: list[dict[str, object]] = []
@@ -332,9 +336,7 @@ def _inventory(workspace: Path) -> list[dict[str, object]]:
         records.append(
             {
                 "path": relative,
-                "mode": (
-                    f"{(stat.S_IFMT(info.st_mode) | stat.S_IMODE(info.st_mode)):06o}"
-                ),
+                "mode": "100755" if info.st_mode & 0o111 else "100644",
                 "size_bytes": len(payload),
                 "sha256": _sha(payload),
             }
@@ -527,10 +529,13 @@ def _make_fixture(tmp_path: Path) -> Fixture:
     records = _inventory(workspace)
     records_raw = b"".join(_canonical(item) + b"\n" for item in records)
     manifest_header = {
-        "schema": "waferqeq.exp016.g1-source-manifest.v1",
-        "version": 1,
+        "schema": "waferqeq.exp016.g1-source-manifest.v2",
+        "version": 2,
         "inventory_scope": (
             "all-regular-workspace-files-except-dot-git-and-two-control-files-v1"
+        ),
+        "mode_scope": (
+            "regular-file-mode-normalized-to-100755-if-any-execute-bit-else-100644-v1"
         ),
         "hash_algorithm": "sha256",
         "entry_count": len(records),
@@ -539,7 +544,7 @@ def _make_fixture(tmp_path: Path) -> Fixture:
         ),
         "records_sha256": _sha(records_raw),
         "control_paths_excluded_from_records": [
-            "provenance/g1/exp016-g1-linux-source-gate-v4.json",
+            "provenance/g1/exp016-g1-linux-source-gate-v5.json",
             "provenance/g1/exp016-g1-source-manifest-v3.jsonl",
         ],
     }
@@ -640,6 +645,7 @@ def _make_fixture(tmp_path: Path) -> Fixture:
             "prior_failed_tag_object_in_message_required": True,
             "prior_failed_record_sha256_in_message_required": True,
             "hosted_pretag_evidence_in_message_required": True,
+            "failed_v3_pretag_record_sha256_in_message_required": True,
         },
         "worktree_policy": {
             "clean_required": True,
@@ -680,8 +686,8 @@ def _make_fixture(tmp_path: Path) -> Fixture:
         "trust_documents": trust_documents,
     }
     record = {
-        "schema": "waferqeq.exp016.g1-linux-source-gate-record.v4",
-        "version": 4,
+        "schema": "waferqeq.exp016.g1-linux-source-gate-record.v5",
+        "version": 5,
         "gate_id": "EXP016-G1-SOURCE",
         "frozen_at_utc": "2026-07-28T12:00:00Z",
         "state": "frozen-source-only",
@@ -702,9 +708,13 @@ def _make_fixture(tmp_path: Path) -> Fixture:
         "repository": repository,
         "source_manifest": {
             "path": "provenance/g1/exp016-g1-source-manifest-v3.jsonl",
-            "schema": "waferqeq.exp016.g1-source-manifest.v1",
+            "schema": "waferqeq.exp016.g1-source-manifest.v2",
             "inventory_scope": (
                 "all-regular-workspace-files-except-dot-git-and-two-control-files-v1"
+            ),
+            "mode_scope": (
+                "regular-file-mode-normalized-to-100755-if-any-execute-bit-"
+                "else-100644-v1"
             ),
             "hash_algorithm": "sha256",
             "raw_sha256": _sha(manifest_raw),
@@ -715,7 +725,7 @@ def _make_fixture(tmp_path: Path) -> Fixture:
             ),
             "records_sha256": _sha(records_raw),
             "control_paths_excluded_from_records": [
-                "provenance/g1/exp016-g1-linux-source-gate-v4.json",
+                "provenance/g1/exp016-g1-linux-source-gate-v5.json",
                 "provenance/g1/exp016-g1-source-manifest-v3.jsonl",
             ],
         },
@@ -827,12 +837,12 @@ def _make_fixture(tmp_path: Path) -> Fixture:
         "authorization": AUTHORIZATION,
     }
     contract_value = {
-        "schema": "waferqeq.exp016.g1-linux-source-gate.v4",
-        "version": 4,
+        "schema": "waferqeq.exp016.g1-linux-source-gate.v5",
+        "version": 5,
         "record": record,
         "record_sha256": _sha(_canonical(record)),
     }
-    contract = workspace / "provenance/g1/exp016-g1-linux-source-gate-v4.json"
+    contract = workspace / "provenance/g1/exp016-g1-linux-source-gate-v5.json"
     _write(contract, _canonical(contract_value))
     contract_raw = contract.read_bytes()
 
@@ -885,10 +895,10 @@ def _make_fixture(tmp_path: Path) -> Fixture:
                 origin_workspace / VERIFY.CONTRACT_PATH,
                 contract_raw,
             ),
-            "schema": "waferqeq.exp016.g1-linux-source-gate.v4",
-            "version": 4,
-            "record_schema": "waferqeq.exp016.g1-linux-source-gate-record.v4",
-            "record_version": 4,
+            "schema": "waferqeq.exp016.g1-linux-source-gate.v5",
+            "version": 5,
+            "record_schema": "waferqeq.exp016.g1-linux-source-gate-record.v5",
+            "record_version": 5,
         },
         "runner": _evidence(
             origin_workspace / VERIFY.RUNNER_PATH,
@@ -1106,6 +1116,7 @@ def test_real_runner_constants_match_independent_outer_contract(
     assert runner.FIXED_ENVIRONMENT == STATIC_ENVIRONMENT
     assert runner.RECEIPT_SCHEMA == VERIFY.RECEIPT_SCHEMA
     assert runner.RECEIPT_PATH_SEMANTICS == VERIFY.RECEIPT_PATH_SEMANTICS
+    assert runner.CONTRACT_SOURCE_PATH == VERIFY.CONTRACT_PATH
     receipt = tmp_path / VERIFY.RECEIPT_NAME
     assert runner._process_stream_sibling(receipt, "stdout").name == VERIFY.STDOUT_NAME
     assert runner._process_stream_sibling(receipt, "stderr").name == VERIFY.STDERR_NAME
@@ -1123,12 +1134,30 @@ def test_real_runner_constants_match_independent_outer_contract(
 
 
 def test_real_contract_control_set_matches_independent_outer_contract() -> None:
+    builder = importlib.import_module("tools.build_exp016_g1_source_manifest")
     contract = importlib.import_module("tools.exp016_g1_contract")
     assert contract.CONTROL_BINDING_PATHS == CONTROL_PATHS
     assert contract.TRUST_DOCUMENT_PATHS == TRUST_PATHS
     assert contract.CONTRACT_PATH == VERIFY.CONTRACT_PATH
     assert contract.SOURCE_MANIFEST_PATH == VERIFY.SOURCE_MANIFEST_PATH
-    assert contract.SOURCE_MANIFEST_SCHEMA == VERIFY.SOURCE_MANIFEST_SCHEMA
+    assert (
+        contract.SOURCE_MANIFEST_SCHEMA
+        == VERIFY.SOURCE_MANIFEST_SCHEMA
+        == builder.SCHEMA
+        == "waferqeq.exp016.g1-source-manifest.v2"
+    )
+    assert builder.VERSION == 2
+    assert (
+        contract.SOURCE_MODE_SCOPE
+        == VERIFY.SOURCE_MODE_SCOPE
+        == builder.MODE_SCOPE
+        == ("regular-file-mode-normalized-to-100755-if-any-execute-bit-else-100644-v1")
+    )
+    assert (
+        builder.GIT_REGULAR_MODES
+        == VERIFY.GIT_REGULAR_MODES
+        == frozenset({"100644", "100755"})
+    )
     assert contract.SOURCE_RECORDS_DIGEST_SCOPE == VERIFY.SOURCE_RECORDS_SCOPE
     assert contract.TESTCASE_DIGEST_SCOPE == VERIFY.TESTCASE_DIGEST_SCOPE
     assert contract.NODEID_DIGEST_SCOPE == VERIFY.NODEID_DIGEST_SCOPE
@@ -1137,6 +1166,19 @@ def test_real_contract_control_set_matches_independent_outer_contract() -> None:
     assert tuple(contract.EXPECTED_DESELECTED_NODES) == DESELECTED
     assert contract.FIXED_ENVIRONMENT == STATIC_ENVIRONMENT
     assert contract.AUTHORIZATION == AUTHORIZATION
+
+    for permissions, expected in (
+        (0o600, "100644"),
+        (0o644, "100644"),
+        (0o664, "100644"),
+        (0o700, "100755"),
+        (0o744, "100755"),
+        (0o755, "100755"),
+    ):
+        mode = stat.S_IFREG | permissions
+        info = os.stat_result((mode, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+        assert builder._git_regular_mode(mode) == expected
+        assert VERIFY._mode_string(info) == expected
 
     root = Path(contract.__file__).resolve().parents[1]
     stress_path = root / dict(TRUST_PATHS)["v3_external_portability_stress"]
@@ -1273,6 +1315,149 @@ def test_real_contract_control_set_matches_independent_outer_contract() -> None:
     }
     assert stress["result"]["status"] == "pass"
     assert stress["result"]["portability_correction_supported"] is True
+
+    failure_path = root / dict(TRUST_PATHS)["failed_v3_hosted_pretag_campaign_record"]
+    failure_raw = failure_path.read_bytes()
+    failure = json.loads(failure_raw.decode("ascii"))
+    assert failure_raw == _canonical(failure) + b"\n"
+    assert _sha(failure_raw) == (
+        "5ff3556cf2c8f0abac7d12f6accff644b228d0abeb501bb73e76aa3efb2bfe70"
+    )
+    assert set(failure) == {
+        "authorization",
+        "campaign",
+        "claim_boundary",
+        "controls",
+        "diagnosis",
+        "disposition",
+        "github_actions",
+        "recorded_at_utc",
+        "result",
+        "schema",
+        "version",
+    }
+    assert failure["schema"] == (
+        "waferqeq.exp016.g1-source-v3-hosted-pretag-failure-record.v1"
+    )
+    assert failure["version"] == 1
+    assert failure["authorization"] == {
+        "chemistry_observation": False,
+        "compile_promotion": False,
+        "compiler_observation": False,
+        "performance_claim": False,
+        "simulator_launch": False,
+        "timing_analysis": False,
+        "wse_launch": False,
+    }
+    assert failure["campaign"] == {
+        "branch": "agent/private-g1-exp016-source-v3",
+        "commit": "53e52a70b1152bc569098d3dbe88c62d0de02e22",
+        "intended_tag": "private-g1-exp016-source-v3",
+        "path_count": 204,
+        "tag_created": False,
+        "tag_ref_pushed": False,
+        "tree": "84d5eee44ba38ed898808eea6747fe662e501f11",
+    }
+    assert failure["claim_boundary"] == {
+        "chemistry_observed": False,
+        "compiler_observed": False,
+        "fabric_simulator_observed": False,
+        "performance_observed": False,
+        "physical_wse_observed": False,
+        "portability_stress_only": True,
+        "source_gate_pytest_executed": False,
+        "timing_observed": False,
+    }
+    assert failure["diagnosis"]["scientific_system_implicated"] is False
+    assert failure["diagnosis"]["defect_class"] == (
+        "clone-nonreproducible-full-filesystem-mode-manifest"
+    )
+    confirmed = failure["diagnosis"]["confirmed_observations"]
+    assert confirmed == {
+        "git_blob_mode_counts": {"100644": 202},
+        "manifest_mode_counts": {"100664": 202},
+    }
+    inference = failure["diagnosis"]["root_cause_inference"]
+    assert inference["hosted_checkout_mode_counts"] == {"100644": 202}
+    assert inference["mode_differences"] == 202
+    assert inference["path_differences"] == 0
+    assert inference["content_differences"] == 0
+    assert inference["size_differences"] == 0
+    assert inference["limitation"] == (
+        "The failed artifacts did not retain a per-path hosted checkout "
+        "inventory or modes; the checkout vector and zero path, content, "
+        "and size differences are inferred from Git regular-file checkout "
+        "semantics and the sole ManifestError."
+    )
+    assert failure["disposition"]["fresh_contract_schema_required"] == (
+        "waferqeq.exp016.g1-linux-source-gate.v5"
+    )
+    assert failure["disposition"]["failed_run_qualification_eligible"] is False
+    assert failure["disposition"]["rerun_for_qualification_forbidden"] is True
+
+    actions = failure["github_actions"]
+    assert actions["run"] == {
+        "attempt": 1,
+        "conclusion": "failure",
+        "created_at_utc": "2026-07-29T01:44:48Z",
+        "event": "push",
+        "head_branch": "agent/private-g1-exp016-source-v3",
+        "head_sha": "53e52a70b1152bc569098d3dbe88c62d0de02e22",
+        "id": 30414942874,
+        "run_number": 1,
+        "status": "completed",
+        "updated_at_utc": "2026-07-29T01:47:16Z",
+        "url": ("https://github.com/eyupbasaran/wafer-qeq/actions/runs/30414942874"),
+        "workflow_id": 322621576,
+        "workflow_name": ("Experiment016 G1-S source qualification v3 pretag"),
+        "workflow_path": ".github/workflows/exp016-g1-source-v3-pretag.yml",
+    }
+    missing = {
+        "exp016-g1-source-v3.junit.xml",
+        "exp016-g1-source-v3.stderr.txt",
+        "exp016-g1-source-v3.stdout.txt",
+    }
+    retained = {
+        "exp016-g1-host-provenance.txt",
+        "exp016-g1-installed-packages.txt",
+        "exp016-g1-source-v3.external.sha256",
+        "exp016-g1-source-v3.outer-result.json",
+        "exp016-g1-source-v3.portability-stress.txt",
+        "exp016-g1-source-v3.receipt.json",
+    }
+    assert set(actions["missing_intended_artifact_roles"]) == missing
+    assert len(actions["artifacts"]) == 3
+    assert {item["replica"] for item in actions["artifacts"]} == {1, 2, 3}
+    for artifact in actions["artifacts"]:
+        extracted = artifact["extracted_files"]
+        assert {item["path"] for item in extracted} == retained
+        assert len(extracted) == 6
+        assert {item["path"] for item in extracted}.isdisjoint(missing)
+        assert artifact["zip_archived_outside_repository"] is True
+        outer = next(item for item in extracted if item["role"] == "outer_result")
+        assert outer["size_bytes"] == 0
+        assert outer["sha256"] == _sha(b"")
+    assert len(actions["receipts"]) == 3
+    assert all(
+        receipt["outcome"] == "runner-preflight-failed"
+        and receipt["process_launched"] is False
+        and receipt["pytest_executed"] is False
+        for receipt in actions["receipts"]
+    )
+    assert len(actions["stress"]) == 3
+    assert all(
+        item["repetitions_required"] == 100
+        and item["repetitions_passed"] == 100
+        and item["failures"] == 0
+        for item in actions["stress"]
+    )
+    assert failure["result"] == {
+        "portable_mode_manifest_required": True,
+        "scientific_result_observed": False,
+        "status": "closed-failed-hosted-pretag-runner-preflight",
+        "stress_repetitions_passed": 300,
+        "stress_testcase_passes": 600,
+    }
 
 
 def test_outer_golden_contract_is_accepted_by_production_helper(
@@ -1415,6 +1600,9 @@ def test_junit_identity_is_recomputed_independently(tmp_path: Path) -> None:
         fixture.junit.read_bytes().replace(b'name="test_a"', b'name="test_z"')
     )
     _assert_rejected(fixture, "E205")
+
+    fixture.junit.write_bytes(b"")
+    _assert_rejected(fixture, "E112")
 
     base_ledger = json.loads(fixture.contract.read_text(encoding="ascii"))["record"][
         "junit_ledger"
@@ -1850,17 +2038,52 @@ def test_collection_execution_is_exactly_reconstructed(
 
 
 def test_manifest_header_requires_exact_inventory_scope(tmp_path: Path) -> None:
+    builder = importlib.import_module("tools.build_exp016_g1_source_manifest")
     fixture = _make_fixture(tmp_path)
     lines = fixture.manifest.read_bytes().decode("ascii").splitlines()
-    header = json.loads(lines[0])
-    header["inventory_scope"] = "partial-workspace"
-    substituted = (
-        b"\n".join([_canonical(header), *(line.encode("ascii") for line in lines[1:])])
-        + b"\n"
+    original_header = json.loads(lines[0])
+    original_records = [json.loads(line) for line in lines[1:]]
+
+    parsed_header, parsed_records = VERIFY._parse_source_manifest(
+        fixture.manifest.read_bytes()
     )
+    builder_header, builder_records = builder.parse_manifest_bytes(
+        fixture.manifest.read_bytes()
+    )
+    assert parsed_header == builder_header == original_header
+    assert parsed_records == builder_records == original_records
+    assert {record["mode"] for record in parsed_records} <= {"100644", "100755"}
+
+    def render(header: dict, records: list[dict]) -> bytes:
+        return b"".join(_canonical(item) + b"\n" for item in [header, *records])
+
+    invalid_header = dict(original_header)
+    invalid_header["inventory_scope"] = "partial-workspace"
+    substituted = render(invalid_header, original_records)
     with pytest.raises(VERIFY.ReceiptError) as raised:
         VERIFY._parse_source_manifest(substituted)
     assert raised.value.code == "E142"
+    with pytest.raises(builder.ManifestError):
+        builder.parse_manifest_bytes(substituted)
+
+    invalid_header = dict(original_header)
+    invalid_header["mode_scope"] = "ambient-full-posix-mode"
+    substituted = render(invalid_header, original_records)
+    with pytest.raises(VERIFY.ReceiptError) as raised:
+        VERIFY._parse_source_manifest(substituted)
+    assert raised.value.code == "E142"
+    with pytest.raises(builder.ManifestError):
+        builder.parse_manifest_bytes(substituted)
+
+    for invalid_mode in ("100664", "100600", "100744", "100000"):
+        invalid_records = [dict(item) for item in original_records]
+        invalid_records[0]["mode"] = invalid_mode
+        substituted = render(original_header, invalid_records)
+        with pytest.raises(VERIFY.ReceiptError) as raised:
+            VERIFY._parse_source_manifest(substituted)
+        assert raised.value.code == "E143"
+        with pytest.raises(builder.ManifestError):
+            builder.parse_manifest_bytes(substituted)
 
 
 @pytest.mark.parametrize(
@@ -1908,6 +2131,23 @@ def test_root_git_metadata_is_outside_source_inventory(tmp_path: Path) -> None:
     _write(fixture.workspace / ".git/objects/fixture", b"ignored\n")
     assert _verify(fixture)["status"] == "verified"
 
+    if os.name == "posix":
+        permission_workspace = tmp_path / "permission-workspace"
+        permission_workspace.mkdir()
+        candidate = permission_workspace / "candidate.py"
+        _write(candidate, b"pass\n")
+        candidate.chmod(0o644)
+        mode_0644 = _inventory(permission_workspace)[0]["mode"]
+        candidate.chmod(0o664)
+        mode_0664 = _inventory(permission_workspace)[0]["mode"]
+        candidate.chmod(0o744)
+        mode_0744 = _inventory(permission_workspace)[0]["mode"]
+        candidate.chmod(0o755)
+        mode_0755 = _inventory(permission_workspace)[0]["mode"]
+        assert mode_0644 == mode_0664 == "100644"
+        assert mode_0744 == mode_0755 == "100755"
+        assert mode_0644 != mode_0744
+
 
 def test_manifest_raw_bytes_are_bound_by_contract(tmp_path: Path) -> None:
     fixture = _make_fixture(tmp_path)
@@ -1940,6 +2180,20 @@ def test_frozen_tag_custody_policy_is_not_self_authorizing(
     with pytest.raises(VERIFY.ReceiptError) as raised:
         VERIFY._validate_contract(contract, fixture.manifest.read_bytes())
     assert raised.value.code == "E131"
+
+    false_policy = json.loads(fixture.contract.read_text(encoding="ascii"))
+    false_policy["record"]["repository"]["g1_tag_policy"][
+        "failed_v3_pretag_record_sha256_in_message_required"
+    ] = False
+    false_policy["record_sha256"] = _sha(_canonical(false_policy["record"]))
+    with pytest.raises(VERIFY.ReceiptError) as raised:
+        VERIFY._validate_contract(false_policy, fixture.manifest.read_bytes())
+    assert raised.value.code == "E131"
+
+    contract_loader = importlib.import_module("tools.exp016_g1_contract")
+    _write(fixture.contract, _canonical(false_policy))
+    with pytest.raises(contract_loader.ContractError):
+        contract_loader.load_contract(fixture.contract)
 
 
 def test_canonical_receipt_and_strict_json_are_required(tmp_path: Path) -> None:

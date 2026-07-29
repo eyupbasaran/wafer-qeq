@@ -13,13 +13,15 @@ import sys
 import tempfile
 
 
-SCHEMA = "waferqeq.exp016.g1-source-manifest.v1"
+SCHEMA = "waferqeq.exp016.g1-source-manifest.v2"
+VERSION = 2
+MODE_SCOPE = "regular-file-mode-normalized-to-100755-if-any-execute-bit-else-100644-v1"
+GIT_REGULAR_MODES = frozenset({"100644", "100755"})
 RECORDS_DIGEST_SCOPE = "sha256-of-sorted-canonical-ascii-json-file-records-with-lf-v1"
 INVENTORY_SCOPE = "all-regular-workspace-files-except-dot-git-and-two-control-files-v1"
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 MAX_SOURCE_FILE_BYTES = 64 * 1024 * 1024
 SHA256 = re.compile(r"[0-9a-f]{64}")
-MODE = re.compile(r"[0-7]{6}")
 
 
 class ManifestError(ValueError):
@@ -73,6 +75,10 @@ def _snapshot(info: os.stat_result) -> tuple[int, int, int, int, int, int]:
         info.st_mtime_ns,
         info.st_ctime_ns,
     )
+
+
+def _git_regular_mode(mode: int) -> str:
+    return "100755" if mode & 0o111 else "100644"
 
 
 def _stable_file_record(root: Path, relative: str) -> dict[str, object]:
@@ -129,7 +135,7 @@ def _stable_file_record(root: Path, relative: str) -> dict[str, object]:
         "path": relative,
         "size_bytes": total,
         "sha256": digest.hexdigest(),
-        "mode": f"{(stat.S_IFMT(opened.st_mode) | stat.S_IMODE(opened.st_mode)):06o}",
+        "mode": _git_regular_mode(opened.st_mode),
     }
 
 
@@ -197,8 +203,9 @@ def build_manifest_bytes(
     records_sha256 = hashlib.sha256(b"".join(record_rows)).hexdigest()
     header: dict[str, object] = {
         "schema": SCHEMA,
-        "version": 1,
+        "version": VERSION,
         "inventory_scope": INVENTORY_SCOPE,
+        "mode_scope": MODE_SCOPE,
         "hash_algorithm": "sha256",
         "entry_count": len(records),
         "records_digest_scope": RECORDS_DIGEST_SCOPE,
@@ -248,6 +255,7 @@ def parse_manifest_bytes(
         "schema",
         "version",
         "inventory_scope",
+        "mode_scope",
         "hash_algorithm",
         "entry_count",
         "records_digest_scope",
@@ -259,8 +267,9 @@ def parse_manifest_bytes(
     if (
         header["schema"] != SCHEMA
         or type(header["version"]) is not int
-        or header["version"] != 1
+        or header["version"] != VERSION
         or header["inventory_scope"] != INVENTORY_SCOPE
+        or header["mode_scope"] != MODE_SCOPE
         or header["hash_algorithm"] != "sha256"
         or type(header["entry_count"]) is not int
         or header["entry_count"] != len(records)
@@ -297,8 +306,7 @@ def parse_manifest_bytes(
             or not isinstance(record["sha256"], str)
             or SHA256.fullmatch(record["sha256"]) is None
             or not isinstance(record["mode"], str)
-            or MODE.fullmatch(record["mode"]) is None
-            or not stat.S_ISREG(int(record["mode"], 8))
+            or record["mode"] not in GIT_REGULAR_MODES
         ):
             raise ManifestError("source manifest file-record value differs")
         previous = path

@@ -269,6 +269,64 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     )
     text = payload.decode("ascii")
     pretag_text = pretag_payload.decode("ascii")
+    failed_v3_pretag_commit = "53e52a70b1152bc569098d3dbe88c62d0de02e22"
+    failed_v3_pretag_record = (
+        "provenance/g1/exp016-g1-source-v3-hosted-pretag-failure-record-v1.json"
+    )
+    failed_v3_pretag_record_sha256 = (
+        "5ff3556cf2c8f0abac7d12f6accff644b228d0abeb501bb73e76aa3efb2bfe70"
+    )
+    for workflow_text in (text, pretag_text):
+        assert workflow_text.count(failed_v3_pretag_commit) == 1
+        assert workflow_text.count(failed_v3_pretag_record) == 1
+        assert workflow_text.count(failed_v3_pretag_record_sha256) == 1
+        assert workflow_text.count('failed_v3_pretag_record_sha="$(sha256sum \\') == 1
+        assert (
+            workflow_text.count(
+                'test "${failed_v3_pretag_record_sha}" = \\\n'
+                '            "${failed_v3_pretag_record_expected_sha}"'
+            )
+            == 1
+        )
+        assert (
+            workflow_text.count(
+                "git merge-base --is-ancestor \\\n"
+                '            "${failed_v3_pretag_commit}" \\'
+            )
+            == 1
+        )
+        assert (
+            workflow_text.count(
+                "--contract provenance/g1/exp016-g1-linux-source-gate-v5.json"
+            )
+            == 1
+        )
+        assert "exp016-g1-linux-source-gate-v4.json" not in workflow_text
+
+    def _shell_array(workflow_text: str, name: str) -> tuple[str, ...]:
+        marker = f"          {name}=(\n"
+        start = workflow_text.index(marker) + len(marker)
+        finish = workflow_text.index("          )\n", start)
+        return tuple(line.strip() for line in workflow_text[start:finish].splitlines())
+
+    def _upload_paths(workflow_text: str, step_name: str) -> tuple[str, ...]:
+        step_marker = f"      - name: {step_name}\n"
+        step_start = workflow_text.index(step_marker)
+        path_marker = "          path: |\n"
+        start = workflow_text.index(path_marker, step_start) + len(path_marker)
+        finish = workflow_text.index("          if-no-files-found: error\n", start)
+        return tuple(line.strip() for line in workflow_text[start:finish].splitlines())
+
+    receipt = "exp016-g1-source-v3.receipt.json"
+    junit = "exp016-g1-source-v3.junit.xml"
+    stdout = "exp016-g1-source-v3.stdout.txt"
+    stderr = "exp016-g1-source-v3.stderr.txt"
+    outer = "exp016-g1-source-v3.outer-result.json"
+    external = "exp016-g1-source-v3.external.sha256"
+    host = "exp016-g1-host-provenance.txt"
+    packages = "exp016-g1-installed-packages.txt"
+    stress = "exp016-g1-source-v3.portability-stress.txt"
+
     assert "\n  push:\n    tags:\n      - private-g1-exp016-source-v3\n" in text
     assert "workflow_dispatch" not in text
     assert "pull_request" not in text
@@ -303,10 +361,17 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
         "prior-failed-v2-tag-object: 43e2235f77d9444ae9fa189e094c86808f9d9005"
     ) in text
     assert "v2-failure-record-sha256: ${v2_failure_record_sha}" in text
+    assert (
+        text.count(
+            'grep -Fxc "v3-pretag-failure-record-sha256: '
+            '${failed_v3_pretag_record_sha}"'
+        )
+        == 1
+    )
     assert ("2e96ce118b4e8a1ed3303e4d78f5b5f44218df036909e72fdef1c52794954dd3") in text
     assert 'git cat-file -t "${failed_v1_ref}"' in text
     assert 'git cat-file -t "${failed_v2_ref}"' in text
-    assert text.count("git merge-base --is-ancestor") == 3
+    assert text.count("git merge-base --is-ancestor") == 4
     assert "a29d94637e2e4cab3c217ad6f28db26f588dde14" in text
     assert "git status --porcelain=v1 --untracked-files=all" in text
     assert "contract-sha256: ${contract_sha}" in text
@@ -343,7 +408,7 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert "/usr/bin/cc --version" in text
     assert "-m pytest" not in text
     assert "tools/run_exp016_g1_source_gate.py" in text
-    assert "--contract provenance/g1/exp016-g1-linux-source-gate-v4.json" in text
+    assert "--contract provenance/g1/exp016-g1-linux-source-gate-v5.json" in text
     assert "provenance/g1/exp016-g1-source-manifest-v3.jsonl" in text
     assert "tools/verify_exp016_g1_source_receipt.py" in text
     assert text.count("exp016-g1-source-v3.receipt.json") >= 3
@@ -356,9 +421,54 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
         " apptainer ",
     ):
         assert forbidden not in text.lower()
-    assert text.count("if: ${{ always() }}") >= 3
+    assert text.count("if: ${{ always() }}") == 2
     assert "retention-days: 90" in text
     assert "overwrite: false" in text
+    assert text.count("id: close_evidence") == 1
+    assert (
+        text.count("if: ${{ always() && steps.close_evidence.outcome == 'success' }}")
+        == 1
+    )
+    assert 'test "${#evidence_names[@]}" -eq 7' in text
+    assert 'test "${#digest_names[@]}" -eq 5' in text
+    assert 'test "$(wc -l < "${digest_path}" | tr -d \'[:space:]\')" -eq 5' in text
+    assert text.count('if ! test -e "${path}" && ! test -L "${path}"; then') == 1
+    assert (
+        text.count("# Post-verification transport placeholder; not execution evidence.")
+        == 1
+    )
+    assert text.count('(set -o noclobber; : > "${path}")') == 1
+    assert text.count('(cd "${evidence_dir}" && sha256sum -- "${name}")') == 1
+    assert 'if test -f "${path}"; then' not in text
+    assert _shell_array(text, "evidence_names") == (
+        receipt,
+        junit,
+        stdout,
+        stderr,
+        outer,
+        host,
+        packages,
+    )
+    assert _shell_array(text, "digest_names") == (
+        receipt,
+        junit,
+        stdout,
+        stderr,
+        outer,
+    )
+    assert _upload_paths(text, "Upload exact G1-S evidence") == tuple(
+        f"${{{{ runner.temp }}}}/{name}"
+        for name in (
+            receipt,
+            junit,
+            stdout,
+            stderr,
+            outer,
+            external,
+            host,
+            packages,
+        )
+    )
 
     assert (
         "\n  push:\n    branches:\n      - agent/private-g1-exp016-source-v3\n"
@@ -391,7 +501,7 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     )
     assert "exp016-g1-source-v3.portability-stress.txt" in pretag_text
     assert "exact nine-file replica evidence set" in pretag_text
-    assert pretag_text.count("git merge-base --is-ancestor") == 2
+    assert pretag_text.count("git merge-base --is-ancestor") == 3
     assert "private-g0-source-v2" in pretag_text
     assert "private-g1-exp016-source-v1" in pretag_text
     assert "private-g1-exp016-source-v2" in pretag_text
@@ -400,11 +510,68 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert (
         "2e96ce118b4e8a1ed3303e4d78f5b5f44218df036909e72fdef1c52794954dd3"
     ) in pretag_text
-    assert "--contract provenance/g1/exp016-g1-linux-source-gate-v4.json" in (
+    assert "--contract provenance/g1/exp016-g1-linux-source-gate-v5.json" in (
         pretag_text
     )
     assert "exp016-g1-source-v3.receipt.json" in pretag_text
     assert "exp016-g1-source-v3.junit.xml" in pretag_text
+    assert pretag_text.count("id: close_evidence") == 1
+    assert (
+        pretag_text.count(
+            "if: ${{ always() && steps.close_evidence.outcome == 'success' }}"
+        )
+        == 1
+    )
+    assert 'test "${#evidence_names[@]}" -eq 8' in pretag_text
+    assert 'test "${#digest_names[@]}" -eq 6' in pretag_text
+    assert (
+        'test "$(wc -l < "${digest_path}" | tr -d \'[:space:]\')" -eq 6' in pretag_text
+    )
+    assert pretag_text.count('if ! test -e "${path}" && ! test -L "${path}"; then') == 1
+    assert (
+        pretag_text.count(
+            "# Post-verification transport placeholder; not execution evidence."
+        )
+        == 1
+    )
+    assert pretag_text.count('(set -o noclobber; : > "${path}")') == 1
+    assert pretag_text.count('(cd "${evidence_dir}" && sha256sum -- "${name}")') == 1
+    assert 'if test -f "${path}"; then' not in pretag_text
+    assert _shell_array(pretag_text, "evidence_names") == (
+        receipt,
+        junit,
+        stdout,
+        stderr,
+        outer,
+        host,
+        packages,
+        stress,
+    )
+    assert _shell_array(pretag_text, "digest_names") == (
+        receipt,
+        junit,
+        stdout,
+        stderr,
+        outer,
+        stress,
+    )
+    assert _upload_paths(
+        pretag_text,
+        "Always upload the exact nine-file replica evidence set",
+    ) == tuple(
+        f"${{{{ runner.temp }}}}/${{{{ env.EVIDENCE_STEM }}}}/{name}"
+        for name in (
+            receipt,
+            junit,
+            stdout,
+            stderr,
+            outer,
+            external,
+            host,
+            packages,
+            stress,
+        )
+    )
 
 
 def test_physical_wse3_is_deferred_until_the_declared_hardware_gate():

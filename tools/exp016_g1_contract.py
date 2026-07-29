@@ -1,4 +1,4 @@
-"""Strict static loader for the self-hashed Experiment016 G1 v4 contract.
+"""Strict static loader for the self-hashed Experiment016 G1 v5 contract.
 
 This module validates only the canonical contract bytes and their internal
 cross-bindings.  It intentionally does not inspect the repository, referenced
@@ -17,15 +17,18 @@ import stat
 from typing import NoReturn
 
 
-SCHEMA = "waferqeq.exp016.g1-linux-source-gate.v4"
-RECORD_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-record.v4"
-VERSION = 4
+SCHEMA = "waferqeq.exp016.g1-linux-source-gate.v5"
+RECORD_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-record.v5"
+VERSION = 5
 GATE_ID = "EXP016-G1-SOURCE"
 FROZEN_STATE = "frozen-source-only"
 
-CONTRACT_PATH = "provenance/g1/exp016-g1-linux-source-gate-v4.json"
+CONTRACT_PATH = "provenance/g1/exp016-g1-linux-source-gate-v5.json"
 SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v3.jsonl"
-SOURCE_MANIFEST_SCHEMA = "waferqeq.exp016.g1-source-manifest.v1"
+SOURCE_MANIFEST_SCHEMA = "waferqeq.exp016.g1-source-manifest.v2"
+SOURCE_MODE_SCOPE = (
+    "regular-file-mode-normalized-to-100755-if-any-execute-bit-else-100644-v1"
+)
 SOURCE_INVENTORY_SCOPE = (
     "all-regular-workspace-files-except-dot-git-and-two-control-files-v1"
 )
@@ -192,6 +195,10 @@ TRUST_DOCUMENT_PATHS = (
         "v3_external_portability_stress",
         "provenance/g1/exp016-g1-v3-external-portability-stress-v1.json",
     ),
+    (
+        "failed_v3_hosted_pretag_campaign_record",
+        "provenance/g1/exp016-g1-source-v3-hosted-pretag-failure-record-v1.json",
+    ),
 )
 
 EXPECTED_DISTRIBUTIONS = (
@@ -249,7 +256,7 @@ UTC_SECONDS_RE = re.compile(
 
 
 class ContractError(ValueError):
-    """The v4 contract is not the exact frozen static record."""
+    """The v5 contract is not the exact frozen static record."""
 
 
 def canonical_json_bytes(value: object) -> bytes:
@@ -638,6 +645,7 @@ def _validate_repository(value: object) -> None:
             "prior_failed_tag_object_in_message_required",
             "prior_failed_record_sha256_in_message_required",
             "hosted_pretag_evidence_in_message_required",
+            "failed_v3_pretag_record_sha256_in_message_required",
         },
         label="record.repository.g1_tag_policy",
     )
@@ -794,6 +802,7 @@ def _validate_source_manifest(value: object) -> None:
             "path",
             "schema",
             "inventory_scope",
+            "mode_scope",
             "hash_algorithm",
             "raw_sha256",
             "size_bytes",
@@ -819,6 +828,11 @@ def _validate_source_manifest(value: object) -> None:
         record["inventory_scope"],
         SOURCE_INVENTORY_SCOPE,
         label="record.source_manifest.inventory_scope",
+    )
+    _exact_string(
+        record["mode_scope"],
+        SOURCE_MODE_SCOPE,
+        label="record.source_manifest.mode_scope",
     )
     _exact_string(
         record["hash_algorithm"],
@@ -1314,7 +1328,7 @@ def _read_contract_bytes(path: Path) -> bytes:
 
 
 def load_contract(path: str | Path) -> dict[str, object]:
-    """Load one canonical v4 envelope and validate all static bindings."""
+    """Load one canonical v5 envelope and validate all static bindings."""
 
     payload = _read_contract_bytes(Path(path))
     if payload.startswith(b"\xef\xbb\xbf"):
@@ -1380,6 +1394,7 @@ __all__ = [
     "SCHEMA",
     "SOURCE_MANIFEST_PATH",
     "SOURCE_MANIFEST_SCHEMA",
+    "SOURCE_MODE_SCOPE",
     "SOURCE_RECORDS_DIGEST_SCOPE",
     "TERMINATION_GRACE_SECONDS",
     "TESTCASE_DIGEST_SCOPE",

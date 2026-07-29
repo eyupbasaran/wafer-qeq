@@ -73,7 +73,7 @@ jobs:
           show-progress: false
           set-safe-directory: false
 
-      - name: Verify exact branch event custody and failed-v2 ancestry
+      - name: Verify exact branch event custody and failed-campaign ancestry
         run: |
           set -euo pipefail
           branch='agent/private-g1-exp016-source-v3'
@@ -83,6 +83,9 @@ jobs:
           failed_v2_ref='refs/tags/private-g1-exp016-source-v2'
           v2_failure_record_path='provenance/g1/exp016-g1-source-v2-ci-failure-record-v1.json'
           v2_failure_record_expected_sha='2e96ce118b4e8a1ed3303e4d78f5b5f44218df036909e72fdef1c52794954dd3'
+          failed_v3_pretag_commit='53e52a70b1152bc569098d3dbe88c62d0de02e22'
+          failed_v3_pretag_record_path='provenance/g1/exp016-g1-source-v3-hosted-pretag-failure-record-v1.json'
+          failed_v3_pretag_record_expected_sha='5ff3556cf2c8f0abac7d12f6accff644b228d0abeb501bb73e76aa3efb2bfe70'
 
           test "${GITHUB_REPOSITORY}" = 'eyupbasaran/wafer-qeq'
           test "${GITHUB_EVENT_NAME}" = 'push'
@@ -115,11 +118,18 @@ jobs:
           git merge-base --is-ancestor \
             "${failed_v2_commit}" \
             "${GITHUB_SHA}"
+          git merge-base --is-ancestor \
+            "${failed_v3_pretag_commit}" \
+            "${GITHUB_SHA}"
 
           v2_failure_record_sha="$(sha256sum \
             "${v2_failure_record_path}" | cut -d ' ' -f 1)"
           test "${v2_failure_record_sha}" = \
             "${v2_failure_record_expected_sha}"
+          failed_v3_pretag_record_sha="$(sha256sum \
+            "${failed_v3_pretag_record_path}" | cut -d ' ' -f 1)"
+          test "${failed_v3_pretag_record_sha}" = \
+            "${failed_v3_pretag_record_expected_sha}"
 
       - name: Set up exact CPython 3.12.3
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
@@ -308,7 +318,7 @@ jobs:
           evidence_dir="${RUNNER_TEMP}/${EVIDENCE_STEM}"
           "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -I -B \
             tools/run_exp016_g1_source_gate.py \
-            --contract provenance/g1/exp016-g1-linux-source-gate-v4.json \
+            --contract provenance/g1/exp016-g1-linux-source-gate-v5.json \
             --workspace "${GITHUB_WORKSPACE}" \
             --receipt "${evidence_dir}/exp016-g1-source-v3.receipt.json"
 
@@ -325,29 +335,58 @@ jobs:
             > "${evidence_dir}/exp016-g1-source-v3.outer-result.json"
 
       - name: Close exact external evidence digests once
+        id: close_evidence
         if: ${{ always() }}
         run: |
           set -euo pipefail
+          umask 077
           evidence_dir="${RUNNER_TEMP}/${EVIDENCE_STEM}"
           install -d -m 700 "${evidence_dir}"
-          digest_path="${evidence_dir}/exp016-g1-source-v3.external.sha256"
-          : > "${digest_path}"
-          for name in \
-            exp016-g1-source-v3.receipt.json \
-            exp016-g1-source-v3.junit.xml \
-            exp016-g1-source-v3.stdout.txt \
-            exp016-g1-source-v3.stderr.txt \
-            exp016-g1-source-v3.outer-result.json \
-            exp016-g1-source-v3.portability-stress.txt; do
+
+          evidence_names=(
+            exp016-g1-source-v3.receipt.json
+            exp016-g1-source-v3.junit.xml
+            exp016-g1-source-v3.stdout.txt
+            exp016-g1-source-v3.stderr.txt
+            exp016-g1-source-v3.outer-result.json
+            exp016-g1-host-provenance.txt
+            exp016-g1-installed-packages.txt
+            exp016-g1-source-v3.portability-stress.txt
+          )
+          test "${#evidence_names[@]}" -eq 8
+          for name in "${evidence_names[@]}"; do
             path="${evidence_dir}/${name}"
-            if test -f "${path}"; then
-              (cd "${evidence_dir}" && sha256sum "${name}") >> \
-                "${digest_path}"
+            if ! test -e "${path}" && ! test -L "${path}"; then
+              # Post-verification transport placeholder; not execution evidence.
+              (set -o noclobber; : > "${path}")
             fi
+            test ! -L "${path}"
+            test -f "${path}"
           done
 
+          digest_names=(
+            exp016-g1-source-v3.receipt.json
+            exp016-g1-source-v3.junit.xml
+            exp016-g1-source-v3.stdout.txt
+            exp016-g1-source-v3.stderr.txt
+            exp016-g1-source-v3.outer-result.json
+            exp016-g1-source-v3.portability-stress.txt
+          )
+          test "${#digest_names[@]}" -eq 6
+          digest_path="${evidence_dir}/exp016-g1-source-v3.external.sha256"
+          test ! -e "${digest_path}"
+          test ! -L "${digest_path}"
+          (set -o noclobber; : > "${digest_path}")
+          for name in "${digest_names[@]}"; do
+            (cd "${evidence_dir}" && sha256sum -- "${name}") >> \
+              "${digest_path}"
+          done
+          test ! -L "${digest_path}"
+          test -f "${digest_path}"
+          test "$(wc -l < "${digest_path}" | tr -d '[:space:]')" -eq 6
+
       - name: Always upload the exact nine-file replica evidence set
-        if: ${{ always() }}
+        if: ${{ always() && steps.close_evidence.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ env.EVIDENCE_STEM }}

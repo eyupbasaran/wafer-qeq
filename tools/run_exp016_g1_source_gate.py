@@ -40,7 +40,7 @@ SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v3.jsonl"
 SOURCE_MANIFEST_TOOL = "build_exp016_g1_source_manifest.py"
 
 RUNNER_SOURCE_PATH = "tools/run_exp016_g1_source_gate.py"
-CONTRACT_SOURCE_PATH = "provenance/g1/exp016-g1-linux-source-gate-v4.json"
+CONTRACT_SOURCE_PATH = "provenance/g1/exp016-g1-linux-source-gate-v5.json"
 TEST_FILES = (
     "tests/test_experiment016_device_program.py",
     "tests/test_experiment016_csl_source.py",
@@ -458,7 +458,7 @@ def _validate_source_residency(
     if executing_runner != expected_runner:
         raise RunnerError("executing runner is not the exact workspace-resident source")
     if contract_path != expected_contract:
-        raise RunnerError("contract is not the exact workspace-resident v4 source")
+        raise RunnerError("contract is not the exact workspace-resident v5 source")
 
     for path, label in (
         (expected_runner, "workspace runner source"),

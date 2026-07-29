@@ -269,7 +269,7 @@ def assemble_contract(
     dependency_lock_sha256: Mapping[str, str],
     trust_document_sha256: Mapping[str, str],
 ) -> dict[str, object]:
-    """Purely assemble and strict-validate one canonical v4 envelope."""
+    """Purely assemble and strict-validate one canonical v5 envelope."""
 
     control_hashes = _validated_hash_map(
         control_sha256,
@@ -381,6 +381,7 @@ def assemble_contract(
                 "prior_failed_tag_object_in_message_required": True,
                 "prior_failed_record_sha256_in_message_required": True,
                 "hosted_pretag_evidence_in_message_required": True,
+                "failed_v3_pretag_record_sha256_in_message_required": True,
             },
             "worktree_policy": {
                 "clean_required": True,
@@ -550,6 +551,7 @@ def _manifest_binding(
             "path": _CONTRACT.SOURCE_MANIFEST_PATH,
             "schema": header["schema"],
             "inventory_scope": header["inventory_scope"],
+            "mode_scope": header["mode_scope"],
             "hash_algorithm": header["hash_algorithm"],
             "raw_sha256": expected_verification["raw_sha256"],
             "size_bytes": expected_verification["size_bytes"],

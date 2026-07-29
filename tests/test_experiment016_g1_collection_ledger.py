@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib
 import json
+import os
+import stat
 from types import SimpleNamespace
 
 import pytest
@@ -321,11 +324,14 @@ def test_source_manifest_exactly_rebuilds_workspace_and_excludes_control_cycle(
     (workspace / "README.md").write_text("source\n", encoding="utf-8")
     (workspace / ".git").mkdir()
     (workspace / ".git" / "config").write_text("ignored\n", encoding="utf-8")
-    contract = "provenance/g1/exp016-g1-linux-source-gate-v4.json"
+    contract = "provenance/g1/exp016-g1-linux-source-gate-v5.json"
     manifest = "provenance/g1/exp016-g1-source-manifest-v3.jsonl"
     (workspace / contract).parent.mkdir(parents=True)
     (workspace / contract).write_text("excluded contract\n", encoding="utf-8")
     (workspace / manifest).write_text("excluded manifest\n", encoding="utf-8")
+    if os.name == "posix":
+        (workspace / "README.md").chmod(0o644)
+        (workspace / "src" / "alpha.py").chmod(0o644)
 
     payload, header = MANIFEST.build_manifest_bytes(
         workspace,
@@ -334,17 +340,92 @@ def test_source_manifest_exactly_rebuilds_workspace_and_excludes_control_cycle(
     )
     parsed_header, records = MANIFEST.parse_manifest_bytes(payload)
     assert parsed_header == header
+    assert header["schema"] == "waferqeq.exp016.g1-source-manifest.v2"
+    assert header["version"] == 2
+    assert header["mode_scope"] == MANIFEST.MODE_SCOPE
     assert [record["path"] for record in records] == ["README.md", "src/alpha.py"]
     assert all(record["sha256"] == record["sha256"].lower() for record in records)
+    assert {record["mode"] for record in records} == {"100644"}
+    assert {
+        mode: MANIFEST._git_regular_mode(stat.S_IFREG | mode)
+        for mode in (0o600, 0o644, 0o664, 0o666)
+    } == {
+        0o600: "100644",
+        0o644: "100644",
+        0o664: "100644",
+        0o666: "100644",
+    }
+    assert {
+        mode: MANIFEST._git_regular_mode(stat.S_IFREG | mode)
+        for mode in (0o700, 0o744, 0o755, 0o775)
+    } == {
+        0o700: "100755",
+        0o744: "100755",
+        0o755: "100755",
+        0o775: "100755",
+    }
     verification = MANIFEST.verify_workspace(workspace, payload)
     assert verification["entry_count"] == 2
     assert verification["records_sha256"] == header["records_sha256"]
+
+    rows = payload.splitlines()
+    original_header = json.loads(rows[0])
+    original_records = [json.loads(row) for row in rows[1:]]
+    for mode_scope_mutation in ("missing", "wrong"):
+        mutated_header = dict(original_header)
+        if mode_scope_mutation == "missing":
+            del mutated_header["mode_scope"]
+        else:
+            mutated_header["mode_scope"] = "ambient-full-posix-mode"
+        mutated_payload = (
+            MANIFEST._canonical_json_bytes(mutated_header)
+            + b"\n"
+            + b"".join(row + b"\n" for row in rows[1:])
+        )
+        with pytest.raises(MANIFEST.ManifestError):
+            MANIFEST.parse_manifest_bytes(mutated_payload)
+
+    invalid_records = [dict(record) for record in original_records]
+    invalid_records[0]["mode"] = "100664"
+    invalid_record_rows = [
+        MANIFEST._canonical_json_bytes(record) + b"\n" for record in invalid_records
+    ]
+    invalid_header = dict(original_header)
+    invalid_header["records_sha256"] = hashlib.sha256(
+        b"".join(invalid_record_rows)
+    ).hexdigest()
+    invalid_payload = (
+        MANIFEST._canonical_json_bytes(invalid_header)
+        + b"\n"
+        + b"".join(invalid_record_rows)
+    )
+    with pytest.raises(
+        MANIFEST.ManifestError,
+        match="file-record value differs",
+    ):
+        MANIFEST.parse_manifest_bytes(invalid_payload)
+
+    if os.name == "posix":
+        (workspace / "README.md").chmod(0o664)
+        (workspace / "src" / "alpha.py").chmod(0o600)
+        assert MANIFEST.verify_workspace(workspace, payload) == verification
+        rebuilt, rebuilt_header = MANIFEST.build_manifest_bytes(
+            workspace,
+            contract_path=contract,
+            manifest_path=manifest,
+        )
+        assert rebuilt == payload
+        assert rebuilt_header == header
+
+        (workspace / "README.md").chmod(0o755)
+        with pytest.raises(MANIFEST.ManifestError, match="inventory differs"):
+            MANIFEST.verify_workspace(workspace, payload)
 
 
 @pytest.mark.parametrize(
     "mutation",
     (
-        lambda payload: payload.replace(b'"version":1', b'"version":true', 1),
+        lambda payload: payload.replace(b'"version":2', b'"version":true', 1),
         lambda payload: payload.replace(b'"size_bytes":', b'"size_bytes":-', 1),
         lambda payload: payload.replace(b'"sha256":"', b'"sha256":"A', 1),
         lambda payload: payload.replace(b"\n", b"\r\n", 1),

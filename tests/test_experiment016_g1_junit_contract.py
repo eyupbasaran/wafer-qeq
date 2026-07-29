@@ -343,6 +343,7 @@ def _record(
                 "prior_failed_tag_object_in_message_required": True,
                 "prior_failed_record_sha256_in_message_required": True,
                 "hosted_pretag_evidence_in_message_required": True,
+                "failed_v3_pretag_record_sha256_in_message_required": True,
             },
             "worktree_policy": {
                 "clean_required": True,
@@ -382,6 +383,7 @@ def _record(
             "inventory_scope": (
                 "all-regular-workspace-files-except-dot-git-and-two-control-files-v1"
             ),
+            "mode_scope": CONTRACT.SOURCE_MODE_SCOPE,
             "hash_algorithm": "sha256",
             "records_digest_scope": CONTRACT.SOURCE_RECORDS_DIGEST_SCOPE,
             "records_sha256": ZERO_SHA,

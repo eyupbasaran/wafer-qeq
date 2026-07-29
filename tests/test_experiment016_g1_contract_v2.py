@@ -1,4 +1,4 @@
-"""Adversarial tests for the canonical Experiment016 G1 v4 contract."""
+"""Adversarial tests for the canonical Experiment016 G1 v5 contract."""
 
 from __future__ import annotations
 
@@ -113,6 +113,7 @@ def _record() -> dict[str, object]:
                 "prior_failed_tag_object_in_message_required": True,
                 "prior_failed_record_sha256_in_message_required": True,
                 "hosted_pretag_evidence_in_message_required": True,
+                "failed_v3_pretag_record_sha256_in_message_required": True,
             },
             "worktree_policy": {
                 "clean_required": True,
@@ -161,6 +162,7 @@ def _record() -> dict[str, object]:
             "path": CONTRACT.SOURCE_MANIFEST_PATH,
             "schema": CONTRACT.SOURCE_MANIFEST_SCHEMA,
             "inventory_scope": CONTRACT.SOURCE_INVENTORY_SCOPE,
+            "mode_scope": CONTRACT.SOURCE_MODE_SCOPE,
             "hash_algorithm": "sha256",
             "raw_sha256": ZERO_SHA256,
             "size_bytes": 4096,
@@ -403,6 +405,7 @@ def test_g1_tag_policy_is_annotated_but_intentionally_unsigned(tmp_path):
     policy = envelope["record"]["repository"]["g1_tag_policy"]
     assert policy["annotated_required"] is True
     assert policy["signature_required"] is False
+    assert policy["failed_v3_pretag_record_sha256_in_message_required"] is True
 
     signed = deepcopy(envelope)
     signed["record"]["repository"]["g1_tag_policy"]["signature_required"] = True
@@ -416,6 +419,20 @@ def test_g1_tag_policy_is_annotated_but_intentionally_unsigned(tmp_path):
     with pytest.raises(CONTRACT.ContractError, match="annotated_required"):
         CONTRACT.load_contract(_write(tmp_path, lightweight, name="lightweight.json"))
 
+    missing_failed_pretag_binding = deepcopy(envelope)
+    missing_failed_pretag_binding["record"]["repository"]["g1_tag_policy"][
+        "failed_v3_pretag_record_sha256_in_message_required"
+    ] = False
+    _rehash(missing_failed_pretag_binding)
+    with pytest.raises(CONTRACT.ContractError, match="failed_v3_pretag_record"):
+        CONTRACT.load_contract(
+            _write(
+                tmp_path,
+                missing_failed_pretag_binding,
+                name="missing-failed-pretag-binding.json",
+            )
+        )
+
 
 def test_source_manifest_binding_has_exact_scope_hash_and_control_exclusions(
     tmp_path,
@@ -426,6 +443,7 @@ def test_source_manifest_binding_has_exact_scope_hash_and_control_exclusions(
         "path",
         "schema",
         "inventory_scope",
+        "mode_scope",
         "hash_algorithm",
         "raw_sha256",
         "size_bytes",
@@ -434,7 +452,9 @@ def test_source_manifest_binding_has_exact_scope_hash_and_control_exclusions(
         "records_sha256",
         "control_paths_excluded_from_records",
     }
+    assert manifest["schema"] == "waferqeq.exp016.g1-source-manifest.v2"
     assert manifest["inventory_scope"] == CONTRACT.SOURCE_INVENTORY_SCOPE
+    assert manifest["mode_scope"] == CONTRACT.SOURCE_MODE_SCOPE
     assert manifest["hash_algorithm"] == "sha256"
     assert manifest["control_paths_excluded_from_records"] == [
         CONTRACT.CONTRACT_PATH,
@@ -446,6 +466,20 @@ def test_source_manifest_binding_has_exact_scope_hash_and_control_exclusions(
     _rehash(escaped)
     with pytest.raises(CONTRACT.ContractError, match="relative POSIX path"):
         CONTRACT.load_contract(_write(tmp_path, escaped, name="escape.json"))
+
+    missing_scope = deepcopy(envelope)
+    del missing_scope["record"]["source_manifest"]["mode_scope"]
+    _rehash(missing_scope)
+    with pytest.raises(CONTRACT.ContractError, match="key set differs"):
+        CONTRACT.load_contract(
+            _write(tmp_path, missing_scope, name="missing-mode-scope.json")
+        )
+
+    wrong_scope = deepcopy(envelope)
+    wrong_scope["record"]["source_manifest"]["mode_scope"] = "ambient-full-posix-mode"
+    _rehash(wrong_scope)
+    with pytest.raises(CONTRACT.ContractError, match="mode_scope"):
+        CONTRACT.load_contract(_write(tmp_path, wrong_scope, name="mode-scope.json"))
 
     extra = deepcopy(envelope)
     extra["record"]["source_manifest"]["unexpected"] = True

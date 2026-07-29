@@ -1,7 +1,7 @@
 """Independently verify an Experiment016 G1 source-gate success receipt.
 
 This verifier deliberately does not import the gate runner, the JUnit verifier,
-or the v4 contract helper.  It reconstructs their security-relevant constants,
+or the v5 contract helper.  It reconstructs their security-relevant constants,
 parses the retained JUnit independently, and compares the frozen source
 manifest with a fresh inventory of the whole workspace.
 """
@@ -21,7 +21,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 
-CONTRACT_PATH = "provenance/g1/exp016-g1-linux-source-gate-v4.json"
+CONTRACT_PATH = "provenance/g1/exp016-g1-linux-source-gate-v5.json"
 SOURCE_MANIFEST_PATH = "provenance/g1/exp016-g1-source-manifest-v3.jsonl"
 RECEIPT_NAME = "exp016-g1-source-v3.receipt.json"
 JUNIT_NAME = "exp016-g1-source-v3.junit.xml"
@@ -35,15 +35,18 @@ COLLECTION_RECEIPT_PATH = (
 JUNIT_VERIFIER_PATH = "tools/verify_exp016_g1_junit.py"
 OUTER_VERIFIER_PATH = "tools/verify_exp016_g1_source_receipt.py"
 
-CONTRACT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate.v4"
-RECORD_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-record.v4"
-CONTRACT_VERSION = 4
-RECORD_VERSION = 4
+CONTRACT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate.v5"
+RECORD_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-record.v5"
+CONTRACT_VERSION = 5
+RECORD_VERSION = 5
 COLLECTOR_PATH = "tools/collect_exp016_g1_testcase_ledger.py"
 RECEIPT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-receipt.v2"
 INNER_RESULT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-result.v1"
 OUTER_RESULT_SCHEMA = "waferqeq.exp016.g1-linux-source-gate-outer-result.v1"
-SOURCE_MANIFEST_SCHEMA = "waferqeq.exp016.g1-source-manifest.v1"
+SOURCE_MANIFEST_SCHEMA = "waferqeq.exp016.g1-source-manifest.v2"
+SOURCE_MODE_SCOPE = (
+    "regular-file-mode-normalized-to-100755-if-any-execute-bit-else-100644-v1"
+)
 SOURCE_RECORDS_SCOPE = "sha256-of-sorted-canonical-ascii-json-file-records-with-lf-v1"
 TESTCASE_DIGEST_SCOPE = (
     "sha256-of-sorted-canonical-ascii-json-testcase-tuples-with-lf-v1"
@@ -84,7 +87,7 @@ MAX_SOURCE_TOTAL_BYTES = 8 * 1024 * 1024 * 1024
 SHA256_RE = re.compile(r"[0-9a-f]{64}")
 GIT_OID_RE = re.compile(r"[0-9a-f]{40}")
 UTC_SECONDS_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
-MODE_RE = re.compile(r"[0-7]{6}")
+GIT_REGULAR_MODES = frozenset({"100644", "100755"})
 
 TEST_FILES = (
     "tests/test_experiment016_device_program.py",
@@ -208,6 +211,10 @@ TRUST_DOCUMENT_PATHS = (
     (
         "v3_external_portability_stress",
         "provenance/g1/exp016-g1-v3-external-portability-stress-v1.json",
+    ),
+    (
+        "failed_v3_hosted_pretag_campaign_record",
+        "provenance/g1/exp016-g1-source-v3-hosted-pretag-failure-record-v1.json",
     ),
 )
 
@@ -494,7 +501,7 @@ def _safe_relative_path(value: object, *, code: str, label: str) -> str:
 
 
 def _mode_string(info: os.stat_result) -> str:
-    return f"{(stat.S_IFMT(info.st_mode) | stat.S_IMODE(info.st_mode)):06o}"
+    return "100755" if info.st_mode & 0o111 else "100644"
 
 
 def _file_evidence(
@@ -550,6 +557,7 @@ def _parse_source_manifest(payload: bytes) -> tuple[dict, list[dict]]:
             "schema",
             "version",
             "inventory_scope",
+            "mode_scope",
             "hash_algorithm",
             "entry_count",
             "records_digest_scope",
@@ -561,10 +569,11 @@ def _parse_source_manifest(payload: bytes) -> tuple[dict, list[dict]]:
     )
     if (
         header["schema"] != SOURCE_MANIFEST_SCHEMA
-        or header["version"] != 1
+        or header["version"] != 2
         or type(header["version"]) is not int
         or header["inventory_scope"] != SOURCE_INVENTORY_SCOPE
         or header["hash_algorithm"] != "sha256"
+        or header["mode_scope"] != SOURCE_MODE_SCOPE
         or header["records_digest_scope"] != SOURCE_RECORDS_SCOPE
         or header["control_paths_excluded_from_records"] != list(CONTROL_EXCLUSIONS)
     ):
@@ -591,11 +600,7 @@ def _parse_source_manifest(payload: bytes) -> tuple[dict, list[dict]]:
             item["path"], code="E143", label="source manifest record path"
         )
         mode = item["mode"]
-        if (
-            not isinstance(mode, str)
-            or MODE_RE.fullmatch(mode) is None
-            or not stat.S_ISREG(int(mode, 8))
-        ):
+        if not isinstance(mode, str) or mode not in GIT_REGULAR_MODES:
             _reject("E143", "source manifest record mode differs")
         size = _exact_int(
             item["size_bytes"],
@@ -927,6 +932,7 @@ def _validate_repository(value: object) -> None:
             "prior_failed_tag_object_in_message_required",
             "prior_failed_record_sha256_in_message_required",
             "hosted_pretag_evidence_in_message_required",
+            "failed_v3_pretag_record_sha256_in_message_required",
         },
         code="E131",
         label="contract G1 tag policy",
@@ -1082,14 +1088,14 @@ def _validate_contract(contract: dict, manifest_raw: bytes) -> tuple[dict, dict]
         contract,
         {"schema", "version", "record", "record_sha256"},
         code="E130",
-        label="v4 contract envelope",
+        label="v5 contract envelope",
     )
     if (
         envelope["schema"] != CONTRACT_SCHEMA
         or envelope["version"] != CONTRACT_VERSION
         or type(envelope["version"]) is not int
     ):
-        _reject("E130", "v4 contract envelope identity differs")
+        _reject("E130", "v5 contract envelope identity differs")
     record = _exact_keys(
         envelope["record"],
         {
@@ -1112,7 +1118,7 @@ def _validate_contract(contract: dict, manifest_raw: bytes) -> tuple[dict, dict]
             "authorization",
         },
         code="E131",
-        label="v4 contract record",
+        label="v5 contract record",
     )
     if (
         record["schema"] != RECORD_SCHEMA
@@ -1121,7 +1127,7 @@ def _validate_contract(contract: dict, manifest_raw: bytes) -> tuple[dict, dict]
         or record["gate_id"] != "EXP016-G1-SOURCE"
         or record["state"] != "frozen-source-only"
     ):
-        _reject("E131", "v4 contract record identity differs")
+        _reject("E131", "v5 contract record identity differs")
     _utc_seconds(record["frozen_at_utc"], code="E131", label="contract frozen time")
     _validate_claim_boundary(record["claim_boundary"])
     _validate_owner(record["owner"])
@@ -1142,6 +1148,7 @@ def _validate_contract(contract: dict, manifest_raw: bytes) -> tuple[dict, dict]
             "path",
             "schema",
             "inventory_scope",
+            "mode_scope",
             "hash_algorithm",
             "raw_sha256",
             "size_bytes",
@@ -1157,6 +1164,7 @@ def _validate_contract(contract: dict, manifest_raw: bytes) -> tuple[dict, dict]
         source["path"] != SOURCE_MANIFEST_PATH
         or source["schema"] != SOURCE_MANIFEST_SCHEMA
         or source["inventory_scope"] != SOURCE_INVENTORY_SCOPE
+        or source["mode_scope"] != SOURCE_MODE_SCOPE
         or source["hash_algorithm"] != "sha256"
         or source["records_digest_scope"] != SOURCE_RECORDS_SCOPE
         or source["control_paths_excluded_from_records"] != list(CONTROL_EXCLUSIONS)
@@ -2536,7 +2544,7 @@ def verify_source_receipt(
 
     contract_raw, _ = _read_regular_bytes(
         contract_path,
-        label="v4 contract",
+        label="v5 contract",
         max_bytes=MAX_CONTRACT_BYTES,
     )
     manifest_raw, _ = _read_regular_bytes(
@@ -2569,7 +2577,7 @@ def verify_source_receipt(
 
     contract = _parse_json_bytes(
         contract_raw,
-        label="v4 contract",
+        label="v5 contract",
         canonical_document=True,
         trailing_lf=False,
     )
@@ -2580,6 +2588,7 @@ def verify_source_receipt(
     if (
         source_binding["entry_count"] != manifest_header["entry_count"]
         or source_binding["records_sha256"] != manifest_header["records_sha256"]
+        or source_binding["mode_scope"] != manifest_header["mode_scope"]
     ):
         _reject("E146", "contract and source-manifest header differ")
 
