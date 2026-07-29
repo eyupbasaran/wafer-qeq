@@ -381,6 +381,16 @@ def test_g1_source_workflow_is_exact_tag_only_pinned_and_source_only():
     assert "rerun" not in pretag_text.lower()
     assert pretag_text.count("tools/run_exp016_g1_source_gate.py") == 1
     assert pretag_text.count("tools/verify_exp016_g1_source_receipt.py") == 1
+    assert pretag_text.count("-B -m pytest") == 1
+    assert "for iteration in $(seq 1 100)" in pretag_text
+    assert "repetitions_required=100" in pretag_text
+    assert "repetitions_passed=100" in pretag_text
+    assert "test_descendant_holding_pipes_cannot_extend_deadline" in pretag_text
+    assert "test_git_preflight_accepts_exact_seal_then_rejects_dirty_tree" in (
+        pretag_text
+    )
+    assert "exp016-g1-source-v3.portability-stress.txt" in pretag_text
+    assert "exact nine-file replica evidence set" in pretag_text
     assert pretag_text.count("git merge-base --is-ancestor") == 2
     assert "private-g0-source-v2" in pretag_text
     assert "private-g1-exp016-source-v1" in pretag_text

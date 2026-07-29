@@ -54,7 +54,7 @@ The historical selected identity remains exactly 466 unique tests. Fresh v3 coll
 - testcase tuple digest `6aef8ba9973167161eef29007ca8818af181eeb1f0496b341f4e116a6e73db2d`;
 - node-ID digest `d2cd2f3c5b12b8da1d9a8750a1083118044a3bcb4f80684a799fa71b339783d2`.
 
-The descendant test must establish a positive readiness fact after the descendant has been created and has inherited the relevant streams. A no-timeout path must retain the child return code and stderr so fork denial cannot masquerade as successful supervision.
+The descendant test must establish a positive readiness fact after the descendant has been created and has inherited the relevant streams. A no-timeout path must retain the child return code and stderr so fork denial cannot masquerade as successful supervision. The hosted pretag workflow must execute the two fixed failed-node identities in 100 fresh processes in each of its three replicas, stop on the first failure without another attempt, and retain the per-iteration stress log in the replica artifact.
 
 The production limit model must stop describing a fixed `RLIMIT_NPROC` value as a process-group-local bound. Its semantics and claim boundary must be explicit and must work on the supported hosted same-UID environment. The correction cannot merely loosen the assertion, ignore Git stderr, retry until green, or raise the number without documenting what is actually bounded.
 

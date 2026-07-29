@@ -235,6 +235,71 @@ jobs:
               > "${evidence_dir}/exp016-g1-installed-packages.txt"
           fi
 
+      - name: Run fixed portability stress in 100 fresh processes
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence_dir="${RUNNER_TEMP}/${EVIDENCE_STEM}"
+          stress_log="${evidence_dir}/exp016-g1-source-v3.portability-stress.txt"
+          install -d -m 700 "${evidence_dir}"
+          : > "${stress_log}"
+          {
+            printf 'schema=waferqeq.exp016.g1-v3-portability-stress-log.v1\n'
+            printf 'replica=%s\n' "${REPLICA_ID}"
+            printf 'commit=%s\n' "${GITHUB_SHA}"
+            printf 'repetitions_required=100\n'
+            printf 'real_uid=%s\n' "$(id -ru)"
+            ambient_uid_process_count="$(
+              ps -U "$(id -ru)" -o pid= | wc -l | tr -d '[:space:]'
+            )"
+            printf 'ambient_uid_process_count=%s\n' "${ambient_uid_process_count}"
+            printf 'ulimit_nproc=%s\n' "$(ulimit -u)"
+            printf 'git_path=%s\n' "$(command -v git)"
+            git --version
+            sha256sum "$(readlink -f "$(command -v git)")"
+            sha256sum \
+              experiments/016_generic_csl_backend/observation_supervisor.py \
+              tests/test_experiment016_observation_supervisor.py
+          } >> "${stress_log}" 2>&1
+
+          timeout_node='tests/test_experiment016_observation_supervisor.py::test_descendant_holding_pipes_cannot_extend_deadline'
+          git_node='tests/test_experiment016_observation_supervisor.py::test_git_preflight_accepts_exact_seal_then_rejects_dirty_tree'
+          for iteration in $(seq 1 100); do
+            iteration_root="${RUNNER_TEMP}/exp016-g1-v3-stress-replica-${REPLICA_ID}-${iteration}"
+            test ! -e "${iteration_root}"
+            install -d -m 700 "${iteration_root}"
+            printf 'iteration=%03d started_at_utc=%s\n' \
+              "${iteration}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              >> "${stress_log}"
+            if PYTHONPATH="${GITHUB_WORKSPACE}/src" \
+              "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -B -m pytest \
+              -c /dev/null \
+              --rootdir="${GITHUB_WORKSPACE}" \
+              --confcutdir="${GITHUB_WORKSPACE}" \
+              -q \
+              --noconftest \
+              --strict-config \
+              --strict-markers \
+              -p no:cacheprovider \
+              -W error \
+              --color=no \
+              -o 'markers=artifact_required: requires an external artifact' \
+              --basetemp="${iteration_root}/pytest-basetemp" \
+              "${timeout_node}" \
+              "${git_node}" \
+              >> "${stress_log}" 2>&1; then
+              printf 'iteration=%03d status=pass finished_at_utc=%s\n' \
+                "${iteration}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                >> "${stress_log}"
+            else
+              printf 'iteration=%03d status=fail finished_at_utc=%s\n' \
+                "${iteration}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                >> "${stress_log}"
+              exit 1
+            fi
+          done
+          printf 'repetitions_passed=100\n' >> "${stress_log}"
+
       - name: Run the sole G1-S v3 qualifying entrypoint
         id: g1_source
         run: |
@@ -272,7 +337,8 @@ jobs:
             exp016-g1-source-v3.junit.xml \
             exp016-g1-source-v3.stdout.txt \
             exp016-g1-source-v3.stderr.txt \
-            exp016-g1-source-v3.outer-result.json; do
+            exp016-g1-source-v3.outer-result.json \
+            exp016-g1-source-v3.portability-stress.txt; do
             path="${evidence_dir}/${name}"
             if test -f "${path}"; then
               (cd "${evidence_dir}" && sha256sum "${name}") >> \
@@ -280,7 +346,7 @@ jobs:
             fi
           done
 
-      - name: Always upload the exact eight-file replica evidence set
+      - name: Always upload the exact nine-file replica evidence set
         if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -294,6 +360,7 @@ jobs:
             ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v3.external.sha256
             ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-host-provenance.txt
             ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-installed-packages.txt
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v3.portability-stress.txt
           if-no-files-found: error
           retention-days: 90
           compression-level: 0
