@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Independently verify an Experiment016 D0 source-gate receipt.
 
 The offline mode validates only the retained receipt and its three sibling
@@ -13,17 +12,16 @@ receipt contract, compiler-observation verifier, worker, importer, or parser.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
 import re
 import stat
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
-
+from datetime import datetime
+from pathlib import Path, PurePosixPath
 
 RECEIPT_SCHEMA = "waferqeq.experiment016.d0-source-gate-receipt.v1"
 RESULT_SCHEMA = "waferqeq.experiment016.d0-source-gate-verification.v1"
@@ -34,14 +32,14 @@ RESULT_VERSION = 1
 CONTRACT_VERSION = 1
 MANIFEST_VERSION = 2
 
-CONTRACT_PATH = "provenance/d0/exp016-d0-compiler-observation-contract-v2.json"
-MANIFEST_PATH = "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
+CONTRACT_PATH = "provenance/d0/exp016-d0-compiler-observation-contract-v3.json"
+MANIFEST_PATH = "provenance/d0/exp016-d0-source-manifest-v3.jsonl"
 SOURCE_GATE_PATH = "tools/run_exp016_d0_source_gate.py"
 OUTER_VERIFIER_PATH = "tools/verify_exp016_d0_source_receipt.py"
 
 EXPECTED_ORIGIN = "https://github.com/eyupbasaran/wafer-qeq.git"
-EXPECTED_SOURCE_TAG = "private-d0-exp016-source-v2"
-EXPECTED_QUALIFICATION_TAG = "private-d0-exp016-qualified-v2"
+EXPECTED_SOURCE_TAG = "private-d0-exp016-source-v3"
+EXPECTED_QUALIFICATION_TAG = "private-d0-exp016-qualified-v3"
 PARENT_G1S_TAG = "private-g1-exp016-source-v4"
 PARENT_G1S_TAG_OBJECT = "1954d4da2979b12153c5404548ad7753a5a7e402"
 PARENT_G1S_COMMIT = "6690c1571445c067ae705d8c18ea8cb67495e21b"
@@ -430,7 +428,7 @@ def _timestamp(value: object, *, code: str, label: str) -> datetime:
     if not isinstance(value, str) or UTC_MICROSECONDS.fullmatch(value) is None:
         _reject(code, f"{label} is not canonical UTC microseconds")
     try:
-        return datetime.strptime(value, "%Y-%m-%dT%H:%M:%S.%fZ")
+        return datetime.strptime(value, "%Y-%m-%dT%H:%M:%S.%f%z")
     except ValueError:
         _reject(code, f"{label} is not a real UTC timestamp")
 
@@ -563,7 +561,7 @@ def _validate_junit(payload: bytes, receipt_value: object, expected_path: str) -
             _reject("E212", "retained JUnit root contains an unexpected element")
     else:
         _reject("E212", "retained JUnit root differs")
-    if len(suites) != 1 or suites[0].attrib.get("name") != "exp016-d0-source-v2":
+    if len(suites) != 1 or suites[0].attrib.get("name") != "exp016-d0-source-v3":
         _reject("E212", "retained JUnit suite identity differs")
     element_count = 0
 
@@ -691,7 +689,7 @@ def _validate_commands(
         "-o",
         "junit_family=xunit2",
         "-o",
-        "junit_suite_name=exp016-d0-source-v2",
+        "junit_suite_name=exp016-d0-source-v3",
         "-o",
         "junit_logging=no",
     ]
@@ -1413,7 +1411,7 @@ def _git_query(
     if policy_key not in _ALLOWED_GIT_PREFIXES:
         _reject("E340", "Git query is outside the read-only verifier allowlist")
     try:
-        completed = subprocess.run(
+        completed = subprocess.run(  # noqa: UP022
             ("/usr/bin/git", *arguments),
             cwd=workspace,
             env={

@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-from importlib.machinery import SourceFileLoader
-from importlib.util import module_from_spec, spec_from_loader
 import json
 import os
-from pathlib import Path
 import sys
+from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_loader
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNNER_PATH = ROOT / "tools/run_exp016_d0_compiler_observation.py"
@@ -431,7 +430,7 @@ def _source_case() -> dict[str, object]:
             {
                 prefix + "id": str(300 + replica),
                 prefix + "name": (
-                    f"exp016-d0-source-v2-pretag-replica-{replica}-{head}-101-1"
+                    f"exp016-d0-source-v3-pretag-replica-{replica}-{head}-101-1"
                 ),
                 prefix + "digest": "sha256:" + str(replica + 3) * 64,
                 prefix + "size-bytes": str(400 + replica),
@@ -448,7 +447,7 @@ def _source_case() -> dict[str, object]:
         "tagged-run-attempt": "1",
         "tagged-job-id": "502",
         "tagged-artifact-id": "503",
-        "tagged-artifact-name": f"exp016-d0-source-v2-{head}-501-1",
+        "tagged-artifact-name": f"exp016-d0-source-v3-{head}-501-1",
         "tagged-artifact-digest": "sha256:" + "9" * 64,
         "tagged-artifact-size-bytes": "504",
     }

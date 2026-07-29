@@ -6,12 +6,11 @@ import copy
 import importlib
 import json
 import os
-from pathlib import Path, PurePosixPath
 import subprocess
+from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 
 import pytest
-
 
 GATE = importlib.import_module("tools.run_exp016_d0_source_gate")
 MANIFEST = importlib.import_module("tools.build_exp016_g1_source_manifest")
@@ -29,6 +28,8 @@ def _canonical(value: object) -> bytes:
 def _write(path: Path, payload: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(payload)
+    if os.name == "posix":
+        path.chmod(0o644)
 
 
 def _make_workspace(tmp_path: Path) -> tuple[Path, Path, dict[str, object]]:
@@ -48,7 +49,7 @@ def _make_workspace(tmp_path: Path) -> tuple[Path, Path, dict[str, object]]:
         if relative == GATE.MANIFEST_TOOL_PATH:
             payload = (ROOT / relative).read_bytes()
         else:
-            payload = f"# fixture for {relative}\n".encode("utf-8")
+            payload = f"# fixture for {relative}\n".encode()
         _write(target, payload)
     version_probe = _path(workspace, GATE.CONTROL_PATHS["version_probe"])
     if os.name == "posix":
@@ -257,6 +258,46 @@ def _run(
         _skip_residency_check=True,
     )
     return result, receipt, workspace, process_calls, git_calls
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX mode semantics required")
+def test_workspace_fixture_modes_are_stable_under_restrictive_umask(
+    tmp_path: Path,
+) -> None:
+    previous_umask = os.umask(0o077)
+    try:
+        workspace, _contract_path, _contract = _make_workspace(tmp_path)
+    finally:
+        os.umask(previous_umask)
+
+    version_probe = GATE.CONTROL_PATHS["version_probe"]
+    for path in (item for item in workspace.rglob("*") if item.is_file()):
+        relative = path.relative_to(workspace).as_posix()
+        expected = 0o755 if relative == version_probe else 0o644
+        assert path.stat().st_mode & 0o777 == expected
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX symlink semantics required")
+def test_child_environment_uses_raw_symlinked_python_parent(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = tmp_path / "base" / "bin" / "python"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"#!/bin/sh\n")
+    target.chmod(0o755)
+    venv_bin = tmp_path / "venv" / "bin"
+    venv_bin.mkdir(parents=True)
+    symlinked_python = venv_bin / "python"
+    symlinked_python.symlink_to(target)
+    monkeypatch.setattr(GATE.sys, "executable", str(symlinked_python))
+
+    temporary = tmp_path / "temporary"
+    temporary.mkdir()
+    environment = GATE._child_environment(temporary)
+
+    assert environment["PATH"] == f"{venv_bin}:/usr/bin:/bin"
+    assert Path(environment["PATH"].split(":", 1)[0]) != target.parent
 
 
 def test_pass_receipt_is_canonical_exclusive_and_source_only(

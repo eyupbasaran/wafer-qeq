@@ -12,10 +12,9 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-from pathlib import PurePosixPath
 import re
+from pathlib import PurePosixPath
 from typing import Final
-
 
 RECEIPT_SCHEMA: Final = "waferqeq.experiment016.d0-compiler-observation-receipt.v1"
 RECEIPT_VERSION: Final = 1
@@ -37,23 +36,23 @@ ATTEMPT_CLAIM_PAYLOAD: Final = f"waferqeq-exp016-d0-attempt-v1 {RUN_NAME}\n".enc
     "ascii"
 )
 
-EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v2"
-EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v2"
+EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v3"
+EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v3"
 EXPECTED_HEAD_TAGS: Final = [EXPECTED_QUALIFICATION_TAG, EXPECTED_SOURCE_TAG]
 EXPECTED_ORIGIN: Final = "https://github.com/eyupbasaran/wafer-qeq.git"
-SOURCE_MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
+SOURCE_MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v3.jsonl"
 FROZEN_CONTRACT_PATH: Final = (
-    "provenance/d0/exp016-d0-compiler-observation-contract-v2.json"
+    "provenance/d0/exp016-d0-compiler-observation-contract-v3.json"
 )
 SOURCE_QUALIFICATION_CONTROL_PATHS: Final = {
     "contract": FROZEN_CONTRACT_PATH,
-    "pretag_workflow": ".github/workflows/exp016-d0-source-v2-pretag.yml",
+    "pretag_workflow": ".github/workflows/exp016-d0-source-v3-pretag.yml",
     "protocol": (
         "experiments/016_generic_csl_backend/"
         "D0_COMPILER_OBSERVATION_PROTOCOL_2026-07-29.md"
     ),
     "source_manifest": SOURCE_MANIFEST_PATH,
-    "workflow": ".github/workflows/exp016-d0-source-v2.yml",
+    "workflow": ".github/workflows/exp016-d0-source-v3.yml",
 }
 
 PARENT_G1S_TAG: Final = "private-g1-exp016-source-v4"
@@ -737,7 +736,7 @@ def _validate_source_qualification(
         artifact_ids.add(artifact_id)
         if artifact["replica"] != index:
             raise D0ContractError("source pretag artifacts are not ordered 1..3")
-        expected_name = f"exp016-d0-source-v2-pretag-replica-{index}-{head}-{run_id}-1"
+        expected_name = f"exp016-d0-source-v3-pretag-replica-{index}-{head}-{run_id}-1"
         if artifact["name"] != expected_name:
             raise D0ContractError("source pretag artifact name differs")
         _source_artifact_digest(artifact["digest"], f"{context}.digest")
@@ -805,7 +804,7 @@ def _validate_source_qualification(
         "source.source_qualification.tagged.artifact.id",
         minimum=1,
     )
-    if artifact["name"] != f"exp016-d0-source-v2-{head}-{tagged_run_id}-1":
+    if artifact["name"] != f"exp016-d0-source-v3-{head}-{tagged_run_id}-1":
         raise D0ContractError("source tagged artifact name differs")
     _source_artifact_digest(
         artifact["digest"],

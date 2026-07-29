@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Qualify the frozen Experiment016 D0 source without executing D0.
 
 This collector is intentionally separate from the G1 source gate.  Its only
@@ -10,35 +9,34 @@ There is no compiler, appliance, simulator, runtime, or network launch path.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import json
 import os
-from pathlib import Path, PurePosixPath
 import shutil
 import signal
 import stat
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
 from types import ModuleType
 from typing import Final
-import xml.etree.ElementTree as ElementTree
-
+from xml.etree import ElementTree
 
 RECEIPT_SCHEMA: Final = "waferqeq.experiment016.d0-source-gate-receipt.v1"
 RECEIPT_VERSION: Final = 1
 CONTRACT_SCHEMA: Final = "waferqeq.exp016.d0-compiler-observation-contract.v1"
 CONTRACT_VERSION: Final = 1
-CONTRACT_PATH: Final = "provenance/d0/exp016-d0-compiler-observation-contract-v2.json"
-MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
+CONTRACT_PATH: Final = "provenance/d0/exp016-d0-compiler-observation-contract-v3.json"
+MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v3.jsonl"
 MANIFEST_TOOL_PATH: Final = "tools/build_exp016_g1_source_manifest.py"
 RUNNER_PATH: Final = "tools/run_exp016_d0_source_gate.py"
 
 EXPECTED_ORIGIN: Final = "https://github.com/eyupbasaran/wafer-qeq.git"
-EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v2"
-EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v2"
+EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v3"
+EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v3"
 PARENT_G1S_TAG: Final = "private-g1-exp016-source-v4"
 PARENT_G1S_TAG_OBJECT: Final = "1954d4da2979b12153c5404548ad7753a5a7e402"
 PARENT_G1S_COMMIT: Final = "6690c1571445c067ae705d8c18ea8cb67495e21b"
@@ -152,7 +150,7 @@ MAX_CONTRACT_BYTES: Final = 4 * 1024 * 1024
 MAX_MANIFEST_BYTES: Final = 4 * 1024 * 1024
 MAX_CONTROL_BYTES: Final = 128 * 1024 * 1024
 MAX_COMMAND_STREAM_BYTES: Final = 16 * 1024 * 1024
-MAX_COMBINED_STREAM_BYTES: Final = 32 * 1024 * 1024
+MAX_COMBINED_STREAM_BYTES: Final = 16 * 1024 * 1024
 MAX_JUNIT_BYTES: Final = 16 * 1024 * 1024
 MAX_GIT_BYTES: Final = 4 * 1024 * 1024
 HEX40: Final = __import__("re").compile(r"[0-9a-f]{40}")
@@ -544,7 +542,7 @@ def _git_call(
     accepted_returncodes: frozenset[int] = frozenset({0}),
 ) -> tuple[int, str]:
     try:
-        completed = subprocess.run(
+        completed = subprocess.run(  # noqa: UP022
             ("git", *arguments),
             cwd=workspace,
             env={
@@ -762,7 +760,7 @@ def _child_environment(temporary_root: Path) -> dict[str, str]:
     cache = temporary_root / "cache"
     for directory in (home, tmpdir, cache):
         directory.mkdir(mode=0o700)
-    python_directory = str(Path(sys.executable).resolve(strict=False).parent)
+    python_directory = str(Path(sys.executable).parent)
     environment = dict(FIXED_ENVIRONMENT)
     environment.update(
         {
@@ -810,7 +808,7 @@ def _pytest_argv(
         "-o",
         "junit_family=xunit2",
         "-o",
-        "junit_suite_name=exp016-d0-source-v2",
+        "junit_suite_name=exp016-d0-source-v3",
         "-o",
         "junit_logging=no",
         f"--basetemp={basetemp}",
@@ -1197,7 +1195,7 @@ def run_gate(
 
         receipt_record["status"] = "pass"
         receipt_record["outcome"] = "source-qualified"
-    except BaseException as error:
+    except BaseException as error:  # noqa: BLE001
         if isinstance(error, (KeyboardInterrupt, SystemExit)):
             wrapped = SourceGateError(type(error).__name__)
             errors.append(_error(stage, wrapped))

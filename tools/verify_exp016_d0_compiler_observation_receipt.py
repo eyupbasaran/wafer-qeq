@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Independently verify an Experiment016 D0 compiler-observation receipt.
 
 D0 retains exactly one compiler process and one preceding version probe.  It
@@ -16,17 +15,16 @@ from __future__ import annotations
 import argparse
 import base64
 import binascii
-from datetime import datetime
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
 import re
 import stat
 import subprocess
 import sys
+from datetime import datetime
+from pathlib import Path, PurePosixPath
 from typing import Final
-
 
 RECEIPT_SCHEMA: Final = "waferqeq.experiment016.d0-compiler-observation-receipt.v1"
 RECEIPT_VERSION: Final = 1
@@ -51,23 +49,23 @@ CLAIM_NAME: Final = "attempt.claim"
 RAW_RECEIPT_NAME: Final = "development-compile-receipt.json"
 OBSERVATION_NAME: Final = "exp016-d0-compiler-observation.json"
 
-EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v2"
-EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v2"
+EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v3"
+EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v3"
 EXPECTED_HEAD_TAGS: Final = [EXPECTED_QUALIFICATION_TAG, EXPECTED_SOURCE_TAG]
 EXPECTED_ORIGIN: Final = "https://github.com/eyupbasaran/wafer-qeq.git"
-D0_MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
+D0_MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v3.jsonl"
 D0_CONTRACT_PATH: Final = (
-    "provenance/d0/exp016-d0-compiler-observation-contract-v2.json"
+    "provenance/d0/exp016-d0-compiler-observation-contract-v3.json"
 )
 SOURCE_QUALIFICATION_CONTROL_PATHS: Final = {
     "contract": D0_CONTRACT_PATH,
-    "pretag_workflow": ".github/workflows/exp016-d0-source-v2-pretag.yml",
+    "pretag_workflow": ".github/workflows/exp016-d0-source-v3-pretag.yml",
     "protocol": (
         "experiments/016_generic_csl_backend/"
         "D0_COMPILER_OBSERVATION_PROTOCOL_2026-07-29.md"
     ),
     "source_manifest": D0_MANIFEST_PATH,
-    "workflow": ".github/workflows/exp016-d0-source-v2.yml",
+    "workflow": ".github/workflows/exp016-d0-source-v3.yml",
 }
 PARENT_TAG: Final = "private-g1-exp016-source-v4"
 PARENT_TAG_OBJECT: Final = "1954d4da2979b12153c5404548ad7753a5a7e402"
@@ -564,7 +562,7 @@ def _timestamp(value: object, context: str) -> str:
     if _UTC.fullmatch(text) is None:
         _reject("E205", f"{context} is not canonical UTC")
     try:
-        datetime.strptime(text, "%Y-%m-%dT%H:%M:%S.%fZ")
+        datetime.strptime(text, "%Y-%m-%dT%H:%M:%S.%f%z")
     except ValueError as error:
         raise D0ReceiptVerificationError(
             "E205", f"{context} is not a real UTC timestamp"
@@ -973,7 +971,7 @@ def _validate_source_qualification(
         if artifact["replica"] != index:
             _reject("E310", "source pretag artifacts are not ordered 1..3")
         if artifact["name"] != (
-            f"exp016-d0-source-v2-pretag-replica-{index}-{head}-{run_id}-1"
+            f"exp016-d0-source-v3-pretag-replica-{index}-{head}-{run_id}-1"
         ):
             _reject("E310", "source pretag artifact name differs")
         _source_artifact_digest(artifact["digest"], f"{context}.digest")
@@ -1036,7 +1034,7 @@ def _validate_source_qualification(
         "source.source_qualification.tagged.artifact.id",
         minimum=1,
     )
-    if artifact["name"] != f"exp016-d0-source-v2-{head}-{tagged_run_id}-1":
+    if artifact["name"] != f"exp016-d0-source-v3-{head}-{tagged_run_id}-1":
         _reject("E310", "source tagged artifact name differs")
     _source_artifact_digest(
         artifact["digest"],
@@ -1485,7 +1483,7 @@ def _validate_processes(
     if success and set(processes) != {"version_probe", "compile"}:
         _reject("E390", "passing process journal is incomplete")
     if "version_probe" in processes:
-        probe, stdout, stderr = _validate_process(
+        _probe, stdout, stderr = _validate_process(
             processes["version_probe"],
             "processes.version_probe",
             expected_argv=VERSION_PROBE_ARGV,
@@ -2178,7 +2176,7 @@ def _git(
     repository: Path, *arguments: str, allowed: tuple[int, ...] = (0,)
 ) -> tuple[int, str]:
     try:
-        completed = subprocess.run(
+        completed = subprocess.run(  # noqa: UP022
             ["git", "-C", str(repository), *arguments],
             check=False,
             stdin=subprocess.DEVNULL,
@@ -2386,7 +2384,7 @@ def _reconstruct_source_qualification(
             _reject("E530", "pretag artifact IDs are not pairwise distinct")
         artifact_ids.add(artifact_id)
         artifact_name = (
-            f"exp016-d0-source-v2-pretag-replica-{replica}-{head}-{pretag_run_id}-1"
+            f"exp016-d0-source-v3-pretag-replica-{replica}-{head}-{pretag_run_id}-1"
         )
         _expect_tag_value(
             source_fields,
@@ -2429,7 +2427,7 @@ def _reconstruct_source_qualification(
         "tagged-run-id",
         tag_name=EXPECTED_QUALIFICATION_TAG,
     )
-    tagged_artifact_name = f"exp016-d0-source-v2-{head}-{tagged_run_id}-1"
+    tagged_artifact_name = f"exp016-d0-source-v3-{head}-{tagged_run_id}-1"
     _expect_tag_value(
         qualification_fields,
         "tagged-artifact-name",

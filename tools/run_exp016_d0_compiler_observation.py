@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Prospective one-shot Experiment016 D0 compiler-observation collector.
 
 Only the already-reviewed development compiler wrapper may invoke ``cslc``.
@@ -14,21 +13,21 @@ from __future__ import annotations
 
 import argparse
 import base64
-from contextlib import contextmanager
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import hashlib
 import importlib
 import json
 import os
-from pathlib import Path, PurePosixPath
 import re
 import signal
 import stat
 import subprocess
 import sys
-from typing import Callable, Final, Iterator
-
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
+from typing import Final
 
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[1]
 if str(REPOSITORY_ROOT) not in sys.path:
@@ -39,8 +38,8 @@ SHARED_LOCK_PATH: Final = Path(
     "/home/ubuntu/wafer-qeq-evidence/compiler-simulator.lock"
 )
 EXPECTED_RUN_NAME: Final = "run-001"
-EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v2"
-EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v2"
+EXPECTED_SOURCE_TAG: Final = "private-d0-exp016-source-v3"
+EXPECTED_QUALIFICATION_TAG: Final = "private-d0-exp016-qualified-v3"
 EXPECTED_HEAD_TAGS: Final = [EXPECTED_QUALIFICATION_TAG, EXPECTED_SOURCE_TAG]
 EXPECTED_ORIGIN: Final = "https://github.com/eyupbasaran/wafer-qeq.git"
 PARENT_V4_TAG: Final = "private-g1-exp016-source-v4"
@@ -49,28 +48,28 @@ PARENT_V4_COMMIT: Final = "6690c1571445c067ae705d8c18ea8cb67495e21b"
 PARENT_V4_TREE: Final = "3fabe660644a0c54d6e4ff2752fbf107105d2e6d"
 
 FROZEN_CONTRACT_PATH: Final = (
-    REPOSITORY_ROOT / "provenance/d0/exp016-d0-compiler-observation-contract-v2.json"
+    REPOSITORY_ROOT / "provenance/d0/exp016-d0-compiler-observation-contract-v3.json"
 )
 PROTOCOL_PATH: Final = (
     REPOSITORY_ROOT / "experiments/016_generic_csl_backend/"
     "D0_COMPILER_OBSERVATION_PROTOCOL_2026-07-29.md"
 )
 TAGGED_WORKFLOW_PATH: Final = (
-    REPOSITORY_ROOT / ".github/workflows/exp016-d0-source-v2.yml"
+    REPOSITORY_ROOT / ".github/workflows/exp016-d0-source-v3.yml"
 )
 PRETAG_WORKFLOW_PATH: Final = (
-    REPOSITORY_ROOT / ".github/workflows/exp016-d0-source-v2-pretag.yml"
+    REPOSITORY_ROOT / ".github/workflows/exp016-d0-source-v3-pretag.yml"
 )
 SOURCE_QUALIFICATION_CONTROL_PATHS: Final = {
     "contract": FROZEN_CONTRACT_PATH,
     "pretag_workflow": PRETAG_WORKFLOW_PATH,
     "protocol": PROTOCOL_PATH,
     "source_manifest": (
-        REPOSITORY_ROOT / "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
+        REPOSITORY_ROOT / "provenance/d0/exp016-d0-source-manifest-v3.jsonl"
     ),
     "workflow": TAGGED_WORKFLOW_PATH,
 }
-DEFAULT_D0_MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v2.jsonl"
+DEFAULT_D0_MANIFEST_PATH: Final = "provenance/d0/exp016-d0-source-manifest-v3.jsonl"
 FIXED_CSLC_PATH: Final = Path("/home/ubuntu/software/cerebras/sdk/cs_sdk/cslc")
 FIXED_SIF_PATH: Final = Path(
     "/home/ubuntu/software/cerebras/sdk/cs_sdk/"
@@ -563,7 +562,7 @@ def _create_attempt(
 
 def _git_text(*arguments: str) -> str:
     try:
-        completed = subprocess.run(
+        completed = subprocess.run(  # noqa: UP022
             ("git", *arguments),
             cwd=REPOSITORY_ROOT,
             stdin=subprocess.DEVNULL,
@@ -1183,7 +1182,7 @@ def _source_identity(source_tag: str, frozen: dict[str, object]) -> dict[str, ob
             )
         pretag_artifact_ids.add(artifact_id)
         expected_name = (
-            f"exp016-d0-source-v2-pretag-replica-{replica}-{head}-{pretag_run_id}-1"
+            f"exp016-d0-source-v3-pretag-replica-{replica}-{head}-{pretag_run_id}-1"
         )
         _expect_tag_value(
             source_fields, prefix + "name", expected_name, tag_name=source_tag
@@ -1224,7 +1223,7 @@ def _source_identity(source_tag: str, frozen: dict[str, object]) -> dict[str, ob
         "tagged-run-id",
         tag_name=EXPECTED_QUALIFICATION_TAG,
     )
-    tagged_artifact_name = f"exp016-d0-source-v2-{head}-{tagged_run_id}-1"
+    tagged_artifact_name = f"exp016-d0-source-v3-{head}-{tagged_run_id}-1"
     _expect_tag_value(
         qualification_fields,
         "tagged-artifact-name",
@@ -1973,7 +1972,7 @@ def run_d0_compiler_observation(
                     max_tree_entries=WORKER_MAX_TREE_ENTRIES,
                     max_tree_bytes=WORKER_MAX_TREE_BYTES,
                 )
-            except BaseException as error:
+            except BaseException as error:  # noqa: BLE001
                 worker_error = error
             try:
                 observer_result = hooks.observer(
@@ -1984,14 +1983,14 @@ def run_d0_compiler_observation(
                     max_tree_entries=WORKER_MAX_TREE_ENTRIES,
                     max_tree_bytes=WORKER_MAX_TREE_BYTES,
                 )
-            except BaseException as error:
+            except BaseException as error:  # noqa: BLE001
                 observer_error = error
         if worker_error is not None:
             raise _error_from_exception(worker_error)
         if observer_error is not None:
             raise _error_from_exception(observer_error)
         assert worker_result is not None and observer_result is not None
-        if Path(getattr(worker_result, "run_root")) != expected_worker_root:
+        if Path(worker_result.run_root) != expected_worker_root:
             raise D0CollectorError(
                 "worker-root-mismatch", "worker", "worker run root differs"
             )
@@ -2003,7 +2002,7 @@ def run_d0_compiler_observation(
             observer_result[1],
             environment_sha,
         )
-    except BaseException as error:
+    except BaseException as error:  # noqa: BLE001
         terminal_error = _error_from_exception(error)
 
     try:
@@ -2025,7 +2024,7 @@ def run_d0_compiler_observation(
                         "postflight",
                         "external TCB changed during D0",
                     )
-            except BaseException as error:
+            except BaseException as error:  # noqa: BLE001
                 if terminal_error is None:
                     terminal_error = _error_from_exception(error)
         if frozen is not None and controls_state is not None:
@@ -2041,13 +2040,13 @@ def run_d0_compiler_observation(
                         "postflight",
                         "source controls changed during D0",
                     )
-            except BaseException as error:
+            except BaseException as error:  # noqa: BLE001
                 if terminal_error is None:
                     terminal_error = _error_from_exception(error)
         if facts.get("network") is not None:
             try:
                 facts["network"]["post"] = hooks.network_state()
-            except BaseException as error:
+            except BaseException as error:  # noqa: BLE001
                 facts["network"] = None
                 if terminal_error is None:
                     terminal_error = _error_from_exception(error)
@@ -2077,7 +2076,7 @@ def run_d0_compiler_observation(
                         "cleanup",
                         "unexpected same-UID process remains after D0",
                     )
-            except BaseException as error:
+            except BaseException as error:  # noqa: BLE001
                 if terminal_error is None:
                     terminal_error = _error_from_exception(error)
         if monitor is not None and facts.get("exclusivity") is not None:
@@ -2090,7 +2089,7 @@ def run_d0_compiler_observation(
                         "exclusivity",
                         "50 ms same-UID monitor did not remain clean",
                     )
-            except BaseException as error:
+            except BaseException as error:  # noqa: BLE001
                 if terminal_error is None:
                     terminal_error = _error_from_exception(error)
         if facts.get("exclusivity") is not None:
@@ -2116,7 +2115,7 @@ def run_d0_compiler_observation(
         )
         try:
             hooks.validate_receipt(receipt)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             terminal_error = D0CollectorError(
                 "receipt-self-validation-failed",
                 "receipt",

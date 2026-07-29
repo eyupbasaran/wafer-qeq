@@ -2,16 +2,15 @@ from __future__ import annotations
 
 import ast
 import base64
-import importlib
-from copy import deepcopy
 import hashlib
+import importlib
 import importlib.machinery
 import importlib.util
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
-
 
 ROOT = Path(__file__).resolve().parents[1]
 VERIFY_PATH = ROOT / "tools" / "verify_exp016_d0_compiler_observation_receipt.py"
@@ -375,7 +374,7 @@ def _source_qualification(
                     "digest": "sha256:" + str(replica + 3) * 64,
                     "id": 300 + replica,
                     "name": (
-                        "exp016-d0-source-v2-pretag-replica-"
+                        "exp016-d0-source-v3-pretag-replica-"
                         f"{replica}-{head}-{pretag_run_id}-1"
                     ),
                     "replica": replica,
@@ -395,7 +394,7 @@ def _source_qualification(
             "artifact": {
                 "digest": "sha256:" + "b" * 64,
                 "id": 503,
-                "name": f"exp016-d0-source-v2-{head}-{tagged_run_id}-1",
+                "name": f"exp016-d0-source-v3-{head}-{tagged_run_id}-1",
                 "size_bytes": 504,
             },
             "job_id": 502,

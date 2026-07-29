@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass
 import hashlib
 import json
-from pathlib import Path, PurePosixPath
+import os
 import subprocess
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -29,6 +30,8 @@ def _sha(payload: bytes) -> str:
 def _write(path: Path, payload: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(payload)
+    if os.name == "posix":
+        path.chmod(0o644)
 
 
 def _mode(path: Path) -> str:
@@ -81,7 +84,7 @@ def _manifest(records: list[dict[str, object]]) -> tuple[bytes, dict[str, object
 def _file_binding(path: Path, relative: str) -> dict[str, object]:
     payload = path.read_bytes()
     return {
-        "mode_octal": "0644",
+        "mode_octal": "0755" if _mode(path) == "100755" else "0644",
         "path": relative,
         "sha256": _sha(payload),
         "size_bytes": len(payload),
@@ -127,21 +130,26 @@ def _make_fixture(tmp_path: Path, *, mode: str = "pretag") -> Fixture:
     evidence.mkdir()
 
     executing_verifier = Path(VERIFY.__file__).resolve().read_bytes()
-    for relative in set(
+    for relative in {
+        *VERIFY.D0_SOURCE_FILES,
+        *VERIFY.D0_TEST_FILES,
+        *VERIFY.CONTROL_PATHS.values(),
         (
-            *VERIFY.D0_SOURCE_FILES,
-            *VERIFY.D0_TEST_FILES,
-            *VERIFY.CONTROL_PATHS.values(),
             "experiments/016_generic_csl_backend/"
-            "D0_COMPILER_OBSERVATION_PROTOCOL_2026-07-29.md",
-            ".github/workflows/exp016-d0-source-v2-pretag.yml",
-            ".github/workflows/exp016-d0-source-v2.yml",
-        )
-    ):
+            "D0_COMPILER_OBSERVATION_PROTOCOL_2026-07-29.md"
+        ),
+        ".github/workflows/exp016-d0-source-v3-pretag.yml",
+        ".github/workflows/exp016-d0-source-v3.yml",
+    }:
         payload = f"fixture source: {relative}\n".encode("ascii")
         if relative == VERIFY.OUTER_VERIFIER_PATH:
             payload = executing_verifier
         _write(workspace / Path(*PurePosixPath(relative).parts), payload)
+    version_probe = workspace / Path(
+        *PurePosixPath(VERIFY.CONTROL_PATHS["version_probe"]).parts
+    )
+    if os.name == "posix":
+        version_probe.chmod(0o755)
 
     records = _source_records(workspace)
     manifest_raw, manifest_header = _manifest(records)
@@ -201,13 +209,13 @@ def _make_fixture(tmp_path: Path, *, mode: str = "pretag") -> Fixture:
     contract_path = workspace / Path(*PurePosixPath(VERIFY.CONTRACT_PATH).parts)
     _write(contract_path, contract_raw)
 
-    name = "exp016-d0-source-v2"
+    name = "exp016-d0-source-v3"
     receipt_path = evidence / f"{name}.receipt.json"
     junit_path = evidence / f"{name}.junit.xml"
     stdout_path = evidence / f"{name}.stdout.txt"
     stderr_path = evidence / f"{name}.stderr.txt"
     junit_raw = (
-        b'<testsuites><testsuite name="exp016-d0-source-v2" tests="2" '
+        b'<testsuites><testsuite name="exp016-d0-source-v3" tests="2" '
         b'failures="0" errors="0" skipped="0">'
         b'<testcase classname="tests.alpha" name="test_a" />'
         b'<testcase classname="tests.beta" name="test_b" />'
@@ -244,7 +252,7 @@ def _make_fixture(tmp_path: Path, *, mode: str = "pretag") -> Fixture:
         "-o",
         "junit_family=xunit2",
         "-o",
-        "junit_suite_name=exp016-d0-source-v2",
+        "junit_suite_name=exp016-d0-source-v3",
         "-o",
         "junit_logging=no",
         f"--basetemp={temporary_root}/pytest-basetemp",
@@ -424,6 +432,36 @@ def _rejects(fixture: Fixture, code: str, *, live: bool = False) -> None:
             workspace=fixture.workspace if live else None,
         )
     assert raised.value.code == code
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX mode semantics required")
+def test_fixture_live_verification_survives_restrictive_umask(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    previous_umask = os.umask(0o077)
+    try:
+        fixture = _make_fixture(tmp_path)
+    finally:
+        os.umask(previous_umask)
+
+    version_probe = VERIFY.CONTROL_PATHS["version_probe"]
+    for path in (item for item in fixture.workspace.rglob("*") if item.is_file()):
+        relative = path.relative_to(fixture.workspace).as_posix()
+        expected = 0o755 if relative == version_probe else 0o644
+        assert path.stat().st_mode & 0o777 == expected
+
+    receipt = _receipt_value(fixture)
+    monkeypatch.setattr(
+        VERIFY,
+        "_verify_git_live",
+        lambda *_args, **_kwargs: receipt["repository"]["git_pre"],
+    )
+    result = VERIFY.verify_source_receipt(
+        receipt=fixture.receipt,
+        workspace=fixture.workspace,
+    )
+    assert result["status"] == "qualified"
 
 
 def test_offline_verification_is_structural_and_nonqualifying(

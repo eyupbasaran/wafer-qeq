@@ -8,7 +8,6 @@ from pathlib import PurePosixPath
 
 import pytest
 
-
 contract = importlib.import_module("experiments.016_generic_csl_backend.d0_contract")
 
 REPOSITORY_ROOT = "/home/ubuntu/wafer-qeq-d0"
@@ -250,7 +249,7 @@ def _source_qualification(
                     "digest": "sha256:" + str(replica + 1) * 64,
                     "id": 300 + replica,
                     "name": (
-                        "exp016-d0-source-v2-pretag-replica-"
+                        "exp016-d0-source-v3-pretag-replica-"
                         f"{replica}-{head}-{pretag_run_id}-1"
                     ),
                     "replica": replica,
@@ -270,7 +269,7 @@ def _source_qualification(
             "artifact": {
                 "digest": "sha256:" + "f" * 64,
                 "id": 503,
-                "name": f"exp016-d0-source-v2-{head}-{tagged_run_id}-1",
+                "name": f"exp016-d0-source-v3-{head}-{tagged_run_id}-1",
                 "size_bytes": 504,
             },
             "job_id": 502,
