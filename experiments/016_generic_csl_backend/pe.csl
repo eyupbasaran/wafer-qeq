@@ -453,7 +453,7 @@ fn validate_action(sending: bool, action_index: i16) u32 {
   var errors: u32 = 0;
   const action: i16 = action_record_base(sending, action_index);
   const peer: u32 = program[action + A_PEER_RANK];
-  const direction: u32 = program[action + A_DIRECTION];
+  const action_direction: u32 = program[action + A_DIRECTION];
   const payload: u32 = program[action + A_PAYLOAD_WORDS];
   const buffer_offset: u32 = program[action + A_BUFFER_WORD_OFFSET];
   const lane_begin: u32 = program[action + A_LANE_BEGIN];
@@ -477,11 +477,11 @@ fn validate_action(sending: bool, action_index: i16) u32 {
 
   // The line engine supports both compile-time horizontal fabric DSDs.  The
   // selected one and its neighbor are entirely descriptor-driven at runtime.
-  if (direction == DIRECTION_EAST) {
+  if (action_direction == DIRECTION_EAST) {
     if ((px >= width - 1) or (peer != @as(u32, rank + 1))) {
       errors |= ERROR_ACTION;
     }
-  } else if (direction == DIRECTION_WEST) {
+  } else if (action_direction == DIRECTION_WEST) {
     if ((px <= 0) or (peer != @as(u32, rank - 1))) {
       errors |= ERROR_ACTION;
     }
@@ -637,8 +637,8 @@ fn configure_receive(action: i16) void {
 
 fn dispatch_send(action: i16) void {
   configure_send(action);
-  const direction: u32 = program[action + A_DIRECTION];
-  if (direction == DIRECTION_EAST) {
+  const action_direction: u32 = program[action + A_DIRECTION];
+  if (action_direction == DIRECTION_EAST) {
     @load_to_dsr(dest_dsr_send, fab_send_east, .{
       .async = true, .activate = SEND_TASK, .ut_id = out_ut,
     });
@@ -656,8 +656,8 @@ fn dispatch_send(action: i16) void {
 fn dispatch_receive(action: i16) void {
   configure_receive(action);
   @load_to_dsr(dest_dsr_receive, mem_receive);
-  const direction: u32 = program[action + A_DIRECTION];
-  if (direction == DIRECTION_WEST) {
+  const action_direction: u32 = program[action + A_DIRECTION];
+  if (action_direction == DIRECTION_WEST) {
     @load_to_dsr(src1_dsr_receive, fab_receive_west, .{
       .async = true, .activate = RECEIVE_TASK,
     });

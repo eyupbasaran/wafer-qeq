@@ -41,7 +41,7 @@ CANDIDATE_KINDS = CONFORMANCE_KINDS
 CANDIDATE_SCHEMA = "waferqeq.experiment016.descriptor-2d-v2.csl-candidate.v1"
 MANIFEST_SCHEMA = "waferqeq.experiment016.descriptor-2d-v2.csl-candidate-manifest.v1"
 COMPILE_REQUEST_SCHEMA = "waferqeq.experiment016.descriptor-2d-v2.compile-request.v1"
-BASE_PE_SHA256 = "84f333779d364a6bfbd16066d4441a602f0d5e25932e6d9759497d7cd974d6ed"
+BASE_PE_SHA256 = "2459bbd673c39ba5baa71aa1a5ef33f643cc1935d1e3bd430a07423e45486662"
 LAYOUT_SHA256 = "ffc91c8e54337530dd50a3c6eecf4bb6bcc35b32bd45c7bb7016e9549dd4ed1c"
 FIXTURE_IDS = {"line": 1, "branch": 2, "congested": 3}
 STATUS_WORD_CAPACITY = 16
@@ -353,11 +353,11 @@ var fab_receive_north = @get_dsd(fabin_dsd, .{
         source,
         """  // The line engine supports both compile-time horizontal fabric DSDs.  The
   // selected one and its neighbor are entirely descriptor-driven at runtime.
-  if (direction == DIRECTION_EAST) {
+  if (action_direction == DIRECTION_EAST) {
     if ((px >= width - 1) or (peer != @as(u32, rank + 1))) {
       errors |= ERROR_ACTION;
     }
-  } else if (direction == DIRECTION_WEST) {
+  } else if (action_direction == DIRECTION_WEST) {
     if ((px <= 0) or (peer != @as(u32, rank - 1))) {
       errors |= ERROR_ACTION;
     }
@@ -367,19 +367,19 @@ var fab_receive_north = @get_dsd(fabin_dsd, .{
 """,
         """  // Direction and adjacent peer identity are descriptor-driven.  Positive
   // logical y is SOUTH, matching row-major rank = py * width + px.
-  if (direction == DIRECTION_EAST) {
+  if (action_direction == DIRECTION_EAST) {
     if ((px >= width - 1) or (peer != @as(u32, rank + 1))) {
       errors |= ERROR_ACTION;
     }
-  } else if (direction == DIRECTION_WEST) {
+  } else if (action_direction == DIRECTION_WEST) {
     if ((px <= 0) or (peer != @as(u32, rank - 1))) {
       errors |= ERROR_ACTION;
     }
-  } else if (direction == DIRECTION_NORTH) {
+  } else if (action_direction == DIRECTION_NORTH) {
     if ((py <= 0) or (peer != @as(u32, rank - width))) {
       errors |= ERROR_ACTION;
     }
-  } else if (direction == DIRECTION_SOUTH) {
+  } else if (action_direction == DIRECTION_SOUTH) {
     if ((py >= height - 1) or (peer != @as(u32, rank + width))) {
       errors |= ERROR_ACTION;
     }
@@ -415,7 +415,7 @@ var fab_receive_north = @get_dsd(fabin_dsd, .{
     )
     source = _replace_once(
         source,
-        """  if (direction == DIRECTION_EAST) {
+        """  if (action_direction == DIRECTION_EAST) {
     @load_to_dsr(dest_dsr_send, fab_send_east, .{
       .async = true, .activate = SEND_TASK, .ut_id = out_ut,
     });
@@ -425,15 +425,15 @@ var fab_receive_north = @get_dsd(fabin_dsd, .{
     });
   }
 """,
-        """  if (direction == DIRECTION_EAST) {
+        """  if (action_direction == DIRECTION_EAST) {
     @load_to_dsr(dest_dsr_send, fab_send_east, .{
       .async = true, .activate = SEND_TASK, .ut_id = out_ut,
     });
-  } else if (direction == DIRECTION_WEST) {
+  } else if (action_direction == DIRECTION_WEST) {
     @load_to_dsr(dest_dsr_send, fab_send_west, .{
       .async = true, .activate = SEND_TASK, .ut_id = out_ut,
     });
-  } else if (direction == DIRECTION_NORTH) {
+  } else if (action_direction == DIRECTION_NORTH) {
     @load_to_dsr(dest_dsr_send, fab_send_north, .{
       .async = true, .activate = SEND_TASK, .ut_id = out_ut,
     });
@@ -447,7 +447,7 @@ var fab_receive_north = @get_dsd(fabin_dsd, .{
     )
     source = _replace_once(
         source,
-        """  if (direction == DIRECTION_WEST) {
+        """  if (action_direction == DIRECTION_WEST) {
     @load_to_dsr(src1_dsr_receive, fab_receive_west, .{
       .async = true, .activate = RECEIVE_TASK,
     });
@@ -457,15 +457,15 @@ var fab_receive_north = @get_dsd(fabin_dsd, .{
     });
   }
 """,
-        """  if (direction == DIRECTION_WEST) {
+        """  if (action_direction == DIRECTION_WEST) {
     @load_to_dsr(src1_dsr_receive, fab_receive_west, .{
       .async = true, .activate = RECEIVE_TASK,
     });
-  } else if (direction == DIRECTION_EAST) {
+  } else if (action_direction == DIRECTION_EAST) {
     @load_to_dsr(src1_dsr_receive, fab_receive_east, .{
       .async = true, .activate = RECEIVE_TASK,
     });
-  } else if (direction == DIRECTION_NORTH) {
+  } else if (action_direction == DIRECTION_NORTH) {
     @load_to_dsr(src1_dsr_receive, fab_receive_north, .{
       .async = true, .activate = RECEIVE_TASK,
     });

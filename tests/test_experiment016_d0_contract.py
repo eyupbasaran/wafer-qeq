@@ -4,6 +4,7 @@ import base64
 import copy
 import hashlib
 import importlib
+import json
 from pathlib import PurePosixPath
 
 import pytest
@@ -87,6 +88,7 @@ def _json_evidence(path: str, value: dict[str, object]) -> dict[str, object]:
 
 def _tree_for_receipt(
     raw_payload: bytes,
+    package_records: list[dict[str, object]] | None = None,
 ) -> dict[str, object]:
     directories = [
         {"mode_octal": "0700", "path": "source-package"},
@@ -106,6 +108,17 @@ def _tree_for_receipt(
             "size_bytes": 3,
         },
     ]
+    if package_records is not None:
+        for record in package_records:
+            files.append(
+                {
+                    "mode_octal": "0600",
+                    "path": f"source-package/{record['path']}",
+                    "sha256": record["sha256"],
+                    "size_bytes": record["size_bytes"],
+                }
+            )
+    files.sort(key=lambda item: str(item["path"]))
     identity = [
         {
             "path": item["path"],
@@ -130,7 +143,7 @@ def _tree_for_receipt(
         ).hexdigest(),
         "files": files,
         "root_mode_octal": "0700",
-        "total_bytes": len(raw_payload) + 3,
+        "total_bytes": sum(int(item["size_bytes"]) for item in files),
     }
 
 
@@ -552,6 +565,272 @@ def _receipt() -> dict[str, object]:
     }
 
 
+def _failed_worker_identity(
+    digest: str,
+    size_bytes: int,
+    *,
+    inode: int,
+) -> dict[str, object]:
+    return {
+        "available": True,
+        "device": 1,
+        "error": None,
+        "inode": inode,
+        "mtime_ns": 1,
+        "sha256": digest,
+        "size_bytes": size_bytes,
+    }
+
+
+def _failed_source_records() -> list[dict[str, object]]:
+    payloads = {
+        "experiments/016_generic_csl_backend/layout.csl": b"synthetic layout\n",
+        "experiments/016_generic_csl_backend/pe.csl": b"synthetic pe\n",
+    }
+    return [
+        {
+            "path": path,
+            "sha256": hashlib.sha256(payloads[path]).hexdigest(),
+            "size_bytes": len(payloads[path]),
+        }
+        for path in sorted(payloads)
+    ]
+
+
+def _failed_package_records() -> list[dict[str, object]]:
+    payloads = {
+        "layout.csl": b"synthetic package layout\n",
+        "manifest.json": b'{"schema":"synthetic-package-v1"}\n',
+        "pe.csl": b"synthetic package pe\n",
+    }
+    return [
+        {
+            "path": path,
+            "sha256": hashlib.sha256(payloads[path]).hexdigest(),
+            "size_bytes": len(payloads[path]),
+        }
+        for path in sorted(payloads)
+    ]
+
+
+def _failed_worker_receipt(
+    processes: dict[str, object],
+) -> dict[str, object]:
+    launcher_identity = _failed_worker_identity(
+        contract.CSLC_SHA256,
+        contract.CSLC_SIZE_BYTES,
+        inode=11,
+    )
+    probe_identity = _failed_worker_identity(
+        str(contract.VERSION_PROBE_SHA256),
+        int(contract.VERSION_PROBE_SIZE_BYTES),
+        inode=12,
+    )
+    source_records = _failed_source_records()
+    package_records = _failed_package_records()
+    source_closure = hashlib.sha256(
+        contract.canonical_json_bytes(source_records)
+    ).hexdigest()
+    package_tree = hashlib.sha256(
+        contract.canonical_json_bytes(package_records)
+    ).hexdigest()
+    manifest_record = next(
+        item for item in package_records if item["path"] == "manifest.json"
+    )
+    output_files = [
+        {
+            "path": "bin/out_0_0.elf",
+            "sha256": hashlib.sha256(b"elf").hexdigest(),
+            "size_bytes": 3,
+        }
+    ]
+    probe_path = (
+        f"{REPOSITORY_ROOT}/{contract.CONTROL_BINDINGS['version_probe']['path']}"
+    )
+    return {
+        "compiled_output": {
+            "exists": True,
+            "files": output_files,
+            "integrity_error": None,
+            "relative_root": "source-package/out",
+            "total_bytes": 3,
+            "tree_sha256": hashlib.sha256(
+                contract.canonical_json_bytes(output_files)
+            ).hexdigest(),
+            "valid": True,
+        },
+        "compiler": {
+            "compile_launcher": {
+                "identity_after_compile": copy.deepcopy(launcher_identity),
+                "identity_after_probe": copy.deepcopy(launcher_identity),
+                "identity_before": copy.deepcopy(launcher_identity),
+                "requested_path": str(contract.CSLC_PATH),
+                "resolved_path": str(contract.CSLC_PATH),
+            },
+            "version_probe": {
+                "host_launcher_argv": list(contract.VERSION_PROBE_ARGV),
+                "identity_after_compile": copy.deepcopy(probe_identity),
+                "identity_after_probe": copy.deepcopy(probe_identity),
+                "identity_before": copy.deepcopy(probe_identity),
+                "internal_target_path": str(contract.IN_SIF_CSLC_DRIVER_PATH),
+                "process": _projection(processes["version_probe"]),
+                "requested_path": probe_path,
+                "resolved_path": probe_path,
+                "target_argv": [
+                    str(contract.IN_SIF_CSLC_DRIVER_PATH),
+                    "--version",
+                ],
+            },
+        },
+        "host": {"synthetic": True},
+        "integrity": {
+            "compiler_unchanged": True,
+            "compiler_version_probe_unchanged": True,
+            "package_integrity_error": None,
+            "package_tree_sha256_after": package_tree,
+            "source_closure_sha256_after": source_closure,
+            "source_package_unchanged": True,
+            "source_unchanged": True,
+        },
+        "invocation": {
+            "argv": list(contract.COMPILE_ARGV),
+            "limits": copy.deepcopy(contract.WORKER_INVOCATION_LIMITS),
+            "process": _projection(processes["compile"]),
+            "shell": False,
+            "working_directory": "source-package",
+        },
+        "outcome": "compile-failed",
+        "receipt_schema": contract.WORKER_RECEIPT_SCHEMA,
+        "receipt_version": contract.WORKER_RECEIPT_VERSION,
+        "source": {
+            "closure_sha256": source_closure,
+            "device_program_sha256": "e" * 64,
+            "files": source_records,
+            "image_sha256": "f" * 64,
+            "package_bytes": sum(int(item["size_bytes"]) for item in package_records),
+            "package_manifest_sha256": manifest_record["sha256"],
+            "package_tree_sha256": package_tree,
+        },
+        "trust": copy.deepcopy(contract.WORKER_TRUST),
+        "wrapper": {
+            "path": contract.CONTROL_BINDINGS["worker"]["path"],
+            "sha256": contract.CONTROL_BINDINGS["worker"]["sha256"],
+            "size_bytes": contract.CONTROL_BINDINGS["worker"]["size_bytes"],
+        },
+    }
+
+
+def _recompute_failed_tree(tree: dict[str, object]) -> None:
+    files = tree["files"]
+    directories = tree["directories"]
+    identity = [
+        {
+            "path": item["path"],
+            "sha256": item["sha256"],
+            "size_bytes": item["size_bytes"],
+        }
+        for item in files
+    ]
+    complete = {
+        "directories": directories,
+        "files": files,
+        "root_mode_octal": tree["root_mode_octal"],
+    }
+    tree["entry_count"] = len(directories) + len(files)
+    tree["total_bytes"] = sum(int(item["size_bytes"]) for item in files)
+    tree["file_tree_sha256"] = hashlib.sha256(
+        contract.canonical_json_bytes(identity)
+    ).hexdigest()
+    tree["complete_tree_sha256"] = hashlib.sha256(
+        contract.canonical_json_bytes(complete)
+    ).hexdigest()
+
+
+def _replace_failed_raw_payload(
+    receipt: dict[str, object],
+    payload: bytes,
+    *,
+    bind_tree: bool = True,
+) -> None:
+    receipt["worker_evidence"]["raw_receipt"] = {
+        "bytes_base64": base64.b64encode(payload).decode("ascii"),
+        "path": (
+            f"{contract.CAMPAIGN_ROOT}/worker/compile/development-compile-receipt.json"
+        ),
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "size_bytes": len(payload),
+    }
+    if bind_tree:
+        tree = receipt["worker_evidence"]["tree"]
+        raw_record = next(
+            item
+            for item in tree["files"]
+            if item["path"] == "development-compile-receipt.json"
+        )
+        raw_record["sha256"] = hashlib.sha256(payload).hexdigest()
+        raw_record["size_bytes"] = len(payload)
+        _recompute_failed_tree(tree)
+
+
+def _replace_failed_raw(
+    receipt: dict[str, object],
+    raw: dict[str, object],
+    *,
+    bind_tree: bool = True,
+) -> None:
+    _replace_failed_raw_payload(
+        receipt,
+        contract.canonical_json_bytes(raw) + b"\n",
+        bind_tree=bind_tree,
+    )
+
+
+def _failed_raw(receipt: dict[str, object]) -> dict[str, object]:
+    payload = base64.b64decode(
+        receipt["worker_evidence"]["raw_receipt"]["bytes_base64"],
+        validate=True,
+    )
+    return json.loads(payload)
+
+
+def _retained_compile_failure_receipt() -> dict[str, object]:
+    receipt = _receipt()
+    expected_cwd = f"{contract.CAMPAIGN_ROOT}/worker/compile/source-package"
+    for process in receipt["processes"].values():
+        process["cwd"] = expected_cwd
+    receipt["processes"]["compile"]["exit_status"] = 1
+    receipt["processes"]["compile"]["stderr"] = _stream(
+        b"synthetic compiler diagnostic\n"
+    )
+    raw = _failed_worker_receipt(receipt["processes"])
+    raw_payload = contract.canonical_json_bytes(raw) + b"\n"
+    receipt["worker_evidence"] = {
+        "importer": None,
+        "raw_receipt": _json_evidence(
+            (
+                f"{contract.CAMPAIGN_ROOT}/worker/compile/"
+                "development-compile-receipt.json"
+            ),
+            raw,
+        ),
+        "tree": _tree_for_receipt(raw_payload, _failed_package_records()),
+    }
+    receipt["errors"] = [
+        {
+            "code": "compiler-observation-failed",
+            "message": "development compiler returned a retained compile failure",
+            "step": "worker",
+        }
+    ]
+    receipt["outcome"] = {
+        "compiler_observation_recorded": False,
+        "next_gate": contract.NEXT_GATE,
+        "reason_codes": ["compiler-observation-failed"],
+        "status": contract.FAIL_STATUS,
+    }
+    return receipt
+
+
 def _payload(receipt: dict[str, object]) -> bytes:
     return contract.canonical_json_bytes(receipt) + b"\n"
 
@@ -602,6 +881,323 @@ def test_terminal_failure_is_nonpromotable_and_can_be_early() -> None:
     assert receipt["authority"]["compile_promotion"] is False
     assert receipt["authority"]["compiler_observation"] is True
     assert receipt["verification"]["rerun_forbidden"] is True
+
+
+def test_retained_compile_failure_is_deeply_valid_and_nonpromotable() -> None:
+    receipt = _retained_compile_failure_receipt()
+    contract.validate_receipt(receipt)
+    contract.validate_failure_receipt(receipt)
+    assert receipt["authority"]["compile_promotion"] is False
+    assert receipt["authority"]["compiler_observation"] is True
+    assert receipt["outcome"]["compiler_observation_recorded"] is False
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    (
+        "missing-compile-process",
+        "extra-process",
+        "importer-nonnull",
+        "raw-noncanonical",
+        "raw-extra-key",
+        "raw-schema",
+        "raw-version",
+        "raw-outcome",
+        "raw-trust",
+        "raw-wrapper",
+        "raw-argv",
+        "raw-limits",
+        "compile-zero-exit",
+        "compile-negative-exit",
+        "compile-capture-incomplete",
+        "compile-stream-truncated",
+        "compile-timeout",
+        "compile-output-limit",
+        "compile-interruption",
+        "compile-group-termination",
+        "probe-nonzero",
+        "probe-stdout-drift",
+        "probe-stderr-nonempty",
+        "compile-projection",
+        "probe-projection",
+        "raw-tree-binding",
+        "raw-receipt-mode",
+        "compiler-identity-changed",
+        "probe-identity-changed",
+        "source-integrity-false",
+        "package-integrity-false",
+        "package-integrity-error",
+        "source-digest-crossbind",
+        "package-digest-crossbind",
+        "source-record-content",
+        "source-record-fields",
+        "source-record-duplicate",
+        "source-record-unsafe",
+        "source-record-order",
+        "source-closure",
+        "package-tree-content",
+        "package-tree-hash",
+        "package-bytes",
+        "package-manifest",
+        "package-manifest-missing",
+        "package-tree-duplicate",
+        "package-tree-unsafe",
+        "package-tree-order",
+        "output-status",
+        "output-file-binding",
+        "output-total",
+        "output-tree-sha",
+        "output-tree-file",
+        "terminal-reason",
+        "terminal-error-code",
+    ),
+)
+def test_retained_compile_failure_mutations_fail_closed(mutation: str) -> None:
+    receipt = _retained_compile_failure_receipt()
+    raw = _failed_raw(receipt)
+    replace_raw = False
+
+    if mutation == "missing-compile-process":
+        del receipt["processes"]["compile"]
+    elif mutation == "extra-process":
+        receipt["processes"]["extra"] = copy.deepcopy(
+            receipt["processes"]["version_probe"]
+        )
+    elif mutation == "importer-nonnull":
+        receipt["worker_evidence"]["importer"] = copy.deepcopy(
+            receipt["worker_evidence"]["raw_receipt"]
+        )
+    elif mutation == "raw-noncanonical":
+        payload = json.dumps(raw, indent=2, sort_keys=True).encode("ascii") + b"\n"
+        _replace_failed_raw_payload(receipt, payload)
+    elif mutation == "raw-extra-key":
+        raw["extra"] = False
+        replace_raw = True
+    elif mutation == "raw-schema":
+        raw["receipt_schema"] = "wrong"
+        replace_raw = True
+    elif mutation == "raw-version":
+        raw["receipt_version"] = 2
+        replace_raw = True
+    elif mutation == "raw-outcome":
+        raw["outcome"] = "compile-succeeded-development-only"
+        replace_raw = True
+    elif mutation == "raw-trust":
+        raw["trust"]["execution_eligible"] = True
+        replace_raw = True
+    elif mutation == "raw-wrapper":
+        raw["wrapper"]["sha256"] = "0" * 64
+        replace_raw = True
+    elif mutation == "raw-argv":
+        raw["invocation"]["argv"] = ["cslc", "./other.csl"]
+        replace_raw = True
+    elif mutation == "raw-limits":
+        raw["invocation"]["limits"]["timeout_seconds"] = 61
+        replace_raw = True
+    elif mutation in {"compile-zero-exit", "compile-negative-exit"}:
+        receipt["processes"]["compile"]["exit_status"] = (
+            0 if mutation == "compile-zero-exit" else -1
+        )
+        raw["invocation"]["process"] = _projection(receipt["processes"]["compile"])
+        replace_raw = True
+    elif mutation == "compile-capture-incomplete":
+        receipt["processes"]["compile"]["capture_complete"] = False
+        raw["invocation"]["process"] = _projection(receipt["processes"]["compile"])
+        replace_raw = True
+    elif mutation == "compile-stream-truncated":
+        stream = receipt["processes"]["compile"]["stderr"]
+        stream["total_bytes"] = int(stream["captured_bytes"]) + 1
+        stream["truncated"] = True
+        raw["invocation"]["process"] = _projection(receipt["processes"]["compile"])
+        replace_raw = True
+    elif mutation in {"compile-timeout", "compile-output-limit"}:
+        field = (
+            "timed_out" if mutation == "compile-timeout" else "output_limit_exceeded"
+        )
+        receipt["processes"]["compile"][field] = True
+        raw["invocation"]["process"] = _projection(receipt["processes"]["compile"])
+        replace_raw = True
+    elif mutation == "compile-interruption":
+        receipt["processes"]["compile"]["interruption_signal"] = 15
+    elif mutation == "compile-group-termination":
+        receipt["processes"]["compile"]["group_termination_attempted"] = True
+        receipt["processes"]["compile"]["group_termination_result"] = "terminated"
+        raw["invocation"]["process"] = _projection(receipt["processes"]["compile"])
+        replace_raw = True
+    elif mutation in {"probe-nonzero", "probe-stdout-drift", "probe-stderr-nonempty"}:
+        probe = receipt["processes"]["version_probe"]
+        if mutation == "probe-nonzero":
+            probe["exit_status"] = 1
+        elif mutation == "probe-stdout-drift":
+            probe["stdout"] = _stream(b"wrong version\n")
+        else:
+            probe["stderr"] = _stream(b"unexpected\n")
+        raw["compiler"]["version_probe"]["process"] = _projection(probe)
+        replace_raw = True
+    elif mutation == "compile-projection":
+        raw["invocation"]["process"]["duration_ns"] = 2
+        replace_raw = True
+    elif mutation == "probe-projection":
+        raw["compiler"]["version_probe"]["process"]["duration_ns"] = 2
+        replace_raw = True
+    elif mutation == "raw-tree-binding":
+        raw["host"]["mutated"] = True
+        _replace_failed_raw(receipt, raw, bind_tree=False)
+    elif mutation == "raw-receipt-mode":
+        receipt["worker_evidence"]["tree"]["files"][0]["mode_octal"] = "0644"
+        _recompute_failed_tree(receipt["worker_evidence"]["tree"])
+    elif mutation == "compiler-identity-changed":
+        raw["compiler"]["compile_launcher"]["identity_after_compile"]["inode"] = 99
+        replace_raw = True
+    elif mutation == "probe-identity-changed":
+        raw["compiler"]["version_probe"]["identity_after_compile"]["inode"] = 99
+        replace_raw = True
+    elif mutation == "source-integrity-false":
+        raw["integrity"]["source_unchanged"] = False
+        replace_raw = True
+    elif mutation == "package-integrity-false":
+        raw["integrity"]["source_package_unchanged"] = False
+        replace_raw = True
+    elif mutation == "package-integrity-error":
+        raw["integrity"]["package_integrity_error"] = "retained error"
+        replace_raw = True
+    elif mutation == "source-digest-crossbind":
+        raw["integrity"]["source_closure_sha256_after"] = "0" * 64
+        replace_raw = True
+    elif mutation == "package-digest-crossbind":
+        raw["integrity"]["package_tree_sha256_after"] = "0" * 64
+        replace_raw = True
+    elif mutation == "source-record-content":
+        raw["source"]["files"][0]["sha256"] = "0" * 64
+        replace_raw = True
+    elif mutation == "source-record-fields":
+        raw["source"]["files"][0]["mode_octal"] = "0644"
+        replace_raw = True
+    elif mutation in {
+        "source-record-duplicate",
+        "source-record-unsafe",
+        "source-record-order",
+    }:
+        files = raw["source"]["files"]
+        if mutation == "source-record-duplicate":
+            files.append(copy.deepcopy(files[0]))
+        elif mutation == "source-record-unsafe":
+            files[0]["path"] = "../unsafe.csl"
+        else:
+            files.reverse()
+        source_sha256 = hashlib.sha256(contract.canonical_json_bytes(files)).hexdigest()
+        raw["source"]["closure_sha256"] = source_sha256
+        raw["integrity"]["source_closure_sha256_after"] = source_sha256
+        replace_raw = True
+    elif mutation == "source-closure":
+        raw["source"]["closure_sha256"] = "0" * 64
+        raw["integrity"]["source_closure_sha256_after"] = "0" * 64
+        replace_raw = True
+    elif mutation == "package-tree-content":
+        tree = receipt["worker_evidence"]["tree"]
+        record = next(
+            item
+            for item in tree["files"]
+            if item["path"] == "source-package/layout.csl"
+        )
+        record["sha256"] = "0" * 64
+        _recompute_failed_tree(tree)
+    elif mutation == "package-tree-hash":
+        raw["source"]["package_tree_sha256"] = "0" * 64
+        raw["integrity"]["package_tree_sha256_after"] = "0" * 64
+        replace_raw = True
+    elif mutation == "package-bytes":
+        raw["source"]["package_bytes"] += 1
+        replace_raw = True
+    elif mutation == "package-manifest":
+        raw["source"]["package_manifest_sha256"] = "0" * 64
+        replace_raw = True
+    elif mutation == "package-manifest-missing":
+        tree = receipt["worker_evidence"]["tree"]
+        tree["files"] = [
+            item
+            for item in tree["files"]
+            if item["path"] != "source-package/manifest.json"
+        ]
+        _recompute_failed_tree(tree)
+        package_records = [
+            {
+                "path": item["path"][len("source-package/") :],
+                "sha256": item["sha256"],
+                "size_bytes": item["size_bytes"],
+            }
+            for item in tree["files"]
+            if item["path"].startswith("source-package/")
+            and not item["path"].startswith("source-package/out/")
+        ]
+        package_tree_sha256 = hashlib.sha256(
+            contract.canonical_json_bytes(package_records)
+        ).hexdigest()
+        raw["source"]["package_tree_sha256"] = package_tree_sha256
+        raw["integrity"]["package_tree_sha256_after"] = package_tree_sha256
+        raw["source"]["package_bytes"] = sum(
+            int(item["size_bytes"]) for item in package_records
+        )
+        replace_raw = True
+    elif mutation == "package-tree-duplicate":
+        tree = receipt["worker_evidence"]["tree"]
+        record = next(
+            item
+            for item in tree["files"]
+            if item["path"] == "source-package/layout.csl"
+        )
+        tree["files"].append(copy.deepcopy(record))
+        tree["files"].sort(key=lambda item: item["path"])
+        _recompute_failed_tree(tree)
+    elif mutation == "package-tree-unsafe":
+        tree = receipt["worker_evidence"]["tree"]
+        record = next(
+            item
+            for item in tree["files"]
+            if item["path"] == "source-package/layout.csl"
+        )
+        record["path"] = "source-package/../unsafe.csl"
+        tree["files"].sort(key=lambda item: item["path"])
+        _recompute_failed_tree(tree)
+    elif mutation == "package-tree-order":
+        tree = receipt["worker_evidence"]["tree"]
+        tree["files"].reverse()
+        _recompute_failed_tree(tree)
+    elif mutation == "output-status":
+        raw["compiled_output"]["valid"] = False
+        replace_raw = True
+    elif mutation == "output-file-binding":
+        raw["compiled_output"]["files"][0]["sha256"] = "0" * 64
+        replace_raw = True
+    elif mutation == "output-total":
+        raw["compiled_output"]["total_bytes"] = 4
+        replace_raw = True
+    elif mutation == "output-tree-sha":
+        raw["compiled_output"]["tree_sha256"] = "0" * 64
+        replace_raw = True
+    elif mutation == "output-tree-file":
+        tree = receipt["worker_evidence"]["tree"]
+        tree["files"].append(
+            {
+                "mode_octal": "0600",
+                "path": "source-package/out/extra.bin",
+                "sha256": hashlib.sha256(b"x").hexdigest(),
+                "size_bytes": 1,
+            }
+        )
+        tree["files"].sort(key=lambda item: str(item["path"]))
+        _recompute_failed_tree(tree)
+    elif mutation == "terminal-reason":
+        receipt["outcome"]["reason_codes"] = ["other-failure"]
+    elif mutation == "terminal-error-code":
+        receipt["errors"][0]["code"] = "other-failure"
+    else:
+        raise AssertionError(f"unhandled mutation: {mutation}")
+
+    if replace_raw:
+        _replace_failed_raw(receipt, raw)
+    with pytest.raises(contract.D0ContractError):
+        contract.validate_receipt(receipt)
 
 
 @pytest.mark.parametrize(

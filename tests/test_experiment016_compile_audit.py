@@ -5,12 +5,11 @@ import hashlib
 import importlib
 import importlib.util
 import json
-from pathlib import Path
 import struct
 import sys
+from pathlib import Path
 
 import pytest
-
 
 REPO = Path(__file__).resolve().parents[1]
 EXPERIMENT = REPO / "experiments/016_generic_csl_backend"
@@ -238,9 +237,7 @@ def _elf64(
         input_words[3 * 2] ^= 1
 
     # name, type, flags, address, payload, memory size, link, entry size
-    sections: list[
-        tuple[str, int, int, int, bytes, int, int, int]
-    ] = [
+    sections: list[tuple[str, int, int, int, bytes, int, int, int]] = [
         ("", 0, 0, 0, b"", 0, 0, 0),
         (".pe_debug_info", 1, 0, 0, debug, len(debug), 0, 0),
         (".symtab", 2, 0, 0, bytes(symtab), len(symtab), 4, 24),
@@ -311,9 +308,7 @@ def _elf64(
 
     payload = bytearray(b"\0" * 64)
     offsets: list[int] = []
-    for _name, section_type, _flags, _address, data, _size, _link, _entry in (
-        sections
-    ):
+    for _name, section_type, _flags, _address, data, _size, _link, _entry in sections:
         if section_type == 8:
             offsets.append(len(payload))
             continue
@@ -442,9 +437,7 @@ def _bindings(tmp_path: Path) -> object:
     for name, payload in files.items():
         (sdk / name).write_bytes(payload)
     cslc = AUDIT._exact_file_identity(sdk / "cslc", parent=sdk)
-    version_probe = AUDIT._exact_file_identity(
-        sdk / "cslc-version-probe", parent=sdk
-    )
+    version_probe = AUDIT._exact_file_identity(sdk / "cslc-version-probe", parent=sdk)
     cs_python = AUDIT._exact_file_identity(sdk / "cs_python", parent=sdk)
     sif = AUDIT._exact_file_identity(sdk / "sdk.sif", parent=sdk)
     auditor = AUDIT._exact_file_identity(
@@ -494,9 +487,7 @@ def _write_output(
     (output / "out.json").write_bytes(
         AUDIT._canonical_json_bytes({"params": params, "colors": {}}) + b"\n"
     )
-    (output / "bin/out_rpc.json").write_bytes(
-        _rpc_payload(missing_symbol=missing_rpc)
-    )
+    (output / "bin/out_rpc.json").write_bytes(_rpc_payload(missing_symbol=missing_rpc))
     for px in range(3):
         (output / f"bin/out_{px}_0.elf").write_bytes(
             _elf64(
@@ -519,12 +510,10 @@ def _write_output(
         "num_demux": "1",
     }
     (output / "east/out.json").write_bytes(
-        AUDIT._canonical_json_bytes({"params": east_params, "colors": {}})
-        + b"\n"
+        AUDIT._canonical_json_bytes({"params": east_params, "colors": {}}) + b"\n"
     )
     (output / "west/out.json").write_bytes(
-        AUDIT._canonical_json_bytes({"params": west_params, "colors": {}})
-        + b"\n"
+        AUDIT._canonical_json_bytes({"params": west_params, "colors": {}}) + b"\n"
     )
 
 
@@ -619,16 +608,12 @@ def _build_run(
             "files": _file_records(source_facts),
             "image_sha256": AUDIT.FROZEN_IMAGE_SHA256,
             "package_bytes": package_snapshot.total_bytes,
-            "package_manifest_sha256": (
-                AUDIT.FROZEN_PACKAGE_MANIFEST_SHA256
-            ),
+            "package_manifest_sha256": (AUDIT.FROZEN_PACKAGE_MANIFEST_SHA256),
             "package_tree_sha256": package_snapshot.file_tree_sha256,
         },
         "trust": dict(AUDIT._EXPECTED_TRUST_RECORD),
         "wrapper": {
-            "path": (
-                "experiments/016_generic_csl_backend/compile_development.py"
-            ),
+            "path": ("experiments/016_generic_csl_backend/compile_development.py"),
             "sha256": wrapper.sha256,
             "size_bytes": wrapper.size_bytes,
         },
@@ -667,9 +652,7 @@ def test_valid_tree_issues_opaque_timing_ineligible_authorization(
 
     assert type(authorization) is AUDIT.CompileAuditAuthorization
     assert authorization.run_root == run_root.resolve()
-    assert authorization.compile_root == (
-        run_root / "source-package/out"
-    ).resolve()
+    assert authorization.compile_root == (run_root / "source-package/out").resolve()
     assert authorization.compiler_output_state == "pristine"
     assert authorization.timing_eligible is False
     assert authorization.compiler_facts.architecture == "wse3"
@@ -679,8 +662,7 @@ def test_valid_tree_issues_opaque_timing_ineligible_authorization(
         for image in authorization.compiler_facts.pe_images
     )
     assert {
-        payload.relative_path
-        for payload in authorization.frozen_binary_payloads
+        payload.relative_path for payload in authorization.frozen_binary_payloads
     } == {
         f"images/rank-{rank}/{name}"
         for rank in range(3)
@@ -769,9 +751,7 @@ def test_pristine_authority_rejects_direct_execution_transition(
     tmp_path: Path,
 ) -> None:
     run_root, bindings = _build_run(tmp_path)
-    authorization = AUDIT._issue_authorization(
-        _audit(run_root, bindings)
-    )
+    authorization = AUDIT._issue_authorization(_audit(run_root, bindings))
     with pytest.raises(
         AUDIT.AuthorizationError,
         match="only authorize initial materialization",
@@ -917,9 +897,7 @@ def test_materialization_rejects_extra_empty_directory(
     tmp_path: Path,
 ) -> None:
     run_root, bindings = _build_run(tmp_path)
-    authorization = AUDIT._issue_authorization(
-        _audit(run_root, bindings)
-    )
+    authorization = AUDIT._issue_authorization(_audit(run_root, bindings))
     compile_root = authorization.compile_root
     consumed = AUDIT.consume_compile_authorization(
         authorization,

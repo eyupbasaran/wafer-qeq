@@ -5,12 +5,11 @@ from __future__ import annotations
 import hashlib
 import importlib
 import json
-from pathlib import Path
 import re
 import struct
+from pathlib import Path
 
 import pytest
-
 
 API = importlib.import_module("experiments.016_generic_csl_backend.descriptor_2d_v2")
 CANDIDATE = importlib.import_module(
@@ -91,6 +90,13 @@ def test_layout_source_pin_is_resolved_and_exact():
     assert hashlib.sha256(CANDIDATE.LAYOUT_PATH.read_bytes()).hexdigest() == expected
 
 
+def test_base_pe_source_pin_tracks_sdk_2_10_identifier_repair():
+    expected = "2459bbd673c39ba5baa71aa1a5ef33f643cc1935d1e3bd430a07423e45486662"
+    assert CANDIDATE.BASE_PE_SHA256 == expected
+    assert re.fullmatch(r"[0-9a-f]{64}", CANDIDATE.BASE_PE_SHA256)
+    assert hashlib.sha256(CANDIDATE.BASE_PE_PATH.read_bytes()).hexdigest() == expected
+
+
 @pytest.mark.parametrize("kind", EXPECTED)
 def test_payloads_are_deterministic_exact_and_non_authorizing(kind):
     width, height, fixture_id = EXPECTED[kind]
@@ -99,6 +105,11 @@ def test_payloads_are_deterministic_exact_and_non_authorizing(kind):
     first = CANDIDATE.build_candidate_payloads(kind)
     second = CANDIDATE.build_candidate_payloads(kind)
     assert first == second
+    pe = first["pe.csl"].decode("ascii")
+    pe_code = "\n".join(line.split("//", 1)[0] for line in pe.splitlines())
+    assert pe.count("const action_direction: u32") == 3
+    assert re.search(r"\bdirection\b", pe_code) is None
+    assert len(re.findall(r"\baction_direction\b", pe_code)) == 13
 
     expected_files = {
         "layout.csl",

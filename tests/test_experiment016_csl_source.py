@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-from dataclasses import replace
 import hashlib
 import importlib
 import importlib.util
 import json
-from pathlib import Path
+import re
 import struct
 import sys
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
-
 
 REPO = Path(__file__).resolve().parents[1]
 EXPERIMENT = REPO / "experiments/016_generic_csl_backend"
@@ -70,10 +70,26 @@ def test_layout_uses_one_program_for_all_ranks_and_fixed_exports() -> None:
     assert "if (rank == 0)" not in pe
     assert "if (rank == 1)" not in pe
     assert "if (rank == 2)" not in pe
-    assert "direction == DIRECTION_EAST" in pe
-    assert "direction == DIRECTION_WEST" in pe
+    pe_code = "\n".join(line.split("//", 1)[0] for line in pe.splitlines())
+    assert pe.count("const action_direction: u32") == 3
+    assert re.search(r"\bdirection\b", pe_code) is None
+    assert len(re.findall(r"\baction_direction\b", pe_code)) == 7
+    assert "action_direction == DIRECTION_EAST" in pe
+    assert "action_direction == DIRECTION_WEST" in pe
+    assert "const direction:" not in pe
     assert "dispatch_send(action)" in pe
     assert "dispatch_receive(action)" in pe
+
+
+def test_sdk_2_10_identifier_repair_is_lexically_minimal() -> None:
+    repaired = (EXPERIMENT / "pe.csl").read_bytes()
+    replacement = b"action_direction"
+    assert repaired.count(replacement) == 7
+    normalized = repaired.replace(replacement, b"direction")
+    assert len(normalized) == 30_598
+    assert hashlib.sha256(normalized).hexdigest() == (
+        "84f333779d364a6bfbd16066d4441a602f0d5e25932e6d9759497d7cd974d6ed"
+    )
 
 
 def test_csl_constants_track_the_le_u32_abi_and_poison_contract() -> None:

@@ -2,18 +2,17 @@ from __future__ import annotations
 
 import ast
 import base64
-from copy import deepcopy
 import hashlib
 import importlib
 import json
 import os
-from pathlib import Path, PurePosixPath
 import sys
 import threading
 import types
+from copy import deepcopy
+from pathlib import Path, PurePosixPath
 
 import pytest
-
 
 if os.name == "nt" and "fcntl" not in sys.modules:
     _fcntl_stub = types.ModuleType("fcntl")

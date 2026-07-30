@@ -303,6 +303,20 @@ COMPILE_ARGV: Final = [
 ]
 VERSION_PROBE_ARGV: Final = ["cslc-version-probe", "--version"]
 EXPECTED_VERSION_STDOUT: Final = b"CSL version 2.10 (Cerebras SDK)\n"
+CSLC_SHA256: Final = "e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3"
+CSLC_SIZE_BYTES: Final = 413
+VERSION_PROBE_SHA256: Final = CONTROL_BINDINGS["version_probe"]["sha256"]
+VERSION_PROBE_SIZE_BYTES: Final = CONTROL_BINDINGS["version_probe"]["size_bytes"]
+WORKER_TIMEOUT_SECONDS: Final = 60
+WORKER_MAX_STREAM_BYTES: Final = 4 * 1024 * 1024
+WORKER_MAX_TREE_ENTRIES: Final = 100_000
+WORKER_MAX_TREE_BYTES: Final = 2 * 1024 * 1024 * 1024
+WORKER_INVOCATION_LIMITS: Final = {
+    "max_stream_bytes_per_stream": WORKER_MAX_STREAM_BYTES,
+    "max_tree_bytes": WORKER_MAX_TREE_BYTES,
+    "max_tree_entries": WORKER_MAX_TREE_ENTRIES,
+    "timeout_seconds": WORKER_TIMEOUT_SECONDS,
+}
 
 MAX_RECEIPT_BYTES: Final = 64 * 1024 * 1024
 MAX_EMBEDDED_JSON_BYTES: Final = 32 * 1024 * 1024
@@ -1830,6 +1844,469 @@ def _process_projection(value: dict[str, object]) -> dict[str, object]:
     }
 
 
+_WORKER_IDENTITY_KEYS = {
+    "available",
+    "device",
+    "error",
+    "inode",
+    "mtime_ns",
+    "sha256",
+    "size_bytes",
+}
+
+
+def _validate_worker_identity(
+    raw: object,
+    context: str,
+    *,
+    expected_sha256: str,
+    expected_size_bytes: int,
+) -> dict[str, object]:
+    value = _object(raw, context)
+    _keys(value, _WORKER_IDENTITY_KEYS, context)
+    if (
+        _boolean(value["available"], f"{context}.available") is not True
+        or value["error"] is not None
+    ):
+        raise D0ContractError(f"{context} is unavailable")
+    for name in ("device", "inode", "mtime_ns", "size_bytes"):
+        _integer(value[name], f"{context}.{name}")
+    _hex(value["sha256"], f"{context}.sha256")
+    if value["sha256"] != expected_sha256 or value["size_bytes"] != expected_size_bytes:
+        raise D0ContractError(f"{context} identity differs")
+    return value
+
+
+def _failed_worker_source_records(raw: object) -> list[dict[str, object]]:
+    values = _array(raw, "embedded worker receipt.source.files")
+    records: list[dict[str, object]] = []
+    paths: list[str] = []
+    for index, raw_record in enumerate(values):
+        context = f"embedded worker receipt.source.files[{index}]"
+        record = _object(raw_record, context)
+        _keys(record, {"path", "sha256", "size_bytes"}, context)
+        path = _safe_relative(record["path"], f"{context}.path")
+        digest = _hex(record["sha256"], f"{context}.sha256")
+        size = _integer(record["size_bytes"], f"{context}.size_bytes")
+        paths.append(path)
+        records.append({"path": path, "sha256": digest, "size_bytes": size})
+    if paths != sorted(set(paths)):
+        raise D0ContractError(
+            "embedded worker source files are not safe, unique, and path-sorted"
+        )
+    return records
+
+
+def _validate_failed_worker_source(raw: object) -> dict[str, object]:
+    value = _object(raw, "embedded worker receipt.source")
+    _keys(
+        value,
+        {
+            "closure_sha256",
+            "device_program_sha256",
+            "files",
+            "image_sha256",
+            "package_bytes",
+            "package_manifest_sha256",
+            "package_tree_sha256",
+        },
+        "embedded worker receipt.source",
+    )
+    for name in (
+        "closure_sha256",
+        "device_program_sha256",
+        "image_sha256",
+        "package_manifest_sha256",
+        "package_tree_sha256",
+    ):
+        _hex(value[name], f"embedded worker receipt.source.{name}")
+    records = _failed_worker_source_records(value["files"])
+    if (
+        value["closure_sha256"]
+        != hashlib.sha256(canonical_json_bytes(records)).hexdigest()
+    ):
+        raise D0ContractError("embedded worker source closure binding differs")
+    _integer(
+        value["package_bytes"],
+        "embedded worker receipt.source.package_bytes",
+        maximum=WORKER_MAX_TREE_BYTES,
+    )
+    return value
+
+
+def _validate_failed_worker_package(
+    source: dict[str, object],
+    *,
+    tree: dict[str, object],
+) -> None:
+    prefix = "source-package/"
+    output_prefix = "source-package/out/"
+    records: list[dict[str, object]] = []
+    paths: list[str] = []
+    for item in tree["files"]:
+        full_path = str(item["path"])
+        if not full_path.startswith(prefix) or full_path.startswith(output_prefix):
+            continue
+        path = _safe_relative(
+            full_path[len(prefix) :],
+            "worker_evidence.tree static source-package path",
+        )
+        paths.append(path)
+        records.append(
+            {
+                "path": path,
+                "sha256": item["sha256"],
+                "size_bytes": item["size_bytes"],
+            }
+        )
+    if paths != sorted(set(paths)):
+        raise D0ContractError(
+            "retained static source-package files are not unique/path-sorted"
+        )
+    manifests = [item for item in records if item["path"] == "manifest.json"]
+    if (
+        source["package_tree_sha256"]
+        != hashlib.sha256(canonical_json_bytes(records)).hexdigest()
+        or source["package_bytes"] != sum(int(item["size_bytes"]) for item in records)
+        or len(manifests) != 1
+        or source["package_manifest_sha256"] != manifests[0]["sha256"]
+    ):
+        raise D0ContractError(
+            "embedded worker source-package claims/tree binding differs"
+        )
+
+
+def _validate_failed_worker_compiler(
+    raw: object,
+    *,
+    processes: dict[str, object],
+    repository_root: str,
+) -> None:
+    compiler = _object(raw, "embedded worker receipt.compiler")
+    _keys(
+        compiler,
+        {"compile_launcher", "version_probe"},
+        "embedded worker receipt.compiler",
+    )
+    launcher = _object(
+        compiler["compile_launcher"],
+        "embedded worker receipt.compiler.compile_launcher",
+    )
+    _keys(
+        launcher,
+        {
+            "identity_after_compile",
+            "identity_after_probe",
+            "identity_before",
+            "requested_path",
+            "resolved_path",
+        },
+        "embedded worker receipt.compiler.compile_launcher",
+    )
+    launcher_identities = [
+        _validate_worker_identity(
+            launcher[name],
+            f"embedded worker receipt.compiler.compile_launcher.{name}",
+            expected_sha256=CSLC_SHA256,
+            expected_size_bytes=CSLC_SIZE_BYTES,
+        )
+        for name in (
+            "identity_before",
+            "identity_after_probe",
+            "identity_after_compile",
+        )
+    ]
+    if (
+        launcher["requested_path"] != str(CSLC_PATH)
+        or launcher["resolved_path"] != str(CSLC_PATH)
+        or launcher_identities[0] != launcher_identities[1]
+        or launcher_identities[0] != launcher_identities[2]
+    ):
+        raise D0ContractError("embedded compile-launcher identity differs")
+
+    probe = _object(
+        compiler["version_probe"],
+        "embedded worker receipt.compiler.version_probe",
+    )
+    _keys(
+        probe,
+        {
+            "host_launcher_argv",
+            "identity_after_compile",
+            "identity_after_probe",
+            "identity_before",
+            "internal_target_path",
+            "process",
+            "requested_path",
+            "resolved_path",
+            "target_argv",
+        },
+        "embedded worker receipt.compiler.version_probe",
+    )
+    probe_identities = [
+        _validate_worker_identity(
+            probe[name],
+            f"embedded worker receipt.compiler.version_probe.{name}",
+            expected_sha256=str(VERSION_PROBE_SHA256),
+            expected_size_bytes=int(VERSION_PROBE_SIZE_BYTES),
+        )
+        for name in (
+            "identity_before",
+            "identity_after_probe",
+            "identity_after_compile",
+        )
+    ]
+    expected_probe_path = str(
+        PurePosixPath(repository_root) / CONTROL_BINDINGS["version_probe"]["path"]
+    )
+    if (
+        probe["host_launcher_argv"] != VERSION_PROBE_ARGV
+        or probe["requested_path"] != expected_probe_path
+        or probe["resolved_path"] != expected_probe_path
+        or probe["internal_target_path"] != str(IN_SIF_CSLC_DRIVER_PATH)
+        or probe["target_argv"] != [str(IN_SIF_CSLC_DRIVER_PATH), "--version"]
+        or probe_identities[0] != probe_identities[1]
+        or probe_identities[0] != probe_identities[2]
+        or probe["process"] != _process_projection(processes["version_probe"])
+    ):
+        raise D0ContractError("embedded version-probe identity differs")
+
+
+def _failed_worker_output_records(raw: object) -> list[dict[str, object]]:
+    values = _array(raw, "embedded worker receipt.compiled_output.files")
+    records: list[dict[str, object]] = []
+    paths: list[str] = []
+    for index, raw_record in enumerate(values):
+        context = f"embedded worker receipt.compiled_output.files[{index}]"
+        record = _object(raw_record, context)
+        _keys(record, {"path", "sha256", "size_bytes"}, context)
+        path = _safe_relative(record["path"], f"{context}.path")
+        digest = _hex(record["sha256"], f"{context}.sha256")
+        size = _integer(
+            record["size_bytes"],
+            f"{context}.size_bytes",
+            maximum=WORKER_MAX_TREE_BYTES,
+        )
+        paths.append(path)
+        records.append({"path": path, "sha256": digest, "size_bytes": size})
+    if paths != sorted(set(paths)):
+        raise D0ContractError("embedded worker output files are not unique/sorted")
+    return records
+
+
+def _validate_failed_worker_output(
+    raw: object,
+    *,
+    tree: dict[str, object],
+) -> None:
+    output = _object(raw, "embedded worker receipt.compiled_output")
+    _keys(
+        output,
+        {
+            "exists",
+            "files",
+            "integrity_error",
+            "relative_root",
+            "total_bytes",
+            "tree_sha256",
+            "valid",
+        },
+        "embedded worker receipt.compiled_output",
+    )
+    if (
+        output["exists"] is not True
+        or output["valid"] is not True
+        or output["integrity_error"] is not None
+        or output["relative_root"] != "source-package/out"
+        or "source-package/out"
+        not in {str(item["path"]) for item in tree["directories"]}
+    ):
+        raise D0ContractError("embedded failed-compile output status differs")
+    claims = _failed_worker_output_records(output["files"])
+    _integer(
+        output["total_bytes"],
+        "embedded worker receipt.compiled_output.total_bytes",
+        maximum=WORKER_MAX_TREE_BYTES,
+    )
+    _hex(output["tree_sha256"], "embedded worker receipt.compiled_output.tree_sha256")
+    prefix = "source-package/out/"
+    observed = [
+        {
+            "path": str(item["path"])[len(prefix) :],
+            "sha256": item["sha256"],
+            "size_bytes": item["size_bytes"],
+        }
+        for item in tree["files"]
+        if str(item["path"]).startswith(prefix)
+    ]
+    total_bytes = sum(int(item["size_bytes"]) for item in observed)
+    if (
+        claims != observed
+        or output["total_bytes"] != total_bytes
+        or output["tree_sha256"]
+        != hashlib.sha256(canonical_json_bytes(claims)).hexdigest()
+    ):
+        raise D0ContractError("failed-compile output/tree binding differs")
+
+
+def _validate_retained_compile_failure(
+    raw: object,
+    *,
+    processes: dict[str, object],
+    repository_root: str,
+) -> None:
+    if set(processes) != {"compile", "version_probe"}:
+        raise D0ContractError("retained compile failure process journal is incomplete")
+    expected_worker_root = CAMPAIGN_ROOT / "worker" / "compile"
+    expected_cwd = str(expected_worker_root / "source-package")
+    if any(
+        processes[name]["cwd"] != expected_cwd for name in ("version_probe", "compile")
+    ):
+        raise D0ContractError("retained compile failure process cwd differs")
+    compile_process = processes["compile"]
+    if (
+        type(compile_process["exit_status"]) is not int
+        or compile_process["exit_status"] <= 0
+        or compile_process["capture_complete"] is not True
+        or compile_process["group_termination_attempted"] is not False
+        or compile_process["group_termination_result"] != "not-needed"
+        or compile_process["interruption_signal"] is not None
+        or compile_process["output_limit_exceeded"] is not False
+        or compile_process["timed_out"] is not False
+    ):
+        raise D0ContractError("compiler is not a clean retained failure")
+    _decode_stream(
+        compile_process["stdout"],
+        "processes.compile.stdout",
+        require_complete=True,
+    )
+    _decode_stream(
+        compile_process["stderr"],
+        "processes.compile.stderr",
+        require_complete=True,
+    )
+
+    evidence = _object(raw, "worker_evidence")
+    _keys(evidence, {"importer", "raw_receipt", "tree"}, "worker_evidence")
+    if evidence["importer"] is not None:
+        raise D0ContractError("retained compile failure importer is not null")
+    raw_record, _, receipt = _decode_json_evidence(
+        evidence["raw_receipt"],
+        "worker_evidence.raw_receipt",
+    )
+    expected_raw_path = str(expected_worker_root / "development-compile-receipt.json")
+    if raw_record["path"] != expected_raw_path:
+        raise D0ContractError("retained compile failure raw-receipt path differs")
+    tree = _validate_tree(evidence["tree"])
+    top_files = {
+        str(item["path"]) for item in tree["files"] if "/" not in str(item["path"])
+    }
+    top_directories = {
+        str(item["path"])
+        for item in tree["directories"]
+        if "/" not in str(item["path"])
+    }
+    if top_files != {"development-compile-receipt.json"} or top_directories != {
+        "source-package"
+    }:
+        raise D0ContractError("retained compile failure tree boundary differs")
+    matching = [
+        item
+        for item in tree["files"]
+        if item["path"] == "development-compile-receipt.json"
+    ]
+    if (
+        len(matching) != 1
+        or matching[0]["mode_octal"] != "0600"
+        or matching[0]["sha256"] != raw_record["sha256"]
+        or matching[0]["size_bytes"] != raw_record["size_bytes"]
+    ):
+        raise D0ContractError("retained failure tree/raw receipt binding differs")
+    _keys(
+        receipt,
+        {
+            "compiled_output",
+            "compiler",
+            "host",
+            "integrity",
+            "invocation",
+            "outcome",
+            "receipt_schema",
+            "receipt_version",
+            "source",
+            "trust",
+            "wrapper",
+        },
+        "embedded worker receipt",
+    )
+    if (
+        receipt["receipt_schema"] != WORKER_RECEIPT_SCHEMA
+        or receipt["receipt_version"] != WORKER_RECEIPT_VERSION
+        or receipt["outcome"] != "compile-failed"
+        or receipt["trust"] != WORKER_TRUST
+    ):
+        raise D0ContractError("embedded failed worker receipt boundary differs")
+    expected_worker = CONTROL_BINDINGS["worker"]
+    if receipt["wrapper"] != {
+        "path": expected_worker["path"],
+        "sha256": expected_worker["sha256"],
+        "size_bytes": expected_worker["size_bytes"],
+    }:
+        raise D0ContractError("embedded failed worker wrapper binding differs")
+    invocation = _object(
+        receipt["invocation"],
+        "embedded worker receipt.invocation",
+    )
+    _keys(
+        invocation,
+        {"argv", "limits", "process", "shell", "working_directory"},
+        "embedded worker receipt.invocation",
+    )
+    if (
+        invocation["argv"] != COMPILE_ARGV
+        or invocation["limits"] != WORKER_INVOCATION_LIMITS
+        or invocation["shell"] is not False
+        or invocation["working_directory"] != "source-package"
+        or invocation["process"] != _process_projection(compile_process)
+    ):
+        raise D0ContractError("embedded failed worker invocation differs")
+    _validate_failed_worker_compiler(
+        receipt["compiler"],
+        processes=processes,
+        repository_root=repository_root,
+    )
+    _object(receipt["host"], "embedded worker receipt.host")
+    source = _validate_failed_worker_source(receipt["source"])
+    integrity = _object(receipt["integrity"], "embedded worker receipt.integrity")
+    _keys(
+        integrity,
+        {
+            "compiler_unchanged",
+            "compiler_version_probe_unchanged",
+            "package_integrity_error",
+            "package_tree_sha256_after",
+            "source_closure_sha256_after",
+            "source_package_unchanged",
+            "source_unchanged",
+        },
+        "embedded worker receipt.integrity",
+    )
+    if (
+        integrity["compiler_unchanged"] is not True
+        or integrity["compiler_version_probe_unchanged"] is not True
+        or integrity["source_unchanged"] is not True
+        or integrity["source_package_unchanged"] is not True
+        or integrity["package_integrity_error"] is not None
+        or integrity["source_closure_sha256_after"] != source["closure_sha256"]
+        or integrity["package_tree_sha256_after"] != source["package_tree_sha256"]
+    ):
+        raise D0ContractError(
+            "embedded worker compiler/source/package integrity differs"
+        )
+    _validate_failed_worker_package(source, tree=tree)
+    _validate_failed_worker_output(receipt["compiled_output"], tree=tree)
+
+
 def _validate_worker_evidence(
     raw: object,
     *,
@@ -2133,16 +2610,11 @@ def _validate_complete_sections(
             repository_root=repository_root,
         )
     elif value["worker_evidence"] is not None:
-        evidence = _object(value["worker_evidence"], "worker_evidence")
-        _keys(evidence, {"importer", "raw_receipt", "tree"}, "worker_evidence")
-        for name in ("importer", "raw_receipt"):
-            if evidence[name] is not None:
-                _decode_json_evidence(
-                    evidence[name],
-                    f"worker_evidence.{name}",
-                )
-        if evidence["tree"] is not None:
-            _validate_tree(evidence["tree"])
+        _validate_retained_compile_failure(
+            value["worker_evidence"],
+            processes=processes,
+            repository_root=repository_root,
+        )
 
 
 def validate_pass_receipt(value: dict[str, object]) -> None:
@@ -2223,6 +2695,7 @@ def validate_failure_receipt(value: dict[str, object]) -> None:
                     contract_record=contract_record,
                 )
             environment_sha256: str | None = None
+            processes: dict[str, object] | None = None
             if "environment" in nonnull:
                 environment_sha256 = _validate_environment(
                     value["environment"],
@@ -2248,7 +2721,7 @@ def validate_failure_receipt(value: dict[str, object]) -> None:
                     raise D0ContractError(
                         "failure processes lack a literal environment"
                     )
-                _validate_processes(
+                processes = _validate_processes(
                     value["processes"],
                     attempt_started=str(attempt["started_utc"]),
                     attempt_ended=str(attempt["ended_utc"]),
@@ -2256,6 +2729,25 @@ def validate_failure_receipt(value: dict[str, object]) -> None:
                     repository_root=repository_root,
                     require_success=False,
                 )
+            if "worker_evidence" in nonnull:
+                assert processes is not None
+                _validate_retained_compile_failure(
+                    value["worker_evidence"],
+                    processes=processes,
+                    repository_root=repository_root,
+                )
+                if reasons != ["compiler-observation-failed"] or errors != [
+                    {
+                        "code": "compiler-observation-failed",
+                        "message": (
+                            "development compiler returned a retained compile failure"
+                        ),
+                        "step": "worker",
+                    }
+                ]:
+                    raise D0ContractError(
+                        "retained compile failure terminal reason differs"
+                    )
 
 
 def validate_receipt(value: dict[str, object]) -> None:

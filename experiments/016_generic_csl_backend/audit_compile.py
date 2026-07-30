@@ -14,21 +14,21 @@ construction or execution attempt must consume it first.
 from __future__ import annotations
 
 import base64
-from dataclasses import dataclass
-from enum import Enum
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
 import re
 import stat
 import struct
 import subprocess
 import sys
 import threading
-from typing import Callable
 import weakref
-
+from collections.abc import Callable
+from dataclasses import dataclass
+from enum import Enum
+from pathlib import Path, PurePosixPath
+from typing import Self
 
 RECEIPT_SCHEMA = "waferqeq.experiment016.development-compile-receipt"
 RECEIPT_VERSION = 3
@@ -81,14 +81,12 @@ DOCUMENTED_ARGV = (
 )
 
 FROZEN_PACKAGE_MANIFEST_SHA256 = (
-    "0ae930842692a605de62a9232d40fc782265d8e2d2bb23b32d19561118dc1b0f"
+    "e7f9e9f6859d9fc6bb57793d70f8e825e7dff26b06bbddd8dd222746adea4050"
 )
 FROZEN_COMPILE_REQUEST_SHA256 = (
     "79d507027842d9da1b563fdff8a4e7538b10a4028fd15cdbb8754d6a0bfb937d"
 )
-FROZEN_IMAGE_SHA256 = (
-    "363652048897ee769d4e3e4b6872e4041db65a855f44d60c5430ab8a627bf41a"
-)
+FROZEN_IMAGE_SHA256 = "363652048897ee769d4e3e4b6872e4041db65a855f44d60c5430ab8a627bf41a"
 FROZEN_DEVICE_PROGRAM_SHA256 = (
     "f1a6ad00add251bba20ec4cab7a9f14feaec12d7eda97e6682e88b9d8f05df7a"
 )
@@ -97,20 +95,16 @@ FROZEN_DEVICE_PROGRAM_SHA256 = (
 # wrapper.  A change on either side therefore breaks the binding rather than
 # silently changing both the producer and checker.
 FROZEN_SOURCE_SHA256 = {
-    "experiments/006_cho105_sparse_wse/third_party/"
-    "cerebras_allreduce/LICENSE": (
+    "experiments/006_cho105_sparse_wse/third_party/cerebras_allreduce/LICENSE": (
         "c95bae1d1ce0235ecccd3560b772ec1efb97f348a79f0fbe0a634f0c2ccefe2c"
     ),
-    "experiments/006_cho105_sparse_wse/third_party/"
-    "cerebras_allreduce/NOTICE": (
+    "experiments/006_cho105_sparse_wse/third_party/cerebras_allreduce/NOTICE": (
         "4d11985db5d873fea6df34936daca4e69fa0e57bf10ab4a35e16aba91e7a4448"
     ),
-    "experiments/006_cho105_sparse_wse/third_party/"
-    "cerebras_allreduce/layout.csl": (
+    "experiments/006_cho105_sparse_wse/third_party/cerebras_allreduce/layout.csl": (
         "c8cfc8e1ac6dbdffd35fb59d8b615f007ba7988a8e8958bb9dbe44957a0af6d3"
     ),
-    "experiments/006_cho105_sparse_wse/third_party/"
-    "cerebras_allreduce/pe.csl": (
+    "experiments/006_cho105_sparse_wse/third_party/cerebras_allreduce/pe.csl": (
         "6263e528ce2ad37e39b116d6ea348f9852cf45d19401b59602a631431c61c8fb"
     ),
     "experiments/016_generic_csl_backend/__init__.py": (
@@ -129,7 +123,7 @@ FROZEN_SOURCE_SHA256 = {
         "607575405ec18a945e5e66c9d0eded6b30960120e35120493b02278ce63dcf27"
     ),
     "experiments/016_generic_csl_backend/pe.csl": (
-        "84f333779d364a6bfbd16066d4441a602f0d5e25932e6d9759497d7cd974d6ed"
+        "2459bbd673c39ba5baa71aa1a5ef33f643cc1935d1e3bd430a07423e45486662"
     ),
     "experiments/016_generic_csl_backend/replay.py": (
         "51014e12dde94baff3653cd0bbe3008b78350a6b606df2fe44797d8576d13ea0"
@@ -144,21 +138,14 @@ FROZEN_SOURCE_SHA256 = {
 
 SDK_DIRECTORY = Path("/home/ubuntu/software/cerebras/sdk/cs_sdk")
 SDK_SIF_NAME = "sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif"
-SDK_SIF_SHA256 = (
-    "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"
-)
+SDK_SIF_SHA256 = "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"
 SDK_SIF_SIZE_BYTES = 3_456_897_024
-CSLC_SHA256 = (
-    "e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3"
-)
+CSLC_SHA256 = "e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3"
 CSLC_SIZE_BYTES = 413
-CS_PYTHON_SHA256 = (
-    "62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6"
-)
+CS_PYTHON_SHA256 = "62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6"
 CS_PYTHON_SIZE_BYTES = 881
 CSLC_DRIVER_INTERNAL_PATH = (
-    "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/"
-    "bin/cslc-driver"
+    "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc-driver"
 )
 EXPECTED_VERSION_PROBE_ARGUMENTS = ("--version",)
 EXPECTED_CSLC_VERSION_STDOUT = b"CSL version 2.10 (Cerebras SDK)\n"
@@ -202,9 +189,7 @@ RUNTIME_GENERATED_PATHS = frozenset(
 _PRISTINE_COMPILE_DIRECTORIES = frozenset(
     {"bin", "east", "east/bin", "west", "west/bin"}
 )
-_MATERIALIZED_COMPILE_DIRECTORIES = (
-    _PRISTINE_COMPILE_DIRECTORIES | {"generated"}
-)
+_MATERIALIZED_COMPILE_DIRECTORIES = _PRISTINE_COMPILE_DIRECTORIES | {"generated"}
 
 _REQUIRED_ELF_SECTIONS = frozenset(
     {
@@ -475,7 +460,7 @@ class CompileAuditAuthorization:
 
     __slots__ = ("__weakref__",)
 
-    def __new__(cls) -> CompileAuditAuthorization:
+    def __new__(cls) -> Self:
         raise TypeError("CompileAuditAuthorization has no public constructor")
 
     def __init_subclass__(cls, **kwargs: object) -> None:
@@ -528,7 +513,7 @@ class ConsumedCompileAuthorization:
 
     __slots__ = ("__weakref__",)
 
-    def __new__(cls) -> ConsumedCompileAuthorization:
+    def __new__(cls) -> Self:
         raise TypeError("ConsumedCompileAuthorization has no public constructor")
 
     def __init_subclass__(cls, **kwargs: object) -> None:
@@ -575,9 +560,9 @@ _CAPABILITY_LOCK = threading.Lock()
 _AUTHORIZATIONS: weakref.WeakKeyDictionary[
     CompileAuditAuthorization, _AuthorizationRecord
 ] = weakref.WeakKeyDictionary()
-_CONSUMED: weakref.WeakKeyDictionary[
-    ConsumedCompileAuthorization, _ConsumedRecord
-] = weakref.WeakKeyDictionary()
+_CONSUMED: weakref.WeakKeyDictionary[ConsumedCompileAuthorization, _ConsumedRecord] = (
+    weakref.WeakKeyDictionary()
+)
 
 
 def _canonical_json_bytes(value: object) -> bytes:
@@ -679,7 +664,9 @@ def _safe_directory(path: Path, *, parent: Path | None = None) -> Path:
         try:
             resolved.relative_to(parent)
         except ValueError as error:
-            raise AuditPathError(f"directory escapes its trusted root: {path}") from error
+            raise AuditPathError(
+                f"directory escapes its trusted root: {path}"
+            ) from error
     return resolved
 
 
@@ -733,9 +720,7 @@ def _observe_regular_file(
     except FileNotFoundError as error:
         raise AuditPathError(f"file disappeared while hashing: {path}") from error
     identity = _stat_identity(before)
-    if identity != _stat_identity(after_open) or identity != _stat_identity(
-        after_path
-    ):
+    if identity != _stat_identity(after_open) or identity != _stat_identity(after_path):
         raise AuditPathError(f"file changed while hashing: {path}")
     if read_count != int(before.st_size):
         raise AuditPathError(f"file size changed while hashing: {path}")
@@ -826,9 +811,7 @@ def _inventory_tree(
         directory_path = Path(directory)
         if directory_path == root:
             names[:] = [name for name in names if name not in exclude_top_level]
-            filenames = [
-                name for name in filenames if name not in exclude_top_level
-            ]
+            filenames = [name for name in filenames if name not in exclude_top_level]
         total_entries += len(names) + len(filenames)
         if total_entries > max_entries:
             raise AuditPathError("tree exceeds total-entry bound")
@@ -1173,8 +1156,7 @@ def _validate_package(
     )
     if (
         line_image.get("image_sha256") != FROZEN_IMAGE_SHA256
-        or line_image.get("device_program_sha256")
-        != FROZEN_DEVICE_PROGRAM_SHA256
+        or line_image.get("device_program_sha256") != FROZEN_DEVICE_PROGRAM_SHA256
     ):
         raise IdentityAuditError("line-image identity differs")
 
@@ -1192,11 +1174,9 @@ def _validate_package(
     ):
         raise ReceiptAuditError("receipt source-package inventory differs")
     if (
-        receipt_source.get("package_manifest_sha256")
-        != FROZEN_PACKAGE_MANIFEST_SHA256
+        receipt_source.get("package_manifest_sha256") != FROZEN_PACKAGE_MANIFEST_SHA256
         or receipt_source.get("image_sha256") != FROZEN_IMAGE_SHA256
-        or receipt_source.get("device_program_sha256")
-        != FROZEN_DEVICE_PROGRAM_SHA256
+        or receipt_source.get("device_program_sha256") != FROZEN_DEVICE_PROGRAM_SHA256
     ):
         raise ReceiptAuditError("receipt source-package identities differ")
 
@@ -1433,8 +1413,7 @@ def _parse_elf64(
         matches = [
             item
             for item in symbols
-            if item.name == f"trampoline.{name}"
-            or item.name.endswith(f".{name}")
+            if item.name == f"trampoline.{name}" or item.name.endswith(f".{name}")
         ]
         if len(matches) != 1:
             raise CompilerFactAuditError(
@@ -1461,8 +1440,7 @@ def _parse_elf64(
     dsr_records = [
         item
         for item in symbols
-        if item.name.startswith("__dsr_lowmeminit")
-        and item.size_bytes == 8
+        if item.name.startswith("__dsr_lowmeminit") and item.size_bytes == 8
     ]
     if len(dsr_records) < 4:
         raise CompilerFactAuditError(
@@ -1500,9 +1478,7 @@ def _parse_elf64(
         )
         allowed = frozenset({"id", "rx", "tx", "pos1", "known_names"})
         if not set(item).issubset(allowed) or "id" not in item:
-            raise CompilerFactAuditError(
-                f"{relative_path} color record fields differ"
-            )
+            raise CompilerFactAuditError(f"{relative_path} color record fields differ")
         color_id = _require_int(
             item["id"],
             context=f"{relative_path} color id",
@@ -1516,12 +1492,9 @@ def _parse_elf64(
         transmit_raw = item.get("tx", [])
         known_raw = item.get("known_names", [])
         if not all(
-            isinstance(value, list)
-            for value in (receive_raw, transmit_raw, known_raw)
+            isinstance(value, list) for value in (receive_raw, transmit_raw, known_raw)
         ):
-            raise CompilerFactAuditError(
-                f"{relative_path} color arrays are malformed"
-            )
+            raise CompilerFactAuditError(f"{relative_path} color arrays are malformed")
         if not all(
             isinstance(value, str)
             for value in (*receive_raw, *transmit_raw, *known_raw)
@@ -1581,9 +1554,7 @@ def _parse_elf64(
         expected_queue_colors["send_west"],
     )
     if tuple(item.color_id for item in queue_facts) != required_queue_colors:
-        raise CompilerFactAuditError(
-            f"{relative_path} queue/color bindings differ"
-        )
+        raise CompilerFactAuditError(f"{relative_path} queue/color bindings differ")
 
     blocked_ut_payload = _section_payload(
         payload,
@@ -1606,9 +1577,7 @@ def _parse_elf64(
         source_filename=filename,
         local_memory_high_watermark_bytes=high_watermark,
         local_memory_headroom_bytes=headroom,
-        local_memory_headroom_ppm=(
-            headroom * 1_000_000 // LOCAL_MEMORY_LIMIT_BYTES
-        ),
+        local_memory_headroom_ppm=(headroom * 1_000_000 // LOCAL_MEMORY_LIMIT_BYTES),
         sections=tuple(section_facts),
         tasks=tuple(task_facts),
         colors=tuple(colors),
@@ -1642,9 +1611,7 @@ def _validate_line_colors(
 ) -> None:
     by_id = {item.color_id: item for item in colors}
     if not set(range(4)).issubset(by_id) or 8 not in by_id:
-        raise CompilerFactAuditError(
-            f"{relative_path} lacks generic/all-reduce colors"
-        )
+        raise CompilerFactAuditError(f"{relative_path} lacks generic/all-reduce colors")
     px, py = coordinate
     if py != 0 or px not in range(3):
         raise CompilerFactAuditError(f"{relative_path} coordinate is out of line")
@@ -1656,18 +1623,10 @@ def _validate_line_colors(
         "send_west": "c_send_west",
     }
     expected_routes: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
-        "receive_west": (
-            (("west",), ("ramp",)) if px > 0 else ((), ())
-        ),
-        "send_east": (
-            (("ramp",), ("east",)) if px < 2 else ((), ())
-        ),
-        "receive_east": (
-            (("east",), ("ramp",)) if px < 2 else ((), ())
-        ),
-        "send_west": (
-            (("ramp",), ("west",)) if px > 0 else ((), ())
-        ),
+        "receive_west": ((("west",), ("ramp",)) if px > 0 else ((), ())),
+        "send_east": ((("ramp",), ("east",)) if px < 2 else ((), ())),
+        "receive_east": ((("east",), ("ramp",)) if px < 2 else ((), ())),
+        "send_west": ((("ramp",), ("west",)) if px > 0 else ((), ())),
     }
     for role, color_id in identifiers.items():
         fact = by_id[color_id]
@@ -1676,9 +1635,7 @@ def _validate_line_colors(
                 f"{relative_path} color {color_id} lacks role {role}"
             )
         if (fact.receive, fact.transmit) != expected_routes[role]:
-            raise CompilerFactAuditError(
-                f"{relative_path} route for {role} differs"
-            )
+            raise CompilerFactAuditError(f"{relative_path} route for {role} differs")
         if fact.position_one_receive is not None:
             raise CompilerFactAuditError(
                 f"{relative_path} generic color has unexpected pos1 route"
@@ -1693,14 +1650,10 @@ def _validate_line_colors(
             f"{relative_path} all-reduce color fact is incomplete"
         )
     memcpy_colors = [
-        fact
-        for fact in colors
-        if any("sys_mod" in name for name in fact.known_names)
+        fact for fact in colors if any("sys_mod" in name for name in fact.known_names)
     ]
     if {item.color_id for item in memcpy_colors} != {21, 22, 23}:
-        raise CompilerFactAuditError(
-            f"{relative_path} memcpy color facts differ"
-        )
+        raise CompilerFactAuditError(f"{relative_path} memcpy color facts differ")
 
 
 def _parse_rpc_symbols(
@@ -1727,9 +1680,7 @@ def _parse_rpc_symbols(
         if not required.issubset(item) or not set(item).issubset(
             required | {"immutable", "inputs"}
         ):
-            raise CompilerFactAuditError(
-                f"{relative_path} RPC symbol fields differ"
-            )
+            raise CompilerFactAuditError(f"{relative_path} RPC symbol fields differ")
         symbol_id = _require_int(
             item["id"],
             context=f"{relative_path} RPC id",
@@ -1742,8 +1693,7 @@ def _parse_rpc_symbols(
             symbol_id < 0
             or symbol_id in ids
             or not all(
-                isinstance(value, str)
-                for value in (kind, name, symbol_name, type_name)
+                isinstance(value, str) for value in (kind, name, symbol_name, type_name)
             )
             or name in names
             or kind not in {"Var", "Func"}
@@ -1770,8 +1720,7 @@ def _parse_rpc_symbols(
             )
         )
     observed = {
-        (item.name, item.symbol_name, item.kind, item.type_name)
-        for item in records
+        (item.name, item.symbol_name, item.kind, item.type_name) for item in records
     }
     if observed != set(EXPECTED_RPC_SYMBOLS):
         raise CompilerFactAuditError("compiler RPC symbol ledger differs")
@@ -1797,9 +1746,7 @@ def _parse_out_parameters(payload: bytes) -> tuple[tuple[str, int], ...]:
         )
     )
     if observed != EXPECTED_PARAMETERS:
-        raise CompilerFactAuditError(
-            f"compiled parameters differ: {observed!r}"
-        )
+        raise CompilerFactAuditError(f"compiled parameters differ: {observed!r}")
     return observed
 
 
@@ -1821,10 +1768,13 @@ def _validate_io_out_json(payload: bytes, *, direction: str) -> None:
         else {"height": 1, "width_west_buf": 0}
     )
     for name, expected in required.items():
-        if _require_int(
-            params.get(name),
-            context=f"{direction}/out.json parameter {name}",
-        ) != expected:
+        if (
+            _require_int(
+                params.get(name),
+                context=f"{direction}/out.json parameter {name}",
+            )
+            != expected
+        ):
             raise CompilerFactAuditError(
                 f"{direction}/out.json parameter {name} differs"
             )
@@ -1842,9 +1792,7 @@ def _audit_compiler_facts(
         "west/out.json",
     }
     if not required_metadata.issubset(files):
-        raise CompilerFactAuditError(
-            "compiled tree lacks out/RPC/east/west metadata"
-        )
+        raise CompilerFactAuditError("compiled tree lacks out/RPC/east/west metadata")
     bin_files = {
         name for name in files if PurePosixPath(name).parent.as_posix() == "bin"
     }
@@ -2007,10 +1955,9 @@ def _validate_receipt(
             }
         ),
     )
-    if (
-        compile_launcher["requested_path"] != os.fspath(bindings.cslc.path)
-        or compile_launcher["resolved_path"] != os.fspath(bindings.cslc.path)
-    ):
+    if compile_launcher["requested_path"] != os.fspath(
+        bindings.cslc.path
+    ) or compile_launcher["resolved_path"] != os.fspath(bindings.cslc.path):
         raise IdentityAuditError("receipt compile-launcher path differs")
     expected_compile_identity = {
         "available": True,
@@ -2032,10 +1979,7 @@ def _validate_receipt(
             "identity_after_compile",
         )
     )
-    if any(
-        identity != expected_compile_identity
-        for identity in compile_identities
-    ):
+    if any(identity != expected_compile_identity for identity in compile_identities):
         raise IdentityAuditError("receipt compile-launcher identities differ")
 
     if bindings.version_probe is None:
@@ -2059,14 +2003,11 @@ def _validate_receipt(
     )
     expected_probe_argv = list(bindings.version_probe_arguments)
     if (
-        version_probe["requested_path"]
-        != os.fspath(bindings.version_probe.path)
-        or version_probe["resolved_path"]
-        != os.fspath(bindings.version_probe.path)
+        version_probe["requested_path"] != os.fspath(bindings.version_probe.path)
+        or version_probe["resolved_path"] != os.fspath(bindings.version_probe.path)
         or version_probe["host_launcher_argv"]
         != ["cslc-version-probe", *expected_probe_argv]
-        or version_probe["internal_target_path"]
-        != bindings.version_probe_internal_path
+        or version_probe["internal_target_path"] != bindings.version_probe_internal_path
         or version_probe["target_argv"]
         != [bindings.version_probe_internal_path, *expected_probe_argv]
     ):
@@ -2097,10 +2038,7 @@ def _validate_receipt(
         version_probe["process"],
         context="receipt compiler.version_probe.process",
     )
-    if (
-        version_stdout != bindings.expected_version_stdout
-        or version_stderr != b""
-    ):
+    if version_stdout != bindings.expected_version_stdout or version_stderr != b"":
         raise IdentityAuditError("exact cslc version bytes differ")
 
     invocation = _require_object(
@@ -2195,8 +2133,7 @@ def _validate_receipt(
     ):
         raise ReceiptAuditError("receipt source closure digest differs")
     if package_snapshot is not None and (
-        integrity["package_tree_sha256_after"]
-        != package_snapshot.file_tree_sha256
+        integrity["package_tree_sha256_after"] != package_snapshot.file_tree_sha256
     ):
         raise ReceiptAuditError("receipt post-compile package digest differs")
 
@@ -2228,10 +2165,9 @@ def _validate_receipt(
     )
     if not output_facts:
         raise ReceiptAuditError("receipt compiled output is empty")
-    if (
-        output["tree_sha256"] != _file_tree_digest(output_facts)
-        or output["total_bytes"] != sum(item.size_bytes for item in output_facts)
-    ):
+    if output["tree_sha256"] != _file_tree_digest(output_facts) or output[
+        "total_bytes"
+    ] != sum(item.size_bytes for item in output_facts):
         raise ReceiptAuditError("receipt compiled-output aggregate differs")
 
     wrapper = _require_object(
@@ -2261,9 +2197,7 @@ def _compare_output_to_receipt(
     receipt_facts: tuple[FileFact, ...],
 ) -> str:
     generated = tuple(
-        item
-        for item in snapshot.files
-        if item.relative_path in RUNTIME_GENERATED_PATHS
+        item for item in snapshot.files if item.relative_path in RUNTIME_GENERATED_PATHS
     )
     unexpected_generated = tuple(
         item.relative_path
@@ -2286,16 +2220,12 @@ def _compare_output_to_receipt(
     directories = frozenset(snapshot.directories)
     if not generated_names:
         if directories != _PRISTINE_COMPILE_DIRECTORIES:
-            raise AuditPathError(
-                "pristine compiler-output directory ledger differs"
-            )
+            raise AuditPathError("pristine compiler-output directory ledger differs")
         return "pristine"
     if generated_names != RUNTIME_GENERATED_PATHS:
         raise AuditPathError("runtime materialization is partial")
     if directories != _MATERIALIZED_COMPILE_DIRECTORIES:
-        raise AuditPathError(
-            "materialized compiler-output directory ledger differs"
-        )
+        raise AuditPathError("materialized compiler-output directory ledger differs")
     raise CompilerFactAuditError(
         "runtime-generated ELF lineage contract is not frozen; "
         "materialized compiler output cannot be authorized"
@@ -2383,8 +2313,7 @@ def _run_git(
             ("git", "-C", os.fspath(repo_root), *argv),
             check=False,
             stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             timeout=10,
             shell=False,
         )
@@ -2572,30 +2501,20 @@ def require_compile_authorization(
     """
 
     if type(authorization) is not CompileAuditAuthorization:
-        raise AuthorizationError(
-            "compile authorization has wrong exact type"
-        )
+        raise AuthorizationError("compile authorization has wrong exact type")
     with _CAPABILITY_LOCK:
         record = _AUTHORIZATIONS.get(authorization)
     if record is None:
-        raise AuthorizationError(
-            "compile authorization is forged, stale, or consumed"
-        )
+        raise AuthorizationError("compile authorization is forged, stale, or consumed")
     requested = _safe_directory(Path(compile_root))
     if requested != record.compile_root:
-        raise AuthorizationError(
-            "compile root does not match authorization"
-        )
+        raise AuthorizationError("compile root does not match authorization")
     current = _inventory_tree(record.compile_root)
     if current != record.compile_snapshot:
-        raise AuthorizationError(
-            "compile tree changed after authorization"
-        )
+        raise AuthorizationError("compile tree changed after authorization")
     with _CAPABILITY_LOCK:
         if _AUTHORIZATIONS.get(authorization) is not record:
-            raise AuthorizationError(
-                "compile authorization became stale during check"
-            )
+            raise AuthorizationError("compile authorization became stale during check")
     return authorization
 
 
@@ -2692,12 +2611,9 @@ def audit_post_consumption_tree(
             or removed_names
             or changed_names
             or before_directories != _PRISTINE_COMPILE_DIRECTORIES
-            or after_directories
-            != _MATERIALIZED_COMPILE_DIRECTORIES
+            or after_directories != _MATERIALIZED_COMPILE_DIRECTORIES
         ):
-            raise AuthorizationError(
-                "runtime materialization tree delta differs"
-            )
+            raise AuthorizationError("runtime materialization tree delta differs")
         added = tuple(after_files[name] for name in sorted(added_names))
         unchanged = False
     else:
@@ -2716,6 +2632,7 @@ def audit_post_consumption_tree(
 
 
 __all__ = [
+    "PRODUCTION_AUTHORIZATION_READY",
     "AuthorizationError",
     "AuthorizationPurpose",
     "CompileAuditAuthorization",
@@ -2727,7 +2644,6 @@ __all__ = [
     "FrozenBinaryPayload",
     "IdentityAuditError",
     "PostConsumptionTreeEvidence",
-    "PRODUCTION_AUTHORIZATION_READY",
     "ReceiptAuditError",
     "audit_compile_tree",
     "audit_post_consumption_tree",

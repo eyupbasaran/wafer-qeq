@@ -2,20 +2,19 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import io
 import importlib
 import importlib.util
+import io
 import json
 import os
-from pathlib import Path
 import shutil
 import stat
 import sys
 import time
-from typing import Callable
+from collections.abc import Callable
+from pathlib import Path
 
 import pytest
-
 
 REPO = Path(__file__).resolve().parents[1]
 EXPERIMENT = REPO / "experiments/016_generic_csl_backend"
@@ -167,9 +166,9 @@ def test_documented_compile_argv_is_exact() -> None:
 
 
 def test_document_preserves_development_only_claim_boundary() -> None:
-    document = (
-        EXPERIMENT / "DEVELOPMENT_COMPILE_RECEIPT.md"
-    ).read_text(encoding="utf-8")
+    document = (EXPERIMENT / "DEVELOPMENT_COMPILE_RECEIPT.md").read_text(
+        encoding="utf-8"
+    )
     normalized = " ".join(document.split())
     assert "compiler-untrusted; execution-ineligible" in normalized
     assert "does not import the Cerebras runtime" in normalized
@@ -197,8 +196,10 @@ def test_real_process_adapter_enforces_timeout_and_output_cap(
         (
             "python",
             "-c",
-            "import sys,time;sys.stdout.write('x'*8192);"
-            "sys.stdout.flush();time.sleep(5)",
+            (
+                "import sys,time;sys.stdout.write('x'*8192);"
+                "sys.stdout.flush();time.sleep(5)"
+            ),
         ),
         Path(sys.executable),
         tmp_path,
@@ -336,9 +337,7 @@ def test_unexpected_version_bytes_are_retained_and_compile_is_not_run(
 
     assert result.outcome == "compiler-version-probe-unexpected-output"
     assert result.wrapper_exit_status == 127
-    assert [call[0] for call in runner.calls] == [
-        ("cslc-version-probe", "--version")
-    ]
+    assert [call[0] for call in runner.calls] == [("cslc-version-probe", "--version")]
     stdout = receipt["compiler"]["version_probe"]["process"]["stdout"]
     assert base64.b64decode(stdout["captured_base64"]) == b"cslc 2.10.0\n"
     assert receipt["receipt_version"] == 3
@@ -373,44 +372,38 @@ def test_success_receipt_is_canonical_bounded_and_ineligible(
     assert receipt["invocation"]["argv"] == list(COMPILE.DOCUMENTED_ARGV)
     assert receipt["invocation"]["limits"]["timeout_seconds"] == 30
     assert receipt["invocation"]["process"]["capture_complete"] is True
-    assert (
-        receipt["invocation"]["process"]["group_termination_attempted"]
-        is False
-    )
+    assert receipt["invocation"]["process"]["group_termination_attempted"] is False
     assert receipt["invocation"]["process"]["group_termination_result"] == (
         "not-needed"
     )
     compile_launcher = receipt["compiler"]["compile_launcher"]
     version_probe = receipt["compiler"]["version_probe"]
-    assert compile_launcher["resolved_path"] == str(
-        Path(sys.executable).resolve()
-    )
+    assert compile_launcher["resolved_path"] == str(Path(sys.executable).resolve())
     assert version_probe["process"]["exit_status"] == 0
     assert version_probe["host_launcher_argv"] == [
         "cslc-version-probe",
         "--version",
     ]
-    assert version_probe["internal_target_path"] == (
-        COMPILE.CSLC_DRIVER_INTERNAL_PATH
-    )
+    assert version_probe["internal_target_path"] == (COMPILE.CSLC_DRIVER_INTERNAL_PATH)
     assert version_probe["target_argv"] == [
         COMPILE.CSLC_DRIVER_INTERNAL_PATH,
         "--version",
     ]
     assert compile_launcher["identity_before"]["available"] is True
-    assert compile_launcher["identity_after_probe"] == (
-        compile_launcher["identity_before"]
+    assert (
+        compile_launcher["identity_after_probe"]
+        == (compile_launcher["identity_before"])
     )
-    assert compile_launcher["identity_after_compile"] == (
-        compile_launcher["identity_before"]
+    assert (
+        compile_launcher["identity_after_compile"]
+        == (compile_launcher["identity_before"])
     )
     assert version_probe["identity_after_probe"] == version_probe["identity_before"]
-    assert version_probe["identity_after_compile"] == (
-        version_probe["identity_before"]
+    assert version_probe["identity_after_compile"] == (version_probe["identity_before"])
+    assert (
+        base64.b64decode(version_probe["process"]["stdout"]["captured_base64"])
+        == COMPILE.EXPECTED_CSLC_VERSION_STDOUT
     )
-    assert base64.b64decode(
-        version_probe["process"]["stdout"]["captured_base64"]
-    ) == COMPILE.EXPECTED_CSLC_VERSION_STDOUT
     assert receipt["compiled_output"]["valid"] is True
     assert [item["path"] for item in receipt["compiled_output"]["files"]] == [
         "artifact.bin",
@@ -448,9 +441,11 @@ def test_endpoint_variables_are_removed_and_only_hashes_are_receipted(
         (
             "python",
             "-c",
-            "import json,os;print(json.dumps({"
-            "'CMADDR':os.environ.get('CMADDR'),"
-            "'CS_IP_ADDR':os.environ.get('CS_IP_ADDR')}))",
+            (
+                "import json,os;print(json.dumps({"
+                "'CMADDR':os.environ.get('CMADDR'),"
+                "'CS_IP_ADDR':os.environ.get('CS_IP_ADDR')}))"
+            ),
         ),
         Path(sys.executable),
         tmp_path,
@@ -466,9 +461,7 @@ def test_endpoint_variables_are_removed_and_only_hashes_are_receipted(
         workspace=tmp_path,
         run_name="endpoint-redaction",
         cslc_path=Path(sys.executable),
-        cslc_version_probe_path=_executable_copy(
-            tmp_path, "probe-endpoint-redaction"
-        ),
+        cslc_version_probe_path=_executable_copy(tmp_path, "probe-endpoint-redaction"),
         _process_runner=compiler,
     )
     payload, receipt = _receipt(result.receipt_path)

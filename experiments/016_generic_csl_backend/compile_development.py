@@ -11,12 +11,9 @@ from __future__ import annotations
 
 import argparse
 import base64
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
 import platform
 import re
 import shutil
@@ -26,10 +23,12 @@ import subprocess
 import sys
 import threading
 import time
-from typing import Callable
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
 
 from .emit_line_image import emit_source_package
-
 
 RECEIPT_SCHEMA = "waferqeq.experiment016.development-compile-receipt"
 RECEIPT_VERSION = 3
@@ -37,8 +36,7 @@ SOURCE_PACKAGE_SCHEMA = "waferqeq.experiment016.source-package.v2"
 RUN_NAME_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 
 CSLC_DRIVER_INTERNAL_PATH = (
-    "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/"
-    "bin/cslc-driver"
+    "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc-driver"
 )
 DOCUMENTED_VERSION_ARGV = (
     "cslc-driver",
@@ -64,14 +62,12 @@ DOCUMENTED_ARGV = (
 )
 
 FROZEN_PACKAGE_MANIFEST_SHA256 = (
-    "0ae930842692a605de62a9232d40fc782265d8e2d2bb23b32d19561118dc1b0f"
+    "e7f9e9f6859d9fc6bb57793d70f8e825e7dff26b06bbddd8dd222746adea4050"
 )
 FROZEN_COMPILE_REQUEST_SHA256 = (
     "79d507027842d9da1b563fdff8a4e7538b10a4028fd15cdbb8754d6a0bfb937d"
 )
-FROZEN_IMAGE_SHA256 = (
-    "363652048897ee769d4e3e4b6872e4041db65a855f44d60c5430ab8a627bf41a"
-)
+FROZEN_IMAGE_SHA256 = "363652048897ee769d4e3e4b6872e4041db65a855f44d60c5430ab8a627bf41a"
 FROZEN_DEVICE_PROGRAM_SHA256 = (
     "f1a6ad00add251bba20ec4cab7a9f14feaec12d7eda97e6682e88b9d8f05df7a"
 )
@@ -80,20 +76,16 @@ FROZEN_DEVICE_PROGRAM_SHA256 = (
 # are recorded in every receipt.  It covers every source used to construct
 # the package, the disabled run plan, and the exact vendored compile inputs.
 FROZEN_SOURCE_SHA256 = {
-    "experiments/006_cho105_sparse_wse/third_party/"
-    "cerebras_allreduce/LICENSE": (
+    "experiments/006_cho105_sparse_wse/third_party/cerebras_allreduce/LICENSE": (
         "c95bae1d1ce0235ecccd3560b772ec1efb97f348a79f0fbe0a634f0c2ccefe2c"
     ),
-    "experiments/006_cho105_sparse_wse/third_party/"
-    "cerebras_allreduce/NOTICE": (
+    "experiments/006_cho105_sparse_wse/third_party/cerebras_allreduce/NOTICE": (
         "4d11985db5d873fea6df34936daca4e69fa0e57bf10ab4a35e16aba91e7a4448"
     ),
-    "experiments/006_cho105_sparse_wse/third_party/"
-    "cerebras_allreduce/layout.csl": (
+    "experiments/006_cho105_sparse_wse/third_party/cerebras_allreduce/layout.csl": (
         "c8cfc8e1ac6dbdffd35fb59d8b615f007ba7988a8e8958bb9dbe44957a0af6d3"
     ),
-    "experiments/006_cho105_sparse_wse/third_party/"
-    "cerebras_allreduce/pe.csl": (
+    "experiments/006_cho105_sparse_wse/third_party/cerebras_allreduce/pe.csl": (
         "6263e528ce2ad37e39b116d6ea348f9852cf45d19401b59602a631431c61c8fb"
     ),
     "experiments/016_generic_csl_backend/__init__.py": (
@@ -112,7 +104,7 @@ FROZEN_SOURCE_SHA256 = {
         "607575405ec18a945e5e66c9d0eded6b30960120e35120493b02278ce63dcf27"
     ),
     "experiments/016_generic_csl_backend/pe.csl": (
-        "84f333779d364a6bfbd16066d4441a602f0d5e25932e6d9759497d7cd974d6ed"
+        "2459bbd673c39ba5baa71aa1a5ef33f643cc1935d1e3bd430a07423e45486662"
     ),
     "experiments/016_generic_csl_backend/replay.py": (
         "51014e12dde94baff3653cd0bbe3008b78350a6b606df2fe44797d8576d13ea0"
@@ -354,10 +346,9 @@ def _observe_regular_file(
     except FileNotFoundError as error:
         raise TreeInventoryError(f"file disappeared while hashing: {path}") from error
     identity_before = _stat_identity(before)
-    if (
-        identity_before != _stat_identity(after_open)
-        or identity_before != _stat_identity(after_path)
-    ):
+    if identity_before != _stat_identity(
+        after_open
+    ) or identity_before != _stat_identity(after_path):
         raise TreeInventoryError(f"file changed while hashing: {path}")
     if size != before.st_size:
         raise TreeInventoryError(f"file size changed while hashing: {path}")
@@ -427,9 +418,7 @@ def _inventory_tree(
         directory_path = Path(directory)
         if directory_path == root:
             names[:] = [name for name in names if name not in exclude_top_level]
-            filenames = [
-                name for name in filenames if name not in exclude_top_level
-            ]
+            filenames = [name for name in filenames if name not in exclude_top_level]
         total_entries += len(names) + len(filenames)
         if total_entries > max_entries:
             raise TreeInventoryError("tree exceeds the total-entry bound")
@@ -449,9 +438,7 @@ def _inventory_tree(
                 or _stat_is_reparse(info)
                 or not stat.S_ISDIR(info.st_mode)
             ):
-                raise TreeInventoryError(
-                    f"unsafe directory entry in tree: {candidate}"
-                )
+                raise TreeInventoryError(f"unsafe directory entry in tree: {candidate}")
             kept_names.append(name)
         names[:] = kept_names
         for name in filenames:
@@ -464,9 +451,7 @@ def _inventory_tree(
                 or _stat_is_reparse(info)
                 or not stat.S_ISREG(info.st_mode)
             ):
-                raise TreeInventoryError(
-                    f"unsafe file entry in tree: {candidate}"
-                )
+                raise TreeInventoryError(f"unsafe file entry in tree: {candidate}")
             declared_total_bytes += int(info.st_size)
             if declared_total_bytes > max_total_bytes:
                 raise TreeInventoryError("tree exceeds the byte-count bound")
@@ -477,10 +462,10 @@ def _inventory_tree(
     for relative, candidate, info in sorted(candidates, key=lambda item: item[0]):
         remaining_bytes = max_total_bytes - total_bytes
         size, digest = _hash_regular_file(
-                candidate,
-                parent=resolved_root,
-                max_bytes=remaining_bytes,
-                expected_lstat=info,
+            candidate,
+            parent=resolved_root,
+            max_bytes=remaining_bytes,
+            expected_lstat=info,
         )
         total_bytes += size
         records.append(
@@ -509,7 +494,9 @@ def verify_frozen_source_closure() -> tuple[tuple[dict[str, object], ...], str]:
         try:
             size, observed = _hash_regular_file(path, parent=root)
         except (FileNotFoundError, TreeInventoryError) as error:
-            raise FrozenSourceError(f"frozen source is unsafe or absent: {name}") from error
+            raise FrozenSourceError(
+                f"frozen source is unsafe or absent: {name}"
+            ) from error
         if observed != expected_digest:
             raise FrozenSourceError(
                 f"frozen source digest differs for {name}: {observed}"
@@ -558,10 +545,7 @@ def _verify_source_package(
         max_total_bytes=max_total_bytes,
         exclude_top_level=frozenset({"manifest.json"}),
     )
-    actual = {
-        str(item["path"]): str(item["sha256"])
-        for item in files
-    }
+    actual = {str(item["path"]): str(item["sha256"]) for item in files}
     listed = manifest.get("files")
     if not isinstance(listed, list):
         raise PackageVerificationError("source-package files are not an array")
@@ -736,7 +720,7 @@ def _compiler_identity_snapshot(path: Path) -> dict[str, object]:
     except OSError:
         unavailable["error"] = "os-error"
         return unavailable
-    except Exception:
+    except Exception:  # noqa: BLE001 - observation must fail closed for every error
         unavailable["error"] = "observation-error"
         return unavailable
     identity = _stat_identity(info)
@@ -771,7 +755,7 @@ class _StreamCapture:
         self._lock = threading.Lock()
 
     def read_from(self, stream: object) -> None:
-        reader = getattr(stream, "read")
+        reader = stream.read
         try:
             while True:
                 chunk = reader(65536)
@@ -792,7 +776,7 @@ class _StreamCapture:
             return
         finally:
             try:
-                getattr(stream, "close")()
+                stream.close()
             except (OSError, ValueError):
                 pass
 
@@ -913,9 +897,9 @@ def _run_bounded_process(
     try:
         process = subprocess.Popen(**options)  # type: ignore[arg-type]
     except OSError as error:
-        diagnostic = (
-            f"{type(error).__name__}: {error}"
-        ).encode("utf-8", errors="backslashreplace")
+        diagnostic = (f"{type(error).__name__}: {error}").encode(
+            "utf-8", errors="backslashreplace"
+        )
         ended_ns = time.monotonic_ns()
         return BoundedProcessResult(
             started_utc=started_utc,
@@ -1194,8 +1178,8 @@ def run_development_compile(
     endpoint_environment = _endpoint_environment_record()
     compiler_environment = _compiler_environment()
     requested_cslc, resolved_cslc = _resolve_cslc(cslc_path)
-    requested_version_probe, resolved_version_probe = (
-        _resolve_cslc_version_probe(cslc_version_probe_path)
+    requested_version_probe, resolved_version_probe = _resolve_cslc_version_probe(
+        cslc_version_probe_path
     )
     probe_arguments = (
         DEFAULT_VERSION_PROBE_ARGUMENTS
@@ -1206,9 +1190,7 @@ def run_development_compile(
         not isinstance(probe_arguments, tuple)
         or not probe_arguments
         or any(
-            not isinstance(argument, str)
-            or not argument
-            or "\x00" in argument
+            not isinstance(argument, str) or not argument or "\x00" in argument
             for argument in probe_arguments
         )
     ):
@@ -1217,16 +1199,13 @@ def run_development_compile(
             "nonempty NUL-free strings"
         )
     compiler_identity_before = _compiler_identity_snapshot(resolved_cslc)
-    version_probe_identity_before = _compiler_identity_snapshot(
-        resolved_version_probe
-    )
+    version_probe_identity_before = _compiler_identity_snapshot(resolved_version_probe)
     if resolved_version_probe == resolved_cslc or (
         compiler_identity_before["available"] is True
         and version_probe_identity_before["available"] is True
         and compiler_identity_before["device"]
         == version_probe_identity_before["device"]
-        and compiler_identity_before["inode"]
-        == version_probe_identity_before["inode"]
+        and compiler_identity_before["inode"] == version_probe_identity_before["inode"]
     ):
         raise CompilerResolutionError(
             "cslc and its version-probe launcher must be distinct executables"

@@ -1,16 +1,15 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import importlib.util
 import json
-from pathlib import Path
 import struct
 import sys
 import tarfile
+from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
-
 
 REPO = Path(__file__).resolve().parents[1]
 MODULE_PATH = REPO / "experiments" / "016_generic_csl_backend" / "compiler_facts_v2.py"
@@ -1143,10 +1142,14 @@ def test_exact_string_parameter_schema() -> None:
     invalid = [
         b'{"params":{"width":3,"height":"1","REDUCE_COLOR_ID":"8"},"colors":{}}',
         valid + b"{}",
-        b'{"params":{"width":"3","height":"1","height":"1",'
-        b'"REDUCE_COLOR_ID":"8"},"colors":{}}',
-        b'{"params":{"width":"3","height":"1","REDUCE_COLOR_ID":"8",'
-        b'"extra":"0"},"colors":{}}',
+        (
+            b'{"params":{"width":"3","height":"1","height":"1",'
+            b'"REDUCE_COLOR_ID":"8"},"colors":{}}'
+        ),
+        (
+            b'{"params":{"width":"3","height":"1","REDUCE_COLOR_ID":"8",'
+            b'"extra":"0"},"colors":{}}'
+        ),
         b'{"params":{"width":"3","height":"1","REDUCE_COLOR_ID":"8"},"colors":{"x":1}}',
     ]
     for payload in invalid:

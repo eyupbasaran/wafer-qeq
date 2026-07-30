@@ -36,33 +36,247 @@ def _stream(payload: bytes = b"") -> dict[str, object]:
     }
 
 
-def _process(stdout: bytes = b"") -> dict[str, object]:
+def _process(
+    stdout: bytes = b"",
+    *,
+    stderr: bytes = b"",
+    exit_status: int = 0,
+) -> dict[str, object]:
     started = RUNNER._utc_now()
     ended = RUNNER._utc_now()
     return {
         "capture_complete": True,
         "duration_ns": 1,
         "ended_utc": ended,
-        "exit_status": 0,
+        "exit_status": exit_status,
         "group_termination_attempted": False,
         "group_termination_result": "not-needed",
         "output_limit_exceeded": False,
         "started_utc": started,
-        "stderr": _stream(),
+        "stderr": _stream(stderr),
         "stdout": _stream(stdout),
         "timed_out": False,
     }
 
 
-def _tree() -> dict[str, object]:
-    return {
-        "complete_tree_sha256": "1" * 64,
-        "directories": [{"mode_octal": "0700", "path": "source-package"}],
-        "entry_count": 1,
-        "file_tree_sha256": "2" * 64,
-        "files": [],
+def _source_records() -> list[dict[str, object]]:
+    payloads = {
+        "experiments/016_generic_csl_backend/layout.csl": b"synthetic layout\n",
+        "experiments/016_generic_csl_backend/pe.csl": b"synthetic pe\n",
+    }
+    return [
+        {
+            "path": path,
+            "sha256": RUNNER._sha(payloads[path]),
+            "size_bytes": len(payloads[path]),
+        }
+        for path in sorted(payloads)
+    ]
+
+
+def _package_payloads() -> dict[str, bytes]:
+    payloads = {
+        "compile-request.json": RUNNER._canonical(
+            {
+                "argv": RUNNER.WORKER_COMPILE_ARGV,
+                "execution_authorized": False,
+                "working_directory": ".",
+            }
+        )
+        + b"\n",
+        "layout.csl": b"synthetic package layout\n",
+        "line-image.json": RUNNER._canonical(
+            {
+                "device_program_sha256": "5" * 64,
+                "image_sha256": "6" * 64,
+            }
+        )
+        + b"\n",
+        "pe.csl": b"synthetic package pe\n",
+    }
+    manifest = {
+        "device_program_sha256": "5" * 64,
+        "files": [
+            {"path": path, "sha256": RUNNER._sha(payloads[path])}
+            for path in sorted(payloads)
+        ],
+        "image_sha256": "6" * 64,
+        "launch_enabled": False,
+        "schema": "synthetic-source-package-v1",
+    }
+    payloads["manifest.json"] = RUNNER._canonical(manifest) + b"\n"
+    return payloads
+
+
+def _package_records() -> list[dict[str, object]]:
+    payloads = _package_payloads()
+    return [
+        {
+            "path": path,
+            "sha256": RUNNER._sha(payloads[path]),
+            "size_bytes": len(payloads[path]),
+        }
+        for path in sorted(payloads)
+    ]
+
+
+def _tree(run_root: Path) -> dict[str, object]:
+    directories = [
+        {"mode_octal": "0700", "path": path.relative_to(run_root).as_posix()}
+        for path in sorted(
+            (item for item in run_root.rglob("*") if item.is_dir()),
+            key=lambda item: item.relative_to(run_root).as_posix(),
+        )
+    ]
+    files = []
+    for path in sorted(
+        (item for item in run_root.rglob("*") if item.is_file()),
+        key=lambda item: item.relative_to(run_root).as_posix(),
+    ):
+        payload = path.read_bytes()
+        files.append(
+            {
+                "mode_octal": "0600",
+                "path": path.relative_to(run_root).as_posix(),
+                "sha256": RUNNER._sha(payload),
+                "size_bytes": len(payload),
+            }
+        )
+    file_identity = [
+        {
+            "path": item["path"],
+            "sha256": item["sha256"],
+            "size_bytes": item["size_bytes"],
+        }
+        for item in files
+    ]
+    complete_identity = {
+        "directories": directories,
+        "files": files,
         "root_mode_octal": "0700",
-        "total_bytes": 0,
+    }
+    return {
+        "complete_tree_sha256": RUNNER._sha(RUNNER._canonical(complete_identity)),
+        "directories": directories,
+        "entry_count": len(directories) + len(files),
+        "file_tree_sha256": RUNNER._sha(RUNNER._canonical(file_identity)),
+        "files": files,
+        "root_mode_octal": "0700",
+        "total_bytes": sum(int(item["size_bytes"]) for item in files),
+    }
+
+
+def _identity(digest: str, size_bytes: int, *, inode: int) -> dict[str, object]:
+    return {
+        "available": True,
+        "device": 1,
+        "error": None,
+        "inode": inode,
+        "mtime_ns": 1,
+        "sha256": digest,
+        "size_bytes": size_bytes,
+    }
+
+
+def _worker_receipt(
+    worker_control: dict[str, object],
+    *,
+    failed: bool,
+) -> dict[str, object]:
+    outcome = RUNNER.WORKER_FAILURE_OUTCOME if failed else RUNNER.WORKER_SUCCESS_OUTCOME
+    launcher_identity = _identity(
+        RUNNER.CSLC_SHA256,
+        RUNNER.CSLC_SIZE_BYTES,
+        inode=11,
+    )
+    probe_identity = _identity(
+        RUNNER.VERSION_PROBE_SHA256,
+        RUNNER.VERSION_PROBE_SIZE_BYTES,
+        inode=12,
+    )
+    version_process = _process(RUNNER.EXPECTED_VERSION_PROBE_STDOUT)
+    compile_process = _process(
+        stderr=(b"synthetic compiler diagnostic\n" if failed else b""),
+        exit_status=(1 if failed else 0),
+    )
+    source_records = _source_records()
+    package_records = _package_records()
+    source_closure = RUNNER._sha(RUNNER._canonical(source_records))
+    package_tree = RUNNER._sha(RUNNER._canonical(package_records))
+    manifest_record = next(
+        item for item in package_records if item["path"] == "manifest.json"
+    )
+    return {
+        "compiled_output": {
+            "exists": True,
+            "files": [],
+            "integrity_error": None,
+            "relative_root": "source-package/out",
+            "total_bytes": 0,
+            "tree_sha256": RUNNER._sha(RUNNER._canonical([])),
+            "valid": True,
+        },
+        "compiler": {
+            "compile_launcher": {
+                "identity_after_compile": launcher_identity,
+                "identity_after_probe": launcher_identity,
+                "identity_before": launcher_identity,
+                "requested_path": str(RUNNER.FIXED_CSLC_PATH),
+                "resolved_path": str(RUNNER.FIXED_CSLC_PATH),
+            },
+            "version_probe": {
+                "host_launcher_argv": RUNNER.WORKER_VERSION_PROBE_ARGV,
+                "identity_after_compile": probe_identity,
+                "identity_after_probe": probe_identity,
+                "identity_before": probe_identity,
+                "internal_target_path": RUNNER.CSLC_DRIVER_INTERNAL_PATH,
+                "process": version_process,
+                "requested_path": str(RUNNER.FIXED_VERSION_PROBE_PATH),
+                "resolved_path": str(RUNNER.FIXED_VERSION_PROBE_PATH),
+                "target_argv": [
+                    RUNNER.CSLC_DRIVER_INTERNAL_PATH,
+                    *RUNNER.FIXED_VERSION_PROBE_ARGUMENTS,
+                ],
+            },
+        },
+        "host": {"synthetic": True},
+        "integrity": {
+            "compiler_unchanged": True,
+            "compiler_version_probe_unchanged": True,
+            "package_integrity_error": None,
+            "package_tree_sha256_after": package_tree,
+            "source_closure_sha256_after": source_closure,
+            "source_package_unchanged": True,
+            "source_unchanged": True,
+        },
+        "invocation": {
+            "argv": RUNNER.WORKER_COMPILE_ARGV,
+            "limits": {
+                "max_stream_bytes_per_stream": RUNNER.WORKER_MAX_STREAM_BYTES,
+                "max_tree_bytes": RUNNER.WORKER_MAX_TREE_BYTES,
+                "max_tree_entries": RUNNER.WORKER_MAX_TREE_ENTRIES,
+                "timeout_seconds": RUNNER.WORKER_TIMEOUT_SECONDS,
+            },
+            "process": compile_process,
+            "shell": False,
+            "working_directory": "source-package",
+        },
+        "outcome": outcome,
+        "receipt_schema": RUNNER.WORKER_RECEIPT_SCHEMA,
+        "receipt_version": RUNNER.WORKER_RECEIPT_VERSION,
+        "source": {
+            "closure_sha256": source_closure,
+            "device_program_sha256": "5" * 64,
+            "files": source_records,
+            "image_sha256": "6" * 64,
+            "package_bytes": sum(int(item["size_bytes"]) for item in package_records),
+            "package_manifest_sha256": manifest_record["sha256"],
+            "package_tree_sha256": package_tree,
+        },
+        "trust": RUNNER.WORKER_TRUST,
+        "wrapper": {
+            name: worker_control[name] for name in ("path", "sha256", "size_bytes")
+        },
     }
 
 
@@ -205,21 +419,97 @@ def _network() -> dict[str, object]:
     }
 
 
+def _mutate_worker_fixture(
+    receipt: dict[str, object],
+    package_root: Path,
+    mutation: str | None,
+) -> None:
+    if mutation is None:
+        return
+    source = receipt["source"]
+    integrity = receipt["integrity"]
+    assert isinstance(source, dict)
+    assert isinstance(integrity, dict)
+
+    def different_sha(value: object) -> str:
+        assert isinstance(value, str)
+        return ("0" if value[0] != "0" else "1") + value[1:]
+
+    if mutation == "package-content":
+        path = package_root / "pe.csl"
+        payload = bytearray(path.read_bytes())
+        payload[0] ^= 1
+        path.write_bytes(payload)
+    elif mutation == "package-tree-sha":
+        changed = different_sha(source["package_tree_sha256"])
+        source["package_tree_sha256"] = changed
+        integrity["package_tree_sha256_after"] = changed
+    elif mutation == "package-bytes":
+        source["package_bytes"] = int(source["package_bytes"]) + 1
+    elif mutation == "package-manifest-sha":
+        source["package_manifest_sha256"] = different_sha(
+            source["package_manifest_sha256"]
+        )
+    elif mutation == "source-files":
+        files = source["files"]
+        assert isinstance(files, list)
+        first = files[0]
+        assert isinstance(first, dict)
+        first["sha256"] = different_sha(first["sha256"])
+    elif mutation in {
+        "source-files-duplicate",
+        "source-files-unsafe",
+        "source-files-unsorted",
+    }:
+        files = source["files"]
+        assert isinstance(files, list)
+        if mutation == "source-files-duplicate":
+            first = files[0]
+            assert isinstance(first, dict)
+            files.append(dict(first))
+        elif mutation == "source-files-unsafe":
+            first = files[0]
+            assert isinstance(first, dict)
+            first["path"] = "../unsafe.csl"
+        else:
+            files.reverse()
+        changed = RUNNER._sha(RUNNER._canonical(files))
+        source["closure_sha256"] = changed
+        integrity["source_closure_sha256_after"] = changed
+    elif mutation == "source-closure-sha":
+        changed = different_sha(source["closure_sha256"])
+        source["closure_sha256"] = changed
+        integrity["source_closure_sha256_after"] = changed
+    else:
+        raise AssertionError(f"unknown worker fixture mutation: {mutation}")
+
+
 def _hooks(
     state: dict[str, object],
     *,
     worker_failure: bool = False,
+    worker_exception: bool = False,
+    worker_mutation: str | None = None,
+    result_outcome: str | None = None,
+    unstable_inventory: bool = False,
     lock_failure: bool = False,
     platform_ok: bool = True,
     unexpected_pre: bool = False,
 ) -> object:
+    worker_control = {
+        "mode_octal": "0644",
+        "path": "experiments/016_generic_csl_backend/compile_development.py",
+        "sha256": "d" * 64,
+        "size_bytes": 1,
+    }
     controls = {
         "synthetic": {
             "mode_octal": "0644",
             "path": "synthetic",
             "sha256": "6" * 64,
             "size_bytes": 1,
-        }
+        },
+        "worker": worker_control,
     }
     frozen = {
         "repository": {
@@ -286,60 +576,49 @@ def _hooks(
     def worker(**kwargs: object) -> object:
         state.setdefault("worker_calls", []).append(kwargs)
         state["worker_environment"] = dict(os.environ)
-        if worker_failure:
+        if worker_exception:
             raise RuntimeError("synthetic compiler failure")
         run_root = Path(kwargs["workspace"]) / str(kwargs["run_name"])
-        (run_root / "source-package").mkdir(mode=0o700, parents=True)
-        receipt = {
-            "compiler": {
-                "version_probe": {
-                    "process": _process(b"CSL version 2.10 (Cerebras SDK)\n")
-                }
-            },
-            "invocation": {
-                "argv": [
-                    "cslc",
-                    "./layout.csl",
-                    "--arch=wse3",
-                    "--fabric-dims=10,3",
-                    "--fabric-offsets=4,1",
-                    "--params=width:3,height:1,REDUCE_COLOR_ID:8",
-                    "--memcpy",
-                    "--channels=1",
-                    "--width-west-buf=0",
-                    "--width-east-buf=0",
-                    "-o",
-                    "out",
-                    "--out-routes",
-                ],
-                "process": _process(),
-            },
-            "outcome": "compile-succeeded-development-only",
-        }
-        _write(run_root / RUNNER.RAW_WORKER_RECEIPT_NAME, receipt)
+        package_root = run_root / "source-package"
+        (package_root / "out").mkdir(mode=0o700, parents=True)
+        for relative, payload in _package_payloads().items():
+            RUNNER._write_exclusive(package_root / relative, payload)
+        receipt = _worker_receipt(worker_control, failed=worker_failure)
+        _mutate_worker_fixture(receipt, package_root, worker_mutation)
+        receipt_path = run_root / RUNNER.RAW_WORKER_RECEIPT_NAME
+        _write(receipt_path, receipt)
+        raw = receipt_path.read_bytes()
+        outcome = str(receipt["outcome"])
         return SimpleNamespace(
-            outcome="compile-succeeded-development-only",
+            outcome=(result_outcome if result_outcome is not None else outcome),
+            receipt_path=receipt_path,
+            receipt_sha256=RUNNER._sha(raw),
             run_root=run_root,
-            wrapper_exit_status=0,
+            wrapper_exit_status=(1 if worker_failure else 0),
         )
 
     def observer(
         run_root: Path, output: Path, **bounds: object
     ) -> tuple[str, dict[str, object]]:
         state.setdefault("observer_calls", []).append((run_root, output, bounds))
-        if worker_failure:
-            raise RuntimeError("synthetic missing worker output")
         record = {
             "authority": {
                 "compiler_trusted": False,
                 "execution_eligible": False,
                 "simulator_launch_authorized": False,
             },
-            "input_tree": _tree(),
+            "input_tree": _tree(run_root),
         }
         raw = RUNNER._canonical(record) + b"\n"
         RUNNER._write_exclusive(output, raw)
         return RUNNER._sha(raw), record
+
+    def inventory_worker_tree(run_root: Path, **bounds: object) -> dict[str, object]:
+        state.setdefault("inventory_calls", []).append((run_root, bounds))
+        tree = _tree(run_root)
+        if unstable_inventory and len(state["inventory_calls"]) > 1:
+            tree["complete_tree_sha256"] = "f" * 64
+        return tree
 
     return RUNNER._Hooks(
         platform_ok=lambda: platform_ok,
@@ -365,6 +644,7 @@ def _hooks(
         controls_post=lambda _value: controls,
         validate_receipt=lambda _receipt: None,
         worker=worker,
+        inventory_worker_tree=inventory_worker_tree,
         observer=observer,
     )
 
@@ -801,6 +1081,7 @@ def test_success_uses_one_fixed_worker_and_observer_call(tmp_path: Path) -> None
     assert result.exit_status == 0
     assert len(state["worker_calls"]) == 1
     assert len(state["observer_calls"]) == 1
+    assert state.get("inventory_calls", []) == []
     arguments = state["worker_calls"][0]
     assert arguments == {
         "workspace": result.run_root / "worker",
@@ -889,12 +1170,158 @@ def test_worker_failure_retains_terminal_nonpromotable_receipt(
     assert result.exit_status == 1
     assert receipt["outcome"]["status"] == RUNNER.FAIL_STATUS
     assert receipt["outcome"]["compiler_observation_recorded"] is False
+    assert receipt["outcome"]["reason_codes"] == ["compiler-observation-failed"]
+    assert receipt["errors"][0]["step"] == "worker"
     assert receipt["authority"] == RUNNER.AUTHORITY
     assert len(state["worker_calls"]) == 1
-    assert len(state["observer_calls"]) == 1
+    assert state.get("observer_calls", []) == []
+    assert len(state["inventory_calls"]) == 2
+    assert all(
+        bounds
+        == {
+            "max_tree_bytes": RUNNER.WORKER_MAX_TREE_BYTES,
+            "max_tree_entries": RUNNER.WORKER_MAX_TREE_ENTRIES,
+        }
+        for _root, bounds in state["inventory_calls"]
+    )
+    assert receipt["processes"]["compile"]["exit_status"] == 1
+    assert receipt["processes"]["version_probe"]["exit_status"] == 0
+    evidence = receipt["worker_evidence"]
+    assert evidence["importer"] is None
+    raw = __import__("base64").b64decode(
+        evidence["raw_receipt"]["bytes_base64"], validate=True
+    )
+    worker_receipt = RUNNER._strict_json(raw, "test worker receipt")
+    assert worker_receipt["outcome"] == "compile-failed"
+    source = worker_receipt["source"]
+    assert source["files"] == _source_records()
+    assert source["closure_sha256"] == RUNNER._sha(RUNNER._canonical(source["files"]))
+    static_records = [
+        {
+            "path": str(item["path"])[len("source-package/") :],
+            "sha256": item["sha256"],
+            "size_bytes": item["size_bytes"],
+        }
+        for item in evidence["tree"]["files"]
+        if str(item["path"]).startswith("source-package/")
+        and not str(item["path"]).startswith("source-package/out/")
+    ]
+    assert static_records == _package_records()
+    assert source["package_tree_sha256"] == RUNNER._sha(
+        RUNNER._canonical(static_records)
+    )
+    assert source["package_bytes"] == sum(
+        int(item["size_bytes"]) for item in static_records
+    )
+    manifest = next(item for item in static_records if item["path"] == "manifest.json")
+    assert source["package_manifest_sha256"] == manifest["sha256"]
+    assert evidence["tree"]["files"][0]["sha256"] == RUNNER._sha(raw)
+    assert not result.run_root.joinpath(RUNNER.OBSERVATION_NAME).exists()
     assert result.receipt_path.is_file()
     assert result.receipt_path.with_name(RUNNER.SIDECAR_NAME).is_file()
     assert result.run_root.joinpath(RUNNER.CLAIM_NAME).is_file()
+
+
+@pytest.mark.parametrize(
+    ("mutation", "reason_code", "inventory_count"),
+    (
+        ("package-content", "worker-package-binding", 2),
+        ("package-tree-sha", "worker-package-binding", 2),
+        ("package-bytes", "worker-package-binding", 2),
+        ("package-manifest-sha", "worker-package-binding", 2),
+        ("source-files", "worker-source-binding", 0),
+        ("source-closure-sha", "worker-source-binding", 0),
+        ("source-files-duplicate", "worker-source-schema", 0),
+        ("source-files-unsafe", "worker-source-schema", 0),
+        ("source-files-unsorted", "worker-source-schema", 0),
+    ),
+)
+def test_worker_failure_rejects_mutated_package_and_source_bindings(
+    tmp_path: Path,
+    mutation: str,
+    reason_code: str,
+    inventory_count: int,
+) -> None:
+    state: dict[str, object] = {}
+    result = RUNNER.run_d0_compiler_observation(
+        run_name="run-001",
+        source_tag=RUNNER.EXPECTED_SOURCE_TAG,
+        _evidence_root=tmp_path / "evidence",
+        _hooks=_hooks(
+            state,
+            worker_failure=True,
+            worker_mutation=mutation,
+        ),
+    )
+    receipt = _receipt(result)
+    assert result.exit_status == 1
+    assert receipt["outcome"]["reason_codes"] == [reason_code]
+    assert receipt["processes"] is None
+    assert receipt["worker_evidence"] is None
+    assert state.get("observer_calls", []) == []
+    assert len(state.get("inventory_calls", [])) == inventory_count
+
+
+def test_worker_exception_never_calls_observer_or_tree_inventory(
+    tmp_path: Path,
+) -> None:
+    state: dict[str, object] = {}
+    result = RUNNER.run_d0_compiler_observation(
+        run_name="run-001",
+        source_tag=RUNNER.EXPECTED_SOURCE_TAG,
+        _evidence_root=tmp_path / "evidence",
+        _hooks=_hooks(state, worker_exception=True),
+    )
+    receipt = _receipt(result)
+    assert result.exit_status == 1
+    assert receipt["outcome"]["reason_codes"] == ["unexpected-collector-error"]
+    assert receipt["worker_evidence"] is None
+    assert receipt["processes"] is None
+    assert len(state["worker_calls"]) == 1
+    assert state.get("observer_calls", []) == []
+    assert state.get("inventory_calls", []) == []
+
+
+def test_worker_result_mismatch_fails_before_observer(
+    tmp_path: Path,
+) -> None:
+    state: dict[str, object] = {}
+    result = RUNNER.run_d0_compiler_observation(
+        run_name="run-001",
+        source_tag=RUNNER.EXPECTED_SOURCE_TAG,
+        _evidence_root=tmp_path / "evidence",
+        _hooks=_hooks(
+            state,
+            worker_failure=True,
+            result_outcome=RUNNER.WORKER_SUCCESS_OUTCOME,
+        ),
+    )
+    receipt = _receipt(result)
+    assert receipt["outcome"]["reason_codes"] == ["worker-result-mismatch"]
+    assert receipt["worker_evidence"] is None
+    assert state.get("observer_calls", []) == []
+    assert state.get("inventory_calls", []) == []
+
+
+def test_compile_failure_tree_change_fails_closed_without_observer(
+    tmp_path: Path,
+) -> None:
+    state: dict[str, object] = {}
+    result = RUNNER.run_d0_compiler_observation(
+        run_name="run-001",
+        source_tag=RUNNER.EXPECTED_SOURCE_TAG,
+        _evidence_root=tmp_path / "evidence",
+        _hooks=_hooks(
+            state,
+            worker_failure=True,
+            unstable_inventory=True,
+        ),
+    )
+    receipt = _receipt(result)
+    assert receipt["outcome"]["reason_codes"] == ["worker-tree-raced"]
+    assert receipt["worker_evidence"] is None
+    assert state.get("observer_calls", []) == []
+    assert len(state["inventory_calls"]) == 2
 
 
 def test_busy_lock_and_dirty_exclusivity_fail_before_worker(

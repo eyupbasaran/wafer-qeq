@@ -308,6 +308,20 @@ COMPILE_ARGV: Final = [
 ]
 VERSION_PROBE_ARGV: Final = ["cslc-version-probe", "--version"]
 EXPECTED_VERSION_STDOUT: Final = b"CSL version 2.10 (Cerebras SDK)\n"
+CSLC_SHA256: Final = "e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3"
+CSLC_SIZE_BYTES: Final = 413
+VERSION_PROBE_SHA256: Final = CONTROL_BINDINGS["version_probe"][2]
+VERSION_PROBE_SIZE_BYTES: Final = CONTROL_BINDINGS["version_probe"][3]
+WORKER_TIMEOUT_SECONDS: Final = 60
+WORKER_MAX_STREAM_BYTES: Final = 4 * 1024 * 1024
+WORKER_MAX_TREE_ENTRIES: Final = 100_000
+WORKER_MAX_TREE_BYTES: Final = 2 * 1024 * 1024 * 1024
+WORKER_INVOCATION_LIMITS: Final = {
+    "max_stream_bytes_per_stream": WORKER_MAX_STREAM_BYTES,
+    "max_tree_bytes": WORKER_MAX_TREE_BYTES,
+    "max_tree_entries": WORKER_MAX_TREE_ENTRIES,
+    "timeout_seconds": WORKER_TIMEOUT_SECONDS,
+}
 
 MAX_RECEIPT_BYTES: Final = 64 * 1024 * 1024
 MAX_EMBEDDED_JSON_BYTES: Final = 32 * 1024 * 1024
@@ -1644,6 +1658,430 @@ def _projection(process: dict[str, object]) -> dict[str, object]:
     }
 
 
+_WORKER_IDENTITY_KEYS = {
+    "available",
+    "device",
+    "error",
+    "inode",
+    "mtime_ns",
+    "sha256",
+    "size_bytes",
+}
+
+
+def _failed_worker_identity(
+    value: object,
+    context: str,
+    *,
+    expected_sha256: str,
+    expected_size_bytes: int,
+) -> dict[str, object]:
+    identity = _keys(value, _WORKER_IDENTITY_KEYS, context)
+    if identity["available"] is not True or identity["error"] is not None:
+        _reject("E421", f"{context} is unavailable")
+    for name in ("device", "inode", "mtime_ns", "size_bytes"):
+        _integer(identity[name], f"{context}.{name}")
+    _hex(identity["sha256"], f"{context}.sha256")
+    if (
+        identity["sha256"] != expected_sha256
+        or identity["size_bytes"] != expected_size_bytes
+    ):
+        _reject("E421", f"{context} identity differs")
+    return identity
+
+
+def _failed_source_records(value: object) -> list[dict[str, object]]:
+    values = _arr(value, "embedded worker receipt.source.files")
+    records: list[dict[str, object]] = []
+    paths: list[str] = []
+    for index, raw_record in enumerate(values):
+        context = f"embedded worker receipt.source.files[{index}]"
+        record = _keys(raw_record, {"path", "sha256", "size_bytes"}, context)
+        path = _relative(record["path"], f"{context}.path")
+        digest = _hex(record["sha256"], f"{context}.sha256")
+        size = _integer(record["size_bytes"], f"{context}.size_bytes")
+        paths.append(path)
+        records.append({"path": path, "sha256": digest, "size_bytes": size})
+    if paths != sorted(set(paths)):
+        _reject(
+            "E421",
+            "embedded worker source files are not safe, unique, and path-sorted",
+        )
+    return records
+
+
+def _failed_worker_source(value: object) -> dict[str, object]:
+    source = _keys(
+        value,
+        {
+            "closure_sha256",
+            "device_program_sha256",
+            "files",
+            "image_sha256",
+            "package_bytes",
+            "package_manifest_sha256",
+            "package_tree_sha256",
+        },
+        "embedded worker receipt.source",
+    )
+    for name in (
+        "closure_sha256",
+        "device_program_sha256",
+        "image_sha256",
+        "package_manifest_sha256",
+        "package_tree_sha256",
+    ):
+        _hex(source[name], f"embedded worker receipt.source.{name}")
+    records = _failed_source_records(source["files"])
+    expected_closure = hashlib.sha256(canonical_json_bytes(records)).hexdigest()
+    if source["closure_sha256"] != expected_closure:
+        _reject("E421", "embedded worker source closure binding differs")
+    _integer(
+        source["package_bytes"],
+        "embedded worker receipt.source.package_bytes",
+        maximum=WORKER_MAX_TREE_BYTES,
+    )
+    return source
+
+
+def _validate_failed_worker_package(
+    source: dict[str, object],
+    *,
+    tree: dict[str, object],
+) -> None:
+    prefix = "source-package/"
+    output_prefix = "source-package/out/"
+    records: list[dict[str, object]] = []
+    paths: list[str] = []
+    for item in tree["files"]:
+        full_path = str(item["path"])
+        if not full_path.startswith(prefix) or full_path.startswith(output_prefix):
+            continue
+        path = _relative(
+            full_path[len(prefix) :],
+            "worker_evidence.tree static source-package path",
+        )
+        paths.append(path)
+        records.append(
+            {
+                "path": path,
+                "sha256": item["sha256"],
+                "size_bytes": item["size_bytes"],
+            }
+        )
+    if paths != sorted(set(paths)):
+        _reject(
+            "E423",
+            "retained static source-package files are not unique/path-sorted",
+        )
+    manifests = [item for item in records if item["path"] == "manifest.json"]
+    expected_tree = hashlib.sha256(canonical_json_bytes(records)).hexdigest()
+    expected_bytes = sum(int(item["size_bytes"]) for item in records)
+    if (
+        source["package_tree_sha256"] != expected_tree
+        or source["package_bytes"] != expected_bytes
+        or len(manifests) != 1
+        or source["package_manifest_sha256"] != manifests[0]["sha256"]
+    ):
+        _reject(
+            "E423",
+            "embedded worker source-package claims/tree binding differs",
+        )
+
+
+def _validate_failed_worker_compiler(
+    value: object,
+    *,
+    processes: dict[str, object],
+    repository_root: str,
+) -> None:
+    compiler = _keys(
+        value,
+        {"compile_launcher", "version_probe"},
+        "embedded worker receipt.compiler",
+    )
+    launcher = _keys(
+        compiler["compile_launcher"],
+        {
+            "identity_after_compile",
+            "identity_after_probe",
+            "identity_before",
+            "requested_path",
+            "resolved_path",
+        },
+        "embedded worker receipt.compiler.compile_launcher",
+    )
+    launcher_identities = [
+        _failed_worker_identity(
+            launcher[name],
+            f"embedded worker receipt.compiler.compile_launcher.{name}",
+            expected_sha256=CSLC_SHA256,
+            expected_size_bytes=CSLC_SIZE_BYTES,
+        )
+        for name in (
+            "identity_before",
+            "identity_after_probe",
+            "identity_after_compile",
+        )
+    ]
+    if (
+        launcher["requested_path"] != CSLC_PATH
+        or launcher["resolved_path"] != CSLC_PATH
+        or launcher_identities[0] != launcher_identities[1]
+        or launcher_identities[0] != launcher_identities[2]
+    ):
+        _reject("E421", "embedded compile-launcher identity differs")
+
+    probe = _keys(
+        compiler["version_probe"],
+        {
+            "host_launcher_argv",
+            "identity_after_compile",
+            "identity_after_probe",
+            "identity_before",
+            "internal_target_path",
+            "process",
+            "requested_path",
+            "resolved_path",
+            "target_argv",
+        },
+        "embedded worker receipt.compiler.version_probe",
+    )
+    probe_identities = [
+        _failed_worker_identity(
+            probe[name],
+            f"embedded worker receipt.compiler.version_probe.{name}",
+            expected_sha256=str(VERSION_PROBE_SHA256),
+            expected_size_bytes=int(VERSION_PROBE_SIZE_BYTES),
+        )
+        for name in (
+            "identity_before",
+            "identity_after_probe",
+            "identity_after_compile",
+        )
+    ]
+    expected_probe_path = f"{repository_root}/{CONTROL_BINDINGS['version_probe'][0]}"
+    if (
+        probe["host_launcher_argv"] != VERSION_PROBE_ARGV
+        or probe["requested_path"] != expected_probe_path
+        or probe["resolved_path"] != expected_probe_path
+        or probe["internal_target_path"] != IN_SIF_DRIVER_PATH
+        or probe["target_argv"] != [IN_SIF_DRIVER_PATH, "--version"]
+        or probe_identities[0] != probe_identities[1]
+        or probe_identities[0] != probe_identities[2]
+        or probe["process"] != _projection(processes["version_probe"])
+    ):
+        _reject("E421", "embedded version-probe identity differs")
+
+
+def _failed_output_records(value: object) -> list[dict[str, object]]:
+    values = _arr(value, "embedded worker receipt.compiled_output.files")
+    records: list[dict[str, object]] = []
+    paths: list[str] = []
+    for index, raw_record in enumerate(values):
+        context = f"embedded worker receipt.compiled_output.files[{index}]"
+        record = _keys(raw_record, {"path", "sha256", "size_bytes"}, context)
+        path = _relative(record["path"], f"{context}.path")
+        digest = _hex(record["sha256"], f"{context}.sha256")
+        size = _integer(
+            record["size_bytes"],
+            f"{context}.size_bytes",
+            maximum=WORKER_MAX_TREE_BYTES,
+        )
+        paths.append(path)
+        records.append({"path": path, "sha256": digest, "size_bytes": size})
+    if paths != sorted(set(paths)):
+        _reject("E422", "embedded worker output files are not unique/sorted")
+    return records
+
+
+def _validate_failed_worker_output(
+    value: object,
+    *,
+    tree: dict[str, object],
+) -> None:
+    output = _keys(
+        value,
+        {
+            "exists",
+            "files",
+            "integrity_error",
+            "relative_root",
+            "total_bytes",
+            "tree_sha256",
+            "valid",
+        },
+        "embedded worker receipt.compiled_output",
+    )
+    if (
+        output["exists"] is not True
+        or output["valid"] is not True
+        or output["integrity_error"] is not None
+        or output["relative_root"] != "source-package/out"
+        or "source-package/out"
+        not in {str(item["path"]) for item in tree["directories"]}
+    ):
+        _reject("E422", "embedded failed-compile output status differs")
+    claims = _failed_output_records(output["files"])
+    _integer(
+        output["total_bytes"],
+        "embedded worker receipt.compiled_output.total_bytes",
+        maximum=WORKER_MAX_TREE_BYTES,
+    )
+    _hex(output["tree_sha256"], "embedded worker receipt.compiled_output.tree_sha256")
+    prefix = "source-package/out/"
+    observed = [
+        {
+            "path": str(item["path"])[len(prefix) :],
+            "sha256": item["sha256"],
+            "size_bytes": item["size_bytes"],
+        }
+        for item in tree["files"]
+        if str(item["path"]).startswith(prefix)
+    ]
+    total_bytes = sum(int(item["size_bytes"]) for item in observed)
+    if (
+        claims != observed
+        or output["total_bytes"] != total_bytes
+        or output["tree_sha256"]
+        != hashlib.sha256(canonical_json_bytes(claims)).hexdigest()
+    ):
+        _reject("E422", "failed-compile output/tree binding differs")
+
+
+def _validate_retained_compile_failure(
+    value: object,
+    processes: dict[str, object],
+    repository_root: str,
+) -> None:
+    if set(processes) != {"compile", "version_probe"}:
+        _reject("E420", "retained compile failure process journal is incomplete")
+    expected_worker_root = f"{CAMPAIGN_ROOT}/worker/compile"
+    expected_cwd = f"{expected_worker_root}/source-package"
+    if any(
+        processes[name]["cwd"] != expected_cwd for name in ("version_probe", "compile")
+    ):
+        _reject("E420", "retained compile failure process cwd differs")
+    compile_process = processes["compile"]
+    if (
+        type(compile_process["exit_status"]) is not int
+        or compile_process["exit_status"] <= 0
+        or compile_process["capture_complete"] is not True
+        or compile_process["group_termination_attempted"] is not False
+        or compile_process["group_termination_result"] != "not-needed"
+        or compile_process["interruption_signal"] is not None
+        or compile_process["output_limit_exceeded"] is not False
+        or compile_process["timed_out"] is not False
+    ):
+        _reject("E420", "compiler is not a clean retained failure")
+    _decode_stream(compile_process["stdout"], "processes.compile.stdout", complete=True)
+    _decode_stream(compile_process["stderr"], "processes.compile.stderr", complete=True)
+
+    evidence = _keys(value, {"importer", "raw_receipt", "tree"}, "worker_evidence")
+    if evidence["importer"] is not None:
+        _reject("E420", "retained compile failure importer is not null")
+    raw_identity, _raw_payload, raw = _json_evidence(
+        evidence["raw_receipt"], "worker_evidence.raw_receipt"
+    )
+    if raw_identity["path"] != f"{expected_worker_root}/{RAW_RECEIPT_NAME}":
+        _reject("E420", "retained compile failure raw-receipt path differs")
+    tree = _validate_tree(evidence["tree"])
+    top_files = {
+        str(item["path"]) for item in tree["files"] if "/" not in str(item["path"])
+    }
+    top_directories = {
+        str(item["path"])
+        for item in tree["directories"]
+        if "/" not in str(item["path"])
+    }
+    if top_files != {RAW_RECEIPT_NAME} or top_directories != {"source-package"}:
+        _reject("E420", "retained compile failure tree boundary differs")
+    matching = [item for item in tree["files"] if item["path"] == RAW_RECEIPT_NAME]
+    if (
+        len(matching) != 1
+        or matching[0]["mode_octal"] != "0600"
+        or matching[0]["sha256"] != raw_identity["sha256"]
+        or matching[0]["size_bytes"] != raw_identity["size_bytes"]
+    ):
+        _reject("E420", "retained failure tree/raw receipt binding differs")
+    _keys(
+        raw,
+        {
+            "compiled_output",
+            "compiler",
+            "host",
+            "integrity",
+            "invocation",
+            "outcome",
+            "receipt_schema",
+            "receipt_version",
+            "source",
+            "trust",
+            "wrapper",
+        },
+        "embedded worker receipt",
+    )
+    if (
+        raw["receipt_schema"] != RAW_RECEIPT_SCHEMA
+        or raw["receipt_version"] != RAW_RECEIPT_VERSION
+        or raw["outcome"] != "compile-failed"
+        or raw["trust"] != RAW_TRUST
+    ):
+        _reject("E420", "embedded failed worker receipt boundary differs")
+    worker_binding = CONTROL_BINDINGS["worker"]
+    if raw["wrapper"] != {
+        "path": worker_binding[0],
+        "sha256": worker_binding[2],
+        "size_bytes": worker_binding[3],
+    }:
+        _reject("E420", "embedded failed worker wrapper identity differs")
+    invocation = _keys(
+        raw["invocation"],
+        {"argv", "limits", "process", "shell", "working_directory"},
+        "embedded worker receipt.invocation",
+    )
+    if (
+        invocation["argv"] != COMPILE_ARGV
+        or invocation["limits"] != WORKER_INVOCATION_LIMITS
+        or invocation["shell"] is not False
+        or invocation["working_directory"] != "source-package"
+        or invocation["process"] != _projection(compile_process)
+    ):
+        _reject("E420", "embedded failed worker invocation differs")
+    _validate_failed_worker_compiler(
+        raw["compiler"],
+        processes=processes,
+        repository_root=repository_root,
+    )
+    _obj(raw["host"], "embedded worker receipt.host")
+    source = _failed_worker_source(raw["source"])
+    integrity = _keys(
+        raw["integrity"],
+        {
+            "compiler_unchanged",
+            "compiler_version_probe_unchanged",
+            "package_integrity_error",
+            "package_tree_sha256_after",
+            "source_closure_sha256_after",
+            "source_package_unchanged",
+            "source_unchanged",
+        },
+        "embedded worker receipt.integrity",
+    )
+    if (
+        integrity["compiler_unchanged"] is not True
+        or integrity["compiler_version_probe_unchanged"] is not True
+        or integrity["source_unchanged"] is not True
+        or integrity["source_package_unchanged"] is not True
+        or integrity["package_integrity_error"] is not None
+        or integrity["source_closure_sha256_after"] != source["closure_sha256"]
+        or integrity["package_tree_sha256_after"] != source["package_tree_sha256"]
+    ):
+        _reject("E421", "embedded worker compiler/source/package integrity differs")
+    _validate_failed_worker_package(source, tree=tree)
+    _validate_failed_worker_output(raw["compiled_output"], tree=tree)
+
+
 def _validate_worker(
     value: object,
     processes: dict[str, object],
@@ -1875,16 +2313,11 @@ def _validate_complete(
     if passing:
         _validate_worker(receipt["worker_evidence"], processes, repository_root)
     elif receipt["worker_evidence"] is not None:
-        evidence = _keys(
+        _validate_retained_compile_failure(
             receipt["worker_evidence"],
-            {"importer", "raw_receipt", "tree"},
-            "worker_evidence",
+            processes,
+            repository_root,
         )
-        for name in ("raw_receipt", "importer"):
-            if evidence[name] is not None:
-                _json_evidence(evidence[name], f"worker_evidence.{name}")
-        if evidence["tree"] is not None:
-            _validate_tree(evidence["tree"])
     del source
 
 
@@ -1915,6 +2348,7 @@ def validate_receipt(value: dict[str, object]) -> bool:
         source, repository_root = _validate_source(receipt["source"])
         contract: dict[str, object] | None = None
         environment_sha256: str | None = None
+        processes: dict[str, object] | None = None
         if "contract" in nonnull:
             contract = _validate_contract(receipt["contract"], repository_root)
             _validate_source_contract_binding(source, contract)
@@ -1939,7 +2373,7 @@ def validate_receipt(value: dict[str, object]) -> bool:
             _validate_exclusivity(receipt["exclusivity"])
         if "processes" in nonnull:
             assert environment_sha256 is not None
-            _validate_processes(
+            processes = _validate_processes(
                 receipt["processes"],
                 repository_root=repository_root,
                 environment_sha256=environment_sha256,
@@ -1948,16 +2382,24 @@ def validate_receipt(value: dict[str, object]) -> bool:
                 success=False,
             )
         if "worker_evidence" in nonnull:
-            evidence = _keys(
+            assert processes is not None
+            _validate_retained_compile_failure(
                 receipt["worker_evidence"],
-                {"importer", "raw_receipt", "tree"},
-                "worker_evidence",
+                processes,
+                repository_root,
             )
-            for name in ("raw_receipt", "importer"):
-                if evidence[name] is not None:
-                    _json_evidence(evidence[name], f"worker_evidence.{name}")
-            if evidence["tree"] is not None:
-                _validate_tree(evidence["tree"])
+            if receipt["outcome"]["reason_codes"] != [
+                "compiler-observation-failed"
+            ] or receipt["errors"] != [
+                {
+                    "code": "compiler-observation-failed",
+                    "message": (
+                        "development compiler returned a retained compile failure"
+                    ),
+                    "step": "worker",
+                }
+            ]:
+                _reject("E440", "retained compile failure terminal reason differs")
         del prefix_receipt, source
     return False
 

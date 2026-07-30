@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path
 import subprocess
-
+from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 PROBE_REPOSITORY_PATH = "tools/exp016_cslc_version_probe_v1"
@@ -45,8 +44,7 @@ def test_version_probe_is_git_executable() -> None:
         ("git", "ls-files", "-s", "--", PROBE_REPOSITORY_PATH),
         cwd=REPOSITORY_ROOT,
         stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
         shell=False,
         text=True,

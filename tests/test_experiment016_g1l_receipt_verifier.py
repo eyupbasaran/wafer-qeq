@@ -2,17 +2,16 @@ from __future__ import annotations
 
 import ast
 import base64
-from copy import deepcopy
 import hashlib
 import json
 import os
-from pathlib import Path
 import signal
+from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
 from tools import verify_exp016_g1l_host_qualification_receipt as verify
-
 
 ROOT = "/home/ubuntu/wafer-qeq-g1l"
 CAMPAIGN = "/home/ubuntu/wafer-qeq-evidence/exp016-g1l/run-001"

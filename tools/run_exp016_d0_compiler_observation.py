@@ -1,9 +1,11 @@
 """Prospective one-shot Experiment016 D0 compiler-observation collector.
 
 Only the already-reviewed development compiler wrapper may invoke ``cslc``.
-The collector then invokes the read-only v2 observation importer exactly
-once.  D0 never constructs an SDK runtime or launches a simulator/WSE, and
-its receipt grants only the authority to retain a compiler observation.
+After an exact worker success, the collector invokes the read-only v2
+observation importer exactly once.  An exact retained compile failure is
+bounded and receipted without invoking that success-only importer.  D0 never
+constructs an SDK runtime or launches a simulator/WSE, and its receipt grants
+only the authority to retain a compiler observation.
 
 ``attempt.claim`` is an irreversible tombstone.  Once it is created with
 ``O_EXCL``, that run name can never be reused, including after interruption.
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import binascii
 import hashlib
 import importlib
 import json
@@ -164,6 +167,7 @@ WORKER_MAX_STREAM_BYTES: Final = 4 * 1024 * 1024
 WORKER_MAX_TREE_ENTRIES: Final = 100_000
 WORKER_MAX_TREE_BYTES: Final = 2 * 1024 * 1024 * 1024
 OBSERVER_MAX_FACT_FILE_BYTES: Final = 128 * 1024 * 1024
+WORKER_MAX_RECEIPT_BYTES: Final = 16 * 1024 * 1024
 MAX_JSON_EVIDENCE_BYTES: Final = 64 * 1024 * 1024
 MAX_CONTRACT_BYTES: Final = 4 * 1024 * 1024
 GIT_TIMEOUT_SECONDS: Final = 30
@@ -213,6 +217,51 @@ PASS_STATUS: Final = "compiler-observation-recorded"
 FAIL_STATUS: Final = "compiler-observation-failed"
 NEXT_GATE: Final = "F0 compiler-fact/output-schema freeze"
 RECEIPT_SCHEMA: Final = "waferqeq.experiment016.d0-compiler-observation-receipt.v1"
+WORKER_RECEIPT_SCHEMA: Final = "waferqeq.experiment016.development-compile-receipt"
+WORKER_RECEIPT_VERSION: Final = 3
+WORKER_SUCCESS_OUTCOME: Final = "compile-succeeded-development-only"
+WORKER_FAILURE_OUTCOME: Final = "compile-failed"
+WORKER_TRUST: Final = {
+    "classification": "development-only-compiler-untrusted",
+    "compiler_trusted": False,
+    "execution_eligible": False,
+    "independently_audited": False,
+    "simulator_launch_authorized": False,
+    "wse_launch_authorized": False,
+}
+WORKER_RECEIPT_KEYS: Final = {
+    "compiled_output",
+    "compiler",
+    "host",
+    "integrity",
+    "invocation",
+    "outcome",
+    "receipt_schema",
+    "receipt_version",
+    "source",
+    "trust",
+    "wrapper",
+}
+WORKER_COMPILE_ARGV: Final = [
+    "cslc",
+    "./layout.csl",
+    "--arch=wse3",
+    "--fabric-dims=10,3",
+    "--fabric-offsets=4,1",
+    "--params=width:3,height:1,REDUCE_COLOR_ID:8",
+    "--memcpy",
+    "--channels=1",
+    "--width-west-buf=0",
+    "--width-east-buf=0",
+    "-o",
+    "out",
+    "--out-routes",
+]
+WORKER_VERSION_PROBE_ARGV: Final = ["cslc-version-probe", "--version"]
+EXPECTED_VERSION_PROBE_STDOUT: Final = b"CSL version 2.10 (Cerebras SDK)\n"
+CSLC_DRIVER_INTERNAL_PATH: Final = (
+    "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc-driver"
+)
 
 AUTHORITY: Final = {
     "chemistry_claim": False,
@@ -298,6 +347,14 @@ class D0Result:
     exit_status: int
 
 
+@dataclass(frozen=True, slots=True)
+class _WorkerCapture:
+    raw: bytes
+    raw_identity: dict[str, object]
+    receipt: dict[str, object]
+    processes: dict[str, object]
+
+
 @dataclass(slots=True)
 class _HeldLock:
     descriptor: int
@@ -324,6 +381,7 @@ class _Hooks:
     controls_post: Callable[[dict[str, object]], dict[str, object]]
     validate_receipt: Callable[[dict[str, object]], None]
     worker: Callable[..., object]
+    inventory_worker_tree: Callable[..., dict[str, object]]
     observer: Callable[..., tuple[str, dict[str, object]]]
 
 
@@ -1537,6 +1595,59 @@ def _load_observer() -> Callable[..., tuple[str, dict[str, object]]]:
     ).write_observation
 
 
+def _load_worker_tree_inventory() -> Callable[..., dict[str, object]]:
+    observer = importlib.import_module(
+        "experiments.016_generic_csl_backend.observe_compile_v2"
+    )
+
+    def inventory(
+        run_root: Path,
+        *,
+        max_tree_entries: int,
+        max_tree_bytes: int,
+    ) -> dict[str, object]:
+        try:
+            resolved = observer._safe_directory(run_root)
+            tree = observer._inventory_tree(
+                run_root,
+                max_entries=max_tree_entries,
+                max_total_bytes=max_tree_bytes,
+            )
+            top_files = {
+                str(item["path"])
+                for item in tree["files"]
+                if "/" not in str(item["path"])
+            }
+            top_directories = {
+                str(item["path"])
+                for item in tree["directories"]
+                if "/" not in str(item["path"])
+            }
+            if top_files != {RAW_WORKER_RECEIPT_NAME} or top_directories != {
+                "source-package"
+            }:
+                raise D0CollectorError(
+                    "worker-tree-schema",
+                    "worker",
+                    "development worker top-level inventory differs",
+                )
+            if run_root.resolve(strict=True) != resolved:
+                raise D0CollectorError(
+                    "worker-tree-raced", "worker", "development worker root changed"
+                )
+            return tree
+        except D0CollectorError:
+            raise
+        except Exception as error:
+            raise D0CollectorError(
+                "worker-tree-invalid",
+                "worker",
+                f"bounded worker inventory failed: {type(error).__name__}",
+            ) from error
+
+    return inventory
+
+
 def _default_hooks() -> _Hooks:
     runtime = importlib.import_module("tools.run_exp016_g1l_host_qualification")
     contract = _contract_module()
@@ -1558,17 +1669,100 @@ def _default_hooks() -> _Hooks:
         controls_post=lambda value: _control_bindings(value)[0],
         validate_receipt=contract.validate_receipt,
         worker=_load_worker(),
+        inventory_worker_tree=_load_worker_tree_inventory(),
         observer=_load_observer(),
     )
 
 
+def _worker_stream_bytes(value: object, *, context: str) -> bytes:
+    if not isinstance(value, dict) or set(value) != {
+        "captured_base64",
+        "captured_bytes",
+        "sha256",
+        "total_bytes",
+        "truncated",
+    }:
+        raise D0CollectorError(
+            "worker-stream-schema", "worker", f"{context} stream schema differs"
+        )
+    encoded = value["captured_base64"]
+    if not isinstance(encoded, str) or not encoded.isascii():
+        raise D0CollectorError(
+            "worker-stream-schema", "worker", f"{context} stream is not ASCII"
+        )
+    try:
+        payload = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError) as error:
+        raise D0CollectorError(
+            "worker-stream-schema", "worker", f"{context} stream base64 is invalid"
+        ) from error
+    captured = value["captured_bytes"]
+    total = value["total_bytes"]
+    digest = value["sha256"]
+    if (
+        type(captured) is not int
+        or type(total) is not int
+        or captured < 0
+        or total < 0
+        or captured > WORKER_MAX_STREAM_BYTES
+        or total > WORKER_MAX_STREAM_BYTES
+        or value["truncated"] is not False
+        or len(payload) != captured
+        or captured != total
+        or base64.b64encode(payload).decode("ascii") != encoded
+        or not isinstance(digest, str)
+        or HEX64.fullmatch(digest) is None
+        or _sha(payload) != digest
+    ):
+        raise D0CollectorError(
+            "worker-stream-invalid",
+            "worker",
+            f"{context} stream is incomplete, oversized, or inconsistent",
+        )
+    return payload
+
+
+def _worker_identity(value: object, *, context: str) -> dict[str, object]:
+    required = {
+        "available",
+        "device",
+        "error",
+        "inode",
+        "mtime_ns",
+        "sha256",
+        "size_bytes",
+    }
+    if not isinstance(value, dict) or set(value) != required:
+        raise D0CollectorError(
+            "worker-identity-schema", "worker", f"{context} identity schema differs"
+        )
+    if value["available"] is not True or value["error"] is not None:
+        raise D0CollectorError(
+            "worker-identity-invalid", "worker", f"{context} identity is unavailable"
+        )
+    for name in ("device", "inode", "mtime_ns", "size_bytes"):
+        if type(value[name]) is not int or value[name] < 0:
+            raise D0CollectorError(
+                "worker-identity-invalid",
+                "worker",
+                f"{context}.{name} is invalid",
+            )
+    digest = value["sha256"]
+    if not isinstance(digest, str) or HEX64.fullmatch(digest) is None:
+        raise D0CollectorError(
+            "worker-identity-invalid", "worker", f"{context} digest is invalid"
+        )
+    return value
+
+
 def _process_record(
-    raw: dict[str, object],
+    raw: object,
     *,
     argv: list[str],
     cwd: Path,
     executable: Path,
     environment_sha256: str,
+    expected_outcome: str,
 ) -> dict[str, object]:
     required = {
         "capture_complete",
@@ -1583,9 +1777,56 @@ def _process_record(
         "stdout",
         "timed_out",
     }
-    if set(raw) != required:
+    if not isinstance(raw, dict) or set(raw) != required:
         raise D0CollectorError(
             "worker-process-schema", "worker", "worker process schema differs"
+        )
+    for name in (
+        "capture_complete",
+        "group_termination_attempted",
+        "output_limit_exceeded",
+        "timed_out",
+    ):
+        if type(raw[name]) is not bool:
+            raise D0CollectorError(
+                "worker-process-schema",
+                "worker",
+                f"worker process {name} is not boolean",
+            )
+    if (
+        type(raw["duration_ns"]) is not int
+        or raw["duration_ns"] < 0
+        or not isinstance(raw["started_utc"], str)
+        or not raw["started_utc"]
+        or not isinstance(raw["ended_utc"], str)
+        or not raw["ended_utc"]
+        or not isinstance(raw["group_termination_result"], str)
+        or not raw["group_termination_result"]
+    ):
+        raise D0CollectorError(
+            "worker-process-schema", "worker", "worker process metadata differs"
+        )
+    _worker_stream_bytes(raw["stdout"], context="stdout")
+    _worker_stream_bytes(raw["stderr"], context="stderr")
+    clean = (
+        raw["capture_complete"] is True
+        and raw["group_termination_attempted"] is False
+        and raw["group_termination_result"] == "not-needed"
+        and raw["output_limit_exceeded"] is False
+        and raw["timed_out"] is False
+    )
+    exit_status = raw["exit_status"]
+    if (
+        not clean
+        or type(exit_status) is not int
+        or (expected_outcome == WORKER_SUCCESS_OUTCOME and exit_status != 0)
+        or (expected_outcome == WORKER_FAILURE_OUTCOME and exit_status <= 0)
+        or expected_outcome not in {WORKER_SUCCESS_OUTCOME, WORKER_FAILURE_OUTCOME}
+    ):
+        raise D0CollectorError(
+            "worker-process-outcome",
+            "worker",
+            "worker process does not match its declared outcome",
         )
     return {
         "argv": argv,
@@ -1607,19 +1848,583 @@ def _process_record(
     }
 
 
-def _worker_closure(
+def _worker_version_record(receipt: dict[str, object]) -> dict[str, object]:
+    compiler = receipt.get("compiler")
+    if not isinstance(compiler, dict) or set(compiler) != {
+        "compile_launcher",
+        "version_probe",
+    }:
+        raise D0CollectorError(
+            "worker-receipt-schema", "worker", "worker compiler record differs"
+        )
+    launcher = compiler["compile_launcher"]
+    launcher_keys = {
+        "identity_after_compile",
+        "identity_after_probe",
+        "identity_before",
+        "requested_path",
+        "resolved_path",
+    }
+    if not isinstance(launcher, dict) or set(launcher) != launcher_keys:
+        raise D0CollectorError(
+            "worker-receipt-schema", "worker", "compile launcher record differs"
+        )
+    launcher_identities = [
+        _worker_identity(launcher[name], context=f"compile launcher {name}")
+        for name in (
+            "identity_before",
+            "identity_after_probe",
+            "identity_after_compile",
+        )
+    ]
+    if (
+        launcher["requested_path"] != str(FIXED_CSLC_PATH)
+        or launcher["resolved_path"] != str(FIXED_CSLC_PATH)
+        or launcher_identities[0] != launcher_identities[1]
+        or launcher_identities[0] != launcher_identities[2]
+        or launcher_identities[0]["sha256"] != CSLC_SHA256
+        or launcher_identities[0]["size_bytes"] != CSLC_SIZE_BYTES
+    ):
+        raise D0CollectorError(
+            "worker-compiler-identity", "worker", "compile launcher identity differs"
+        )
+    version = compiler["version_probe"]
+    version_keys = {
+        "host_launcher_argv",
+        "identity_after_compile",
+        "identity_after_probe",
+        "identity_before",
+        "internal_target_path",
+        "process",
+        "requested_path",
+        "resolved_path",
+        "target_argv",
+    }
+    if not isinstance(version, dict) or set(version) != version_keys:
+        raise D0CollectorError(
+            "worker-receipt-schema", "worker", "version probe record differs"
+        )
+    probe_identities = [
+        _worker_identity(version[name], context=f"version probe {name}")
+        for name in (
+            "identity_before",
+            "identity_after_probe",
+            "identity_after_compile",
+        )
+    ]
+    if (
+        version["host_launcher_argv"] != WORKER_VERSION_PROBE_ARGV
+        or version["requested_path"] != str(FIXED_VERSION_PROBE_PATH)
+        or version["resolved_path"] != str(FIXED_VERSION_PROBE_PATH)
+        or version["internal_target_path"] != CSLC_DRIVER_INTERNAL_PATH
+        or version["target_argv"]
+        != [CSLC_DRIVER_INTERNAL_PATH, *FIXED_VERSION_PROBE_ARGUMENTS]
+        or probe_identities[0] != probe_identities[1]
+        or probe_identities[0] != probe_identities[2]
+        or probe_identities[0]["sha256"] != VERSION_PROBE_SHA256
+        or probe_identities[0]["size_bytes"] != VERSION_PROBE_SIZE_BYTES
+    ):
+        raise D0CollectorError(
+            "worker-version-identity", "worker", "version probe identity differs"
+        )
+    return version
+
+
+def _worker_source_records(value: object) -> list[dict[str, object]]:
+    if not isinstance(value, list):
+        raise D0CollectorError(
+            "worker-source-schema", "worker", "source closure files are not a list"
+        )
+    records: list[dict[str, object]] = []
+    seen: set[str] = set()
+    for item in value:
+        if not isinstance(item, dict) or set(item) != {
+            "path",
+            "sha256",
+            "size_bytes",
+        }:
+            raise D0CollectorError(
+                "worker-source-schema", "worker", "source closure file differs"
+            )
+        try:
+            path = _safe_relative(item["path"])
+        except D0CollectorError as error:
+            raise D0CollectorError(
+                "worker-source-schema",
+                "worker",
+                "source closure file path is unsafe",
+            ) from error
+        digest = item["sha256"]
+        size = item["size_bytes"]
+        if (
+            path in seen
+            or not isinstance(digest, str)
+            or HEX64.fullmatch(digest) is None
+            or type(size) is not int
+            or size < 0
+        ):
+            raise D0CollectorError(
+                "worker-source-schema", "worker", "source closure file is invalid"
+            )
+        seen.add(path)
+        records.append({"path": path, "sha256": digest, "size_bytes": size})
+    if records != sorted(records, key=lambda item: str(item["path"])):
+        raise D0CollectorError(
+            "worker-source-schema",
+            "worker",
+            "source closure files are not path-sorted",
+        )
+    return records
+
+
+def _validate_worker_source(source: dict[str, object]) -> None:
+    records = _worker_source_records(source["files"])
+    closure_sha = source["closure_sha256"]
+    if (
+        not isinstance(closure_sha, str)
+        or HEX64.fullmatch(closure_sha) is None
+        or closure_sha != _sha(_canonical(records))
+    ):
+        raise D0CollectorError(
+            "worker-source-binding",
+            "worker",
+            "source closure digest contradicts its canonical file records",
+        )
+
+
+def _capture_worker_receipt(
     worker_result: object,
+    worker_root: Path,
+    environment_sha: str,
+    worker_control: object,
+) -> _WorkerCapture:
+    raw_path = worker_root / RAW_WORKER_RECEIPT_NAME
+    raw, raw_identity = _read_file(
+        raw_path,
+        maximum=WORKER_MAX_RECEIPT_BYTES,
+        expected_mode="0600",
+    )
+    receipt = _strict_json(raw, "development compile receipt")
+    if (
+        set(receipt) != WORKER_RECEIPT_KEYS
+        or receipt.get("receipt_schema") != WORKER_RECEIPT_SCHEMA
+        or receipt.get("receipt_version") != WORKER_RECEIPT_VERSION
+        or receipt.get("outcome")
+        not in {WORKER_SUCCESS_OUTCOME, WORKER_FAILURE_OUTCOME}
+        or receipt.get("trust") != WORKER_TRUST
+    ):
+        raise D0CollectorError(
+            "worker-receipt-boundary",
+            "worker",
+            "worker receipt schema, outcome, or trust boundary differs",
+        )
+    expected_wrapper = None
+    if isinstance(worker_control, dict):
+        expected_wrapper = {
+            name: worker_control.get(name) for name in ("path", "sha256", "size_bytes")
+        }
+    if receipt.get("wrapper") != expected_wrapper:
+        raise D0CollectorError(
+            "worker-wrapper-binding", "worker", "worker wrapper binding differs"
+        )
+    try:
+        result_root = Path(worker_result.run_root)
+        result_receipt = Path(worker_result.receipt_path)
+    except (AttributeError, TypeError) as error:
+        raise D0CollectorError(
+            "worker-result-schema", "worker", "worker result schema differs"
+        ) from error
+    outcome = receipt["outcome"]
+    expected_status = 0 if outcome == WORKER_SUCCESS_OUTCOME else 1
+    if (
+        result_root != worker_root
+        or result_receipt != raw_path
+        or getattr(worker_result, "receipt_sha256", None) != raw_identity["sha256"]
+        or getattr(worker_result, "outcome", None) != outcome
+        or getattr(worker_result, "wrapper_exit_status", None) != expected_status
+    ):
+        raise D0CollectorError(
+            "worker-result-mismatch",
+            "worker",
+            "worker result and canonical receipt differ",
+        )
+    invocation = receipt.get("invocation")
+    if not isinstance(invocation, dict) or set(invocation) != {
+        "argv",
+        "limits",
+        "process",
+        "shell",
+        "working_directory",
+    }:
+        raise D0CollectorError(
+            "worker-receipt-schema", "worker", "compile invocation schema differs"
+        )
+    if (
+        invocation["argv"] != WORKER_COMPILE_ARGV
+        or invocation["shell"] is not False
+        or invocation["working_directory"] != "source-package"
+        or invocation["limits"]
+        != {
+            "max_stream_bytes_per_stream": WORKER_MAX_STREAM_BYTES,
+            "max_tree_bytes": WORKER_MAX_TREE_BYTES,
+            "max_tree_entries": WORKER_MAX_TREE_ENTRIES,
+            "timeout_seconds": WORKER_TIMEOUT_SECONDS,
+        }
+    ):
+        raise D0CollectorError(
+            "worker-invocation-mismatch", "worker", "compile invocation differs"
+        )
+    version = _worker_version_record(receipt)
+    package_root = worker_root / "source-package"
+    compile_process = _process_record(
+        invocation["process"],
+        argv=WORKER_COMPILE_ARGV,
+        cwd=package_root,
+        executable=FIXED_CSLC_PATH,
+        environment_sha256=environment_sha,
+        expected_outcome=str(outcome),
+    )
+    version_process = _process_record(
+        version["process"],
+        argv=WORKER_VERSION_PROBE_ARGV,
+        cwd=package_root,
+        executable=FIXED_VERSION_PROBE_PATH,
+        environment_sha256=environment_sha,
+        expected_outcome=WORKER_SUCCESS_OUTCOME,
+    )
+    version_stdout = _worker_stream_bytes(
+        version["process"]["stdout"], context="version stdout"
+    )
+    version_stderr = _worker_stream_bytes(
+        version["process"]["stderr"], context="version stderr"
+    )
+    if (
+        version_stdout != EXPECTED_VERSION_PROBE_STDOUT
+        or version_stderr != b""
+        or version_process["ended_utc"] > compile_process["started_utc"]
+    ):
+        raise D0CollectorError(
+            "worker-process-order",
+            "worker",
+            "version probe bytes or process order differ",
+        )
+    integrity = receipt.get("integrity")
+    source = receipt.get("source")
+    if (
+        not isinstance(integrity, dict)
+        or set(integrity)
+        != {
+            "compiler_unchanged",
+            "compiler_version_probe_unchanged",
+            "package_integrity_error",
+            "package_tree_sha256_after",
+            "source_closure_sha256_after",
+            "source_package_unchanged",
+            "source_unchanged",
+        }
+        or not isinstance(source, dict)
+        or set(source)
+        != {
+            "closure_sha256",
+            "device_program_sha256",
+            "files",
+            "image_sha256",
+            "package_bytes",
+            "package_manifest_sha256",
+            "package_tree_sha256",
+        }
+    ):
+        raise D0CollectorError(
+            "worker-integrity-schema", "worker", "worker integrity schema differs"
+        )
+    _validate_worker_source(source)
+    if (
+        integrity["compiler_unchanged"] is not True
+        or integrity["compiler_version_probe_unchanged"] is not True
+        or integrity["source_unchanged"] is not True
+        or integrity["source_package_unchanged"] is not True
+        or integrity["package_integrity_error"] is not None
+        or integrity["source_closure_sha256_after"] != source["closure_sha256"]
+        or integrity["package_tree_sha256_after"] != source["package_tree_sha256"]
+    ):
+        raise D0CollectorError(
+            "worker-integrity-failed",
+            "worker",
+            "worker compiler/source/package integrity differs",
+        )
+    if not isinstance(receipt.get("host"), dict):
+        raise D0CollectorError(
+            "worker-receipt-schema", "worker", "worker host claim is not an object"
+        )
+    return _WorkerCapture(
+        raw=raw,
+        raw_identity=raw_identity,
+        receipt=receipt,
+        processes={
+            "compile": compile_process,
+            "version_probe": version_process,
+        },
+    )
+
+
+def _bind_worker_tree(
+    tree: object,
+    raw_identity: dict[str, object],
+) -> dict[str, object]:
+    if not isinstance(tree, dict) or not isinstance(tree.get("files"), list):
+        raise D0CollectorError(
+            "worker-tree-schema", "worker", "bounded worker tree schema differs"
+        )
+    records = [
+        item
+        for item in tree["files"]
+        if isinstance(item, dict) and item.get("path") == RAW_WORKER_RECEIPT_NAME
+    ]
+    if len(records) != 1:
+        raise D0CollectorError(
+            "worker-tree-binding", "worker", "worker tree omits its raw receipt"
+        )
+    record = records[0]
+    if (
+        record.get("mode_octal") != "0600"
+        or record.get("sha256") != raw_identity["sha256"]
+        or record.get("size_bytes") != raw_identity["size_bytes"]
+    ):
+        raise D0CollectorError(
+            "worker-tree-binding", "worker", "worker tree/raw receipt binding differs"
+        )
+    return tree
+
+
+def _validate_failed_source_package(
+    capture: _WorkerCapture,
+    tree: dict[str, object],
+) -> None:
+    static_records: list[dict[str, object]] = []
+    seen: set[str] = set()
+    prefix = "source-package/"
+    output_prefix = "source-package/out/"
+    for item in tree["files"]:
+        if not isinstance(item, dict) or set(item) != {
+            "mode_octal",
+            "path",
+            "sha256",
+            "size_bytes",
+        }:
+            raise D0CollectorError(
+                "worker-tree-schema", "worker", "worker tree file record differs"
+            )
+        full_path = item["path"]
+        if not isinstance(full_path, str):
+            raise D0CollectorError(
+                "worker-tree-schema", "worker", "worker tree file path is not text"
+            )
+        if not full_path.startswith(prefix) or full_path.startswith(output_prefix):
+            continue
+        try:
+            path = _safe_relative(full_path[len(prefix) :])
+        except D0CollectorError as error:
+            raise D0CollectorError(
+                "worker-package-binding",
+                "worker",
+                "static source-package path is unsafe",
+            ) from error
+        digest = item["sha256"]
+        size = item["size_bytes"]
+        if (
+            path in seen
+            or not isinstance(digest, str)
+            or HEX64.fullmatch(digest) is None
+            or type(size) is not int
+            or size < 0
+        ):
+            raise D0CollectorError(
+                "worker-package-binding",
+                "worker",
+                "static source-package record is invalid",
+            )
+        seen.add(path)
+        static_records.append({"path": path, "sha256": digest, "size_bytes": size})
+    if static_records != sorted(static_records, key=lambda item: str(item["path"])):
+        raise D0CollectorError(
+            "worker-package-binding",
+            "worker",
+            "static source-package records are not path-sorted",
+        )
+    source = capture.receipt["source"]
+    assert isinstance(source, dict)
+    package_tree_sha = source["package_tree_sha256"]
+    package_manifest_sha = source["package_manifest_sha256"]
+    package_bytes = source["package_bytes"]
+    manifests = [item for item in static_records if item["path"] == "manifest.json"]
+    if (
+        not isinstance(package_tree_sha, str)
+        or HEX64.fullmatch(package_tree_sha) is None
+        or package_tree_sha != _sha(_canonical(static_records))
+        or type(package_bytes) is not int
+        or package_bytes < 0
+        or package_bytes != sum(int(item["size_bytes"]) for item in static_records)
+        or not isinstance(package_manifest_sha, str)
+        or HEX64.fullmatch(package_manifest_sha) is None
+        or len(manifests) != 1
+        or manifests[0]["sha256"] != package_manifest_sha
+    ):
+        raise D0CollectorError(
+            "worker-package-binding",
+            "worker",
+            "source-package claims contradict the bounded worker tree",
+        )
+
+
+def _worker_output_records(value: object) -> list[dict[str, object]]:
+    if not isinstance(value, list):
+        raise D0CollectorError(
+            "worker-output-schema", "worker", "compiled output files are not a list"
+        )
+    result: list[dict[str, object]] = []
+    seen: set[str] = set()
+    for item in value:
+        if not isinstance(item, dict) or set(item) != {
+            "path",
+            "sha256",
+            "size_bytes",
+        }:
+            raise D0CollectorError(
+                "worker-output-schema", "worker", "compiled output file differs"
+            )
+        path = _safe_relative(item["path"])
+        digest = item["sha256"]
+        size = item["size_bytes"]
+        if (
+            path in seen
+            or not isinstance(digest, str)
+            or HEX64.fullmatch(digest) is None
+            or type(size) is not int
+            or size < 0
+        ):
+            raise D0CollectorError(
+                "worker-output-schema", "worker", "compiled output file is invalid"
+            )
+        seen.add(path)
+        result.append({"path": path, "sha256": digest, "size_bytes": size})
+    if result != sorted(result, key=lambda item: str(item["path"])):
+        raise D0CollectorError(
+            "worker-output-schema", "worker", "compiled output files are not sorted"
+        )
+    return result
+
+
+def _validate_failed_output(
+    capture: _WorkerCapture,
+    tree: dict[str, object],
+) -> None:
+    output = capture.receipt.get("compiled_output")
+    if not isinstance(output, dict) or set(output) != {
+        "exists",
+        "files",
+        "integrity_error",
+        "relative_root",
+        "total_bytes",
+        "tree_sha256",
+        "valid",
+    }:
+        raise D0CollectorError(
+            "worker-output-schema", "worker", "compiled output schema differs"
+        )
+    if (
+        output["exists"] is not True
+        or output["valid"] is not True
+        or output["integrity_error"] is not None
+        or output["relative_root"] != "source-package/out"
+    ):
+        raise D0CollectorError(
+            "worker-output-invalid", "worker", "compiled output status differs"
+        )
+    claims = _worker_output_records(output["files"])
+    observed: list[dict[str, object]] = []
+    prefix = "source-package/out/"
+    for item in tree["files"]:
+        if not isinstance(item, dict):
+            raise D0CollectorError(
+                "worker-tree-schema", "worker", "worker tree file record differs"
+            )
+        path = item.get("path")
+        if isinstance(path, str) and path.startswith(prefix):
+            observed.append(
+                {
+                    "path": path[len(prefix) :],
+                    "sha256": item.get("sha256"),
+                    "size_bytes": item.get("size_bytes"),
+                }
+            )
+    total = sum(int(item["size_bytes"]) for item in observed)
+    if (
+        observed != claims
+        or output["total_bytes"] != total
+        or output["tree_sha256"] != _sha(_canonical(claims))
+    ):
+        raise D0CollectorError(
+            "worker-output-binding",
+            "worker",
+            "compiled output claims and bounded worker tree differ",
+        )
+
+
+def _failed_worker_closure(
+    capture: _WorkerCapture,
+    worker_root: Path,
+    inventory: Callable[..., dict[str, object]],
+) -> tuple[dict[str, object], dict[str, object]]:
+    before = inventory(
+        worker_root,
+        max_tree_entries=WORKER_MAX_TREE_ENTRIES,
+        max_tree_bytes=WORKER_MAX_TREE_BYTES,
+    )
+    repeated_raw, repeated_identity = _read_file(
+        worker_root / RAW_WORKER_RECEIPT_NAME,
+        maximum=WORKER_MAX_RECEIPT_BYTES,
+        expected_sha256=str(capture.raw_identity["sha256"]),
+        expected_mode="0600",
+    )
+    after = inventory(
+        worker_root,
+        max_tree_entries=WORKER_MAX_TREE_ENTRIES,
+        max_tree_bytes=WORKER_MAX_TREE_BYTES,
+    )
+    if (
+        repeated_raw != capture.raw
+        or repeated_identity != capture.raw_identity
+        or before != after
+    ):
+        raise D0CollectorError(
+            "worker-tree-raced", "worker", "worker tree changed during capture"
+        )
+    tree = _bind_worker_tree(before, capture.raw_identity)
+    _validate_failed_source_package(capture, tree)
+    _validate_failed_output(capture, tree)
+    return (
+        {
+            "importer": None,
+            "raw_receipt": {
+                "bytes_base64": base64.b64encode(capture.raw).decode("ascii"),
+                "path": str(worker_root / RAW_WORKER_RECEIPT_NAME),
+                "sha256": capture.raw_identity["sha256"],
+                "size_bytes": capture.raw_identity["size_bytes"],
+            },
+            "tree": tree,
+        },
+        capture.processes,
+    )
+
+
+def _successful_worker_closure(
+    capture: _WorkerCapture,
     worker_root: Path,
     observation_path: Path,
     observation_sha: str,
     observation_record: dict[str, object],
-    environment_sha: str,
 ) -> tuple[dict[str, object], dict[str, object]]:
     raw_path = worker_root / RAW_WORKER_RECEIPT_NAME
-    raw, raw_identity = _read_file(
-        raw_path, maximum=MAX_JSON_EVIDENCE_BYTES, expected_mode="0600"
-    )
-    receipt = _strict_json(raw, "development compile receipt")
     observation_raw, observation_identity = _read_file(
         observation_path,
         maximum=MAX_JSON_EVIDENCE_BYTES,
@@ -1634,34 +2439,6 @@ def _worker_closure(
             "observer",
             "importer output is noncanonical or authorizing",
         )
-    compile_invocation = receipt.get("invocation")
-    compiler = receipt.get("compiler")
-    if not isinstance(compile_invocation, dict) or not isinstance(compiler, dict):
-        raise D0CollectorError(
-            "worker-receipt-schema", "worker", "worker receipt is incomplete"
-        )
-    version = compiler.get("version_probe")
-    if not isinstance(version, dict):
-        raise D0CollectorError(
-            "worker-receipt-schema", "worker", "version probe record is absent"
-        )
-    package_root = worker_root / "source-package"
-    processes = {
-        "compile": _process_record(
-            compile_invocation["process"],
-            argv=list(compile_invocation["argv"]),
-            cwd=package_root,
-            executable=FIXED_CSLC_PATH,
-            environment_sha256=environment_sha,
-        ),
-        "version_probe": _process_record(
-            version["process"],
-            argv=["cslc-version-probe", "--version"],
-            cwd=package_root,
-            executable=FIXED_VERSION_PROBE_PATH,
-            environment_sha256=environment_sha,
-        ),
-    }
     evidence = {
         "importer": {
             "bytes_base64": base64.b64encode(observation_raw).decode("ascii"),
@@ -1670,24 +2447,15 @@ def _worker_closure(
             "size_bytes": observation_identity["size_bytes"],
         },
         "raw_receipt": {
-            "bytes_base64": base64.b64encode(raw).decode("ascii"),
+            "bytes_base64": base64.b64encode(capture.raw).decode("ascii"),
             "path": str(raw_path),
-            "sha256": raw_identity["sha256"],
-            "size_bytes": raw_identity["size_bytes"],
+            "sha256": capture.raw_identity["sha256"],
+            "size_bytes": capture.raw_identity["size_bytes"],
         },
         "tree": observation_record["input_tree"],
     }
-    if (
-        getattr(worker_result, "outcome", None) != "compile-succeeded-development-only"
-        or getattr(worker_result, "wrapper_exit_status", None) != 0
-        or receipt.get("outcome") != "compile-succeeded-development-only"
-    ):
-        raise D0CollectorError(
-            "compiler-observation-failed",
-            "worker",
-            "development compiler did not produce a successful retained output",
-        )
-    return evidence, processes
+    _bind_worker_tree(evidence["tree"], capture.raw_identity)
+    return evidence, capture.processes
 
 
 def _normalize_monitor(record: dict[str, object]) -> dict[str, object]:
@@ -1955,10 +2723,6 @@ def run_d0_compiler_observation(
         os.chmod(worker_workspace, 0o700)
         expected_worker_root = worker_workspace / WORKER_RUN_NAME
         observation_path = run_root / OBSERVATION_NAME
-        worker_result: object | None = None
-        worker_error: BaseException | None = None
-        observer_result: tuple[str, dict[str, object]] | None = None
-        observer_error: BaseException | None = None
         with _temporary_environment(environment):
             try:
                 worker_result = hooks.worker(
@@ -1972,8 +2736,25 @@ def run_d0_compiler_observation(
                     max_tree_entries=WORKER_MAX_TREE_ENTRIES,
                     max_tree_bytes=WORKER_MAX_TREE_BYTES,
                 )
-            except BaseException as error:  # noqa: BLE001
-                worker_error = error
+            except BaseException as error:
+                raise _error_from_exception(error) from error
+            capture = _capture_worker_receipt(
+                worker_result,
+                expected_worker_root,
+                environment_sha,
+                controls_state["records"].get("worker"),
+            )
+            if capture.receipt["outcome"] == WORKER_FAILURE_OUTCOME:
+                facts["worker_evidence"], facts["processes"] = _failed_worker_closure(
+                    capture,
+                    expected_worker_root,
+                    hooks.inventory_worker_tree,
+                )
+                raise D0CollectorError(
+                    "compiler-observation-failed",
+                    "worker",
+                    "development compiler returned a retained compile failure",
+                )
             try:
                 observer_result = hooks.observer(
                     expected_worker_root,
@@ -1983,24 +2764,14 @@ def run_d0_compiler_observation(
                     max_tree_entries=WORKER_MAX_TREE_ENTRIES,
                     max_tree_bytes=WORKER_MAX_TREE_BYTES,
                 )
-            except BaseException as error:  # noqa: BLE001
-                observer_error = error
-        if worker_error is not None:
-            raise _error_from_exception(worker_error)
-        if observer_error is not None:
-            raise _error_from_exception(observer_error)
-        assert worker_result is not None and observer_result is not None
-        if Path(worker_result.run_root) != expected_worker_root:
-            raise D0CollectorError(
-                "worker-root-mismatch", "worker", "worker run root differs"
-            )
-        facts["worker_evidence"], facts["processes"] = _worker_closure(
-            worker_result,
+            except BaseException as error:
+                raise _error_from_exception(error) from error
+        facts["worker_evidence"], facts["processes"] = _successful_worker_closure(
+            capture,
             expected_worker_root,
             observation_path,
             observer_result[0],
             observer_result[1],
-            environment_sha,
         )
     except BaseException as error:  # noqa: BLE001
         terminal_error = _error_from_exception(error)
