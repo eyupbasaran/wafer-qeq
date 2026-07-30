@@ -848,27 +848,23 @@ def test_real_scan_detects_file_identity_race(
     payload = sdk / "payload.bin"
     payload.write_bytes(b"x")
     payload.chmod(0o644)
-    real_stat = os.stat
-    named_stats = 0
+    payload_info = payload.stat()
+    payload_identity = (int(payload_info.st_dev), int(payload_info.st_ino))
+    real_fstat = os.fstat
+    race_injected = False
 
-    def raced_stat(
-        path: object,
-        *args: object,
-        **kwargs: object,
-    ) -> os.stat_result:
-        nonlocal named_stats
-        if (
-            path == "payload.bin"
-            and kwargs.get("dir_fd") is not None
-            and kwargs.get("follow_symlinks") is False
-        ):
-            named_stats += 1
-            if named_stats == 2:
-                payload.chmod(0o600)
-        return real_stat(path, *args, **kwargs)
+    def raced_fstat(descriptor: int) -> os.stat_result:
+        nonlocal race_injected
+        info = real_fstat(descriptor)
+        identity = (int(info.st_dev), int(info.st_ino))
+        if not race_injected and identity == payload_identity:
+            payload.chmod(0o600)
+            race_injected = True
+        return info
 
-    monkeypatch.setattr(READINESS.os, "stat", raced_stat)
+    monkeypatch.setattr(READINESS.os, "fstat", raced_fstat)
     snapshot = _real_scan(sdk)
+    assert race_injected is True
     assert snapshot["scan_complete"] is False
     assert any(
         row["code"] == "sdk-entry-raced" and row["path"] == "payload.bin"
