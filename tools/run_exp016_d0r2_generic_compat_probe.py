@@ -1,0 +1,6468 @@
+"""One-shot, compile-only SDK 2.10/WSE-3 generic compatibility probe.
+
+The probe compiles only the independent 1x1 program under
+``experiments/016_generic_csl_backend/d0r2_compat_v1``.  It never constructs
+an SDK runtime and never launches Fabric Simulator or a physical WSE.
+
+``attempt.claim`` is an irreversible O_EXCL tombstone.  Once it exists,
+``run-001`` is consumed on every outcome, including interruption.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import binascii
+import hashlib
+import importlib
+import json
+import os
+import platform
+import re
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
+from types import MappingProxyType
+from typing import Final, Protocol
+
+REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[1]
+EXPECTED_REPOSITORY_ROOT_TEXT: Final = "/home/ubuntu/wafer-qeq-d0r2-source-v1"
+EXPECTED_REPOSITORY_ROOT: Final = Path(EXPECTED_REPOSITORY_ROOT_TEXT)
+VERSION_PROBE_EXECUTION_PATH: Final = (
+    f"{EXPECTED_REPOSITORY_ROOT_TEXT}/tools/exp016_cslc_version_probe_v1"
+)
+PLAN_PATH: Final = (
+    REPOSITORY_ROOT / "provenance/d0r2/exp016-d0r2-generic-compat-probe-plan-v1.json"
+)
+SOURCE_ROOT: Final = (
+    REPOSITORY_ROOT / "experiments/016_generic_csl_backend/d0r2_compat_v1"
+)
+SOURCE_IDENTITIES: Final = {
+    "layout.csl": {
+        "sha256": "ea1d2d3fb6dd82996e2ab2f48de3e48ace974bb5c602ba03ddc82b99129c74a6",
+        "size_bytes": 658,
+    },
+    "pe_program.csl": {
+        "sha256": "d16caa3c859d1704cbe786d5128fb26c7d779efda811f14d8b6cf2c425feee12",
+        "size_bytes": 484,
+    },
+}
+
+EVIDENCE_ROOT_TEXT: Final = "/home/ubuntu/wafer-qeq-evidence/exp016-d0r2-compat-v1"
+EVIDENCE_ROOT: Final = Path(EVIDENCE_ROOT_TEXT)
+SHARED_LOCK_PATH_TEXT: Final = "/home/ubuntu/wafer-qeq-evidence/compiler-simulator.lock"
+SHARED_LOCK_PATH: Final = Path(SHARED_LOCK_PATH_TEXT)
+RUN_NAME: Final = "run-001"
+CLAIM_NAME: Final = "attempt.claim"
+CLAIM_BYTES: Final = b"waferqeq-exp016-d0r2-compat-v1-attempt run-001\n"
+RECEIPT_NAME: Final = "exp016-d0r2-generic-compat-receipt.json"
+SIDECAR_NAME: Final = "exp016-d0r2-generic-compat-receipt.sha256"
+RECEIPT_SCHEMA: Final = "waferqeq.exp016.d0r2-generic-compatibility-receipt.v1"
+
+SDK_DIRECTORY_TEXT: Final = "/home/ubuntu/software/cerebras/sdk/cs_sdk"
+CSLC_PATH_TEXT: Final = f"{SDK_DIRECTORY_TEXT}/cslc"
+CSLC_PATH: Final = Path(CSLC_PATH_TEXT)
+VERSION_PROBE_PATH: Final = REPOSITORY_ROOT / "tools/exp016_cslc_version_probe_v1"
+SIF_PATH_TEXT: Final = (
+    f"{SDK_DIRECTORY_TEXT}/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif"
+)
+SIF_PATH: Final = Path(SIF_PATH_TEXT)
+APPTAINER_PATH_TEXT: Final = "/usr/bin/apptainer"
+APPTAINER_PATH: Final = Path(APPTAINER_PATH_TEXT)
+SDK_DIRECTORY: Final = CSLC_PATH.parent
+_BASE_CONTROL_SPECS: Final = (
+    {
+        "mode_octal": "0755",
+        "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/cslc",
+        "resolved_path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/cslc",
+        "role": "cslc",
+        "sha256": ("e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3"),
+        "size_bytes": 413,
+    },
+    {
+        "mode_octal": "0755",
+        "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif",
+        "role": "sdk_sif",
+        "resolved_path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif",
+        "sha256": ("4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"),
+        "size_bytes": 3_456_897_024,
+    },
+    {
+        "mode_octal": "0755",
+        "path": "/usr/bin/apptainer",
+        "role": "apptainer",
+        "sha256": ("7f9fa6634edee89b860747c2344589769bf5412ccb7f6df578fadd10a8dab583"),
+        "resolved_path": "/usr/bin/apptainer",
+        "size_bytes": 47_876_784,
+    },
+    {
+        "mode_octal": "0755",
+        "path": "tools/exp016_cslc_version_probe_v1",
+        "role": "version_probe",
+        "sha256": ("2068a42b0e15c1365925d93360646aa55d192db9e24af437105c4c6bd0d99cdd"),
+        "size_bytes": 456,
+        "resolved_path": "/home/ubuntu/wafer-qeq-d0r2-source-v1/tools/exp016_cslc_version_probe_v1",
+    },
+)
+_ADDITIONAL_CONTROL_SPECS: Final = (
+    {
+        "mode_octal": "0755",
+        "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+        "resolved_path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+        "role": "cs_python",
+        "sha256": "62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6",
+        "size_bytes": 881,
+    },
+    {
+        "mode_octal": "0755",
+        "path": "/usr/bin/bash",
+        "resolved_path": "/usr/bin/bash",
+        "role": "host_bash",
+        "sha256": "bc5945feb8bd26203ebfafea5ce1878bb2e32cb8fb50ab7ae395cfb1e1aaaef1",
+        "size_bytes": 1_446_024,
+    },
+    {
+        "mode_octal": "0755",
+        "path": "/usr/bin/dirname",
+        "resolved_path": "/usr/bin/dirname",
+        "role": "host_dirname",
+        "sha256": "5ed2ac7b191a3457d47a1c718397b819b04754174176c7cdd3c92faadab08055",
+        "size_bytes": 35_208,
+    },
+    {
+        "mode_octal": "0755",
+        "path": "/usr/bin/env",
+        "resolved_path": "/usr/bin/env",
+        "role": "host_env",
+        "sha256": "0aefff8f912fb75716c5d4de3b6acde93edbe8fa280fc8ee895c1226d3e373ef",
+        "size_bytes": 48_072,
+    },
+    {
+        "mode_octal": "0755",
+        "path": "/usr/bin/realpath",
+        "resolved_path": "/usr/bin/realpath",
+        "role": "host_realpath",
+        "sha256": "8f0b843ce0f8ce437dfe78672ffd064cb238551b2ebbf5b8559a7adaaf0e3ef0",
+        "size_bytes": 43_432,
+    },
+    {
+        "mode_octal": "0755",
+        "path": "/usr/bin/tr",
+        "resolved_path": "/usr/bin/tr",
+        "role": "host_tr",
+        "sha256": "ce32eb4705821ce89dbf770d1287959f58c452142350862637f09a8aed473213",
+        "size_bytes": 47_624,
+    },
+    {
+        "mode_octal": "0755",
+        "path": (
+            "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/"
+            "bin/cslc-driver"
+        ),
+        "resolved_path": (
+            "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/"
+            "bin/cslc-driver"
+        ),
+        "role": "in_sif_cslc_driver",
+        "sha256": "2e9df78a57195087745d02dd4df6ca8880976fa4634ed23ad358544643312e35",
+        "size_bytes": 117_616,
+    },
+    {
+        "mode_octal": "0755",
+        "path": "/python/python-x86_64/bin/python",
+        "resolved_path": (
+            "/cb/toolchains/buildroot/buildroot-all/main/"
+            "202601080020-115-9c2a6e07/monolith/"
+            "rootfs-x86_64/usr/bin/python3.11"
+        ),
+        "role": "in_sif_python",
+        "sha256": "39803b35bcbcc580b50c12f32341a4fd61f0c389fa071f00a04c53d4f68773f7",
+        "size_bytes": 28_448,
+    },
+    {
+        "mode_octal": "0755",
+        "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk_debug_shell",
+        "resolved_path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk_debug_shell",
+        "role": "sdk_debug_shell",
+        "sha256": "d6c4cf9ac6932855cd72d7ea22e343bc9e70eeca48646aaa43f5c7559e4ecfb9",
+        "size_bytes": 2_054,
+    },
+    {
+        "link_text": "apptainer",
+        "mode_octal": "0755",
+        "path": "/usr/bin/singularity",
+        "resolved_path": "/usr/bin/apptainer",
+        "role": "singularity_alias",
+        "sha256": "7f9fa6634edee89b860747c2344589769bf5412ccb7f6df578fadd10a8dab583",
+        "size_bytes": 47_876_784,
+    },
+    {
+        "mode_octal": "0755",
+        "path": "/usr/bin/dash",
+        "resolved_path": "/usr/bin/dash",
+        "role": "version_probe_interpreter",
+        "sha256": "86d31f6fb799e91fa21bad341484564510ca287703a16e9e46c53338776f4f42",
+        "size_bytes": 129_784,
+    },
+)
+CONTROL_SPECS: Final = tuple(
+    sorted(
+        (*_BASE_CONTROL_SPECS, *_ADDITIONAL_CONTROL_SPECS),
+        key=lambda record: str(record["role"]),
+    )
+)
+SDK_DEBUG_SHELL_PATH_TEXT: Final = f"{SDK_DIRECTORY_TEXT}/sdk_debug_shell"
+SDK_DEBUG_SHELL_PATH: Final = Path(SDK_DEBUG_SHELL_PATH_TEXT)
+SINGULARITY_PATH_TEXT: Final = "/usr/bin/singularity"
+SINGULARITY_PATH: Final = Path(SINGULARITY_PATH_TEXT)
+G1L_EXTERNAL_TCB_SHA256: Final = (
+    "512fcae9e125e39713d09d633477b26a6cc539f04cdeda90c9dd1efb7bf58f2b"
+)
+CONTROL_PROVENANCE: Final = {
+    str(record["role"]): (
+        "qualified-g1l-logical"
+        if str(record["role"]).startswith("in_sif_")
+        else "continuity-only"
+        if record["role"] == "cs_python"
+        else "live-host-file"
+    )
+    for record in CONTROL_SPECS
+}
+SDK_SHADOW_NAMES: Final = ("bash", "dirname", "realpath", "singularity", "tr")
+COMPILE_ARGV: Final = (
+    "/home/ubuntu/software/cerebras/sdk/cs_sdk/cslc",
+    "./layout.csl",
+    "--arch=wse3",
+    "--fabric-dims=8,3",
+    "--fabric-offsets=4,1",
+    "-o",
+    "out",
+    "--memcpy",
+    "--channels=1",
+)
+DOCUMENTED_COMMAND: Final = (
+    "/home/ubuntu/software/cerebras/sdk/cs_sdk/cslc ./layout.csl "
+    "--arch=wse3 --fabric-dims=8,3 --fabric-offsets=4,1 -o out "
+    "--memcpy --channels=1"
+)
+VERSION_ARGV: Final = (VERSION_PROBE_EXECUTION_PATH, "--version")
+EXPECTED_VERSION_STDOUT: Final = b"CSL version 2.10 (Cerebras SDK)\n"
+GENERIC_CAMPAIGN_ROOT: Final = EVIDENCE_ROOT / RUN_NAME
+GENERIC_CAMPAIGN_ROOT_TEXT: Final = f"{EVIDENCE_ROOT_TEXT}/{RUN_NAME}"
+GENERIC_ENVIRONMENT_LITERAL: Final = {
+    "APPTAINER_CACHEDIR": f"{GENERIC_CAMPAIGN_ROOT_TEXT}/apptainer-cache",
+    "APPTAINER_TMPDIR": f"{GENERIC_CAMPAIGN_ROOT_TEXT}/apptainer-tmp",
+    "CEREBRAS_INSTALL_PATH": SDK_DIRECTORY_TEXT,
+    "HOME": f"{GENERIC_CAMPAIGN_ROOT_TEXT}/home",
+    "LANG": "C",
+    "LC_ALL": "C",
+    "PATH": f"{SDK_DIRECTORY_TEXT}:/usr/bin:/bin",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONHASHSEED": "0",
+    "PYTHONNOUSERSITE": "1",
+    "TMPDIR": f"{GENERIC_CAMPAIGN_ROOT_TEXT}/tmp",
+    "TZ": "UTC",
+}
+GENERIC_ENVIRONMENT_SHA256: Final = hashlib.sha256(
+    json.dumps(
+        GENERIC_ENVIRONMENT_LITERAL,
+        allow_nan=False,
+        ensure_ascii=True,
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("ascii")
+).hexdigest()
+ABSENT_ENVIRONMENT_VARIABLES: Final = ("CSL_IMPORT_PATH", "IMPORT_PATH")
+ENVIRONMENT_POLICY: Final = {
+    "absent_variables": list(ABSENT_ENVIRONMENT_VARIABLES),
+    "empty_bind_behavior": {
+        "apptainer_version": "1.5.1",
+        "parser": "ParseBindPath",
+        "standalone_empty_bind_is_skipped": True,
+    },
+    "literal": dict(GENERIC_ENVIRONMENT_LITERAL),
+    "sha256": GENERIC_ENVIRONMENT_SHA256,
+    "tmpdir": {
+        "empty_before_compile": True,
+        "post_inventory_retained": True,
+        "structural_identity_stable": True,
+    },
+}
+SDK_DEBUG_SHELL_COMPILE_ARGV: Final = (
+    SDK_DEBUG_SHELL_PATH_TEXT,
+    "compile",
+    *COMPILE_ARGV[1:],
+)
+LAUNCHER_CUSTODY_POLICY: Final = {
+    "control_provenance": dict(CONTROL_PROVENANCE),
+    "g1l_external_tcb_sha256": G1L_EXTERNAL_TCB_SHA256,
+    "sdk_debug_shell_compile_argv": list(SDK_DEBUG_SHELL_COMPILE_ARGV),
+    "sdk_debug_shell_compile_descendant_required": True,
+    "sdk_debug_shell_runtime_modes_forbidden": ["run"],
+    "sdk_directory_full_fingerprint_before_after": True,
+    "sdk_directory_group_other_writable_forbidden": True,
+    "sdk_directory_mode_octal": "0755",
+    "sdk_shadow_names_forbidden": list(SDK_SHADOW_NAMES),
+    "singularity_path_resolution": SINGULARITY_PATH_TEXT,
+    "sole_sdk_sif": SIF_PATH_TEXT,
+}
+READINESS_SCHEMA: Final = "waferqeq.exp016.d0r2-sdk-readiness.v1"
+SDK_READINESS_POLICY: Final = {
+    "acquire_before_claim": True,
+    "module_path": "tools/exp016_d0r2_sdk_readiness.py",
+    "qualified_required": True,
+    "same_lock_through_postflight": True,
+    "scan_count": 2,
+    "schema": READINESS_SCHEMA,
+}
+D0R1_PREDECESSOR: Final = {
+    "attempt_consumed": True,
+    "claim_sha256": "dff491e459cddf678fe033a2d9a3c612e965a204af4759a59491bf7a2c53b821",
+    "commit_a": "1508dfc85b8fe4ec5a3203cb4e04d445fa5fdf88",
+    "compatibility_tag": "private-d0r1-exp016-compat-source-v1",
+    "compatibility_tag_object": "98340d42f7f4d8d04018ae45bf3362565afc33ce",
+    "nonadvancing": True,
+    "qualifying": False,
+    "receipt_sidecar_sha256": "7b20bde5dba69d81c8c98b0125cc6d1ee473dcd79028e25489f8dc2853d75406",
+    "terminal_receipt_sha256": "52b8f8f7ded680c47611390b36f3c9d4acb5e66d8a2af79c14b15fbcaab20946",
+    "tree_a": "e85fd8e3a404ae55cc381b2cc4882b4add015a4f",
+    "verifier_replay_stderr_sha256": "f60eb096c3fae6951aa391e3140122599b575db98fbb01825aca48c1cc78f219",
+}
+LAST_COMPLETED_STAGES: Final = (
+    "attempt-created",
+    "lock-acquired",
+    "pre-census-complete",
+    "environment-clean",
+    "plan-loaded",
+    "source-controls-captured",
+    "git-custody-complete",
+    "workspace-prepared",
+    "monitor-started",
+    "environment-prepared",
+    "version-probe-complete",
+    "compile-complete",
+    "output-captured",
+    "post-controls-captured",
+    "monitor-stopped",
+    "post-census-complete",
+    "lock-release-complete",
+)
+
+COMPILE_TIMEOUT_SECONDS: Final = 60
+VERSION_TIMEOUT_SECONDS: Final = 10
+MAX_STREAM_BYTES: Final = 4 * 1024 * 1024
+MAX_TREE_ENTRIES: Final = 100_000
+MAX_TREE_BYTES: Final = 2 * 1024 * 1024 * 1024
+MONITOR_INTERVAL_SECONDS: Final = 0.05
+
+AUTHORITY: Final = {
+    "chemistry_claim": False,
+    "compile_promotion": False,
+    "compiler_observation": False,
+    "cycle_claim": False,
+    "execution": False,
+    "independent_scientific_result": False,
+    "materialization": False,
+    "performance_claim": False,
+    "production_claim": False,
+    "runtime_launch": False,
+    "simulator_launch": False,
+    "timing_analysis": False,
+    "trusted_compile": False,
+    "wse_launch": False,
+}
+TERMINAL_REASON_GROUPS: Final = MappingProxyType(
+    {
+        "attempt": frozenset(
+            {
+                "attempt-claim-postcommit-failed",
+                "campaign-root-mismatch",
+                "directory-chain-raced",
+                "directory-chain-unsafe",
+                "directory-create-failed",
+                "directory-mode",
+                "directory-owner",
+                "directory-path-invalid",
+                "directory-raced",
+                "directory-resolution",
+                "directory-unavailable",
+                "directory-unsafe",
+            }
+        ),
+        "exclusivity": frozenset(
+            {
+                "census-bounds",
+                "census-command-too-large",
+                "census-incomplete",
+                "census-platform",
+                "exclusive-lock-busy",
+                "exclusive-lock-parent",
+                "exclusive-lock-parent-close",
+                "exclusive-lock-parent-open",
+                "exclusive-lock-parent-raced",
+                "exclusive-lock-path",
+                "exclusive-lock-raced",
+                "exclusive-lock-unsafe",
+                "exclusive-process-present",
+                "exclusive-process-remains",
+                "flock-unavailable",
+                "lock-release-failed",
+                "monitor-reused",
+                "post-census-failed",
+                "process-monitor-anomaly",
+                "sdk-debug-shell-descendant-not-observed",
+            }
+        ),
+        "environment": frozenset(
+            {
+                "compiler-environment-import-path",
+                "compiler-environment-mismatch",
+                "compiler-environment-tmpdir",
+                "endpoint-environment-present",
+                "environment-directory-unsafe",
+                "tmpdir-identity-changed",
+                "tmpdir-not-empty-before-compile",
+            }
+        ),
+        "git": frozenset(
+            {
+                "git-head-attached",
+                "git-object-invalid",
+                "git-origin-mismatch",
+                "git-output-cr",
+                "git-output-encoding",
+                "git-probe-failed",
+                "git-tag-header-mismatch",
+                "git-tag-lightweight",
+                "git-tag-message-mismatch",
+                "git-tag-set-mismatch",
+                "git-tag-target-mismatch",
+                "git-worktree-dirty",
+                "source-custody-schema",
+                "tag-field-value",
+            }
+        ),
+        "host": frozenset({"host-observation-failed"}),
+        "identity": frozenset(
+            {
+                "file-hardlinked",
+                "file-hash-mismatch",
+                "file-mode-mismatch",
+                "file-name-invalid",
+                "file-raced",
+                "file-size-mismatch",
+                "file-too-large",
+                "file-unavailable",
+                "file-unsafe",
+                "file-writable-by-others",
+            }
+        ),
+        "plan": frozenset(
+            {
+                "duplicate-json-field",
+                "invalid-json",
+                "noncanonical-json",
+                "nonfinite-json",
+                "plan-authority-mismatch",
+                "plan-claim-mismatch",
+                "plan-contract-mismatch",
+                "plan-control-schema",
+                "plan-git-mismatch",
+                "plan-interpretation-mismatch",
+                "plan-invocation-mismatch",
+                "plan-launcher-custody-mismatch",
+                "plan-limits-mismatch",
+                "plan-repository-control-mismatch",
+                "plan-schema-mismatch",
+                "plan-version-mismatch",
+            }
+        ),
+        "source": frozenset(
+            {
+                "source-copy-input-mismatch",
+                "source-identity-changed",
+                "workspace-close-failed",
+                "workspace-unsafe",
+            }
+        ),
+        "version-probe": frozenset({"version-probe-failed"}),
+        "compiler": frozenset({"compiler-process-incomplete"}),
+        "output": frozenset(
+            {
+                "output-directory-raced",
+                "output-entry-escape",
+                "output-entry-raced",
+                "output-entry-unsafe",
+                "output-path-too-large",
+                "output-path-unsafe",
+                "output-root-raced",
+                "output-root-unsafe",
+                "output-traversal-failed",
+                "output-tree-bounds",
+                "output-tree-raced",
+            }
+        ),
+        "controls": frozenset(
+            {
+                "control-identity-changed",
+                "control-resolution-mismatch",
+                "launcher-custody-changed",
+                "repository-control-identity-changed",
+                "sdk-path-shadowed",
+                "sdk-sif-set-mismatch",
+                "singularity-alias-mismatch",
+                "singularity-alias-raced",
+                "singularity-alias-unavailable",
+                "singularity-resolution-mismatch",
+            }
+        ),
+        "custody": frozenset(
+            {
+                "custody-directory-mode",
+                "custody-directory-owner",
+                "custody-directory-unsafe",
+                "directory-entry-unsafe",
+                "directory-inventory-bounds",
+                "directory-inventory-raced",
+                "directory-link-too-large",
+                "directory-root-raced",
+                "sdk-entry-writable-by-others",
+            }
+        ),
+        "readiness": frozenset({"sdk-readiness-lock-continuity-failed"}),
+        "runner": frozenset({"unexpected-runner-error"}),
+    }
+)
+HEX64: Final = re.compile(r"[0-9a-f]{64}")
+RUN_PATTERN: Final = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+ENDPOINT_KEYS: Final = ("CMADDR", "CS_IP_ADDR")
+ENDPOINT_PREFIXES: Final = ("APPTAINERENV_", "SINGULARITYENV_")
+RELEVANT_PROCESS_TOKENS: Final = (
+    "/apptainer",
+    "/cslc",
+    "cslc-driver",
+    "cs_python",
+    "fabric_simulator",
+    "sdk_debug_shell",
+    "simfab",
+)
+FORBIDDEN_DESCENDANT_TOKENS: Final = (
+    "cs_python",
+    "fabric_simulator",
+    "simfab",
+)
+
+
+COMPAT_SOURCE_TAG: Final = "private-d0r2-exp016-compat-source-v1"
+EXPECTED_ORIGIN: Final = "https://github.com/eyupbasaran/wafer-qeq.git"
+TAGGER_IDENTITY: Final = "Ey\u00fcp Ba\u015faran <ebasaran21@ku.edu.tr>"
+TAG_NARRATIVE: Final = "WaferQEq Experiment016 D0R2 generic compatibility source v1."
+TAG_FIELD_ORDER: Final = (
+    "compat-source-commit",
+    "compat-source-tree",
+    "plan-sha256",
+    "layout-sha256",
+    "pe-program-sha256",
+    "runner-sha256",
+    "verifier-sha256",
+    "readiness-sha256",
+    "version-probe-sha256",
+)
+RUNNER_PATH: Final = Path(__file__).resolve()
+VERIFIER_PATH: Final = (
+    REPOSITORY_ROOT / "tools/verify_exp016_d0r2_generic_compat_receipt.py"
+)
+READINESS_PATH: Final = REPOSITORY_ROOT / "tools/exp016_d0r2_sdk_readiness.py"
+MAX_GIT_BYTES: Final = 1024 * 1024
+
+
+def _git_bytes(*arguments: str) -> bytes:
+    try:
+        completed = subprocess.run(
+            ("git", *arguments),
+            cwd=REPOSITORY_ROOT,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            check=False,
+            shell=False,
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ProbeError(
+            "git-probe-failed", "git", f"read-only Git probe failed: {arguments!r}"
+        ) from error
+    if (
+        completed.returncode != 0
+        or len(completed.stdout) > MAX_GIT_BYTES
+        or len(completed.stderr) > MAX_GIT_BYTES
+    ):
+        raise ProbeError(
+            "git-probe-failed", "git", f"read-only Git probe rejected: {arguments!r}"
+        )
+    return completed.stdout
+
+
+def _git_text(*arguments: str) -> str:
+    raw = _git_bytes(*arguments)
+    if b"\r" in raw:
+        raise ProbeError("git-output-cr", "git", "Git output contains CR")
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise ProbeError(
+            "git-output-encoding", "git", "Git output is not UTF-8"
+        ) from error
+
+
+def _repository_controls_snapshot() -> dict[str, dict[str, object]]:
+    return {
+        "readiness": _file_identity(
+            READINESS_PATH, expected_mode="0644", maximum=4 * 1024 * 1024
+        ),
+        "runner": _file_identity(
+            RUNNER_PATH, expected_mode="0644", maximum=4 * 1024 * 1024
+        ),
+        "verifier": _file_identity(
+            VERIFIER_PATH, expected_mode="0644", maximum=4 * 1024 * 1024
+        ),
+    }
+
+
+def _source_digest(records: list[dict[str, object]], relative_name: str) -> str:
+    matches = [
+        record
+        for record in records
+        if str(record.get("relative_path", "")).endswith("/" + relative_name)
+    ]
+    if len(matches) != 1:
+        raise ProbeError(
+            "source-custody-schema",
+            "git",
+            f"source identity missing for {relative_name}",
+        )
+    digest = matches[0].get("sha256")
+    if not isinstance(digest, str) or HEX64.fullmatch(digest) is None:
+        raise ProbeError("source-custody-schema", "git", "source digest is invalid")
+    return digest
+
+
+def _expected_tag_message(
+    *,
+    commit: str,
+    tree: str,
+    plan_identity: dict[str, object],
+    source_records: list[dict[str, object]],
+    repository_controls: dict[str, dict[str, object]],
+) -> tuple[str, dict[str, str]]:
+    values = {
+        "compat-source-commit": commit,
+        "compat-source-tree": tree,
+        "plan-sha256": str(plan_identity["sha256"]),
+        "layout-sha256": _source_digest(source_records, "layout.csl"),
+        "pe-program-sha256": _source_digest(source_records, "pe_program.csl"),
+        "runner-sha256": str(repository_controls["runner"]["sha256"]),
+        "verifier-sha256": str(repository_controls["verifier"]["sha256"]),
+        "readiness-sha256": str(repository_controls["readiness"]["sha256"]),
+        "version-probe-sha256": str(
+            next(
+                record["sha256"]
+                for record in CONTROL_SPECS
+                if record["role"] == "version_probe"
+            )
+        ),
+    }
+    if (
+        re.fullmatch(r"[0-9a-f]{40}", values["compat-source-commit"]) is None
+        or re.fullmatch(r"[0-9a-f]{40}", values["compat-source-tree"]) is None
+        or any(HEX64.fullmatch(values[field]) is None for field in TAG_FIELD_ORDER[2:])
+    ):
+        raise ProbeError(
+            "tag-field-value", "git", "tag field value is not canonical hex"
+        )
+    message = (
+        TAG_NARRATIVE
+        + "\n\n"
+        + "".join(f"{field}: {values[field]}\n" for field in TAG_FIELD_ORDER)
+    )
+    return message, values
+
+
+def _git_custody(
+    *,
+    plan_identity: dict[str, object],
+    source_records: list[dict[str, object]],
+    repository_controls: dict[str, dict[str, object]],
+) -> dict[str, object]:
+    head = _git_text("rev-parse", "--verify", "HEAD").strip()
+    tree = _git_text("rev-parse", "HEAD^{tree}").strip()
+    if (
+        re.fullmatch(r"[0-9a-f]{40}", head) is None
+        or re.fullmatch(r"[0-9a-f]{40}", tree) is None
+    ):
+        raise ProbeError("git-object-invalid", "git", "HEAD or tree is invalid")
+    if _git_text("rev-parse", "--abbrev-ref", "HEAD") != "HEAD\n":
+        raise ProbeError("git-head-attached", "git", "HEAD must be detached")
+    if _git_text("status", "--porcelain=v1", "--untracked-files=all") != "":
+        raise ProbeError("git-worktree-dirty", "git", "worktree must be clean")
+    if _git_text("remote", "get-url", "origin").strip() != EXPECTED_ORIGIN:
+        raise ProbeError("git-origin-mismatch", "git", "origin differs")
+    tags = _git_text("tag", "--points-at", "HEAD").splitlines()
+    if tags != [COMPAT_SOURCE_TAG]:
+        raise ProbeError("git-tag-set-mismatch", "git", "sole HEAD tag differs")
+    tag_ref = f"refs/tags/{COMPAT_SOURCE_TAG}"
+    if _git_text("cat-file", "-t", tag_ref) != "tag\n":
+        raise ProbeError("git-tag-lightweight", "git", "compat tag is not annotated")
+    tag_object = _git_text("rev-parse", tag_ref).strip()
+    peeled = _git_text("rev-parse", f"{COMPAT_SOURCE_TAG}^{{commit}}").strip()
+    if re.fullmatch(r"[0-9a-f]{40}", tag_object) is None or peeled != head:
+        raise ProbeError("git-tag-target-mismatch", "git", "compat tag target differs")
+    raw_tag = _git_text("cat-file", "tag", tag_object)
+    header, separator, message = raw_tag.partition("\n\n")
+    header_lines = header.splitlines()
+    if (
+        separator != "\n\n"
+        or len(header_lines) != 4
+        or header_lines[0] != f"object {head}"
+        or header_lines[1] != "type commit"
+        or header_lines[2] != f"tag {COMPAT_SOURCE_TAG}"
+        or re.fullmatch(
+            rf"tagger {re.escape(TAGGER_IDENTITY)} [1-9][0-9]* [+-][0-9]{{4}}",
+            header_lines[3],
+        )
+        is None
+    ):
+        raise ProbeError(
+            "git-tag-header-mismatch", "git", "annotated tag header differs"
+        )
+    expected_message, fields = _expected_tag_message(
+        commit=head,
+        tree=tree,
+        plan_identity=plan_identity,
+        source_records=source_records,
+        repository_controls=repository_controls,
+    )
+    if message != expected_message:
+        raise ProbeError(
+            "git-tag-message-mismatch", "git", "annotated tag message differs"
+        )
+    return {
+        "commit": head,
+        "detached_head": True,
+        "exact_head_tags": tags,
+        "message_field_order": list(TAG_FIELD_ORDER),
+        "message_fields": fields,
+        "message_narrative": TAG_NARRATIVE,
+        "origin": EXPECTED_ORIGIN,
+        "read_only_git_probe_count": 10,
+        "tagger_identity": TAGGER_IDENTITY,
+        "tag": COMPAT_SOURCE_TAG,
+        "tag_object": tag_object,
+        "tree": tree,
+        "worktree_clean": True,
+    }
+
+
+class ProbeError(RuntimeError):
+    """A fail-closed error with stable code and step."""
+
+    def __init__(self, code: str, step: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.step = step
+        self.message = message
+
+
+@dataclass(frozen=True, slots=True)
+class ProcessResult:
+    started_utc: str
+    ended_utc: str
+    duration_ns: int
+    exit_status: int | None
+    stdout: bytes
+    stderr: bytes
+    stdout_total_bytes: int
+    stderr_total_bytes: int
+    stdout_sha256: str
+    stderr_sha256: str
+    stdout_truncated: bool
+    stderr_truncated: bool
+    timed_out: bool
+    output_limit_exceeded: bool
+    capture_complete: bool
+    group_termination_attempted: bool
+    group_termination_result: str
+
+
+@dataclass(frozen=True, slots=True)
+class ProbeResult:
+    run_root: Path
+    receipt_path: Path
+    receipt_sha256: str
+    status: str
+    exit_status: int
+
+
+@dataclass(frozen=True, slots=True)
+class ReadinessEvidence:
+    record: dict[str, object]
+    record_sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class ReadinessAdvisoryResult:
+    record: dict[str, object]
+    record_sha256: str
+    status: str = "sdk-readiness-not-qualified"
+    exit_status: int = 1
+
+
+@dataclass(slots=True)
+class Attempt:
+    """A claimed run directory held open for the full one-shot lifecycle."""
+
+    run_root: Path
+    protocol_root: str
+    descriptor: int | None
+    root_descriptor: int | None
+    root_identity: tuple[int, int] | None
+    run_identity: tuple[int, int] | None
+    claim: dict[str, object] | None
+    setup_failure: ProbeError | None = None
+
+    def close(self) -> None:
+        first_error: BaseException | None = None
+        for field in ("descriptor", "root_descriptor"):
+            descriptor = getattr(self, field)
+            if descriptor is None:
+                continue
+            setattr(self, field, None)
+            try:
+                os.close(descriptor)
+            except BaseException as error:  # noqa: BLE001
+                if first_error is None:
+                    first_error = error
+        if first_error is not None:
+            raise first_error
+
+    def __iter__(self) -> object:
+        # Preserve historical two-value unpacking for source-only helpers while
+        # the runner itself retains the directory descriptor.
+        yield self.run_root
+        yield self.claim
+
+
+@dataclass(slots=True)
+class Workspace:
+    """The descriptor-bound compiler working directory."""
+
+    path: Path
+    protocol_path: str
+    descriptor: int | None
+    source_records: list[dict[str, object]]
+    identity: tuple[int, ...] | None
+
+    def close(self) -> None:
+        if self.descriptor is None:
+            return
+        descriptor = self.descriptor
+        self.descriptor = None
+        os.close(descriptor)
+
+
+@dataclass(slots=True)
+class HeldLock:
+    descriptor: int
+    record: dict[str, object]
+    release: Callable[[], None]
+    readiness_owner: object | None = None
+
+
+class Monitor(Protocol):
+    def start(self) -> None: ...
+
+    def stop(self) -> dict[str, object]: ...
+
+
+@dataclass(slots=True)
+class Hooks:
+    platform_ok: Callable[[], bool]
+    create_attempt: Callable[[Path, str], Attempt]
+    acquire_lock: Callable[[Path], HeldLock]
+    census: Callable[[], list[dict[str, object]]]
+    unexpected: Callable[[list[dict[str, object]]], list[dict[str, object]]]
+    monitor_factory: Callable[[], Monitor]
+    forbidden_environment: Callable[[], tuple[list[str], list[str]]]
+    load_plan: Callable[[], tuple[dict[str, object], dict[str, object]]]
+    source_snapshot: Callable[[], list[dict[str, object]]]
+    control_snapshot: Callable[[], list[dict[str, object]]]
+    launcher_snapshot: Callable[[], dict[str, object]]
+    prepare_workspace: Callable[[Attempt], Workspace]
+    process_runner: Callable[
+        [tuple[str, ...], Path, int, int, dict[str, str]], ProcessResult
+    ]
+    output_inventory: Callable[[Workspace], dict[str, object]]
+    host: Callable[[], dict[str, object]]
+    readiness_under_lock: Callable[[HeldLock], ReadinessEvidence] | None = None
+
+
+def _utc_now() -> str:
+    return (
+        datetime.now(timezone.utc)
+        .isoformat(timespec="microseconds")
+        .replace("+00:00", "Z")
+    )
+
+
+def _canonical(value: object) -> bytes:
+    return json.dumps(
+        value,
+        allow_nan=False,
+        ensure_ascii=True,
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("ascii")
+
+
+def _sha(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _strict_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ProbeError(
+                "duplicate-json-field", "plan", f"duplicate JSON field {key!r}"
+            )
+        result[key] = value
+    return result
+
+
+def _reject_constant(value: str) -> None:
+    raise ProbeError("nonfinite-json", "plan", f"non-finite JSON value {value!r}")
+
+
+def _strict_json(raw: bytes, *, context: str) -> dict[str, object]:
+    try:
+        value = json.loads(
+            raw.decode("ascii"),
+            object_pairs_hook=_strict_object,
+            parse_constant=_reject_constant,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as error:
+        raise ProbeError("invalid-json", "plan", f"{context} is invalid") from error
+    if not isinstance(value, dict) or _canonical(value) + b"\n" != raw:
+        raise ProbeError(
+            "noncanonical-json",
+            "plan",
+            f"{context} is not canonical ASCII JSON plus LF",
+        )
+    return value
+
+
+def _fingerprint(info: os.stat_result) -> tuple[int, ...]:
+    return (
+        int(info.st_dev),
+        int(info.st_ino),
+        int(info.st_mode),
+        int(info.st_nlink),
+        int(info.st_size),
+        int(getattr(info, "st_uid", 0)),
+        int(getattr(info, "st_mtime_ns", 0)),
+        int(getattr(info, "st_ctime_ns", 0)),
+    )
+
+
+def _structural_identity(info: os.stat_result) -> tuple[int, int]:
+    return (int(info.st_dev), int(info.st_ino))
+
+
+def _file_identity(
+    path: Path,
+    *,
+    expected_sha256: str | None = None,
+    expected_size: int | None = None,
+    expected_mode: str | None = None,
+    maximum: int | None = None,
+) -> dict[str, object]:
+    try:
+        before = path.lstat()
+    except OSError as error:
+        raise ProbeError(
+            "file-unavailable", "identity", f"missing file: {path}"
+        ) from error
+    if stat.S_ISLNK(before.st_mode) or not stat.S_ISREG(before.st_mode):
+        raise ProbeError("file-unsafe", "identity", f"unsafe file: {path}")
+    if before.st_nlink != 1:
+        raise ProbeError("file-hardlinked", "identity", f"hardlinked file: {path}")
+    if expected_size is not None and before.st_size != expected_size:
+        raise ProbeError("file-size-mismatch", "identity", f"size differs: {path}")
+    if maximum is not None and before.st_size > maximum:
+        raise ProbeError("file-too-large", "identity", f"file too large: {path}")
+    digest = hashlib.sha256()
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    flags |= getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(path, flags)
+    try:
+        opened = os.fstat(descriptor)
+        if _fingerprint(opened) != _fingerprint(before):
+            raise ProbeError("file-raced", "identity", f"file raced: {path}")
+        remaining = int(before.st_size)
+        while remaining:
+            chunk = os.read(descriptor, min(1 << 20, remaining))
+            if not chunk:
+                raise ProbeError("file-raced", "identity", f"short read: {path}")
+            digest.update(chunk)
+            remaining -= len(chunk)
+        if os.read(descriptor, 1):
+            raise ProbeError("file-raced", "identity", f"file grew: {path}")
+        after_open = os.fstat(descriptor)
+    finally:
+        os.close(descriptor)
+    after_path = path.lstat()
+    if _fingerprint(after_open) != _fingerprint(before) or _fingerprint(
+        after_path
+    ) != _fingerprint(before):
+        raise ProbeError("file-raced", "identity", f"file changed: {path}")
+    observed_sha256 = digest.hexdigest()
+    mode = f"{stat.S_IMODE(before.st_mode):04o}"
+    if expected_sha256 is not None and observed_sha256 != expected_sha256:
+        raise ProbeError("file-hash-mismatch", "identity", f"hash differs: {path}")
+    if os.name == "posix" and expected_mode is not None and mode != expected_mode:
+        raise ProbeError("file-mode-mismatch", "identity", f"mode differs: {path}")
+    if os.name == "posix" and stat.S_IMODE(before.st_mode) & 0o022:
+        raise ProbeError(
+            "file-writable-by-others", "identity", f"unsafe permissions: {path}"
+        )
+    return {
+        "mode_octal": mode,
+        "path": str(path),
+        "resolved_path": str(path.resolve(strict=True)),
+        "sha256": observed_sha256,
+        "size_bytes": int(before.st_size),
+    }
+
+
+def _write_exclusive(path: Path, payload: bytes, *, mode: int = 0o600) -> None:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    flags |= getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(path, flags, mode)
+    try:
+        if hasattr(os, "fchmod"):
+            os.fchmod(descriptor, mode)
+        view = memoryview(payload)
+        while view:
+            count = os.write(descriptor, view)
+            if count <= 0:
+                raise OSError("short exclusive write")
+            view = view[count:]
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def _directory_flags() -> int:
+    return (
+        os.O_RDONLY
+        | getattr(os, "O_DIRECTORY", 0)
+        | getattr(os, "O_CLOEXEC", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+    )
+
+
+def _open_secure_directory_chain(path: Path, *, create: bool) -> int:
+    """Open an absolute directory without following a raced path component."""
+
+    if os.name != "posix":
+        raise ProbeError(
+            "directory-platform",
+            "attempt",
+            "descriptor-relative directory custody requires POSIX",
+        )
+    if not path.is_absolute() or any(part in {".", ".."} for part in path.parts):
+        raise ProbeError(
+            "directory-path-invalid", "attempt", f"noncanonical directory: {path}"
+        )
+    requested = Path(os.path.abspath(path))
+    descriptor: int | None = None
+    try:
+        descriptor = os.open(requested.anchor, _directory_flags())
+        for part in requested.parts[1:]:
+            child: int | None = None
+            created = False
+            try:
+                child = os.open(part, _directory_flags(), dir_fd=descriptor)
+            except FileNotFoundError:
+                if not create:
+                    raise ProbeError(
+                        "directory-unavailable",
+                        "attempt",
+                        f"missing directory component: {part}",
+                    ) from None
+                try:
+                    os.mkdir(part, mode=0o700, dir_fd=descriptor)
+                except FileExistsError as error:
+                    raise ProbeError(
+                        "directory-create-raced",
+                        "attempt",
+                        f"directory creation raced: {part}",
+                    ) from error
+                created = True
+                os.fsync(descriptor)
+                child = os.open(part, _directory_flags(), dir_fd=descriptor)
+            try:
+                opened = os.fstat(child)
+                named = os.stat(part, dir_fd=descriptor, follow_symlinks=False)
+                if (
+                    not stat.S_ISDIR(opened.st_mode)
+                    or not stat.S_ISDIR(named.st_mode)
+                    or (opened.st_dev, opened.st_ino) != (named.st_dev, named.st_ino)
+                ):
+                    raise ProbeError(
+                        "directory-chain-unsafe",
+                        "attempt",
+                        f"directory identity differs: {part}",
+                    )
+                if created:
+                    os.fchmod(child, 0o700)
+                    os.fsync(child)
+            except BaseException:
+                os.close(child)
+                raise
+            try:
+                os.close(descriptor)
+            except BaseException:
+                os.close(child)
+                raise
+            descriptor = child
+        final = os.fstat(descriptor)
+        if (
+            not stat.S_ISDIR(final.st_mode)
+            or stat.S_IMODE(final.st_mode) != 0o700
+            or (hasattr(os, "getuid") and final.st_uid != os.getuid())
+        ):
+            raise ProbeError(
+                "directory-final-unsafe",
+                "attempt",
+                f"final directory custody differs: {path}",
+            )
+        result = descriptor
+        descriptor = None
+        return result
+    except ProbeError:
+        raise
+    except OSError as error:
+        raise ProbeError(
+            "directory-chain-unsafe", "attempt", f"directory chain failed: {path}"
+        ) from error
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+
+
+def _file_identity_at(
+    directory_descriptor: int,
+    name: str,
+    display_path: str,
+    *,
+    expected_sha256: str | None = None,
+    expected_size: int | None = None,
+    expected_mode: str | None = None,
+    maximum: int | None = None,
+) -> dict[str, object]:
+    """Hash one regular, single-link file relative to a held directory."""
+
+    if "/" in name or "\\" in name or name in {"", ".", ".."}:
+        raise ProbeError("file-name-invalid", "identity", f"unsafe file name: {name!r}")
+    before = os.stat(name, dir_fd=directory_descriptor, follow_symlinks=False)
+    if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+        raise ProbeError("file-unsafe", "identity", f"unsafe file: {display_path}")
+    if expected_size is not None and before.st_size != expected_size:
+        raise ProbeError(
+            "file-size-mismatch", "identity", f"size differs: {display_path}"
+        )
+    if maximum is not None and before.st_size > maximum:
+        raise ProbeError(
+            "file-too-large", "identity", f"file too large: {display_path}"
+        )
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    flags |= getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(name, flags, dir_fd=directory_descriptor)
+    digest = hashlib.sha256()
+    try:
+        opened = os.fstat(descriptor)
+        if _fingerprint(opened) != _fingerprint(before):
+            raise ProbeError("file-raced", "identity", f"file raced: {display_path}")
+        remaining = int(before.st_size)
+        while remaining:
+            chunk = os.read(descriptor, min(1 << 20, remaining))
+            if not chunk:
+                raise ProbeError(
+                    "file-raced", "identity", f"short read: {display_path}"
+                )
+            digest.update(chunk)
+            remaining -= len(chunk)
+        if os.read(descriptor, 1):
+            raise ProbeError("file-raced", "identity", f"file grew: {display_path}")
+        after_open = os.fstat(descriptor)
+    finally:
+        os.close(descriptor)
+    after_named = os.stat(name, dir_fd=directory_descriptor, follow_symlinks=False)
+    if _fingerprint(after_open) != _fingerprint(before) or _fingerprint(
+        after_named
+    ) != _fingerprint(before):
+        raise ProbeError("file-raced", "identity", f"file changed: {display_path}")
+    observed_sha256 = digest.hexdigest()
+    mode = f"{stat.S_IMODE(before.st_mode):04o}"
+    if expected_sha256 is not None and observed_sha256 != expected_sha256:
+        raise ProbeError(
+            "file-hash-mismatch", "identity", f"hash differs: {display_path}"
+        )
+    if expected_mode is not None and mode != expected_mode:
+        raise ProbeError(
+            "file-mode-mismatch", "identity", f"mode differs: {display_path}"
+        )
+    if stat.S_IMODE(before.st_mode) & 0o022:
+        raise ProbeError(
+            "file-writable-by-others", "identity", f"unsafe permissions: {display_path}"
+        )
+    return {
+        "mode_octal": mode,
+        "path": display_path,
+        "resolved_path": display_path,
+        "sha256": observed_sha256,
+        "size_bytes": int(before.st_size),
+    }
+
+
+def _write_exclusive_at(
+    directory_descriptor: int,
+    name: str,
+    display_path: str,
+    payload: bytes,
+    *,
+    mode: int = 0o600,
+) -> dict[str, object]:
+    if "/" in name or "\\" in name or name in {"", ".", ".."}:
+        raise ProbeError("file-name-invalid", "identity", f"unsafe file name: {name!r}")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    flags |= getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(name, flags, mode, dir_fd=directory_descriptor)
+    try:
+        os.fchmod(descriptor, mode)
+        view = memoryview(payload)
+        while view:
+            count = os.write(descriptor, view)
+            if count <= 0:
+                raise OSError("short exclusive write")
+            view = view[count:]
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+    os.fsync(directory_descriptor)
+    return _file_identity_at(
+        directory_descriptor,
+        name,
+        display_path,
+        expected_sha256=_sha(payload),
+        expected_size=len(payload),
+        expected_mode=f"{mode:04o}",
+        maximum=len(payload),
+    )
+
+
+def _publish_exclusive_at(
+    directory_descriptor: int,
+    name: str,
+    display_path: str,
+    payload: bytes,
+) -> dict[str, object]:
+    """Stage, fsync, and publish a complete file without exposing partial bytes."""
+
+    pending = f".{name}.pending"
+    try:
+        _write_exclusive_at(
+            directory_descriptor,
+            pending,
+            f"{display_path}.pending",
+            payload,
+        )
+        os.link(
+            pending,
+            name,
+            src_dir_fd=directory_descriptor,
+            dst_dir_fd=directory_descriptor,
+            follow_symlinks=False,
+        )
+        os.unlink(pending, dir_fd=directory_descriptor)
+        os.fsync(directory_descriptor)
+        return _file_identity_at(
+            directory_descriptor,
+            name,
+            display_path,
+            expected_sha256=_sha(payload),
+            expected_size=len(payload),
+            expected_mode="0600",
+            maximum=len(payload),
+        )
+    except BaseException:
+        try:
+            os.unlink(pending, dir_fd=directory_descriptor)
+            os.fsync(directory_descriptor)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def _publish_exclusive_path(path: Path, payload: bytes) -> None:
+    pending = path.with_name(f".{path.name}.pending")
+    try:
+        _write_exclusive(pending, payload)
+        os.link(pending, path, follow_symlinks=False)
+        pending.unlink()
+        _file_identity(
+            path,
+            expected_sha256=_sha(payload),
+            expected_size=len(payload),
+            expected_mode="0600",
+            maximum=len(payload),
+        )
+    finally:
+        try:
+            pending.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def _attempt_claim_failure(error: BaseException) -> ProbeError:
+    return ProbeError(
+        "attempt-claim-postcommit-failed",
+        "attempt",
+        f"attempt claim committed but finalization failed: {type(error).__name__}",
+    )
+
+
+def _finish_attempt_claim_at(
+    directory_descriptor: int,
+    pending: str,
+) -> None:
+    os.unlink(pending, dir_fd=directory_descriptor)
+    os.fsync(directory_descriptor)
+
+
+def _finish_attempt_claim_path(pending: Path) -> None:
+    pending.unlink()
+
+
+def _commit_attempt_claim_at(
+    attempt: Attempt,
+    payload: bytes,
+) -> None:
+    """Commit the exact claim; after link success, retain every failure."""
+
+    if attempt.descriptor is None:
+        raise ProbeError(
+            "attempt-custody-missing",
+            "attempt",
+            "attempt claim requires a held run descriptor",
+        )
+    pending = f".{CLAIM_NAME}.pending"
+    display = f"{attempt.protocol_root}/{CLAIM_NAME}"
+    try:
+        staged = _write_exclusive_at(
+            attempt.descriptor,
+            pending,
+            f"{display}.pending",
+            payload,
+        )
+    except BaseException:
+        try:
+            os.unlink(pending, dir_fd=attempt.descriptor)
+            os.fsync(attempt.descriptor)
+        except FileNotFoundError:
+            pass
+        raise
+    claim = dict(staged)
+    claim["path"] = display
+    claim["resolved_path"] = display
+    attempt.claim = claim
+    try:
+        os.link(
+            pending,
+            CLAIM_NAME,
+            src_dir_fd=attempt.descriptor,
+            dst_dir_fd=attempt.descriptor,
+            follow_symlinks=False,
+        )
+    except BaseException as error:
+        committed = False
+        try:
+            pending_info = os.stat(
+                pending,
+                dir_fd=attempt.descriptor,
+                follow_symlinks=False,
+            )
+            final_info = os.stat(
+                CLAIM_NAME,
+                dir_fd=attempt.descriptor,
+                follow_symlinks=False,
+            )
+            committed = (
+                stat.S_ISREG(pending_info.st_mode)
+                and stat.S_ISREG(final_info.st_mode)
+                and _structural_identity(pending_info)
+                == _structural_identity(final_info)
+            )
+        except OSError:
+            committed = False
+        if committed:
+            attempt.setup_failure = _attempt_claim_failure(error)
+            try:
+                _finish_attempt_claim_at(attempt.descriptor, pending)
+            except BaseException:  # noqa: BLE001
+                attempt.setup_failure = _attempt_claim_failure(error)
+            return
+        attempt.claim = None
+        try:
+            os.unlink(pending, dir_fd=attempt.descriptor)
+            os.fsync(attempt.descriptor)
+        except FileNotFoundError:
+            pass
+        raise
+    try:
+        _finish_attempt_claim_at(attempt.descriptor, pending)
+    except BaseException as error:  # noqa: BLE001
+        attempt.setup_failure = _attempt_claim_failure(error)
+
+
+def _commit_attempt_claim_path(
+    attempt: Attempt,
+    payload: bytes,
+) -> None:
+    """Portable source-test equivalent of the descriptor-relative commit."""
+
+    path = attempt.run_root / CLAIM_NAME
+    pending = path.with_name(f".{CLAIM_NAME}.pending")
+    try:
+        _write_exclusive(pending, payload)
+        staged = _file_identity(
+            pending,
+            expected_sha256=_sha(payload),
+            expected_size=len(payload),
+            expected_mode="0600",
+            maximum=len(payload),
+        )
+    except BaseException:
+        try:
+            pending.unlink()
+        except FileNotFoundError:
+            pass
+        raise
+    display = f"{attempt.protocol_root}/{CLAIM_NAME}"
+    claim = dict(staged)
+    claim["mode_octal"] = "0600"
+    claim["path"] = display
+    claim["resolved_path"] = display
+    attempt.claim = claim
+    try:
+        os.link(pending, path, follow_symlinks=False)
+    except BaseException as error:
+        committed = False
+        try:
+            pending_info = pending.lstat()
+            final_info = path.lstat()
+            committed = (
+                stat.S_ISREG(pending_info.st_mode)
+                and stat.S_ISREG(final_info.st_mode)
+                and _structural_identity(pending_info)
+                == _structural_identity(final_info)
+            )
+        except OSError:
+            committed = False
+        if committed:
+            attempt.setup_failure = _attempt_claim_failure(error)
+            try:
+                _finish_attempt_claim_path(pending)
+            except BaseException:  # noqa: BLE001
+                attempt.setup_failure = _attempt_claim_failure(error)
+            return
+        attempt.claim = None
+        try:
+            pending.unlink()
+        except FileNotFoundError:
+            pass
+        raise
+    try:
+        _finish_attempt_claim_path(pending)
+    except BaseException as error:  # noqa: BLE001
+        attempt.setup_failure = _attempt_claim_failure(error)
+
+
+def _validate_directory_chain_openat(path: Path) -> None:
+    if os.name != "posix":
+        return
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_DIRECTORY", 0)
+        | getattr(os, "O_CLOEXEC", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+    )
+    chain: list[Path] = [Path(path.anchor)]
+    current = chain[0]
+    for part in path.parts[1:]:
+        current /= part
+        chain.append(current)
+    descriptor: int | None = None
+    observed: list[tuple[Path, tuple[int, int]]] = []
+    try:
+        descriptor = os.open(chain[0], flags)
+        opened = os.fstat(descriptor)
+        if not stat.S_ISDIR(opened.st_mode):
+            raise ProbeError(
+                "directory-chain-unsafe", "attempt", "directory anchor is unsafe"
+            )
+        observed.append((chain[0], (int(opened.st_dev), int(opened.st_ino))))
+        for item in chain[1:]:
+            child: int | None = None
+            try:
+                child = os.open(item.name, flags, dir_fd=descriptor)
+                opened = os.fstat(child)
+                named = os.stat(item.name, dir_fd=descriptor, follow_symlinks=False)
+                if (
+                    not stat.S_ISDIR(opened.st_mode)
+                    or not stat.S_ISDIR(named.st_mode)
+                    or (opened.st_dev, opened.st_ino) != (named.st_dev, named.st_ino)
+                ):
+                    raise ProbeError(
+                        "directory-chain-unsafe",
+                        "attempt",
+                        f"directory identity differs: {item}",
+                    )
+            except BaseException:
+                if child is not None:
+                    os.close(child)
+                raise
+            os.close(descriptor)
+            descriptor = child
+            observed.append((item, (int(opened.st_dev), int(opened.st_ino))))
+        for item, identity in observed:
+            named = item.lstat()
+            if (
+                stat.S_ISLNK(named.st_mode)
+                or not stat.S_ISDIR(named.st_mode)
+                or (named.st_dev, named.st_ino) != identity
+            ):
+                raise ProbeError(
+                    "directory-chain-raced", "attempt", f"directory chain raced: {item}"
+                )
+    except ProbeError:
+        raise
+    except OSError as error:
+        raise ProbeError(
+            "directory-chain-unsafe", "attempt", f"directory chain failed: {path}"
+        ) from error
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+
+
+def _safe_directory(path: Path, *, create: bool = False) -> Path:
+    if not path.is_absolute() or any(part in {".", ".."} for part in path.parts):
+        raise ProbeError(
+            "directory-path-invalid", "attempt", f"noncanonical directory: {path}"
+        )
+    requested = Path(os.path.abspath(path))
+    current = Path(requested.anchor)
+    for part in requested.parts[1:]:
+        candidate = current / part
+        created = False
+        try:
+            info = candidate.lstat()
+        except FileNotFoundError:
+            if not create:
+                raise ProbeError(
+                    "directory-unavailable",
+                    "attempt",
+                    f"missing directory: {candidate}",
+                ) from None
+            try:
+                candidate.mkdir(mode=0o700)
+                created = True
+                info = candidate.lstat()
+            except OSError as error:
+                raise ProbeError(
+                    "directory-create-failed",
+                    "attempt",
+                    f"could not create directory: {candidate}",
+                ) from error
+        except OSError as error:
+            raise ProbeError(
+                "directory-unavailable",
+                "attempt",
+                f"could not inspect directory: {candidate}",
+            ) from error
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+            raise ProbeError(
+                "directory-unsafe", "attempt", f"unsafe directory: {candidate}"
+            )
+        if created and os.name == "posix":
+            flags = (
+                os.O_RDONLY
+                | getattr(os, "O_DIRECTORY", 0)
+                | getattr(os, "O_CLOEXEC", 0)
+                | getattr(os, "O_NOFOLLOW", 0)
+            )
+            descriptor: int | None = None
+            try:
+                descriptor = os.open(candidate, flags)
+                opened = os.fstat(descriptor)
+                if (opened.st_dev, opened.st_ino) != (info.st_dev, info.st_ino):
+                    raise ProbeError(
+                        "directory-raced", "attempt", f"directory raced: {candidate}"
+                    )
+                os.fchmod(descriptor, 0o700)
+                after_chmod = os.fstat(descriptor)
+                named = candidate.lstat()
+                if stat.S_ISLNK(named.st_mode) or (named.st_dev, named.st_ino) != (
+                    after_chmod.st_dev,
+                    after_chmod.st_ino,
+                ):
+                    raise ProbeError(
+                        "directory-raced", "attempt", f"directory raced: {candidate}"
+                    )
+            finally:
+                if descriptor is not None:
+                    os.close(descriptor)
+        current = candidate
+    _validate_directory_chain_openat(requested)
+    resolved = current.resolve(strict=True)
+    if resolved != requested:
+        raise ProbeError(
+            "directory-resolution",
+            "attempt",
+            f"directory resolves elsewhere: {path}",
+        )
+    info = current.lstat()
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+        raise ProbeError("directory-unsafe", "attempt", f"unsafe directory: {path}")
+    if os.name == "posix" and stat.S_IMODE(info.st_mode) != 0o700:
+        raise ProbeError("directory-mode", "attempt", f"directory mode differs: {path}")
+    if hasattr(os, "getuid") and info.st_uid != os.getuid():
+        raise ProbeError(
+            "directory-owner", "attempt", f"directory owner differs: {path}"
+        )
+    return resolved
+
+
+def _validate_attempt_custody(attempt: Attempt) -> None:
+    """Bind the held root/run descriptors to the fixed published path."""
+
+    if os.name != "posix":
+        named = attempt.run_root.lstat()
+        if stat.S_ISLNK(named.st_mode) or not stat.S_ISDIR(named.st_mode):
+            raise ProbeError(
+                "attempt-directory-raced",
+                "terminal",
+                "named run directory is no longer a directory",
+            )
+        return
+    if (
+        attempt.descriptor is None
+        or attempt.root_descriptor is None
+        or attempt.root_identity is None
+        or attempt.run_identity is None
+    ):
+        raise ProbeError(
+            "attempt-custody-missing",
+            "terminal",
+            "attempt directory custody is incomplete",
+        )
+    try:
+        opened_root = os.fstat(attempt.root_descriptor)
+        named_root = attempt.run_root.parent.lstat()
+        opened_run = os.fstat(attempt.descriptor)
+        named_run = os.stat(
+            RUN_NAME,
+            dir_fd=attempt.root_descriptor,
+            follow_symlinks=False,
+        )
+    except OSError as error:
+        raise ProbeError(
+            "attempt-directory-raced",
+            "terminal",
+            "attempt directory binding is unavailable",
+        ) from error
+    if (
+        not stat.S_ISDIR(opened_root.st_mode)
+        or not stat.S_ISDIR(named_root.st_mode)
+        or not stat.S_ISDIR(opened_run.st_mode)
+        or not stat.S_ISDIR(named_run.st_mode)
+        or _structural_identity(opened_root) != attempt.root_identity
+        or _structural_identity(named_root) != attempt.root_identity
+        or _structural_identity(opened_run) != attempt.run_identity
+        or _structural_identity(named_run) != attempt.run_identity
+        or stat.S_IMODE(opened_root.st_mode) != 0o700
+        or stat.S_IMODE(named_root.st_mode) != 0o700
+        or stat.S_IMODE(opened_run.st_mode) != 0o700
+        or stat.S_IMODE(named_run.st_mode) != 0o700
+        or opened_root.st_uid != os.getuid()
+        or named_root.st_uid != os.getuid()
+        or opened_run.st_uid != os.getuid()
+        or named_run.st_uid != os.getuid()
+    ):
+        raise ProbeError(
+            "attempt-directory-raced",
+            "terminal",
+            "attempt directory binding changed",
+        )
+
+
+def _create_attempt_at_root(root: Path, run_name: str) -> Attempt:
+    if (
+        not root.is_absolute()
+        or RUN_PATTERN.fullmatch(run_name) is None
+        or run_name != RUN_NAME
+    ):
+        raise ProbeError(
+            "attempt-arguments-invalid",
+            "attempt",
+            "probe requires its fixed absolute root and run-001",
+        )
+    run_root = root / run_name
+    if os.name != "posix":
+        safe_root = _safe_directory(root, create=True)
+        run_root = safe_root / run_name
+        try:
+            run_root.mkdir(mode=0o700)
+        except FileExistsError as error:
+            existing = _safe_directory(run_root)
+            claim_path = existing / CLAIM_NAME
+            try:
+                _file_identity(
+                    claim_path,
+                    expected_sha256=_sha(CLAIM_BYTES),
+                    expected_size=len(CLAIM_BYTES),
+                    expected_mode="0600",
+                    maximum=4096,
+                )
+            except FileNotFoundError as claim_error:
+                raise ProbeError(
+                    "attempt-preclaim-residue",
+                    "attempt",
+                    "run-001 exists without the committed attempt claim",
+                ) from claim_error
+            except ProbeError as claim_error:
+                if claim_error.code == "file-unavailable":
+                    raise ProbeError(
+                        "attempt-preclaim-residue",
+                        "attempt",
+                        "run-001 exists without the committed attempt claim",
+                    ) from claim_error
+                raise ProbeError(
+                    "attempt-claim-invalid",
+                    "attempt",
+                    "run-001 contains a noncanonical attempt claim",
+                ) from claim_error
+            raise ProbeError(
+                "attempt-already-consumed", "attempt", "run-001 already exists"
+            ) from error
+        run_root = _safe_directory(run_root)
+        attempt = Attempt(
+            run_root=run_root,
+            protocol_root=run_root.as_posix(),
+            descriptor=None,
+            root_descriptor=None,
+            root_identity=None,
+            run_identity=None,
+            claim=None,
+        )
+        _validate_attempt_custody(attempt)
+        try:
+            _commit_attempt_claim_path(attempt, CLAIM_BYTES)
+        except BaseException:
+            if attempt.claim is None:
+                try:
+                    run_root.rmdir()
+                except OSError:
+                    pass
+            raise
+        return attempt
+
+    root_descriptor = _open_secure_directory_chain(root, create=True)
+    run_descriptor: int | None = None
+    attempt: Attempt | None = None
+    root_identity = _structural_identity(os.fstat(root_descriptor))
+    run_identity: tuple[int, int] | None = None
+    run_created = False
+    try:
+        try:
+            os.mkdir(run_name, mode=0o700, dir_fd=root_descriptor)
+        except FileExistsError as error:
+            existing_descriptor: int | None = None
+            try:
+                existing_descriptor = os.open(
+                    run_name, _directory_flags(), dir_fd=root_descriptor
+                )
+                existing = os.fstat(existing_descriptor)
+                if (
+                    not stat.S_ISDIR(existing.st_mode)
+                    or stat.S_IMODE(existing.st_mode) != 0o700
+                    or existing.st_uid != os.getuid()
+                ):
+                    raise ProbeError(
+                        "attempt-preclaim-residue",
+                        "attempt",
+                        "existing run-001 directory is not an exact claimed attempt",
+                    )
+                try:
+                    _file_identity_at(
+                        existing_descriptor,
+                        CLAIM_NAME,
+                        f"{run_root.as_posix()}/{CLAIM_NAME}",
+                        expected_sha256=_sha(CLAIM_BYTES),
+                        expected_size=len(CLAIM_BYTES),
+                        expected_mode="0600",
+                        maximum=4096,
+                    )
+                except FileNotFoundError as claim_error:
+                    raise ProbeError(
+                        "attempt-preclaim-residue",
+                        "attempt",
+                        "run-001 exists without the committed attempt claim",
+                    ) from claim_error
+                except ProbeError as claim_error:
+                    raise ProbeError(
+                        "attempt-claim-invalid",
+                        "attempt",
+                        "run-001 contains a noncanonical attempt claim",
+                    ) from claim_error
+            finally:
+                if existing_descriptor is not None:
+                    os.close(existing_descriptor)
+            raise ProbeError(
+                "attempt-already-consumed", "attempt", "run-001 already exists"
+            ) from error
+        run_created = True
+        os.fsync(root_descriptor)
+        run_descriptor = os.open(run_name, _directory_flags(), dir_fd=root_descriptor)
+        run_identity = _structural_identity(os.fstat(run_descriptor))
+        os.fchmod(run_descriptor, 0o700)
+        os.fsync(run_descriptor)
+        opened = os.fstat(run_descriptor)
+        named = os.stat(run_name, dir_fd=root_descriptor, follow_symlinks=False)
+        if (
+            not stat.S_ISDIR(opened.st_mode)
+            or not stat.S_ISDIR(named.st_mode)
+            or (opened.st_dev, opened.st_ino) != (named.st_dev, named.st_ino)
+            or stat.S_IMODE(opened.st_mode) != 0o700
+            or opened.st_uid != os.getuid()
+        ):
+            raise ProbeError(
+                "attempt-directory-unsafe", "attempt", "run-001 directory differs"
+            )
+        run_identity = _structural_identity(opened)
+        attempt = Attempt(
+            run_root=run_root,
+            protocol_root=run_root.as_posix(),
+            descriptor=run_descriptor,
+            root_descriptor=root_descriptor,
+            root_identity=root_identity,
+            run_identity=run_identity,
+            claim=None,
+        )
+        _validate_attempt_custody(attempt)
+        _commit_attempt_claim_at(attempt, CLAIM_BYTES)
+        run_descriptor = None
+        root_descriptor = None
+        return attempt
+    except BaseException as error:  # rollback pre-claim; close post-claim
+        if attempt is not None and attempt.claim is not None:
+            if attempt.setup_failure is None:
+                attempt.setup_failure = _attempt_claim_failure(error)
+            run_descriptor = None
+            root_descriptor = None
+            return attempt
+        if not run_created:
+            raise
+        if run_descriptor is None:
+            try:
+                run_descriptor = os.open(
+                    run_name, _directory_flags(), dir_fd=root_descriptor
+                )
+            except OSError as open_error:
+                raise ProbeError(
+                    "attempt-preclaim-residue",
+                    "attempt",
+                    "new run directory cannot be safely reopened",
+                ) from open_error
+        opened = os.fstat(run_descriptor)
+        current = os.stat(run_name, dir_fd=root_descriptor, follow_symlinks=False)
+        if run_identity is None:
+            run_identity = _structural_identity(opened)
+        if (
+            run_identity is None
+            or _structural_identity(opened) != run_identity
+            or _structural_identity(current) != run_identity
+        ):
+            raise ProbeError(
+                "attempt-directory-raced",
+                "attempt",
+                "new run directory changed during setup",
+            ) from error
+        try:
+            os.stat(CLAIM_NAME, dir_fd=run_descriptor, follow_symlinks=False)
+        except FileNotFoundError:
+            try:
+                os.rmdir(run_name, dir_fd=root_descriptor)
+                os.fsync(root_descriptor)
+            except OSError as rollback_error:
+                raise ProbeError(
+                    "attempt-preclaim-residue",
+                    "attempt",
+                    "preclaim run directory could not be rolled back",
+                ) from rollback_error
+            raise error
+        raise
+    finally:
+        if run_descriptor is not None:
+            os.close(run_descriptor)
+        if root_descriptor is not None:
+            os.close(root_descriptor)
+
+
+def _create_attempt(root: Path, run_name: str) -> Attempt:
+    if root != EVIDENCE_ROOT:
+        raise ProbeError(
+            "evidence-root-mismatch",
+            "attempt",
+            "attempt requires the exact frozen evidence root",
+        )
+    attempt = _create_attempt_at_root(root, run_name)
+    attempt.protocol_root = GENERIC_CAMPAIGN_ROOT_TEXT
+    if attempt.run_root != GENERIC_CAMPAIGN_ROOT and attempt.setup_failure is None:
+        attempt.setup_failure = ProbeError(
+            "campaign-root-mismatch", "attempt", "campaign root differs"
+        )
+    return attempt
+
+
+def _acquire_lock(path: Path) -> HeldLock:
+    if path != SHARED_LOCK_PATH:
+        raise ProbeError(
+            "exclusive-lock-path", "exclusivity", "shared lock path differs"
+        )
+    try:
+        import fcntl
+    except ImportError as error:
+        raise ProbeError(
+            "flock-unavailable", "exclusivity", "POSIX flock unavailable"
+        ) from error
+    canonical_parent = _safe_directory(path.parent, create=True)
+    if canonical_parent != SHARED_LOCK_PATH.parent:
+        raise ProbeError(
+            "exclusive-lock-parent", "exclusivity", "shared lock parent differs"
+        )
+    directory_flags = (
+        os.O_RDONLY
+        | getattr(os, "O_DIRECTORY", 0)
+        | getattr(os, "O_CLOEXEC", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+    )
+    try:
+        parent_descriptor = os.open(canonical_parent, directory_flags)
+    except OSError as error:
+        raise ProbeError(
+            "exclusive-lock-parent-open",
+            "exclusivity",
+            "shared lock parent cannot be opened safely",
+        ) from error
+    descriptor: int | None = None
+    locked = False
+
+    def discard() -> None:
+        nonlocal descriptor, locked
+        if descriptor is None:
+            return
+        if locked:
+            try:
+                fcntl.flock(descriptor, fcntl.LOCK_UN)
+            except BaseException:  # noqa: BLE001, S110
+                pass
+            locked = False
+        try:
+            os.close(descriptor)
+        except BaseException:  # noqa: BLE001, S110
+            pass
+        descriptor = None
+
+    try:
+        parent_opened = os.fstat(parent_descriptor)
+        parent_named = canonical_parent.lstat()
+        if (
+            not stat.S_ISDIR(parent_opened.st_mode)
+            or (parent_opened.st_dev, parent_opened.st_ino)
+            != (parent_named.st_dev, parent_named.st_ino)
+            or canonical_parent.resolve(strict=True) != canonical_parent
+        ):
+            raise ProbeError(
+                "exclusive-lock-parent-raced",
+                "exclusivity",
+                "shared lock parent identity differs",
+            )
+        base_flags = (
+            os.O_RDWR | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+        )
+        created = False
+        before: os.stat_result | None = None
+        try:
+            descriptor = os.open(
+                path.name,
+                base_flags | os.O_CREAT | os.O_EXCL,
+                0o600,
+                dir_fd=parent_descriptor,
+            )
+            created = True
+        except FileExistsError:
+            before = os.stat(path.name, dir_fd=parent_descriptor, follow_symlinks=False)
+            if (
+                not stat.S_ISREG(before.st_mode)
+                or before.st_nlink != 1
+                or stat.S_IMODE(before.st_mode) != 0o600
+                or not hasattr(os, "getuid")
+                or before.st_uid != os.getuid()
+            ):
+                raise ProbeError(
+                    "exclusive-lock-unsafe",
+                    "exclusivity",
+                    "existing shared lock is unsafe",
+                )
+            descriptor = os.open(path.name, base_flags, dir_fd=parent_descriptor)
+        assert descriptor is not None
+        opened = os.fstat(descriptor)
+        if before is not None and _fingerprint(opened) != _fingerprint(before):
+            raise ProbeError(
+                "exclusive-lock-raced",
+                "exclusivity",
+                "existing shared lock changed before open",
+            )
+        if created:
+            if (
+                not stat.S_ISREG(opened.st_mode)
+                or opened.st_nlink != 1
+                or not hasattr(os, "getuid")
+                or opened.st_uid != os.getuid()
+            ):
+                raise ProbeError(
+                    "exclusive-lock-unsafe", "exclusivity", "new shared lock is unsafe"
+                )
+            os.fchmod(descriptor, 0o600)
+            opened = os.fstat(descriptor)
+        if (
+            not stat.S_ISREG(opened.st_mode)
+            or opened.st_nlink != 1
+            or stat.S_IMODE(opened.st_mode) != 0o600
+            or not hasattr(os, "getuid")
+            or opened.st_uid != os.getuid()
+        ):
+            raise ProbeError(
+                "exclusive-lock-unsafe", "exclusivity", "shared lock is unsafe"
+            )
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        locked = True
+        opened = os.fstat(descriptor)
+        named = os.stat(path.name, dir_fd=parent_descriptor, follow_symlinks=False)
+        lexical_named = path.lstat()
+        if (
+            _fingerprint(named) != _fingerprint(opened)
+            or _fingerprint(lexical_named) != _fingerprint(opened)
+            or path.resolve(strict=True) != path
+        ):
+            raise ProbeError(
+                "exclusive-lock-raced",
+                "exclusivity",
+                "shared lock identity changed",
+            )
+    except BlockingIOError as error:
+        discard()
+        raise ProbeError(
+            "exclusive-lock-busy", "exclusivity", "shared lock is held"
+        ) from error
+    except ProbeError:
+        discard()
+        raise
+    except OSError as error:
+        discard()
+        raise ProbeError(
+            "exclusive-lock-unsafe", "exclusivity", "shared lock setup failed"
+        ) from error
+    except BaseException:
+        discard()
+        raise
+    finally:
+        try:
+            os.close(parent_descriptor)
+        except BaseException as error:
+            discard()
+            raise ProbeError(
+                "exclusive-lock-parent-close",
+                "exclusivity",
+                "shared lock parent descriptor could not be closed",
+            ) from error
+
+    assert descriptor is not None
+    acquired_identity = _fingerprint(opened)
+    record: dict[str, object] = {
+        "acquired": True,
+        "mode_octal": "0600",
+        "observation_window": (
+            "acquired-before-pre-census-released-after-post-census-"
+            "and-monitor-stop-before-receipt"
+        ),
+        "path": SHARED_LOCK_PATH_TEXT,
+        "release_attempted": False,
+        "release_completed": False,
+        "release_error_type": None,
+        "release_result": "pending",
+        "shared_across_campaigns": True,
+    }
+    released = False
+
+    def release() -> None:
+        nonlocal released
+        if released:
+            return
+        released = True
+        record["release_attempted"] = True
+        first_error: BaseException | None = None
+        try:
+            current = path.lstat()
+            if (
+                _fingerprint(current) != acquired_identity
+                or path.resolve(strict=True) != path
+            ):
+                first_error = OSError("lock identity changed before release")
+        except BaseException as error:  # noqa: BLE001
+            first_error = error
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_UN)
+        except BaseException as error:  # noqa: BLE001
+            if first_error is None:
+                first_error = error
+        try:
+            os.close(descriptor)
+        except BaseException as error:  # noqa: BLE001
+            if first_error is None:
+                first_error = error
+        if first_error is not None:
+            record["release_error_type"] = type(first_error).__name__
+            record["release_result"] = "error"
+            raise first_error
+        record["release_completed"] = True
+        record["release_result"] = "released"
+
+    return HeldLock(descriptor, record, release)
+
+
+def _require_keys(
+    value: object, expected: set[str], *, context: str
+) -> dict[str, object]:
+    if not isinstance(value, dict) or set(value) != expected:
+        raise ProbeError("plan-schema-mismatch", "plan", f"{context} keys differ")
+    return value
+
+
+def _validate_plan_closed(plan: dict[str, object]) -> None:
+    _require_keys(
+        plan,
+        {
+            "authority",
+            "campaign_root",
+            "claim_policy",
+            "compile_argv",
+            "compile_command",
+            "compiler_invocations",
+            "d0r1_predecessor",
+            "external_controls",
+            "environment",
+            "git_custody",
+            "interpretation",
+            "launch_counts",
+            "launcher_custody",
+            "limits",
+            "repository_controls",
+            "run_name",
+            "schema",
+            "shared_lock_path",
+            "sdk_readiness",
+            "source_files",
+            "state",
+            "version",
+            "version_probe",
+        },
+        context="plan",
+    )
+    if plan["d0r1_predecessor"] != D0R1_PREDECESSOR:
+        raise ProbeError(
+            "plan-contract-mismatch",
+            "plan",
+            "D0R1 predecessor binding differs",
+        )
+    claim = _require_keys(
+        plan["claim_policy"],
+        {
+            "attempt_claim_name",
+            "attempt_claim_text",
+            "fresh_o_excl_required",
+            "outcome_selection_permitted",
+            "rerun_permitted",
+        },
+        context="claim_policy",
+    )
+    if claim != {
+        "attempt_claim_name": CLAIM_NAME,
+        "attempt_claim_text": CLAIM_BYTES.decode("ascii"),
+        "fresh_o_excl_required": True,
+        "outcome_selection_permitted": False,
+        "rerun_permitted": False,
+    }:
+        raise ProbeError("plan-claim-mismatch", "plan", "claim policy differs")
+    external = plan["external_controls"]
+    if not isinstance(external, list) or len(external) != len(CONTROL_SPECS):
+        raise ProbeError("plan-control-schema", "plan", "external controls differ")
+    for index, (record, expected) in enumerate(
+        zip(external, CONTROL_SPECS, strict=True)
+    ):
+        _require_keys(
+            record,
+            set(expected),
+            context=f"external control {index}",
+        )
+    if (
+        external != list(CONTROL_SPECS)
+        or plan["environment"] != ENVIRONMENT_POLICY
+        or plan["launcher_custody"] != LAUNCHER_CUSTODY_POLICY
+        or plan["sdk_readiness"] != SDK_READINESS_POLICY
+    ):
+        raise ProbeError(
+            "plan-launcher-custody-mismatch", "plan", "launcher custody differs"
+        )
+
+    git = _require_keys(
+        plan["git_custody"],
+        {
+            "detached_head_required",
+            "expected_origin",
+            "message_field_order",
+            "message_narrative",
+            "sole_annotated_tag",
+            "tagger_identity",
+            "tag_values_are_dynamically_reconstructed",
+            "worktree_clean_required",
+        },
+        context="git_custody",
+    )
+    if git != {
+        "detached_head_required": True,
+        "expected_origin": EXPECTED_ORIGIN,
+        "message_field_order": list(TAG_FIELD_ORDER),
+        "message_narrative": TAG_NARRATIVE,
+        "sole_annotated_tag": COMPAT_SOURCE_TAG,
+        "tagger_identity": TAGGER_IDENTITY,
+        "tag_values_are_dynamically_reconstructed": True,
+        "worktree_clean_required": True,
+    }:
+        raise ProbeError("plan-git-mismatch", "plan", "Git custody differs")
+    if plan["interpretation"] != {
+        "failure": (
+            "Does not establish generic syntax compatibility and authorizes "
+            "no further action."
+        ),
+        "success": (
+            "Establishes only syntax compatibility for this exact independent "
+            "1x1 program under the recorded toolchain."
+        ),
+        "success_authorizes_f0": False,
+        "success_authorizes_science_or_performance": False,
+        "success_authorizes_target_compile": False,
+    }:
+        raise ProbeError(
+            "plan-interpretation-mismatch", "plan", "interpretation differs"
+        )
+    if plan["limits"] != {
+        "compile_timeout_seconds": COMPILE_TIMEOUT_SECONDS,
+        "max_stream_bytes_per_stream": MAX_STREAM_BYTES,
+        "max_tree_bytes": MAX_TREE_BYTES,
+        "max_tree_entries": MAX_TREE_ENTRIES,
+        "monitor_interval_milliseconds": 50,
+        "version_timeout_seconds": VERSION_TIMEOUT_SECONDS,
+    }:
+        raise ProbeError("plan-limits-mismatch", "plan", "limits differ")
+    repositories = _require_keys(
+        plan["repository_controls"],
+        {"readiness", "runner", "verifier", "version_probe"},
+        context="repository_controls",
+    )
+    if repositories != {
+        "readiness": {
+            "identity_bound_by_annotated_tag_and_receipt": True,
+            "path": "tools/exp016_d0r2_sdk_readiness.py",
+        },
+        "runner": {
+            "identity_bound_by_annotated_tag_and_receipt": True,
+            "path": "tools/run_exp016_d0r2_generic_compat_probe.py",
+        },
+        "verifier": {
+            "identity_bound_by_annotated_tag_and_receipt": True,
+            "path": "tools/verify_exp016_d0r2_generic_compat_receipt.py",
+        },
+        "version_probe": {
+            "path": "tools/exp016_cslc_version_probe_v1",
+            "sha256": (
+                "2068a42b0e15c1365925d93360646aa55d192db9e24af437105c4c6bd0d99cdd"
+            ),
+            "size_bytes": 456,
+        },
+    }:
+        raise ProbeError(
+            "plan-repository-control-mismatch",
+            "plan",
+            "repository controls differ",
+        )
+    _require_keys(
+        plan["source_files"], {"layout.csl", "pe_program.csl"}, context="source"
+    )
+    for record in plan["source_files"].values():
+        _require_keys(record, {"sha256", "size_bytes"}, context="source record")
+    version = _require_keys(
+        plan["version_probe"],
+        {
+            "argv",
+            "expected_stderr",
+            "expected_stdout",
+            "invocations",
+            "must_complete_before_compile",
+        },
+        context="version_probe",
+    )
+    if version != {
+        "argv": ["tools/exp016_cslc_version_probe_v1", "--version"],
+        "expected_stderr": "",
+        "expected_stdout": EXPECTED_VERSION_STDOUT.decode("ascii"),
+        "invocations": 1,
+        "must_complete_before_compile": True,
+    }:
+        raise ProbeError("plan-version-mismatch", "plan", "version probe differs")
+    if plan["compiler_invocations"] != 1:
+        raise ProbeError("plan-invocation-mismatch", "plan", "compiler count differs")
+
+
+def _read_bound_file(path: Path, *, maximum: int) -> tuple[bytes, dict[str, object]]:
+    before = _file_identity(path, maximum=maximum)
+    raw = path.read_bytes()
+    after = _file_identity(path, maximum=maximum)
+    if (
+        before != after
+        or len(raw) != before["size_bytes"]
+        or _sha(raw) != before["sha256"]
+    ):
+        raise ProbeError("file-raced", "identity", f"file changed: {path}")
+    return raw, before
+
+
+def _load_plan() -> tuple[dict[str, object], dict[str, object]]:
+    raw, identity = _read_bound_file(PLAN_PATH, maximum=1024 * 1024)
+    plan = _strict_json(raw, context="generic compatibility plan")
+    _validate_plan_closed(plan)
+    if (
+        plan.get("schema") != "waferqeq.exp016.d0r2-generic-compatibility-plan.v1"
+        or plan.get("version") != 1
+        or plan.get("state") != "prospectively-frozen-before-run-001"
+        or plan.get("authority") != AUTHORITY
+        or plan.get("compile_command") != DOCUMENTED_COMMAND
+        or plan.get("compile_argv") != list(COMPILE_ARGV)
+        or plan.get("run_name") != RUN_NAME
+        or plan.get("campaign_root") != GENERIC_CAMPAIGN_ROOT_TEXT
+        or plan.get("shared_lock_path") != SHARED_LOCK_PATH_TEXT
+        or plan.get("source_files") != SOURCE_IDENTITIES
+        or plan.get("external_controls") != list(CONTROL_SPECS)
+        or plan.get("environment") != ENVIRONMENT_POLICY
+        or plan.get("launcher_custody") != LAUNCHER_CUSTODY_POLICY
+        or plan.get("sdk_readiness") != SDK_READINESS_POLICY
+        or plan.get("d0r1_predecessor") != D0R1_PREDECESSOR
+    ):
+        raise ProbeError("plan-contract-mismatch", "plan", "frozen plan differs")
+    zero_launches = plan.get("launch_counts")
+    if zero_launches != {"runtime": 0, "simulator": 0, "wse": 0}:
+        raise ProbeError("plan-authority-mismatch", "plan", "launch plan differs")
+    return plan, identity
+
+
+def _source_snapshot() -> list[dict[str, object]]:
+    records = []
+    for name, expected in sorted(SOURCE_IDENTITIES.items()):
+        records.append(
+            {
+                **_file_identity(
+                    SOURCE_ROOT / name,
+                    expected_sha256=str(expected["sha256"]),
+                    expected_size=int(expected["size_bytes"]),
+                    expected_mode="0644",
+                    maximum=1024 * 1024,
+                ),
+                "relative_path": (
+                    "experiments/016_generic_csl_backend/d0r2_compat_v1/" + name
+                ),
+            }
+        )
+    return records
+
+
+def _control_snapshot() -> list[dict[str, object]]:
+    result: list[dict[str, object]] = []
+    for expected in CONTROL_SPECS:
+        role = str(expected["role"])
+        if role.startswith("in_sif_"):
+            result.append(dict(expected))
+            continue
+        if role == "singularity_alias":
+            path = SINGULARITY_PATH
+            try:
+                before = path.lstat()
+                link_text = os.readlink(path)
+            except OSError as error:
+                raise ProbeError(
+                    "singularity-alias-unavailable",
+                    "controls",
+                    "qualified singularity alias cannot be inspected",
+                ) from error
+            if (
+                not stat.S_ISLNK(before.st_mode)
+                or before.st_nlink != 1
+                or link_text != expected["link_text"]
+                or str(path.resolve(strict=True)) != expected["resolved_path"]
+            ):
+                raise ProbeError(
+                    "singularity-alias-mismatch",
+                    "controls",
+                    "qualified singularity alias differs",
+                )
+            identity = _file_identity(
+                path.resolve(strict=True),
+                expected_sha256=str(expected["sha256"]),
+                expected_size=int(expected["size_bytes"]),
+                expected_mode=str(expected["mode_octal"]),
+                maximum=int(expected["size_bytes"]),
+            )
+            after = path.lstat()
+            if (
+                _fingerprint(before) != _fingerprint(after)
+                or os.readlink(path) != link_text
+            ):
+                raise ProbeError(
+                    "singularity-alias-raced",
+                    "controls",
+                    "qualified singularity alias changed during capture",
+                )
+            result.append(
+                {
+                    **identity,
+                    "link_text": link_text,
+                    "path": str(path),
+                    "role": role,
+                }
+            )
+            continue
+        path = (
+            VERSION_PROBE_PATH
+            if role == "version_probe"
+            else Path(str(expected["path"]))
+        )
+        identity = _file_identity(
+            path,
+            expected_sha256=str(expected["sha256"]),
+            expected_size=int(expected["size_bytes"]),
+            expected_mode=str(expected["mode_octal"]),
+            maximum=int(expected["size_bytes"]),
+        )
+        if identity["resolved_path"] != expected["resolved_path"]:
+            raise ProbeError(
+                "control-resolution-mismatch",
+                "controls",
+                f"external control resolution differs: {role}",
+            )
+        identity["role"] = role
+        result.append(identity)
+    return result
+
+
+def _directory_root_identity(
+    path: Path, *, expected_mode: str | None = None
+) -> dict[str, object]:
+    resolved = path.resolve(strict=True)
+    info = path.lstat()
+    mode = f"{stat.S_IMODE(info.st_mode):04o}"
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+        raise ProbeError(
+            "custody-directory-unsafe", "custody", f"unsafe directory: {path}"
+        )
+    if expected_mode is not None and os.name == "posix" and mode != expected_mode:
+        raise ProbeError(
+            "custody-directory-mode", "custody", f"directory mode differs: {path}"
+        )
+    if hasattr(os, "getuid") and info.st_uid != os.getuid():
+        raise ProbeError(
+            "custody-directory-owner", "custody", f"directory owner differs: {path}"
+        )
+    return {
+        "device": int(info.st_dev),
+        "inode": int(info.st_ino),
+        "mode_octal": mode,
+        "path": str(path),
+        "resolved_path": str(resolved),
+        "uid": int(getattr(info, "st_uid", 0)),
+    }
+
+
+def _directory_entry_row(info: os.stat_result, relative: str) -> dict[str, object]:
+    return {
+        "ctime_ns": int(getattr(info, "st_ctime_ns", 0)),
+        "device": int(info.st_dev),
+        "inode": int(info.st_ino),
+        "mode_octal": f"{stat.S_IMODE(info.st_mode):04o}",
+        "mtime_ns": int(getattr(info, "st_mtime_ns", 0)),
+        "nlink": int(info.st_nlink),
+        "path": relative,
+        "size_bytes": int(info.st_size),
+        "uid": int(getattr(info, "st_uid", 0)),
+    }
+
+
+def _bounded_directory_observation(
+    root: Path,
+    *,
+    expected_mode: str | None = None,
+    maximum_entries: int = MAX_TREE_ENTRIES,
+) -> dict[str, object]:
+    before = _directory_root_identity(root, expected_mode=expected_mode)
+    rows: list[dict[str, object]] = []
+    if os.name == "posix":
+        flags = (
+            os.O_RDONLY
+            | getattr(os, "O_DIRECTORY", 0)
+            | getattr(os, "O_CLOEXEC", 0)
+            | getattr(os, "O_NOFOLLOW", 0)
+        )
+        root_descriptor = os.open(root, flags)
+        pending: list[tuple[int, str]] = [(root_descriptor, "")]
+        try:
+            opened_root = os.fstat(root_descriptor)
+            if (opened_root.st_dev, opened_root.st_ino) != (
+                before["device"],
+                before["inode"],
+            ):
+                raise ProbeError(
+                    "directory-root-raced", "custody", f"directory raced: {root}"
+                )
+            while pending:
+                descriptor, prefix = pending.pop()
+                try:
+                    directory_before = os.fstat(descriptor)
+                    with os.scandir(descriptor) as iterator:
+                        names = sorted(entry.name for entry in iterator)
+                    for name in names:
+                        relative = f"{prefix}/{name}" if prefix else name
+                        _safe_relative(relative)
+                        info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+                        row = _directory_entry_row(info, relative)
+                        if (
+                            stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)
+                        ) and stat.S_IMODE(info.st_mode) & 0o022:
+                            raise ProbeError(
+                                "sdk-entry-writable-by-others",
+                                "custody",
+                                f"SDK entry is group/other writable: {relative}",
+                            )
+                        if stat.S_ISDIR(info.st_mode):
+                            child = os.open(name, flags, dir_fd=descriptor)
+                            child_info = os.fstat(child)
+                            if (child_info.st_dev, child_info.st_ino) != (
+                                info.st_dev,
+                                info.st_ino,
+                            ):
+                                os.close(child)
+                                raise ProbeError(
+                                    "directory-inventory-raced",
+                                    "custody",
+                                    f"directory entry raced: {relative}",
+                                )
+                            row["type"] = "directory"
+                            pending.append((child, relative))
+                        elif stat.S_ISREG(info.st_mode):
+                            row["type"] = "file"
+                        elif stat.S_ISLNK(info.st_mode):
+                            link_text = os.readlink(name, dir_fd=descriptor)
+                            if len(link_text.encode("utf-8", errors="strict")) > 4096:
+                                raise ProbeError(
+                                    "directory-link-too-large",
+                                    "custody",
+                                    f"link too large: {relative}",
+                                )
+                            row["link_text"] = link_text
+                            row["type"] = "symlink"
+                        else:
+                            raise ProbeError(
+                                "directory-entry-unsafe",
+                                "custody",
+                                f"unsupported entry: {relative}",
+                            )
+                        rows.append(row)
+                        if len(rows) > maximum_entries:
+                            raise ProbeError(
+                                "directory-inventory-bounds",
+                                "custody",
+                                "directory exceeds bound",
+                            )
+                    if _fingerprint(os.fstat(descriptor)) != _fingerprint(
+                        directory_before
+                    ):
+                        raise ProbeError(
+                            "directory-inventory-raced",
+                            "custody",
+                            f"directory changed while observed: {prefix}",
+                        )
+                finally:
+                    os.close(descriptor)
+        finally:
+            for descriptor, _prefix in pending:
+                try:
+                    os.close(descriptor)
+                except OSError:
+                    pass
+    else:
+        pending_paths: list[tuple[Path, str]] = [(root, "")]
+        while pending_paths:
+            directory, prefix = pending_paths.pop()
+            directory_before = directory.lstat()
+            entries = sorted(os.scandir(directory), key=lambda entry: entry.name)
+            for entry in entries:
+                relative = f"{prefix}/{entry.name}" if prefix else entry.name
+                _safe_relative(relative)
+                path = Path(entry.path)
+                info = path.lstat()
+                row = _directory_entry_row(info, relative)
+                if (
+                    stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)
+                ) and stat.S_IMODE(info.st_mode) & 0o022:
+                    raise ProbeError(
+                        "sdk-entry-writable-by-others",
+                        "custody",
+                        f"SDK entry is group/other writable: {relative}",
+                    )
+                if stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode):
+                    row["type"] = "directory"
+                    pending_paths.append((path, relative))
+                elif stat.S_ISREG(info.st_mode):
+                    row["type"] = "file"
+                elif stat.S_ISLNK(info.st_mode):
+                    row["link_text"] = os.readlink(path)
+                    row["type"] = "symlink"
+                else:
+                    raise ProbeError(
+                        "directory-entry-unsafe", "custody", f"unsupported: {path}"
+                    )
+                rows.append(row)
+                if len(rows) > maximum_entries:
+                    raise ProbeError(
+                        "directory-inventory-bounds",
+                        "custody",
+                        "directory exceeds bound",
+                    )
+            if _fingerprint(directory.lstat()) != _fingerprint(directory_before):
+                raise ProbeError(
+                    "directory-inventory-raced",
+                    "custody",
+                    f"directory raced: {directory}",
+                )
+    rows.sort(key=lambda row: str(row["path"]))
+    after = _directory_root_identity(root, expected_mode=expected_mode)
+    if before != after:
+        raise ProbeError("directory-root-raced", "custody", f"directory raced: {root}")
+    return {
+        "entries": rows,
+        "entry_count": len(rows),
+        "root": before,
+        "tree_sha256": _sha(_canonical(rows)),
+    }
+
+
+def _launcher_custody_snapshot() -> dict[str, object]:
+    shadows = [f"{SDK_DIRECTORY_TEXT}/{name}" for name in SDK_SHADOW_NAMES]
+    if any(os.path.lexists(path) for path in shadows):
+        raise ProbeError(
+            "sdk-path-shadowed", "controls", "SDK launcher path is shadowed"
+        )
+    sif_candidates = sorted(
+        path.resolve(strict=True) for path in SDK_DIRECTORY.glob("*.sif")
+    )
+    if sif_candidates != [SIF_PATH]:
+        raise ProbeError(
+            "sdk-sif-set-mismatch", "controls", "SDK SIF candidate set differs"
+        )
+    singularity = shutil.which("singularity", path=GENERIC_ENVIRONMENT_LITERAL["PATH"])
+    if singularity != SINGULARITY_PATH_TEXT:
+        raise ProbeError(
+            "singularity-resolution-mismatch",
+            "controls",
+            "singularity PATH resolution differs",
+        )
+    return {
+        "control_provenance": dict(CONTROL_PROVENANCE),
+        "g1l_external_tcb_sha256": G1L_EXTERNAL_TCB_SHA256,
+        "sdk_directory": _bounded_directory_observation(
+            SDK_DIRECTORY, expected_mode="0755"
+        ),
+        "sdk_shadow_paths_absent": shadows,
+        "singularity_path_resolution": singularity,
+        "sole_sdk_sif": SIF_PATH_TEXT,
+    }
+
+
+def _prepare_workspace(attempt: Attempt) -> Workspace:
+    work = attempt.run_root / "source"
+    protocol_work = f"{attempt.protocol_root}/source"
+    if os.name != "posix" or attempt.descriptor is None:
+        work.mkdir(mode=0o700)
+        work = _safe_directory(work)
+        for name, expected in sorted(SOURCE_IDENTITIES.items()):
+            raw, _identity = _read_bound_file(SOURCE_ROOT / name, maximum=1024 * 1024)
+            if len(raw) != expected["size_bytes"] or _sha(raw) != expected["sha256"]:
+                raise ProbeError(
+                    "source-copy-input-mismatch", "source", f"{name} differs"
+                )
+            _write_exclusive(work / name, raw)
+        records = []
+        for name, expected in sorted(SOURCE_IDENTITIES.items()):
+            record = _file_identity(
+                work / name,
+                expected_sha256=str(expected["sha256"]),
+                expected_size=int(expected["size_bytes"]),
+                expected_mode="0600",
+                maximum=1024 * 1024,
+            )
+            record["mode_octal"] = "0600"
+            record["path"] = f"{protocol_work}/{name}"
+            record["resolved_path"] = f"{protocol_work}/{name}"
+            record["relative_path"] = name
+            records.append(record)
+        return Workspace(work, protocol_work, None, records, None)
+
+    os.mkdir("source", mode=0o700, dir_fd=attempt.descriptor)
+    os.fsync(attempt.descriptor)
+    descriptor = os.open("source", _directory_flags(), dir_fd=attempt.descriptor)
+    try:
+        os.fchmod(descriptor, 0o700)
+        os.fsync(descriptor)
+        opened = os.fstat(descriptor)
+        named = os.stat("source", dir_fd=attempt.descriptor, follow_symlinks=False)
+        if (
+            not stat.S_ISDIR(opened.st_mode)
+            or (opened.st_dev, opened.st_ino) != (named.st_dev, named.st_ino)
+            or stat.S_IMODE(opened.st_mode) != 0o700
+            or opened.st_uid != os.getuid()
+        ):
+            raise ProbeError("workspace-unsafe", "source", "workspace custody differs")
+        identity = _fingerprint(opened)
+        records = []
+        for name, expected in sorted(SOURCE_IDENTITIES.items()):
+            raw, _source_identity = _read_bound_file(
+                SOURCE_ROOT / name, maximum=1024 * 1024
+            )
+            if len(raw) != expected["size_bytes"] or _sha(raw) != expected["sha256"]:
+                raise ProbeError(
+                    "source-copy-input-mismatch", "source", f"{name} differs"
+                )
+            record = _write_exclusive_at(
+                descriptor, name, f"{protocol_work}/{name}", raw
+            )
+            record["relative_path"] = name
+            records.append(record)
+        return Workspace(work, protocol_work, descriptor, records, identity)
+    except BaseException:
+        os.close(descriptor)
+        raise
+
+
+def _run_root_text(run_root: Attempt | Path) -> str:
+    if isinstance(run_root, Attempt):
+        return run_root.protocol_root
+    if run_root == GENERIC_CAMPAIGN_ROOT:
+        return GENERIC_CAMPAIGN_ROOT_TEXT
+    return run_root.as_posix()
+
+
+def _expected_compiler_environment(run_root: Attempt | Path) -> dict[str, str]:
+    root_text = _run_root_text(run_root)
+    return {
+        "APPTAINER_CACHEDIR": f"{root_text}/apptainer-cache",
+        "APPTAINER_TMPDIR": f"{root_text}/apptainer-tmp",
+        "CEREBRAS_INSTALL_PATH": SDK_DIRECTORY_TEXT,
+        "HOME": f"{root_text}/home",
+        "LANG": "C",
+        "LC_ALL": "C",
+        "PATH": f"{SDK_DIRECTORY_TEXT}:/usr/bin:/bin",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
+        "PYTHONNOUSERSITE": "1",
+        "TMPDIR": f"{root_text}/tmp",
+        "TZ": "UTC",
+    }
+
+
+def _validate_compiler_environment(
+    environment: dict[str, str], run_root: Attempt | Path
+) -> None:
+    expected = _expected_compiler_environment(run_root)
+    if environment != expected:
+        raise ProbeError(
+            "compiler-environment-mismatch",
+            "environment",
+            "compiler environment is not the exact frozen literal",
+        )
+    if any(name in environment for name in ABSENT_ENVIRONMENT_VARIABLES):
+        raise ProbeError(
+            "compiler-environment-import-path",
+            "environment",
+            "import-path variables must remain absent",
+        )
+    if not environment["TMPDIR"]:
+        raise ProbeError(
+            "compiler-environment-tmpdir",
+            "environment",
+            "TMPDIR must be nonempty",
+        )
+
+
+def _compiler_environment(attempt: Attempt) -> dict[str, str]:
+    environment = _expected_compiler_environment(attempt)
+    names = ("apptainer-cache", "apptainer-tmp", "home", "tmp")
+    if os.name == "posix" and attempt.descriptor is not None:
+        for name in names:
+            os.mkdir(name, mode=0o700, dir_fd=attempt.descriptor)
+            os.fsync(attempt.descriptor)
+            descriptor = os.open(name, _directory_flags(), dir_fd=attempt.descriptor)
+            try:
+                os.fchmod(descriptor, 0o700)
+                os.fsync(descriptor)
+                opened = os.fstat(descriptor)
+                named = os.stat(name, dir_fd=attempt.descriptor, follow_symlinks=False)
+                if (
+                    not stat.S_ISDIR(opened.st_mode)
+                    or (opened.st_dev, opened.st_ino) != (named.st_dev, named.st_ino)
+                    or stat.S_IMODE(opened.st_mode) != 0o700
+                    or opened.st_uid != os.getuid()
+                ):
+                    raise ProbeError(
+                        "environment-directory-unsafe",
+                        "environment",
+                        f"environment directory differs: {name}",
+                    )
+            finally:
+                os.close(descriptor)
+    else:
+        for name in names:
+            path = attempt.run_root / name
+            path.mkdir(mode=0o700)
+            _safe_directory(path)
+    _validate_compiler_environment(environment, attempt)
+    return environment
+
+
+def _tmpdir_snapshot(run_root: Attempt | Path) -> dict[str, object]:
+    path = run_root.run_root if isinstance(run_root, Attempt) else run_root
+    snapshot = _bounded_directory_observation(
+        path / "tmp", expected_mode="0700", maximum_entries=MAX_TREE_ENTRIES
+    )
+    if isinstance(run_root, Attempt):
+        protocol_path = f"{run_root.protocol_root}/tmp"
+        snapshot["root"]["path"] = protocol_path
+        snapshot["root"]["resolved_path"] = protocol_path
+    return snapshot
+
+
+def _forbidden_environment() -> tuple[list[str], list[str]]:
+    keys = sorted(key for key in ENDPOINT_KEYS if key in os.environ)
+    aliases = sorted(
+        key
+        for key in os.environ
+        if any(key.startswith(prefix) for prefix in ENDPOINT_PREFIXES)
+        and key.removeprefix(next(p for p in ENDPOINT_PREFIXES if key.startswith(p)))
+        in ENDPOINT_KEYS
+    )
+    return keys, aliases
+
+
+class _Capture:
+    def __init__(self, maximum: int, overflow: threading.Event) -> None:
+        self.maximum = maximum
+        self.overflow = overflow
+        self.prefix = bytearray()
+        self.total = 0
+        self.digest = hashlib.sha256()
+        self.complete = False
+        self.lock = threading.Lock()
+
+    def read(self, stream: object) -> None:
+        try:
+            while True:
+                chunk = stream.read(65536)
+                if not chunk:
+                    with self.lock:
+                        self.complete = True
+                    return
+                with self.lock:
+                    self.total += len(chunk)
+                    self.digest.update(chunk)
+                    room = self.maximum - len(self.prefix)
+                    if room > 0:
+                        self.prefix.extend(chunk[:room])
+                    if self.total > self.maximum:
+                        self.overflow.set()
+        finally:
+            try:
+                stream.close()
+            except (OSError, ValueError):
+                pass
+
+    def snapshot(self) -> tuple[bytes, int, str, bool, bool]:
+        with self.lock:
+            return (
+                bytes(self.prefix),
+                self.total,
+                self.digest.copy().hexdigest(),
+                self.total > self.maximum,
+                self.complete,
+            )
+
+
+def _group_exists(group: int) -> bool:
+    try:
+        os.killpg(group, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _terminate_group(process: subprocess.Popen[bytes]) -> str:
+    if os.name != "posix":
+        process.kill()
+        return "leader-killed-descendants-uncontained"
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return "process-group-absent"
+    deadline = time.monotonic() + 0.1
+    while time.monotonic() < deadline and _group_exists(process.pid):
+        time.sleep(0.01)
+    if not _group_exists(process.pid):
+        return "sigterm-process-group-exited"
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        return "sigterm-process-group-exited"
+    deadline = time.monotonic() + 0.25
+    while time.monotonic() < deadline and _group_exists(process.pid):
+        time.sleep(0.01)
+    return (
+        "sigkill-process-group-exited"
+        if not _group_exists(process.pid)
+        else "sigkill-process-group-still-present"
+    )
+
+
+def _run_bounded_process(
+    argv: tuple[str, ...],
+    cwd: Path,
+    timeout_seconds: int,
+    max_stream_bytes: int,
+    environment: dict[str, str],
+) -> ProcessResult:
+    started_utc = _utc_now()
+    started_ns = time.monotonic_ns()
+    try:
+        process = subprocess.Popen(
+            argv,
+            cwd=cwd,
+            env=environment,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            shell=False,
+            start_new_session=(os.name == "posix"),
+        )
+    except OSError as error:
+        diagnostic = f"{type(error).__name__}: {error}".encode(
+            "utf-8", errors="backslashreplace"
+        )
+        return ProcessResult(
+            started_utc,
+            _utc_now(),
+            time.monotonic_ns() - started_ns,
+            None,
+            b"",
+            diagnostic,
+            0,
+            len(diagnostic),
+            _sha(b""),
+            _sha(diagnostic),
+            False,
+            False,
+            False,
+            False,
+            True,
+            False,
+            "not-started",
+        )
+    assert process.stdout is not None and process.stderr is not None
+    overflow = threading.Event()
+    stdout = _Capture(max_stream_bytes, overflow)
+    stderr = _Capture(max_stream_bytes, overflow)
+    threads = (
+        threading.Thread(target=stdout.read, args=(process.stdout,), daemon=True),
+        threading.Thread(target=stderr.read, args=(process.stderr,), daemon=True),
+    )
+    for thread in threads:
+        thread.start()
+    deadline = time.monotonic() + timeout_seconds
+    timed_out = False
+    complete_within_deadline = False
+    while True:
+        streams_complete = stdout.snapshot()[4] and stderr.snapshot()[4]
+        if overflow.is_set():
+            break
+        if process.poll() is not None and streams_complete:
+            complete_within_deadline = True
+            break
+        if time.monotonic() >= deadline:
+            timed_out = True
+            break
+        time.sleep(0.01)
+    termination_attempted = False
+    termination_result = "not-needed"
+    if timed_out or overflow.is_set() or process.poll() is None:
+        termination_attempted = True
+        termination_result = _terminate_group(process)
+    for thread in threads:
+        thread.join(timeout=0.25)
+    out = stdout.snapshot()
+    err = stderr.snapshot()
+    return ProcessResult(
+        started_utc,
+        _utc_now(),
+        time.monotonic_ns() - started_ns,
+        process.returncode,
+        out[0],
+        err[0],
+        out[1],
+        err[1],
+        out[2],
+        err[2],
+        out[3],
+        err[3],
+        timed_out,
+        overflow.is_set(),
+        complete_within_deadline and out[4] and err[4],
+        termination_attempted,
+        termination_result,
+    )
+
+
+def _stream_record(
+    payload: bytes, total: int, digest: str, truncated: bool
+) -> dict[str, object]:
+    return {
+        "captured_base64": base64.b64encode(payload).decode("ascii"),
+        "captured_bytes": len(payload),
+        "sha256": digest,
+        "total_bytes": total,
+        "truncated": truncated,
+    }
+
+
+def _process_record(
+    result: ProcessResult,
+    *,
+    argv: tuple[str, ...],
+    cwd: Path,
+    protocol_cwd: str | None = None,
+) -> dict[str, object]:
+    return {
+        "argv": list(argv),
+        "capture_complete": result.capture_complete,
+        "cwd": protocol_cwd if protocol_cwd is not None else cwd.as_posix(),
+        "duration_ns": result.duration_ns,
+        "ended_utc": result.ended_utc,
+        "exit_status": result.exit_status,
+        "group_termination_attempted": result.group_termination_attempted,
+        "group_termination_result": result.group_termination_result,
+        "output_limit_exceeded": result.output_limit_exceeded,
+        "shell": False,
+        "started_utc": result.started_utc,
+        "stderr": _stream_record(
+            result.stderr,
+            result.stderr_total_bytes,
+            result.stderr_sha256,
+            result.stderr_truncated,
+        ),
+        "stdout": _stream_record(
+            result.stdout,
+            result.stdout_total_bytes,
+            result.stdout_sha256,
+            result.stdout_truncated,
+        ),
+        "timed_out": result.timed_out,
+    }
+
+
+def _process_clean(result: ProcessResult) -> bool:
+    return (
+        result.capture_complete
+        and not result.timed_out
+        and not result.output_limit_exceeded
+        and not result.stdout_truncated
+        and not result.stderr_truncated
+        and not result.group_termination_attempted
+        and result.group_termination_result == "not-needed"
+        and type(result.exit_status) is int
+        and result.exit_status >= 0
+    )
+
+
+def _safe_relative(name: str) -> PurePosixPath:
+    parsed = PurePosixPath(name)
+    if (
+        not name
+        or "\\" in name
+        or parsed.is_absolute()
+        or "." in parsed.parts
+        or ".." in parsed.parts
+        or str(parsed) != name
+    ):
+        raise ProbeError("output-path-unsafe", "output", f"unsafe path {name!r}")
+    return parsed
+
+
+def _output_inventory_path(work: Path) -> dict[str, object]:
+    root = work / "out"
+    if not root.exists() and not root.is_symlink():
+        empty = {"directories": [], "files": []}
+        return {
+            **empty,
+            "entry_count": 0,
+            "exists": False,
+            "root": None,
+            "total_bytes": 0,
+            "tree_sha256": _sha(_canonical(empty)),
+        }
+    root_info = root.lstat()
+    if stat.S_ISLNK(root_info.st_mode) or not stat.S_ISDIR(root_info.st_mode):
+        raise ProbeError("output-root-unsafe", "output", "out is not a directory")
+    resolved = root.resolve(strict=True)
+    directories: list[dict[str, object]] = []
+    candidates: list[tuple[str, Path, os.stat_result]] = []
+    entries = 0
+    declared_bytes = 0
+
+    def traversal_error(error: OSError) -> None:
+        raise ProbeError(
+            "output-traversal-failed", "output", "output traversal failed"
+        ) from error
+
+    for directory, names, files in os.walk(
+        root, followlinks=False, onerror=traversal_error
+    ):
+        names.sort()
+        files.sort()
+        directory_path = Path(directory)
+        for name in names:
+            path = directory_path / name
+            relative = path.relative_to(root).as_posix()
+            _safe_relative(relative)
+            info = path.lstat()
+            if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+                raise ProbeError("output-entry-unsafe", "output", f"unsafe: {path}")
+            if path.resolve(strict=True).is_relative_to(resolved) is False:
+                raise ProbeError("output-entry-escape", "output", f"escape: {path}")
+            directories.append(
+                {"mode_octal": f"{stat.S_IMODE(info.st_mode):04o}", "path": relative}
+            )
+        for name in files:
+            path = directory_path / name
+            relative = path.relative_to(root).as_posix()
+            _safe_relative(relative)
+            info = path.lstat()
+            if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+                raise ProbeError("output-entry-unsafe", "output", f"unsafe: {path}")
+            candidates.append((relative, path, info))
+            declared_bytes += int(info.st_size)
+        entries += len(names) + len(files)
+        if entries > MAX_TREE_ENTRIES or declared_bytes > MAX_TREE_BYTES:
+            raise ProbeError("output-tree-bounds", "output", "output exceeds bounds")
+    records = []
+    total = 0
+    for relative, path, info in sorted(candidates):
+        identity = _file_identity(
+            path,
+            expected_size=int(info.st_size),
+            maximum=MAX_TREE_BYTES - total,
+        )
+        total += int(identity["size_bytes"])
+        records.append(
+            {
+                "mode_octal": identity["mode_octal"],
+                "path": relative,
+                "sha256": identity["sha256"],
+                "size_bytes": identity["size_bytes"],
+            }
+        )
+    tree = {"directories": directories, "files": records}
+    return {
+        **tree,
+        "entry_count": entries,
+        "exists": True,
+        "root": {
+            "device": int(root_info.st_dev),
+            "inode": int(root_info.st_ino),
+            "mode_octal": f"{stat.S_IMODE(root_info.st_mode):04o}",
+            "path": root.as_posix(),
+            "uid": int(getattr(root_info, "st_uid", 0)),
+        },
+        "total_bytes": total,
+        "tree_sha256": _sha(_canonical(tree)),
+    }
+
+
+def _output_inventory(workspace: Workspace) -> dict[str, object]:
+    """Inventory ``out`` beneath a held work descriptor without path traversal."""
+
+    if os.name != "posix" or workspace.descriptor is None:
+        return _output_inventory_path(workspace.path)
+    try:
+        named_root = os.stat("out", dir_fd=workspace.descriptor, follow_symlinks=False)
+    except FileNotFoundError:
+        empty = {"directories": [], "files": []}
+        return {
+            **empty,
+            "entry_count": 0,
+            "exists": False,
+            "root": None,
+            "total_bytes": 0,
+            "tree_sha256": _sha(_canonical(empty)),
+        }
+    if not stat.S_ISDIR(named_root.st_mode):
+        raise ProbeError("output-root-unsafe", "output", "out is not a directory")
+    root_descriptor = os.open("out", _directory_flags(), dir_fd=workspace.descriptor)
+    opened_root = os.fstat(root_descriptor)
+    if not stat.S_ISDIR(opened_root.st_mode) or (
+        opened_root.st_dev,
+        opened_root.st_ino,
+    ) != (named_root.st_dev, named_root.st_ino):
+        os.close(root_descriptor)
+        raise ProbeError("output-root-raced", "output", "out root raced")
+
+    root_record = {
+        "device": int(opened_root.st_dev),
+        "inode": int(opened_root.st_ino),
+        "mode_octal": f"{stat.S_IMODE(opened_root.st_mode):04o}",
+        "path": f"{workspace.protocol_path}/out",
+        "uid": int(opened_root.st_uid),
+    }
+    directories: list[dict[str, object]] = []
+    files: list[dict[str, object]] = []
+    pending: list[tuple[int, str]] = [(root_descriptor, "")]
+    entries = 0
+    total = 0
+    try:
+        while pending:
+            descriptor, prefix = pending.pop()
+            try:
+                directory_before = os.fstat(descriptor)
+                with os.scandir(descriptor) as iterator:
+                    names = sorted(entry.name for entry in iterator)
+                for name in names:
+                    relative = f"{prefix}/{name}" if prefix else name
+                    _safe_relative(relative)
+                    if len(relative.encode("utf-8", errors="strict")) > 4096:
+                        raise ProbeError(
+                            "output-path-too-large",
+                            "output",
+                            "output path exceeds bound",
+                        )
+                    entries += 1
+                    if entries > MAX_TREE_ENTRIES:
+                        raise ProbeError(
+                            "output-tree-bounds", "output", "output exceeds bounds"
+                        )
+                    info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+                    if stat.S_ISDIR(info.st_mode):
+                        child = os.open(name, _directory_flags(), dir_fd=descriptor)
+                        try:
+                            child_info = os.fstat(child)
+                            if not stat.S_ISDIR(child_info.st_mode) or (
+                                child_info.st_dev,
+                                child_info.st_ino,
+                            ) != (info.st_dev, info.st_ino):
+                                raise ProbeError(
+                                    "output-entry-raced",
+                                    "output",
+                                    f"output directory raced: {relative}",
+                                )
+                        except BaseException:
+                            os.close(child)
+                            raise
+                        directories.append(
+                            {
+                                "mode_octal": (
+                                    f"{stat.S_IMODE(child_info.st_mode):04o}"
+                                ),
+                                "path": relative,
+                            }
+                        )
+                        pending.append((child, relative))
+                    elif stat.S_ISREG(info.st_mode):
+                        if int(info.st_size) > MAX_TREE_BYTES - total:
+                            raise ProbeError(
+                                "output-tree-bounds",
+                                "output",
+                                "output exceeds byte bound",
+                            )
+                        identity = _file_identity_at(
+                            descriptor,
+                            name,
+                            f"{workspace.protocol_path}/out/{relative}",
+                            expected_size=int(info.st_size),
+                            maximum=MAX_TREE_BYTES - total,
+                        )
+                        total += int(identity["size_bytes"])
+                        files.append(
+                            {
+                                "mode_octal": identity["mode_octal"],
+                                "path": relative,
+                                "sha256": identity["sha256"],
+                                "size_bytes": identity["size_bytes"],
+                            }
+                        )
+                    else:
+                        raise ProbeError(
+                            "output-entry-unsafe",
+                            "output",
+                            f"unsafe output entry: {relative}",
+                        )
+                if _fingerprint(os.fstat(descriptor)) != _fingerprint(directory_before):
+                    raise ProbeError(
+                        "output-directory-raced",
+                        "output",
+                        f"output directory changed: {prefix or '.'}",
+                    )
+            finally:
+                os.close(descriptor)
+    finally:
+        for descriptor, _prefix in pending:
+            try:
+                os.close(descriptor)
+            except OSError:
+                pass
+    named_after = os.stat("out", dir_fd=workspace.descriptor, follow_symlinks=False)
+    if _fingerprint(named_after) != _fingerprint(opened_root):
+        raise ProbeError("output-root-raced", "output", "out root changed")
+    directories.sort(key=lambda row: str(row["path"]))
+    files.sort(key=lambda row: str(row["path"]))
+    tree = {"directories": directories, "files": files}
+    return {
+        **tree,
+        "entry_count": entries,
+        "exists": True,
+        "root": root_record,
+        "total_bytes": total,
+        "tree_sha256": _sha(_canonical(tree)),
+    }
+
+
+def _process_census() -> list[dict[str, object]]:
+    if os.name != "posix":
+        raise ProbeError("census-platform", "exclusivity", "Linux /proc required")
+    uid = os.getuid()
+    records = []
+    for entry in sorted(Path("/proc").iterdir(), key=lambda path: path.name):
+        if not entry.name.isdigit():
+            continue
+        try:
+            status_raw = (entry / "status").read_text(encoding="ascii", errors="strict")
+            fields = {}
+            for line in status_raw.splitlines():
+                if ":" in line:
+                    key, value = line.split(":", 1)
+                    fields[key] = value.strip()
+            if int(fields["Uid"].split()[0]) != uid:
+                continue
+            cmdline_raw = (entry / "cmdline").read_bytes()
+            if len(cmdline_raw) > 65536:
+                raise ProbeError(
+                    "census-command-too-large",
+                    "exclusivity",
+                    f"oversized cmdline for pid {entry.name}",
+                )
+            argv = [
+                part.decode("utf-8", errors="backslashreplace")
+                for part in cmdline_raw.rstrip(b"\0").split(b"\0")
+                if part
+            ]
+            try:
+                executable = os.readlink(entry / "exe")
+            except OSError:
+                executable = None
+            records.append(
+                {
+                    "argv": argv,
+                    "executable": executable,
+                    "pid": int(entry.name),
+                    "ppid": int(fields["PPid"]),
+                }
+            )
+        except FileNotFoundError:
+            continue
+        except (KeyError, UnicodeDecodeError, ValueError, PermissionError) as error:
+            raise ProbeError(
+                "census-incomplete",
+                "exclusivity",
+                f"could not inspect same-UID pid {entry.name}",
+            ) from error
+    if len(records) > 4096:
+        raise ProbeError("census-bounds", "exclusivity", "too many same-UID processes")
+    return sorted(records, key=lambda record: int(record["pid"]))
+
+
+def _relevant_process(record: dict[str, object]) -> bool:
+    text = "\0".join(
+        [
+            str(record.get("executable") or ""),
+            *[str(value) for value in record.get("argv", [])],
+        ]
+    ).lower()
+    return any(token.lower() in text for token in RELEVANT_PROCESS_TOKENS)
+
+
+def _unexpected_processes(census: list[dict[str, object]]) -> list[dict[str, object]]:
+    return [
+        record
+        for record in census
+        if int(record["pid"]) != os.getpid() and _relevant_process(record)
+    ]
+
+
+def _descendants(census: list[dict[str, object]], parent: int) -> set[int]:
+    children: dict[int, set[int]] = {}
+    for row in census:
+        children.setdefault(int(row["ppid"]), set()).add(int(row["pid"]))
+    result: set[int] = set()
+    pending = list(children.get(parent, set()))
+    while pending:
+        pid = pending.pop()
+        if pid in result:
+            continue
+        result.add(pid)
+        pending.extend(children.get(pid, set()))
+    return result
+
+
+def _is_exact_sdk_debug_shell_compile(row: dict[str, object]) -> bool:
+    raw_argv = row.get("argv")
+    if not isinstance(raw_argv, list) or not all(
+        isinstance(item, str) for item in raw_argv
+    ):
+        return False
+    argv = tuple(raw_argv)
+    shell = SDK_DEBUG_SHELL_PATH_TEXT
+    if argv.count(shell) != 1:
+        return False
+    index = argv.index(shell)
+    if argv[index:] != SDK_DEBUG_SHELL_COMPILE_ARGV:
+        return False
+    prefix = argv[:index]
+    executable = row.get("executable")
+    allowed_prefixes = {
+        (): shell,
+        ("bash",): "/usr/bin/bash",
+        ("/usr/bin/bash",): "/usr/bin/bash",
+        ("env", "bash"): "/usr/bin/env",
+        ("/usr/bin/env", "bash"): "/usr/bin/env",
+    }
+    return prefix in allowed_prefixes and executable == allowed_prefixes[prefix]
+
+
+def _monitor_row_anomalous(row: dict[str, object], descendants: set[int]) -> bool:
+    text = "\0".join(
+        [str(row.get("executable") or ""), *[str(item) for item in row.get("argv", [])]]
+    ).lower()
+    if int(row["pid"]) not in descendants:
+        return True
+    if "sdk_debug_shell" in text and not _is_exact_sdk_debug_shell_compile(row):
+        return True
+    return any(token in text for token in FORBIDDEN_DESCENDANT_TOKENS)
+
+
+def _required_compile_descendant_observed(
+    monitor_record: dict[str, object] | None,
+) -> bool:
+    if not isinstance(monitor_record, dict):
+        return False
+    rows = monitor_record.get("observed_relevant_processes")
+    return (
+        monitor_record.get("complete") is True
+        and monitor_record.get("anomalies") == []
+        and type(monitor_record.get("sample_count")) is int
+        and int(monitor_record["sample_count"]) > 0
+        and isinstance(rows, list)
+        and any(
+            isinstance(row, dict) and _is_exact_sdk_debug_shell_compile(row)
+            for row in rows
+        )
+    )
+
+
+class _ProcessMonitor:
+    def __init__(self) -> None:
+        self.stop_event = threading.Event()
+        self.thread: threading.Thread | None = None
+        self.samples = 0
+        self.complete = False
+        self.anomalies: list[dict[str, object]] = []
+        self.observed: dict[str, dict[str, object]] = {}
+
+    def start(self) -> None:
+        if self.thread is not None:
+            raise ProbeError("monitor-reused", "exclusivity", "monitor reused")
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self) -> None:
+        try:
+            while not self.stop_event.is_set():
+                census = _process_census()
+                descendants = _descendants(census, os.getpid())
+                for row in census:
+                    if not _relevant_process(row):
+                        continue
+                    key = _sha(_canonical(row))
+                    self.observed[key] = row
+                    if _monitor_row_anomalous(row, descendants):
+                        self.anomalies.append(row)
+                self.samples += 1
+                self.stop_event.wait(MONITOR_INTERVAL_SECONDS)
+            self.complete = True
+        except Exception as error:  # noqa: BLE001
+            self.anomalies.append(
+                {"error_type": type(error).__name__, "monitor_failed": True}
+            )
+
+    def stop(self) -> dict[str, object]:
+        self.stop_event.set()
+        if self.thread is not None:
+            self.thread.join(timeout=1)
+        return {
+            "anomalies": self.anomalies,
+            "complete": self.complete
+            and self.thread is not None
+            and not self.thread.is_alive(),
+            "interval_milliseconds": 50,
+            "observed_relevant_processes": [
+                self.observed[key] for key in sorted(self.observed)
+            ],
+            "sample_count": self.samples,
+        }
+
+
+def _host() -> dict[str, object]:
+    return {
+        "architecture": platform.machine(),
+        "hostname": platform.node(),
+        "os_name": platform.system(),
+        "python": platform.python_implementation() + " " + platform.python_version(),
+        "uid": os.getuid() if hasattr(os, "getuid") else None,
+    }
+
+
+def _readiness_module() -> object:
+    root_text = str(REPOSITORY_ROOT)
+    if root_text not in sys.path:
+        sys.path.insert(0, root_text)
+    try:
+        module = importlib.import_module("tools.exp016_d0r2_sdk_readiness")
+    except (ImportError, OSError) as error:
+        raise ProbeError(
+            "sdk-readiness-module-mismatch",
+            "readiness",
+            "D0R2 readiness module is unavailable",
+        ) from error
+    if (
+        getattr(module, "SDK_ROOT", None) != SDK_DIRECTORY
+        or getattr(module, "SHARED_LOCK_PATH", None) != SHARED_LOCK_PATH
+        or getattr(module, "READINESS_SCHEMA", None) != READINESS_SCHEMA
+    ):
+        raise ProbeError(
+            "sdk-readiness-module-mismatch",
+            "readiness",
+            "D0R2 readiness module constants differ",
+        )
+    return module
+
+
+def _acquire_readiness_lock(path: Path) -> HeldLock:
+    if path != SHARED_LOCK_PATH:
+        raise ProbeError(
+            "sdk-readiness-lock-path",
+            "readiness",
+            "readiness requires the exact shared lock path",
+        )
+    module = _readiness_module()
+    original_owner: object | None = None
+    transferred_owner: object | None = None
+    try:
+        original_owner = module.acquire_shared_lock()
+        transferred_owner = original_owner.transfer()
+        original_owner.release()
+        source = transferred_owner.record
+        required = {
+            "acquired",
+            "descriptor",
+            "device",
+            "identity_sha256",
+            "inode",
+            "mode_octal",
+            "nlink",
+            "path",
+            "resolved_path",
+            "shared_across_campaigns",
+            "uid",
+        }
+        if (
+            not isinstance(source, dict)
+            or not required <= set(source)
+            or source["acquired"] is not True
+            or source["descriptor"] != transferred_owner.descriptor
+            or source["path"] != SHARED_LOCK_PATH_TEXT
+            or source["resolved_path"] != SHARED_LOCK_PATH_TEXT
+            or source["mode_octal"] != "0600"
+            or source["nlink"] != 1
+            or source["shared_across_campaigns"] is not True
+            or not isinstance(source["identity_sha256"], str)
+            or HEX64.fullmatch(source["identity_sha256"]) is None
+        ):
+            raise ProbeError(
+                "sdk-readiness-record-invalid",
+                "readiness",
+                "readiness shared-lock identity is invalid",
+            )
+        record = {
+            "acquired": True,
+            "descriptor": int(source["descriptor"]),
+            "device": int(source["device"]),
+            "identity_sha256": str(source["identity_sha256"]),
+            "inode": int(source["inode"]),
+            "mode_octal": "0600",
+            "nlink": 1,
+            "observation_window": (
+                "acquired-before-readiness-retained-through-claim-pre-census-"
+                "version-compile-post-census-and-release"
+            ),
+            "path": SHARED_LOCK_PATH_TEXT,
+            "release_attempted": False,
+            "release_completed": False,
+            "release_error_type": None,
+            "release_result": "pending",
+            "resolved_path": SHARED_LOCK_PATH_TEXT,
+            "shared_across_campaigns": True,
+            "uid": int(source["uid"]),
+        }
+        return HeldLock(
+            transferred_owner.descriptor,
+            record,
+            transferred_owner.release,
+            readiness_owner=transferred_owner,
+        )
+    except BaseException:
+        if transferred_owner is not None:
+            transferred_owner.release()
+        elif original_owner is not None:
+            original_owner.release()
+        raise
+
+
+def _evaluate_readiness_under_lock(lock: HeldLock) -> ReadinessEvidence:
+    module = _readiness_module()
+    owner = lock.readiness_owner
+    try:
+        if owner is None or not owner.active or owner.descriptor != lock.descriptor:
+            raise ProbeError(
+                "sdk-readiness-record-invalid",
+                "readiness",
+                "runner does not own the transferred readiness lock",
+            )
+        record = module.evaluate_sdk_readiness_under_lock(owner)
+        raw = module.canonical_record_bytes(record)
+    except ProbeError:
+        raise
+    except BaseException as error:
+        raise ProbeError(
+            "sdk-readiness-failed",
+            "readiness",
+            "D0R2 readiness evaluation failed",
+        ) from error
+    shared = record.get("shared_lock") if isinstance(record, dict) else None
+    if (
+        not isinstance(record, dict)
+        or record.get("schema") != READINESS_SCHEMA
+        or type(record.get("qualified")) is not bool
+        or not isinstance(shared, dict)
+        or shared.get("descriptor") != lock.descriptor
+        or shared.get("device") != lock.record["device"]
+        or shared.get("inode") != lock.record["inode"]
+        or shared.get("identity_sha256") != lock.record["identity_sha256"]
+        or shared.get("active_after_readiness") is not True
+        or shared.get("continuously_held_during_scans") is not True
+        or raw != _canonical(record) + b"\n"
+    ):
+        raise ProbeError(
+            "sdk-readiness-record-invalid",
+            "readiness",
+            "readiness evidence does not bind the transferred lock",
+        )
+    return ReadinessEvidence(record=record, record_sha256=_sha(raw))
+
+
+def _default_hooks() -> Hooks:
+    return Hooks(
+        platform_ok=lambda: os.name == "posix" and sys.platform.startswith("linux"),
+        create_attempt=_create_attempt,
+        acquire_lock=_acquire_readiness_lock,
+        census=_process_census,
+        unexpected=_unexpected_processes,
+        monitor_factory=_ProcessMonitor,
+        forbidden_environment=_forbidden_environment,
+        load_plan=_load_plan,
+        source_snapshot=_source_snapshot,
+        control_snapshot=_control_snapshot,
+        launcher_snapshot=_launcher_custody_snapshot,
+        prepare_workspace=_prepare_workspace,
+        process_runner=_run_bounded_process,
+        output_inventory=_output_inventory,
+        host=_host,
+        readiness_under_lock=_evaluate_readiness_under_lock,
+    )
+
+
+def _receipt_reject(message: str) -> None:
+    raise ProbeError("terminal-receipt-invalid", "terminal", message)
+
+
+def _receipt_keys(
+    value: object, expected: set[str], *, context: str
+) -> dict[str, object]:
+    if not isinstance(value, dict) or set(value) != expected:
+        _receipt_reject(f"{context} keys differ")
+    return value
+
+
+def _receipt_identity(
+    value: object,
+    *,
+    context: str,
+    extra_keys: set[str] | None = None,
+) -> dict[str, object]:
+    keys = {"mode_octal", "path", "resolved_path", "sha256", "size_bytes"}
+    if extra_keys:
+        keys |= extra_keys
+    row = _receipt_keys(value, keys, context=context)
+    if (
+        not isinstance(row["mode_octal"], str)
+        or re.fullmatch(r"[0-7]{4}", row["mode_octal"]) is None
+        or not isinstance(row["path"], str)
+        or not isinstance(row["resolved_path"], str)
+        or not isinstance(row["sha256"], str)
+        or HEX64.fullmatch(row["sha256"]) is None
+        or type(row["size_bytes"]) is not int
+        or row["size_bytes"] < 0
+    ):
+        _receipt_reject(f"{context} identity differs")
+    return row
+
+
+def _receipt_stream(value: object, *, context: str) -> dict[str, object]:
+    stream = _receipt_keys(
+        value,
+        {"captured_base64", "captured_bytes", "sha256", "total_bytes", "truncated"},
+        context=context,
+    )
+    try:
+        captured = base64.b64decode(stream["captured_base64"], validate=True)
+    except (TypeError, ValueError, binascii.Error):
+        _receipt_reject(f"{context} base64 differs")
+    if (
+        type(stream["captured_bytes"]) is not int
+        or stream["captured_bytes"] != len(captured)
+        or stream["captured_bytes"] > MAX_STREAM_BYTES
+        or type(stream["total_bytes"]) is not int
+        or stream["total_bytes"] < stream["captured_bytes"]
+        or not isinstance(stream["sha256"], str)
+        or HEX64.fullmatch(stream["sha256"]) is None
+        or type(stream["truncated"]) is not bool
+        or stream["truncated"] is not (stream["total_bytes"] > MAX_STREAM_BYTES)
+    ):
+        _receipt_reject(f"{context} counters differ")
+    if not stream["truncated"] and (
+        stream["total_bytes"] != len(captured) or stream["sha256"] != _sha(captured)
+    ):
+        _receipt_reject(f"{context} digest differs")
+    return stream
+
+
+def _receipt_process(
+    value: object,
+    *,
+    context: str,
+    expected_argv: tuple[str, ...],
+) -> dict[str, object]:
+    process = _receipt_keys(
+        value,
+        {
+            "argv",
+            "capture_complete",
+            "cwd",
+            "duration_ns",
+            "ended_utc",
+            "exit_status",
+            "group_termination_attempted",
+            "group_termination_result",
+            "output_limit_exceeded",
+            "shell",
+            "started_utc",
+            "stderr",
+            "stdout",
+            "timed_out",
+        },
+        context=context,
+    )
+    if (
+        process["argv"] != list(expected_argv)
+        or not isinstance(process["cwd"], str)
+        or not process["cwd"]
+        or "\\" in process["cwd"]
+        and process["cwd"].startswith("/")
+        or type(process["duration_ns"]) is not int
+        or process["duration_ns"] < 0
+        or (
+            process["exit_status"] is not None
+            and type(process["exit_status"]) is not int
+        )
+        or type(process["capture_complete"]) is not bool
+        or type(process["group_termination_attempted"]) is not bool
+        or not isinstance(process["group_termination_result"], str)
+        or type(process["output_limit_exceeded"]) is not bool
+        or process["shell"] is not False
+        or type(process["timed_out"]) is not bool
+    ):
+        _receipt_reject(f"{context} process fields differ")
+    for field in ("started_utc", "ended_utc"):
+        if (
+            not isinstance(process[field], str)
+            or re.fullmatch(r"\d{4}-\d{2}-\d{2}T[^ ]+Z", process[field]) is None
+        ):
+            _receipt_reject(f"{context} timestamp differs")
+    _receipt_stream(process["stdout"], context=f"{context} stdout")
+    _receipt_stream(process["stderr"], context=f"{context} stderr")
+    return process
+
+
+def _receipt_census(value: object, *, context: str) -> list[dict[str, object]] | None:
+    if value is None:
+        return None
+    if not isinstance(value, list) or len(value) > 4096:
+        _receipt_reject(f"{context} census differs")
+    rows: list[dict[str, object]] = []
+    for item in value:
+        row = _receipt_keys(
+            item, {"argv", "executable", "pid", "ppid"}, context=context
+        )
+        if (
+            not isinstance(row["argv"], list)
+            or len(row["argv"]) > 256
+            or not all(isinstance(part, str) for part in row["argv"])
+            or sum(len(part.encode("utf-8")) for part in row["argv"]) > 64 * 1024
+            or row["executable"] is not None
+            and not isinstance(row["executable"], str)
+            or type(row["pid"]) is not int
+            or row["pid"] <= 0
+            or type(row["ppid"]) is not int
+            or row["ppid"] < 0
+        ):
+            _receipt_reject(f"{context} census row differs")
+        rows.append(row)
+    return rows
+
+
+def _receipt_output(value: object, *, campaign_root: str) -> dict[str, object] | None:
+    if value is None:
+        return None
+    output = _receipt_keys(
+        value,
+        {
+            "directories",
+            "entry_count",
+            "exists",
+            "files",
+            "root",
+            "total_bytes",
+            "tree_sha256",
+        },
+        context="terminal output",
+    )
+    if (
+        not isinstance(output["directories"], list)
+        or not isinstance(output["files"], list)
+        or type(output["entry_count"]) is not int
+        or output["entry_count"] < 0
+        or output["entry_count"] > MAX_TREE_ENTRIES
+        or type(output["exists"]) is not bool
+        or type(output["total_bytes"]) is not int
+        or output["total_bytes"] < 0
+        or output["total_bytes"] > MAX_TREE_BYTES
+        or not isinstance(output["tree_sha256"], str)
+        or HEX64.fullmatch(output["tree_sha256"]) is None
+    ):
+        _receipt_reject("terminal output counters differ")
+    paths: set[str] = set()
+    for directory in output["directories"]:
+        row = _receipt_keys(
+            directory, {"mode_octal", "path"}, context="output directory"
+        )
+        if (
+            not isinstance(row["mode_octal"], str)
+            or re.fullmatch(r"[0-7]{4}", row["mode_octal"]) is None
+            or not isinstance(row["path"], str)
+        ):
+            _receipt_reject("output directory differs")
+        try:
+            _safe_relative(row["path"])
+        except ProbeError:
+            _receipt_reject("output directory path is unsafe")
+        if row["path"] in paths:
+            _receipt_reject("output path is duplicated")
+        paths.add(row["path"])
+    total = 0
+    for file_row in output["files"]:
+        row = _receipt_keys(
+            file_row,
+            {"mode_octal", "path", "sha256", "size_bytes"},
+            context="output file",
+        )
+        if (
+            not isinstance(row["mode_octal"], str)
+            or re.fullmatch(r"[0-7]{4}", row["mode_octal"]) is None
+            or not isinstance(row["path"], str)
+            or not isinstance(row["sha256"], str)
+            or HEX64.fullmatch(row["sha256"]) is None
+            or type(row["size_bytes"]) is not int
+            or row["size_bytes"] < 0
+        ):
+            _receipt_reject("output file differs")
+        try:
+            _safe_relative(row["path"])
+        except ProbeError:
+            _receipt_reject("output file path is unsafe")
+        if row["path"] in paths:
+            _receipt_reject("output path is duplicated")
+        paths.add(row["path"])
+        total += row["size_bytes"]
+    tree = {"directories": output["directories"], "files": output["files"]}
+    if (
+        output["entry_count"] != len(paths)
+        or output["total_bytes"] != total
+        or output["tree_sha256"] != _sha(_canonical(tree))
+    ):
+        _receipt_reject("terminal output aggregate differs")
+    if output["exists"] is False:
+        if output["root"] is not None or paths or total:
+            _receipt_reject("absent output contains evidence")
+    else:
+        root = _receipt_keys(
+            output["root"],
+            {"device", "inode", "mode_octal", "path", "uid"},
+            context="output root",
+        )
+        if (
+            type(root["device"]) is not int
+            or type(root["inode"]) is not int
+            or root["inode"] <= 0
+            or not isinstance(root["mode_octal"], str)
+            or re.fullmatch(r"[0-7]{4}", root["mode_octal"]) is None
+            or int(root["mode_octal"], 8) & 0o022
+            or root["path"] != f"{campaign_root}/source/out"
+            or type(root["uid"]) is not int
+        ):
+            _receipt_reject("output root custody differs")
+    return output
+
+
+def _receipt_stream_bytes(value: object) -> bytes:
+    stream = _receipt_keys(
+        value,
+        {"captured_base64", "captured_bytes", "sha256", "total_bytes", "truncated"},
+        context="terminal stream",
+    )
+    try:
+        return base64.b64decode(stream["captured_base64"], validate=True)
+    except (TypeError, ValueError, binascii.Error):
+        _receipt_reject("terminal stream base64 differs")
+
+
+def _receipt_process_is_clean(process: dict[str, object]) -> bool:
+    return (
+        process["capture_complete"] is True
+        and process["timed_out"] is False
+        and process["output_limit_exceeded"] is False
+        and process["stdout"]["truncated"] is False
+        and process["stderr"]["truncated"] is False
+        and process["group_termination_attempted"] is False
+        and process["group_termination_result"] == "not-needed"
+        and type(process["exit_status"]) is int
+        and process["exit_status"] >= 0
+    )
+
+
+def _receipt_directory_snapshot(
+    value: object,
+    *,
+    context: str,
+    expected_path: str | None = None,
+) -> dict[str, object]:
+    snapshot = _receipt_keys(
+        value,
+        {"entries", "entry_count", "root", "tree_sha256"},
+        context=context,
+    )
+    entries = snapshot["entries"]
+    if (
+        not isinstance(entries, list)
+        or len(entries) > MAX_TREE_ENTRIES
+        or snapshot["entry_count"] != len(entries)
+        or not isinstance(snapshot["tree_sha256"], str)
+        or snapshot["tree_sha256"] != _sha(_canonical(entries))
+    ):
+        _receipt_reject(f"{context} aggregate differs")
+    previous = ""
+    for item in entries:
+        if not isinstance(item, dict):
+            _receipt_reject(f"{context} entry differs")
+        kind = item.get("type")
+        keys = {
+            "ctime_ns",
+            "device",
+            "inode",
+            "mode_octal",
+            "mtime_ns",
+            "nlink",
+            "path",
+            "size_bytes",
+            "type",
+            "uid",
+        }
+        if kind == "symlink":
+            keys.add("link_text")
+        row = _receipt_keys(item, keys, context=f"{context} entry")
+        if (
+            kind not in {"directory", "file", "symlink"}
+            or not isinstance(row["path"], str)
+            or row["path"] <= previous
+            or len(row["path"].encode("utf-8")) > 4096
+            or not isinstance(row["mode_octal"], str)
+            or re.fullmatch(r"[0-7]{4}", row["mode_octal"]) is None
+            or any(
+                type(row[field]) is not int or row[field] < 0
+                for field in (
+                    "ctime_ns",
+                    "device",
+                    "inode",
+                    "mtime_ns",
+                    "nlink",
+                    "size_bytes",
+                    "uid",
+                )
+            )
+            or (
+                kind == "symlink"
+                and (
+                    not isinstance(row["link_text"], str)
+                    or len(row["link_text"].encode("utf-8")) > 4096
+                )
+            )
+        ):
+            _receipt_reject(f"{context} entry fields differ")
+        try:
+            _safe_relative(row["path"])
+        except ProbeError:
+            _receipt_reject(f"{context} entry path is unsafe")
+        previous = row["path"]
+    root = _receipt_keys(
+        snapshot["root"],
+        {"device", "inode", "mode_octal", "path", "resolved_path", "uid"},
+        context=f"{context} root",
+    )
+    if (
+        type(root["device"]) is not int
+        or root["device"] < 0
+        or type(root["inode"]) is not int
+        or root["inode"] <= 0
+        or not isinstance(root["mode_octal"], str)
+        or re.fullmatch(r"[0-7]{4}", root["mode_octal"]) is None
+        or not isinstance(root["path"], str)
+        or not isinstance(root["resolved_path"], str)
+        or "\\" in root["path"]
+        or "\\" in root["resolved_path"]
+        or type(root["uid"]) is not int
+        or (expected_path is not None and root["path"] != expected_path)
+        or (expected_path is not None and root["resolved_path"] != expected_path)
+    ):
+        _receipt_reject(f"{context} root differs")
+    return snapshot
+
+
+def _receipt_control_rows(value: object, *, context: str) -> list[dict[str, object]]:
+    if not isinstance(value, list) or len(value) != len(CONTROL_SPECS):
+        _receipt_reject(f"{context} count differs")
+    observed: dict[str, dict[str, object]] = {}
+    for item in value:
+        if not isinstance(item, dict) or not isinstance(item.get("role"), str):
+            _receipt_reject(f"{context} row differs")
+        role = item["role"]
+        extra = {"role"}
+        if role == "singularity_alias":
+            extra.add("link_text")
+        row = _receipt_identity(item, context=f"{context} {role}", extra_keys=extra)
+        if role in observed:
+            _receipt_reject(f"{context} role is duplicated")
+        observed[role] = row
+    expected_by_role = {str(record["role"]): record for record in CONTROL_SPECS}
+    if set(observed) != set(expected_by_role):
+        _receipt_reject(f"{context} roles differ")
+    for role, expected in expected_by_role.items():
+        row = observed[role]
+        expected_path = (
+            VERSION_PROBE_EXECUTION_PATH
+            if role == "version_probe"
+            else str(expected["path"])
+        )
+        if (
+            row["mode_octal"] != expected["mode_octal"]
+            or row["path"] != expected_path
+            or row["resolved_path"] != expected["resolved_path"]
+            or row["sha256"] != expected["sha256"]
+            or row["size_bytes"] != expected["size_bytes"]
+            or (
+                role == "singularity_alias"
+                and row["link_text"] != expected["link_text"]
+            )
+        ):
+            _receipt_reject(f"{context} {role} binding differs")
+    return value
+
+
+def _receipt_source_rows(
+    value: object, *, context: str, working: bool
+) -> list[dict[str, object]]:
+    if not isinstance(value, list) or len(value) != len(SOURCE_IDENTITIES):
+        _receipt_reject(f"{context} count differs")
+    rows: dict[str, dict[str, object]] = {}
+    for item in value:
+        row = _receipt_identity(
+            item,
+            context=f"{context} row",
+            extra_keys={"relative_path"},
+        )
+        relative = row["relative_path"]
+        if not isinstance(relative, str) or relative in rows:
+            _receipt_reject(f"{context} relative path differs")
+        rows[relative] = row
+    prefix = "" if working else "experiments/016_generic_csl_backend/d0r2_compat_v1/"
+    expected_paths = {
+        f"{prefix}{name}": record for name, record in SOURCE_IDENTITIES.items()
+    }
+    if set(rows) != set(expected_paths):
+        _receipt_reject(f"{context} relative paths differ")
+    for relative, expected in expected_paths.items():
+        row = rows[relative]
+        if (
+            row["mode_octal"] != ("0600" if working else "0644")
+            or row["sha256"] != expected["sha256"]
+            or row["size_bytes"] != expected["size_bytes"]
+        ):
+            _receipt_reject(f"{context} identity differs")
+    return value
+
+
+def _receipt_launcher_snapshot(value: object, *, context: str) -> dict[str, object]:
+    snapshot = _receipt_keys(
+        value,
+        {
+            "control_provenance",
+            "g1l_external_tcb_sha256",
+            "sdk_directory",
+            "sdk_shadow_paths_absent",
+            "singularity_path_resolution",
+            "sole_sdk_sif",
+        },
+        context=context,
+    )
+    if (
+        snapshot["control_provenance"] != CONTROL_PROVENANCE
+        or snapshot["g1l_external_tcb_sha256"] != G1L_EXTERNAL_TCB_SHA256
+        or snapshot["sdk_shadow_paths_absent"]
+        != [f"{SDK_DIRECTORY_TEXT}/{name}" for name in SDK_SHADOW_NAMES]
+        or snapshot["singularity_path_resolution"] != SINGULARITY_PATH_TEXT
+        or snapshot["sole_sdk_sif"] != SIF_PATH_TEXT
+    ):
+        _receipt_reject(f"{context} binding differs")
+    directory = _receipt_directory_snapshot(
+        snapshot["sdk_directory"],
+        context=f"{context} SDK directory",
+        expected_path=SDK_DIRECTORY_TEXT,
+    )
+    if directory["root"]["mode_octal"] != "0755":
+        _receipt_reject(f"{context} SDK directory mode differs")
+    return snapshot
+
+
+def _receipt_readiness(
+    value: object,
+    *,
+    lock_record: dict[str, object] | None,
+) -> dict[str, object]:
+    """Validate the frozen two-scan readiness evidence and optional lock binding."""
+
+    wrapper = _receipt_keys(
+        value,
+        {"record", "record_sha256"},
+        context="terminal readiness",
+    )
+    record = _receipt_keys(
+        wrapper["record"],
+        {
+            "advisory_only",
+            "authority",
+            "claim_consumed",
+            "launch_counts",
+            "qualified",
+            "schema",
+            "sdk_root",
+            "shared_lock",
+            "scans",
+            "violations",
+        },
+        context="terminal readiness record",
+    )
+    expected_launch_counts = {
+        "child_process": 0,
+        "compiler": 0,
+        "runtime": 0,
+        "simulator": 0,
+        "version_probe": 0,
+        "wse": 0,
+    }
+    sdk_root = _receipt_keys(
+        record["sdk_root"],
+        {"expected_mode_octal", "expected_path", "expected_uid"},
+        context="terminal readiness SDK root",
+    )
+    if (
+        record["advisory_only"] is not True
+        or record["authority"] != AUTHORITY
+        or record["claim_consumed"] is not False
+        or record["launch_counts"] != expected_launch_counts
+        or record["qualified"] is not True
+        or record["schema"] != READINESS_SCHEMA
+        or record["violations"] != []
+        or sdk_root
+        != {
+            "expected_mode_octal": "0755",
+            "expected_path": SDK_DIRECTORY_TEXT,
+            "expected_uid": 1000,
+        }
+    ):
+        _receipt_reject("terminal readiness policy differs")
+    digest = wrapper["record_sha256"]
+    if (
+        not isinstance(digest, str)
+        or HEX64.fullmatch(digest) is None
+        or digest != _sha(_canonical(record) + b"\n")
+    ):
+        _receipt_reject("terminal readiness digest differs")
+
+    shared = _receipt_keys(
+        record["shared_lock"],
+        {
+            "acquired",
+            "active_after_readiness",
+            "continuously_held_during_scans",
+            "descriptor",
+            "device",
+            "identity_sha256",
+            "inode",
+            "mode_octal",
+            "nlink",
+            "path",
+            "resolved_path",
+            "uid",
+        },
+        context="terminal readiness shared lock",
+    )
+    identity_core = {
+        "device": shared["device"],
+        "inode": shared["inode"],
+        "mode_octal": shared["mode_octal"],
+        "nlink": shared["nlink"],
+        "path": shared["path"],
+        "resolved_path": shared["resolved_path"],
+        "uid": shared["uid"],
+    }
+    if (
+        shared["acquired"] is not True
+        or shared["active_after_readiness"] is not True
+        or shared["continuously_held_during_scans"] is not True
+        or type(shared["descriptor"]) is not int
+        or shared["descriptor"] < 0
+        or type(shared["device"]) is not int
+        or shared["device"] < 0
+        or type(shared["inode"]) is not int
+        or shared["inode"] <= 0
+        or shared["mode_octal"] != "0600"
+        or shared["nlink"] != 1
+        or shared["path"] != SHARED_LOCK_PATH_TEXT
+        or shared["resolved_path"] != SHARED_LOCK_PATH_TEXT
+        or shared["uid"] != 1000
+        or shared["identity_sha256"] != _sha(_canonical(identity_core))
+    ):
+        _receipt_reject("terminal readiness lock identity differs")
+
+    def validate_identity_row(
+        raw: object,
+        *,
+        context: str,
+        root: bool,
+    ) -> dict[str, object]:
+        expected = {
+            "ctime_ns",
+            "device",
+            "gid",
+            "inode",
+            "mode_octal",
+            "mtime_ns",
+            "nlink",
+            "path",
+            "size_bytes",
+            "type",
+            "uid",
+        }
+        if root:
+            expected.add("resolved_path")
+        elif isinstance(raw, dict) and raw.get("type") == "symlink":
+            expected.add("link_text")
+        row = _receipt_keys(raw, expected, context=context)
+        for field in (
+            "ctime_ns",
+            "device",
+            "gid",
+            "inode",
+            "mtime_ns",
+            "nlink",
+            "size_bytes",
+            "uid",
+        ):
+            if type(row[field]) is not int or row[field] < 0:
+                _receipt_reject(f"{context} numeric identity differs")
+        if (
+            not isinstance(row["mode_octal"], str)
+            or re.fullmatch(r"[0-7]{4}", row["mode_octal"]) is None
+            or row["type"] not in {"directory", "file", "symlink", "unsupported"}
+        ):
+            _receipt_reject(f"{context} type or mode differs")
+        if root:
+            if (
+                row["path"] != SDK_DIRECTORY_TEXT
+                or row["resolved_path"] != SDK_DIRECTORY_TEXT
+                or row["type"] != "directory"
+                or row["mode_octal"] != "0755"
+                or row["uid"] != 1000
+            ):
+                _receipt_reject(f"{context} root binding differs")
+        else:
+            relative = row["path"]
+            if not isinstance(relative, str):
+                _receipt_reject(f"{context} relative path differs")
+            parsed = PurePosixPath(relative)
+            if (
+                not relative
+                or len(relative.encode("utf-8")) > 4096
+                or "\\" in relative
+                or parsed.is_absolute()
+                or "." in parsed.parts
+                or ".." in parsed.parts
+                or str(parsed) != relative
+            ):
+                _receipt_reject(f"{context} relative path differs")
+            if row["type"] not in {"directory", "file"}:
+                _receipt_reject(f"{context} qualified entry type differs")
+            if (
+                row["type"] in {"directory", "file"}
+                and int(row["mode_octal"], 8) & 0o022
+            ):
+                _receipt_reject(f"{context} is writable by group or other")
+            if row["type"] == "file" and row["nlink"] != 1:
+                _receipt_reject(f"{context} file link count differs")
+            if "link_text" in row and (
+                not isinstance(row["link_text"], str)
+                or len(row["link_text"].encode("utf-8")) > 4096
+            ):
+                _receipt_reject(f"{context} symlink text differs")
+        return row
+
+    def validate_snapshot(raw: object, *, context: str) -> dict[str, object]:
+        snapshot = _receipt_keys(
+            raw,
+            {
+                "aggregate_size_bytes",
+                "entries",
+                "entry_count",
+                "root",
+                "scan_complete",
+                "tree_sha256",
+                "violations",
+            },
+            context=context,
+        )
+        entries_raw = snapshot["entries"]
+        if (
+            not isinstance(entries_raw, list)
+            or len(entries_raw) > 100_000
+            or snapshot["entry_count"] != len(entries_raw)
+            or snapshot["scan_complete"] is not True
+            or snapshot["violations"] != []
+        ):
+            _receipt_reject(f"{context} completeness differs")
+        root_row = validate_identity_row(
+            snapshot["root"], context=f"{context} root", root=True
+        )
+        entries = [
+            validate_identity_row(item, context=f"{context} entry", root=False)
+            for item in entries_raw
+        ]
+        paths = [str(row["path"]) for row in entries]
+        if paths != sorted(paths) or len(paths) != len(set(paths)):
+            _receipt_reject(f"{context} entry ordering differs")
+        aggregate = sum(
+            int(row["size_bytes"]) for row in entries if row["type"] == "file"
+        )
+        if (
+            type(snapshot["aggregate_size_bytes"]) is not int
+            or snapshot["aggregate_size_bytes"] != aggregate
+            or aggregate > 8 * 1024 * 1024 * 1024
+            or snapshot["tree_sha256"]
+            != _sha(_canonical({"entries": entries, "root": root_row}))
+        ):
+            _receipt_reject(f"{context} tree binding differs")
+        return snapshot
+
+    scans = _receipt_keys(
+        record["scans"],
+        {
+            "count",
+            "first",
+            "first_sha256",
+            "identical",
+            "second",
+            "second_sha256",
+        },
+        context="terminal readiness scans",
+    )
+    first = validate_snapshot(scans["first"], context="terminal readiness first scan")
+    second = validate_snapshot(
+        scans["second"], context="terminal readiness second scan"
+    )
+    if (
+        scans["count"] != 2
+        or scans["identical"] is not True
+        or first != second
+        or scans["first_sha256"] != _sha(_canonical(first))
+        or scans["second_sha256"] != _sha(_canonical(second))
+    ):
+        _receipt_reject("terminal readiness two-scan binding differs")
+    if lock_record is not None:
+        for field in (
+            "descriptor",
+            "device",
+            "identity_sha256",
+            "inode",
+            "mode_octal",
+            "nlink",
+            "path",
+            "resolved_path",
+            "uid",
+        ):
+            if lock_record.get(field) != shared[field]:
+                _receipt_reject("terminal readiness/exclusivity lock differs")
+    return record
+
+
+def _validate_terminal_receipt_for_write(
+    receipt: dict[str, object], *, status: str, exit_status: int
+) -> None:
+    """Reject any internally inconsistent evidence before publication."""
+
+    expected_root = {
+        "authority",
+        "campaign",
+        "claim",
+        "controls",
+        "diagnostics",
+        "environment",
+        "errors",
+        "execution",
+        "exclusivity",
+        "git",
+        "host",
+        "launcher_custody",
+        "outcome",
+        "output",
+        "plan",
+        "readiness",
+        "recorded_at_utc",
+        "repository_controls",
+        "schema",
+        "source",
+        "version",
+    }
+    _receipt_keys(receipt, expected_root, context="terminal receipt")
+    if (
+        receipt["schema"] != RECEIPT_SCHEMA
+        or receipt["version"] != 1
+        or receipt["authority"] != AUTHORITY
+        or any(AUTHORITY.values())
+    ):
+        _receipt_reject("terminal receipt authority or schema differs")
+
+    campaign = _receipt_keys(
+        receipt["campaign"],
+        {"campaign_root", "classification", "run_name"},
+        context="terminal campaign",
+    )
+    campaign_root = campaign["campaign_root"]
+    if (
+        not isinstance(campaign_root, str)
+        or not campaign_root
+        or "\\" in campaign_root
+        or not campaign_root.endswith(f"/{RUN_NAME}")
+        or campaign["classification"] != "compile-only-generic-toolchain-syntax-probe"
+        or campaign["run_name"] != RUN_NAME
+    ):
+        _receipt_reject("terminal campaign binding differs")
+
+    claim = _receipt_identity(receipt["claim"], context="terminal claim")
+    expected_claim_path = f"{campaign_root}/{CLAIM_NAME}"
+    if (
+        claim["mode_octal"] != "0600"
+        or claim["path"] != expected_claim_path
+        or claim["resolved_path"] != expected_claim_path
+        or claim["sha256"] != _sha(CLAIM_BYTES)
+        or claim["size_bytes"] != len(CLAIM_BYTES)
+    ):
+        _receipt_reject("terminal claim binding differs")
+
+    recorded_at = receipt["recorded_at_utc"]
+    if (
+        not isinstance(recorded_at, str)
+        or re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z",
+            recorded_at,
+        )
+        is None
+    ):
+        _receipt_reject("terminal receipt timestamp differs")
+
+    diagnostics = _receipt_keys(
+        receipt["diagnostics"],
+        {"last_completed_stage", "unexpected_exception_type"},
+        context="terminal diagnostics",
+    )
+    if diagnostics["last_completed_stage"] not in LAST_COMPLETED_STAGES:
+        _receipt_reject("terminal completed stage differs")
+    exception_type = diagnostics["unexpected_exception_type"]
+    if exception_type is not None and (
+        not isinstance(exception_type, str)
+        or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", exception_type) is None
+    ):
+        _receipt_reject("terminal unexpected exception type differs")
+
+    plan_record = _receipt_keys(
+        receipt["plan"],
+        {"identity", "schema", "state"},
+        context="terminal plan",
+    )
+    if plan_record["identity"] is not None:
+        _receipt_identity(plan_record["identity"], context="terminal plan identity")
+    if plan_record["schema"] not in {
+        None,
+        "waferqeq.exp016.d0r2-generic-compatibility-plan.v1",
+    } or plan_record["state"] not in {
+        None,
+        "prospectively-frozen-before-run-001",
+    }:
+        _receipt_reject("terminal plan contract differs")
+    if (plan_record["identity"] is None) is not (
+        plan_record["schema"] is None and plan_record["state"] is None
+    ):
+        _receipt_reject("terminal plan completeness differs")
+
+    execution = _receipt_keys(
+        receipt["execution"],
+        {
+            "compile",
+            "compiler_invocations",
+            "runtime_launches",
+            "simulator_launches",
+            "version_probe",
+            "version_probe_invocations",
+            "wse_launches",
+        },
+        context="terminal execution",
+    )
+    for field in (
+        "compiler_invocations",
+        "runtime_launches",
+        "simulator_launches",
+        "version_probe_invocations",
+        "wse_launches",
+    ):
+        if type(execution[field]) is not int:
+            _receipt_reject("terminal execution counter differs")
+    if (
+        execution["runtime_launches"] != 0
+        or execution["simulator_launches"] != 0
+        or execution["wse_launches"] != 0
+        or execution["compiler_invocations"] not in {0, 1}
+        or execution["version_probe_invocations"] not in {0, 1}
+        or execution["compiler_invocations"] > execution["version_probe_invocations"]
+        or (execution["compile"] is not None)
+        is not (execution["compiler_invocations"] == 1)
+        or (execution["version_probe"] is not None)
+        is not (execution["version_probe_invocations"] == 1)
+    ):
+        _receipt_reject("terminal execution count/object binding differs")
+    expected_cwd = f"{campaign_root}/source"
+    version_process = (
+        _receipt_process(
+            execution["version_probe"],
+            context="terminal version process",
+            expected_argv=VERSION_ARGV,
+        )
+        if execution["version_probe"] is not None
+        else None
+    )
+    compile_process = (
+        _receipt_process(
+            execution["compile"],
+            context="terminal compile process",
+            expected_argv=COMPILE_ARGV,
+        )
+        if execution["compile"] is not None
+        else None
+    )
+    for process in (version_process, compile_process):
+        if process is not None and process["cwd"] != expected_cwd:
+            _receipt_reject("terminal process working directory differs")
+
+    environment = _receipt_keys(
+        receipt["environment"],
+        {"absent_variables", "literal", "sha256", "tmpdir"},
+        context="terminal environment",
+    )
+    if environment["absent_variables"] != list(ABSENT_ENVIRONMENT_VARIABLES):
+        _receipt_reject("terminal absent-variable policy differs")
+    literal = environment["literal"]
+    if literal is None:
+        if environment["sha256"] is not None:
+            _receipt_reject("absent terminal environment has a digest")
+    else:
+        if (
+            literal != _expected_compiler_environment(Path(campaign_root))
+            or environment["sha256"] != _sha(_canonical(literal))
+            or any(
+                not isinstance(value, str) or "\\" in value
+                for value in literal.values()
+            )
+        ):
+            _receipt_reject("terminal compiler environment differs")
+    tmpdir = _receipt_keys(
+        environment["tmpdir"],
+        {"after", "before", "structural_identity_stable"},
+        context="terminal TMPDIR",
+    )
+    for label in ("before", "after"):
+        snapshot = tmpdir[label]
+        if snapshot is not None:
+            _receipt_directory_snapshot(
+                snapshot,
+                context=f"terminal TMPDIR {label}",
+                expected_path=f"{campaign_root}/tmp",
+            )
+    tmpdir_stable = (
+        isinstance(tmpdir["before"], dict)
+        and isinstance(tmpdir["after"], dict)
+        and tmpdir["before"].get("root") == tmpdir["after"].get("root")
+    )
+    if (
+        type(tmpdir["structural_identity_stable"]) is not bool
+        or tmpdir["structural_identity_stable"] is not tmpdir_stable
+    ):
+        _receipt_reject("terminal TMPDIR stability differs")
+    if isinstance(tmpdir["before"], dict) and tmpdir["before"].get("entries") != []:
+        _receipt_reject("terminal TMPDIR was not empty before processes")
+
+    controls = _receipt_keys(
+        receipt["controls"],
+        {"after", "before", "unchanged"},
+        context="terminal controls",
+    )
+    for label in ("before", "after"):
+        if controls[label] is not None:
+            _receipt_control_rows(controls[label], context=f"terminal controls {label}")
+    controls_unchanged = (
+        controls["before"] is not None
+        and controls["after"] is not None
+        and controls["before"] == controls["after"]
+    )
+    if (
+        type(controls["unchanged"]) is not bool
+        or controls["unchanged"] is not controls_unchanged
+    ):
+        _receipt_reject("terminal control continuity differs")
+
+    repositories = _receipt_keys(
+        receipt["repository_controls"],
+        {"after", "before", "unchanged"},
+        context="terminal repository controls",
+    )
+    for label in ("before", "after"):
+        rows = repositories[label]
+        if rows is not None:
+            rows = _receipt_keys(
+                rows,
+                {"readiness", "runner", "verifier"},
+                context=f"terminal repository controls {label}",
+            )
+            _receipt_identity(
+                rows["readiness"], context=f"terminal readiness control {label}"
+            )
+            _receipt_identity(
+                rows["runner"], context=f"terminal runner control {label}"
+            )
+            _receipt_identity(
+                rows["verifier"], context=f"terminal verifier control {label}"
+            )
+    repositories_unchanged = (
+        repositories["before"] is not None
+        and repositories["after"] is not None
+        and repositories["before"] == repositories["after"]
+    )
+    if (
+        type(repositories["unchanged"]) is not bool
+        or repositories["unchanged"] is not repositories_unchanged
+    ):
+        _receipt_reject("terminal repository-control continuity differs")
+
+    source = _receipt_keys(
+        receipt["source"],
+        {
+            "repository_after",
+            "repository_before",
+            "repository_unchanged",
+            "working_copy_after",
+            "working_copy_before",
+            "working_copy_unchanged",
+        },
+        context="terminal source",
+    )
+    for label in ("repository_before", "repository_after"):
+        if source[label] is not None:
+            _receipt_source_rows(
+                source[label],
+                context=f"terminal source {label}",
+                working=False,
+            )
+    for label in ("working_copy_before", "working_copy_after"):
+        if source[label] is not None:
+            _receipt_source_rows(
+                source[label],
+                context=f"terminal source {label}",
+                working=True,
+            )
+    repository_unchanged = (
+        source["repository_before"] is not None
+        and source["repository_after"] is not None
+        and source["repository_before"] == source["repository_after"]
+    )
+    working_unchanged = (
+        source["working_copy_before"] is not None
+        and source["working_copy_after"] is not None
+        and source["working_copy_before"] == source["working_copy_after"]
+    )
+    if (
+        type(source["repository_unchanged"]) is not bool
+        or source["repository_unchanged"] is not repository_unchanged
+        or type(source["working_copy_unchanged"]) is not bool
+        or source["working_copy_unchanged"] is not working_unchanged
+    ):
+        _receipt_reject("terminal source continuity differs")
+
+    git = receipt["git"]
+    if git is not None:
+        git = _receipt_keys(
+            git,
+            {
+                "commit",
+                "detached_head",
+                "exact_head_tags",
+                "message_field_order",
+                "message_fields",
+                "message_narrative",
+                "origin",
+                "read_only_git_probe_count",
+                "tag",
+                "tag_object",
+                "tagger_identity",
+                "tree",
+                "worktree_clean",
+            },
+            context="terminal git custody",
+        )
+        if (
+            not all(
+                isinstance(git[field], str)
+                and re.fullmatch(r"[0-9a-f]{40}", git[field]) is not None
+                for field in ("commit", "tag_object", "tree")
+            )
+            or git["detached_head"] is not True
+            or git["exact_head_tags"] != [COMPAT_SOURCE_TAG]
+            or git["message_field_order"] != list(TAG_FIELD_ORDER)
+            or not isinstance(git["message_fields"], dict)
+            or git["message_narrative"] != TAG_NARRATIVE
+            or git["origin"] != EXPECTED_ORIGIN
+            or git["read_only_git_probe_count"] != 10
+            or git["tag"] != COMPAT_SOURCE_TAG
+            or git["tagger_identity"] != TAGGER_IDENTITY
+            or git["worktree_clean"] is not True
+        ):
+            _receipt_reject("terminal git custody differs")
+
+    launcher = _receipt_keys(
+        receipt["launcher_custody"],
+        {
+            "after",
+            "before",
+            "custody_requirements_satisfied",
+            "policy",
+            "unchanged",
+        },
+        context="terminal launcher custody",
+    )
+    if launcher["policy"] != LAUNCHER_CUSTODY_POLICY:
+        _receipt_reject("terminal launcher policy differs")
+    for label in ("before", "after"):
+        if launcher[label] is not None:
+            _receipt_launcher_snapshot(
+                launcher[label], context=f"terminal launcher {label}"
+            )
+    launcher_unchanged = (
+        launcher["before"] is not None
+        and launcher["after"] is not None
+        and launcher["before"] == launcher["after"]
+    )
+    if (
+        type(launcher["unchanged"]) is not bool
+        or launcher["unchanged"] is not launcher_unchanged
+    ):
+        _receipt_reject("terminal launcher continuity differs")
+
+    exclusivity = _receipt_keys(
+        receipt["exclusivity"],
+        {
+            "census_post",
+            "census_pre",
+            "lock",
+            "monitor",
+            "unexpected_post",
+            "unexpected_pre",
+        },
+        context="terminal exclusivity",
+    )
+    for label in ("census_pre", "census_post"):
+        _receipt_census(exclusivity[label], context=f"terminal {label}")
+    for label in ("unexpected_pre", "unexpected_post"):
+        unexpected = exclusivity[label]
+        if unexpected is not None and (
+            not isinstance(unexpected, list)
+            or len(unexpected) > MAX_TREE_ENTRIES
+            or not all(isinstance(item, dict) for item in unexpected)
+        ):
+            _receipt_reject(f"terminal {label} differs")
+    monitor = exclusivity["monitor"]
+    if monitor is not None:
+        monitor = _receipt_keys(
+            monitor,
+            {
+                "anomalies",
+                "complete",
+                "interval_milliseconds",
+                "observed_relevant_processes",
+                "sample_count",
+            },
+            context="terminal process monitor",
+        )
+        if (
+            not isinstance(monitor["anomalies"], list)
+            or len(monitor["anomalies"]) > MAX_TREE_ENTRIES
+            or not all(isinstance(item, dict) for item in monitor["anomalies"])
+            or type(monitor["complete"]) is not bool
+            or monitor["interval_milliseconds"] != 50
+            or type(monitor["sample_count"]) is not int
+            or monitor["sample_count"] < 0
+        ):
+            _receipt_reject("terminal process monitor differs")
+        _receipt_census(
+            monitor["observed_relevant_processes"],
+            context="terminal monitored process",
+        )
+
+    lock = exclusivity["lock"]
+    release_ok = False
+    if lock is not None:
+        lock = _receipt_keys(
+            lock,
+            {
+                "acquired",
+                "descriptor",
+                "device",
+                "identity_sha256",
+                "inode",
+                "mode_octal",
+                "nlink",
+                "observation_window",
+                "path",
+                "release_attempted",
+                "release_completed",
+                "release_error_type",
+                "release_result",
+                "resolved_path",
+                "shared_across_campaigns",
+                "uid",
+            },
+            context="terminal lock",
+        )
+        if (
+            lock["acquired"] is not True
+            or lock["mode_octal"] != "0600"
+            or lock["path"] != SHARED_LOCK_PATH_TEXT
+            or lock["shared_across_campaigns"] is not True
+            or type(lock["descriptor"]) is not int
+            or lock["descriptor"] < 0
+            or type(lock["device"]) is not int
+            or lock["device"] < 0
+            or not isinstance(lock["identity_sha256"], str)
+            or HEX64.fullmatch(lock["identity_sha256"]) is None
+            or type(lock["inode"]) is not int
+            or lock["inode"] <= 0
+            or lock["nlink"] != 1
+            or lock["resolved_path"] != SHARED_LOCK_PATH_TEXT
+            or lock["uid"] != 1000
+            or lock["observation_window"]
+            != "acquired-before-readiness-retained-through-claim-pre-census-"
+            "version-compile-post-census-and-release"
+            or lock["release_attempted"] is not True
+            or type(lock["release_completed"]) is not bool
+        ):
+            _receipt_reject("terminal lock binding differs")
+        release_ok = (
+            lock["release_completed"] is True
+            and lock["release_error_type"] is None
+            and lock["release_result"] == "released"
+        )
+        release_error = (
+            lock["release_completed"] is False
+            and isinstance(lock["release_error_type"], str)
+            and re.fullmatch(
+                r"[A-Za-z_][A-Za-z0-9_]{0,127}",
+                lock["release_error_type"],
+            )
+            is not None
+            and lock["release_result"] == "error"
+        )
+        if not release_ok and not release_error:
+            _receipt_reject("terminal lock release state differs")
+
+    _receipt_readiness(receipt["readiness"], lock_record=lock)
+
+    expected_custody = (
+        launcher_unchanged
+        and controls_unchanged
+        and tmpdir_stable
+        and _required_compile_descendant_observed(monitor)
+    )
+    if (
+        type(launcher["custody_requirements_satisfied"]) is not bool
+        or launcher["custody_requirements_satisfied"] is not expected_custody
+    ):
+        _receipt_reject("terminal custody aggregate differs")
+
+    output = _receipt_output(receipt["output"], campaign_root=campaign_root)
+
+    host = receipt["host"]
+    if host is not None:
+        host = _receipt_keys(
+            host,
+            {"architecture", "hostname", "os_name", "python", "uid"},
+            context="terminal host",
+        )
+        if not all(
+            isinstance(host[field], str) and bool(host[field])
+            for field in ("architecture", "hostname", "os_name", "python")
+        ) or (host["uid"] is not None and type(host["uid"]) is not int):
+            _receipt_reject("terminal host observation differs")
+
+    outcome = _receipt_keys(
+        receipt["outcome"],
+        {
+            "advances_to_d0r2_target_compile",
+            "compatibility_established",
+            "interpretation",
+            "reason_codes",
+            "status",
+        },
+        context="terminal outcome",
+    )
+    reason_codes = outcome["reason_codes"]
+    if (
+        outcome["status"] != status
+        or outcome["advances_to_d0r2_target_compile"] is not False
+        or type(outcome["compatibility_established"]) is not bool
+        or not isinstance(outcome["interpretation"], str)
+        or not isinstance(reason_codes, list)
+        or len(reason_codes) > 1
+        or not all(
+            isinstance(code, str)
+            and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", code) is not None
+            for code in reason_codes
+        )
+    ):
+        _receipt_reject("terminal outcome binding differs")
+
+    errors = receipt["errors"]
+    if not isinstance(errors, list) or len(errors) > 1:
+        _receipt_reject("terminal errors differ")
+    if errors:
+        error = _receipt_keys(
+            errors[0],
+            {"code", "message", "step"},
+            context="terminal error",
+        )
+        if (
+            reason_codes != [error["code"]]
+            or not isinstance(error["code"], str)
+            or re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", error["code"]) is None
+            or not isinstance(error["message"], str)
+            or not error["message"]
+            or not isinstance(error["step"], str)
+            or not error["step"]
+        ):
+            _receipt_reject("terminal error/reason binding differs")
+        matching_steps = [
+            step
+            for step, known_reasons in TERMINAL_REASON_GROUPS.items()
+            if error["code"] in known_reasons
+        ]
+        if len(matching_steps) != 1 or error["step"] != matching_steps[0]:
+            _receipt_reject("terminal reason/step policy differs")
+        if (
+            error["code"]
+            in {
+                "unexpected-runner-error",
+                "terminal-assembly-failed",
+            }
+            and exception_type is None
+        ):
+            _receipt_reject("unexpected terminal error lacks exception type")
+        if error["code"] == "lock-release-failed" and release_ok:
+            _receipt_reject("lock release reason contradicts evidence")
+
+    success = status == "generic-toolchain-syntax-compatible"
+    clean_rejection = (
+        status == "generic-toolchain-syntax-not-established"
+        and reason_codes == ["compiler-rejected-generic-probe"]
+    )
+    complete_evidence = (
+        plan_record["identity"] is not None
+        and git is not None
+        and repositories_unchanged
+        and repository_unchanged
+        and working_unchanged
+        and host is not None
+    )
+    if success or clean_rejection:
+        if (
+            errors != []
+            or not expected_custody
+            or not release_ok
+            or not complete_evidence
+            or version_process is None
+            or compile_process is None
+            or not _receipt_process_is_clean(version_process)
+            or not _receipt_process_is_clean(compile_process)
+            or version_process["exit_status"] != 0
+            or _receipt_stream_bytes(version_process["stdout"])
+            != EXPECTED_VERSION_STDOUT
+            or _receipt_stream_bytes(version_process["stderr"]) != b""
+        ):
+            _receipt_reject("complete terminal outcome lacks exact custody")
+        if success:
+            if (
+                reason_codes != []
+                or compile_process["exit_status"] != 0
+                or output is None
+                or output["exists"] is not True
+                or not output["files"]
+            ):
+                _receipt_reject("compatible terminal evidence differs")
+        elif (
+            type(compile_process["exit_status"]) is not int
+            or compile_process["exit_status"] <= 0
+        ):
+            _receipt_reject("clean compiler rejection evidence differs")
+    if outcome["compatibility_established"] is not success:
+        _receipt_reject("terminal compatibility flag differs")
+    if status != "generic-toolchain-syntax-not-established" and not success:
+        _receipt_reject("terminal status is unknown")
+    if (exit_status == 0) is not success:
+        _receipt_reject("terminal exit status differs")
+
+
+def _terminal(
+    attempt: Attempt,
+    receipt: dict[str, object],
+    *,
+    status: str,
+    exit_status: int,
+    emergency: bool = False,
+) -> ProbeResult:
+    _validate_attempt_custody(attempt)
+    if emergency:
+        _validate_emergency_terminal_receipt(receipt, attempt=attempt)
+    else:
+        _validate_terminal_receipt_for_write(
+            receipt, status=status, exit_status=exit_status
+        )
+    raw = _canonical(receipt) + b"\n"
+    digest = _sha(raw)
+    receipt_path = attempt.run_root / RECEIPT_NAME
+    try:
+        if os.name == "posix" and attempt.descriptor is not None:
+            _publish_exclusive_at(
+                attempt.descriptor,
+                RECEIPT_NAME,
+                f"{attempt.protocol_root}/{RECEIPT_NAME}",
+                raw,
+            )
+        else:
+            _publish_exclusive_path(receipt_path, raw)
+    except BaseException:  # noqa: BLE001
+        # Never retry over a committed canonical receipt.  A fault after the
+        # hard-link publish is bounded as a publication failure only when the
+        # named final file is exactly the intended canonical payload.
+        if os.name == "posix" and attempt.descriptor is not None:
+            _file_identity_at(
+                attempt.descriptor,
+                RECEIPT_NAME,
+                f"{attempt.protocol_root}/{RECEIPT_NAME}",
+                expected_sha256=digest,
+                expected_size=len(raw),
+                expected_mode="0600",
+                maximum=len(raw),
+            )
+        else:
+            _file_identity(
+                receipt_path,
+                expected_sha256=digest,
+                expected_size=len(raw),
+                expected_mode="0600",
+                maximum=len(raw),
+            )
+        _validate_attempt_custody(attempt)
+        return ProbeResult(
+            attempt.run_root, receipt_path, digest, "terminal-publication-failed", 1
+        )
+    _validate_attempt_custody(attempt)
+    sidecar = f"{digest}  {RECEIPT_NAME}\n".encode("ascii")
+    try:
+        _validate_attempt_custody(attempt)
+        if os.name == "posix" and attempt.descriptor is not None:
+            _publish_exclusive_at(
+                attempt.descriptor,
+                SIDECAR_NAME,
+                f"{attempt.protocol_root}/{SIDECAR_NAME}",
+                sidecar,
+            )
+        else:
+            _publish_exclusive_path(attempt.run_root / SIDECAR_NAME, sidecar)
+    except BaseException:  # noqa: BLE001
+        # The canonical, fsynced, read-back receipt is authoritative.  A
+        # missing companion sidecar is an explicitly nonadvancing publication
+        # failure; an independent verifier must never promote it.
+        return ProbeResult(
+            attempt.run_root,
+            receipt_path,
+            digest,
+            "terminal-publication-failed",
+            1,
+        )
+    _validate_attempt_custody(attempt)
+    return ProbeResult(attempt.run_root, receipt_path, digest, status, exit_status)
+
+
+def _run_claimed_compatibility_probe(
+    *,
+    attempt: Attempt,
+    hooks: Hooks,
+    using_default_hooks: bool,
+    run_name: str,
+    held_lock: HeldLock,
+    readiness: ReadinessEvidence,
+) -> ProbeResult:
+    """Run the guarded body after the irreversible exact claim exists."""
+
+    run_root = attempt.run_root
+    claim = attempt.claim
+    receipt: dict[str, object] = {
+        "authority": AUTHORITY,
+        "campaign": {
+            "campaign_root": attempt.protocol_root,
+            "classification": "compile-only-generic-toolchain-syntax-probe",
+            "run_name": run_name,
+        },
+        "claim": claim,
+        "controls": None,
+        "diagnostics": {
+            "last_completed_stage": "attempt-created",
+            "unexpected_exception_type": None,
+        },
+        "environment": None,
+        "errors": [],
+        "execution": {
+            "compile": None,
+            "compiler_invocations": 0,
+            "runtime_launches": 0,
+            "simulator_launches": 0,
+            "version_probe": None,
+            "version_probe_invocations": 0,
+            "wse_launches": 0,
+        },
+        "exclusivity": None,
+        "host": None,
+        "launcher_custody": None,
+        "outcome": None,
+        "output": None,
+        "plan": None,
+        "readiness": {
+            "record": readiness.record,
+            "record_sha256": readiness.record_sha256,
+        },
+        "recorded_at_utc": None,
+        "schema": RECEIPT_SCHEMA,
+        "source": None,
+        "version": 1,
+    }
+    lock: HeldLock | None = held_lock
+    monitor: Monitor | None = None
+    monitor_record: dict[str, object] | None = None
+    census_pre: list[dict[str, object]] | None = None
+    census_post: list[dict[str, object]] | None = None
+    unexpected_pre: list[dict[str, object]] | None = None
+    unexpected_post: list[dict[str, object]] | None = None
+    plan: dict[str, object] | None = None
+    plan_identity: dict[str, object] | None = None
+    repository_controls_pre: dict[str, dict[str, object]] | None = None
+    repository_controls_post: dict[str, dict[str, object]] | None = None
+    git_custody: dict[str, object] | None = None
+    source_pre: list[dict[str, object]] | None = None
+    source_post: list[dict[str, object]] | None = None
+    work_source_pre: list[dict[str, object]] | None = None
+    work_source_post: list[dict[str, object]] | None = None
+    controls_pre: list[dict[str, object]] | None = None
+    controls_post: list[dict[str, object]] | None = None
+    launcher_pre: dict[str, object] | None = None
+    launcher_post: dict[str, object] | None = None
+    environment: dict[str, str] | None = None
+    tmpdir_pre: dict[str, object] | None = None
+    tmpdir_post: dict[str, object] | None = None
+    last_completed_stage = "attempt-created"
+    unexpected_exception_type: str | None = None
+
+    workspace: Workspace | None = None
+    output: dict[str, object] | None = None
+    version_result: ProcessResult | None = None
+    compile_result: ProcessResult | None = None
+    failure: ProbeError | None = None
+    try:
+        if attempt.setup_failure is not None:
+            raise attempt.setup_failure
+        if using_default_hooks and run_root != GENERIC_CAMPAIGN_ROOT:
+            raise ProbeError(
+                "campaign-root-mismatch",
+                "attempt",
+                "production attempt did not resolve to the frozen campaign root",
+            )
+        readiness_lock = readiness.record.get("shared_lock")
+        if (
+            not isinstance(readiness_lock, dict)
+            or lock.descriptor != readiness_lock.get("descriptor")
+            or lock.record.get("device") != readiness_lock.get("device")
+            or lock.record.get("inode") != readiness_lock.get("inode")
+            or lock.record.get("identity_sha256")
+            != readiness_lock.get("identity_sha256")
+        ):
+            raise ProbeError(
+                "sdk-readiness-lock-continuity-failed",
+                "readiness",
+                "claimed run does not retain the readiness lock identity",
+            )
+        census_pre = hooks.census()
+        unexpected_pre = hooks.unexpected(census_pre)
+        if unexpected_pre:
+            raise ProbeError(
+                "exclusive-process-present",
+                "exclusivity",
+                "compiler/simulator process present before probe",
+            )
+        last_completed_stage = "pre-census-complete"
+        monitor = hooks.monitor_factory()
+        monitor.start()
+        last_completed_stage = "monitor-started"
+        endpoint_keys, endpoint_aliases = hooks.forbidden_environment()
+        if endpoint_keys or endpoint_aliases:
+            raise ProbeError(
+                "endpoint-environment-present",
+                "environment",
+                "forbidden endpoint environment is present",
+            )
+        last_completed_stage = "environment-clean"
+        plan, plan_identity = hooks.load_plan()
+        last_completed_stage = "plan-loaded"
+        source_pre = hooks.source_snapshot()
+        controls_pre = hooks.control_snapshot()
+        launcher_pre = hooks.launcher_snapshot()
+        repository_controls_pre = _repository_controls_snapshot()
+        last_completed_stage = "source-controls-captured"
+        git_custody = _git_custody(
+            plan_identity=plan_identity,
+            source_records=source_pre,
+            repository_controls=repository_controls_pre,
+        )
+        last_completed_stage = "git-custody-complete"
+        workspace = hooks.prepare_workspace(attempt)
+        work_source_pre = workspace.source_records
+        last_completed_stage = "workspace-prepared"
+        environment = _compiler_environment(attempt)
+        _validate_compiler_environment(environment, attempt)
+        tmpdir_pre = _tmpdir_snapshot(attempt)
+        if tmpdir_pre["entries"] != []:
+            raise ProbeError(
+                "tmpdir-not-empty-before-compile",
+                "environment",
+                "TMPDIR is not empty before version/compile processes",
+            )
+        last_completed_stage = "environment-prepared"
+        version_result = hooks.process_runner(
+            VERSION_ARGV,
+            workspace.path,
+            VERSION_TIMEOUT_SECONDS,
+            MAX_STREAM_BYTES,
+            environment,
+        )
+        receipt["execution"]["version_probe_invocations"] = 1  # type: ignore[index]
+        receipt["execution"]["version_probe"] = _process_record(  # type: ignore[index]
+            version_result,
+            argv=VERSION_ARGV,
+            cwd=workspace.path,
+            protocol_cwd=workspace.protocol_path,
+        )
+        last_completed_stage = "version-probe-complete"
+        if (
+            not _process_clean(version_result)
+            or version_result.exit_status != 0
+            or version_result.stdout != EXPECTED_VERSION_STDOUT
+            or version_result.stderr != b""
+        ):
+            raise ProbeError(
+                "version-probe-failed",
+                "version-probe",
+                "version probe was not the exact clean SDK 2.10 observation",
+            )
+        compile_result = hooks.process_runner(
+            COMPILE_ARGV,
+            workspace.path,
+            COMPILE_TIMEOUT_SECONDS,
+            MAX_STREAM_BYTES,
+            environment,
+        )
+        receipt["execution"]["compiler_invocations"] = 1  # type: ignore[index]
+        receipt["execution"]["compile"] = _process_record(  # type: ignore[index]
+            compile_result,
+            argv=COMPILE_ARGV,
+            cwd=workspace.path,
+            protocol_cwd=workspace.protocol_path,
+        )
+        last_completed_stage = "compile-complete"
+        if not _process_clean(compile_result):
+            raise ProbeError(
+                "compiler-process-incomplete",
+                "compiler",
+                "compiler process was not clean, bounded, and complete",
+            )
+        first_output = hooks.output_inventory(workspace)
+        second_output = hooks.output_inventory(workspace)
+        if first_output != second_output:
+            raise ProbeError("output-tree-raced", "output", "output inventory changed")
+        output = first_output
+        last_completed_stage = "output-captured"
+        _validate_compiler_environment(environment, attempt)
+        source_post = hooks.source_snapshot()
+        controls_post = hooks.control_snapshot()
+        launcher_post = hooks.launcher_snapshot()
+        tmpdir_post = _tmpdir_snapshot(attempt)
+        last_completed_stage = "post-controls-captured"
+        repository_controls_post = _repository_controls_snapshot()
+        if repository_controls_post != repository_controls_pre:
+            raise ProbeError(
+                "repository-control-identity-changed",
+                "controls",
+                "runner or verifier changed during probe",
+            )
+        work_source_post = []
+        for name, expected in sorted(SOURCE_IDENTITIES.items()):
+            if os.name == "posix" and workspace.descriptor is not None:
+                record = _file_identity_at(
+                    workspace.descriptor,
+                    name,
+                    f"{workspace.protocol_path}/{name}",
+                    expected_sha256=str(expected["sha256"]),
+                    expected_size=int(expected["size_bytes"]),
+                    expected_mode="0600",
+                    maximum=1024 * 1024,
+                )
+            else:
+                record = _file_identity(
+                    workspace.path / name,
+                    expected_sha256=str(expected["sha256"]),
+                    expected_size=int(expected["size_bytes"]),
+                    expected_mode="0600",
+                    maximum=1024 * 1024,
+                )
+                record["mode_octal"] = "0600"
+                record["path"] = f"{workspace.protocol_path}/{name}"
+                record["resolved_path"] = f"{workspace.protocol_path}/{name}"
+            record["relative_path"] = name
+            work_source_post.append(record)
+        if source_post != source_pre or work_source_post != work_source_pre:
+            raise ProbeError(
+                "source-identity-changed", "source", "source changed during probe"
+            )
+        if launcher_post != launcher_pre:
+            raise ProbeError(
+                "launcher-custody-changed", "controls", "launcher custody changed"
+            )
+        if tmpdir_pre is None or tmpdir_post["root"] != tmpdir_pre["root"]:
+            raise ProbeError(
+                "tmpdir-identity-changed",
+                "environment",
+                "TMPDIR structural identity changed",
+            )
+        if controls_post != controls_pre:
+            raise ProbeError(
+                "control-identity-changed", "controls", "toolchain changed"
+            )
+        last_completed_stage = "post-controls-captured"
+    except ProbeError as error:
+        failure = error
+    except BaseException as error:  # noqa: BLE001
+        unexpected_exception_type = type(error).__name__
+        failure = ProbeError(
+            "unexpected-runner-error",
+            "runner",
+            "unexpected runner exception",
+        )
+    finally:
+        if monitor is not None:
+            try:
+                monitor_record = monitor.stop()
+                last_completed_stage = "monitor-stopped"
+            except BaseException as error:  # noqa: BLE001
+                monitor_record = {
+                    "anomalies": [{"error_type": type(error).__name__}],
+                    "complete": False,
+                    "interval_milliseconds": 50,
+                    "observed_relevant_processes": [],
+                    "sample_count": 0,
+                }
+        if lock is not None:
+            try:
+                census_post = hooks.census()
+                unexpected_post = hooks.unexpected(census_post)
+                last_completed_stage = "post-census-complete"
+            except BaseException:  # noqa: BLE001
+                if failure is None:
+                    failure = ProbeError(
+                        "post-census-failed",
+                        "exclusivity",
+                        "post census failed",
+                    )
+            lock.record.setdefault(
+                "observation_window",
+                "acquired-before-readiness-retained-through-claim-pre-census-"
+                "version-compile-post-census-and-release",
+            )
+            lock.record.setdefault("release_attempted", False)
+            lock.record.setdefault("release_completed", False)
+            lock.record.setdefault("release_error_type", None)
+            lock.record.setdefault("release_result", "pending")
+            lock.record["release_attempted"] = True
+            try:
+                lock.release()
+                lock.record["release_completed"] = True
+                lock.record["release_error_type"] = None
+                lock.record["release_result"] = "released"
+                last_completed_stage = "lock-release-complete"
+            except BaseException as error:  # noqa: BLE001
+                lock.record["release_completed"] = False
+                lock.record["release_error_type"] = type(error).__name__
+                lock.record["release_result"] = "error"
+                failure = ProbeError(
+                    "lock-release-failed",
+                    "exclusivity",
+                    "lock release failed",
+                )
+        if workspace is not None:
+            try:
+                workspace.close()
+            except BaseException as error:  # noqa: BLE001
+                if failure is None:
+                    failure = ProbeError(
+                        "workspace-close-failed",
+                        "source",
+                        f"workspace close failed: {type(error).__name__}",
+                    )
+    if (
+        monitor_record is not None
+        and (
+            monitor_record.get("complete") is not True
+            or monitor_record.get("anomalies") != []
+        )
+        and failure is None
+    ):
+        failure = ProbeError(
+            "process-monitor-anomaly",
+            "exclusivity",
+            "continuous process monitor was incomplete or anomalous",
+        )
+    if unexpected_post and failure is None:
+        failure = ProbeError(
+            "exclusive-process-remains",
+            "exclusivity",
+            "compiler/simulator process remains after probe",
+        )
+    if (
+        compile_result is not None
+        and not _required_compile_descendant_observed(monitor_record)
+        and failure is None
+    ):
+        failure = ProbeError(
+            "sdk-debug-shell-descendant-not-observed",
+            "exclusivity",
+            "required sdk_debug_shell compile descendant was not observed",
+        )
+
+    try:
+        receipt["host"] = hooks.host()
+    except BaseException as error:  # noqa: BLE001
+        receipt["host"] = None
+        if failure is None:
+            unexpected_exception_type = type(error).__name__
+            failure = ProbeError(
+                "host-observation-failed",
+                "host",
+                "host observation failed",
+            )
+    receipt["git"] = git_custody
+    receipt["repository_controls"] = {
+        "after": repository_controls_post,
+        "before": repository_controls_pre,
+        "unchanged": (
+            repository_controls_pre is not None
+            and repository_controls_post is not None
+            and repository_controls_pre == repository_controls_post
+        ),
+    }
+    receipt["plan"] = {
+        "identity": plan_identity,
+        "schema": plan.get("schema") if plan is not None else None,
+        "state": plan.get("state") if plan is not None else None,
+    }
+    receipt["controls"] = {
+        "after": controls_post,
+        "before": controls_pre,
+        "unchanged": (
+            controls_pre is not None
+            and controls_post is not None
+            and controls_pre == controls_post
+        ),
+    }
+    receipt["source"] = {
+        "repository_after": source_post,
+        "repository_before": source_pre,
+        "repository_unchanged": (
+            source_pre is not None
+            and source_post is not None
+            and source_pre == source_post
+        ),
+        "working_copy_after": work_source_post,
+        "working_copy_before": work_source_pre,
+        "working_copy_unchanged": (
+            work_source_pre is not None
+            and work_source_post is not None
+            and work_source_pre == work_source_post
+        ),
+    }
+    receipt["output"] = output
+    receipt["exclusivity"] = {
+        "census_post": census_post,
+        "census_pre": census_pre,
+        "lock": lock.record if lock is not None else None,
+        "monitor": monitor_record,
+        "unexpected_post": unexpected_post,
+        "unexpected_pre": unexpected_pre,
+    }
+    tmpdir_structural_identity_stable = (
+        tmpdir_pre is not None
+        and tmpdir_post is not None
+        and tmpdir_pre["root"] == tmpdir_post["root"]
+    )
+    receipt["diagnostics"] = {
+        "last_completed_stage": last_completed_stage,
+        "unexpected_exception_type": unexpected_exception_type,
+    }
+    receipt["environment"] = {
+        "absent_variables": list(ABSENT_ENVIRONMENT_VARIABLES),
+        "literal": environment,
+        "sha256": _sha(_canonical(environment)) if environment is not None else None,
+        "tmpdir": {
+            "after": tmpdir_post,
+            "before": tmpdir_pre,
+            "structural_identity_stable": tmpdir_structural_identity_stable,
+        },
+    }
+    launcher_unchanged = (
+        launcher_pre is not None
+        and launcher_post is not None
+        and launcher_pre == launcher_post
+    )
+    custody_requirements_satisfied = (
+        launcher_unchanged
+        and controls_pre is not None
+        and controls_post is not None
+        and controls_pre == controls_post
+        and tmpdir_structural_identity_stable
+        and _required_compile_descendant_observed(monitor_record)
+    )
+    receipt["launcher_custody"] = {
+        "after": launcher_post,
+        "before": launcher_pre,
+        "custody_requirements_satisfied": custody_requirements_satisfied,
+        "policy": LAUNCHER_CUSTODY_POLICY,
+        "unchanged": launcher_unchanged,
+    }
+    release_ok = lock is not None and lock.record.get("release_result") == "released"
+
+    compatible = (
+        failure is None
+        and environment == _expected_compiler_environment(attempt)
+        and custody_requirements_satisfied
+        and release_ok
+        and compile_result is not None
+        and compile_result.exit_status == 0
+        and output is not None
+        and output.get("exists") is True
+        and isinstance(output.get("files"), list)
+        and len(output["files"]) > 0
+    )
+    clean_rejection = (
+        failure is None
+        and environment == _expected_compiler_environment(attempt)
+        and custody_requirements_satisfied
+        and release_ok
+        and compile_result is not None
+        and type(compile_result.exit_status) is int
+        and compile_result.exit_status > 0
+    )
+    if compatible:
+        status = "generic-toolchain-syntax-compatible"
+        reason_codes: list[str] = []
+        exit_status = 0
+    elif clean_rejection:
+        status = "generic-toolchain-syntax-not-established"
+        reason_codes = ["compiler-rejected-generic-probe"]
+        exit_status = 1
+    else:
+        status = "generic-toolchain-syntax-not-established"
+        reason_codes = [
+            failure.code if failure is not None else "compiled-output-invalid"
+        ]
+        exit_status = 1
+    if failure is not None:
+        receipt["errors"] = [
+            {
+                "code": failure.code,
+                "message": failure.message,
+                "step": failure.step,
+            }
+        ]
+    receipt["outcome"] = {
+        "advances_to_d0r2_target_compile": False,
+        "compatibility_established": compatible,
+        "interpretation": (
+            "Success establishes only syntax compatibility for this exact "
+            "independent 1x1 program and toolchain; neither outcome authorizes "
+            "a WaferQEq target compile, F0, science, performance, runtime, "
+            "simulation, or WSE execution."
+        ),
+        "reason_codes": reason_codes,
+        "status": status,
+    }
+    receipt["recorded_at_utc"] = _utc_now()
+    return _terminal(
+        attempt,
+        receipt,
+        status=status,
+        exit_status=exit_status,
+    )
+
+
+def _terminal_receipt_exists(attempt: Attempt) -> bool:
+    try:
+        if os.name == "posix" and attempt.descriptor is not None:
+            os.stat(
+                RECEIPT_NAME,
+                dir_fd=attempt.descriptor,
+                follow_symlinks=False,
+            )
+        else:
+            (attempt.run_root / RECEIPT_NAME).lstat()
+    except FileNotFoundError:
+        return False
+    except OSError as error:
+        raise ProbeError(
+            "terminal-publication-ambiguous",
+            "terminal",
+            "terminal receipt presence cannot be determined",
+        ) from error
+    return True
+
+
+def _validate_emergency_terminal_receipt(
+    receipt: dict[str, object],
+    *,
+    attempt: Attempt,
+) -> None:
+    """Independently validate the constant-only emergency receipt tier."""
+
+    if (
+        set(receipt)
+        != {
+            "authority",
+            "campaign",
+            "claim",
+            "controls",
+            "diagnostics",
+            "environment",
+            "errors",
+            "execution",
+            "exclusivity",
+            "git",
+            "host",
+            "launcher_custody",
+            "outcome",
+            "output",
+            "plan",
+            "readiness",
+            "recorded_at_utc",
+            "repository_controls",
+            "schema",
+            "source",
+            "version",
+        }
+        or receipt["authority"] != AUTHORITY
+        or receipt["campaign"]
+        != {
+            "campaign_root": attempt.protocol_root,
+            "classification": "compile-only-generic-toolchain-syntax-probe",
+            "run_name": RUN_NAME,
+        }
+        or receipt["schema"] != RECEIPT_SCHEMA
+        or receipt["version"] != 1
+        or receipt["recorded_at_utc"] is not None
+    ):
+        raise ProbeError(
+            "emergency-terminal-receipt-invalid",
+            "terminal",
+            "emergency receipt root differs",
+        )
+    claim = receipt["claim"]
+    expected_claim_path = f"{attempt.protocol_root}/{CLAIM_NAME}"
+    if (
+        not isinstance(claim, dict)
+        or set(claim) != {"mode_octal", "path", "resolved_path", "sha256", "size_bytes"}
+        or claim["mode_octal"] != "0600"
+        or claim["path"] != expected_claim_path
+        or claim["resolved_path"] != expected_claim_path
+        or claim["sha256"] != _sha(CLAIM_BYTES)
+        or claim["size_bytes"] != len(CLAIM_BYTES)
+    ):
+        raise ProbeError(
+            "emergency-terminal-receipt-invalid",
+            "terminal",
+            "emergency receipt claim differs",
+        )
+    diagnostics = receipt["diagnostics"]
+    if (
+        not isinstance(diagnostics, dict)
+        or diagnostics.get("last_completed_stage") != "attempt-created"
+        or not isinstance(diagnostics.get("unexpected_exception_type"), str)
+        or re.fullmatch(
+            r"[A-Za-z_][A-Za-z0-9_]{0,127}",
+            diagnostics["unexpected_exception_type"],
+        )
+        is None
+    ):
+        raise ProbeError(
+            "emergency-terminal-receipt-invalid",
+            "terminal",
+            "emergency diagnostics differ",
+        )
+    expected_sections = _emergency_constant_sections()
+    for key, expected in expected_sections.items():
+        if receipt[key] != expected:
+            raise ProbeError(
+                "emergency-terminal-receipt-invalid",
+                "terminal",
+                f"emergency receipt section differs: {key}",
+            )
+    _receipt_readiness(receipt["readiness"], lock_record=None)
+
+
+def _emergency_constant_sections() -> dict[str, object]:
+    """Return emergency sections that depend only on frozen constants."""
+
+    return {
+        "controls": {"after": None, "before": None, "unchanged": False},
+        "environment": {
+            "absent_variables": list(ABSENT_ENVIRONMENT_VARIABLES),
+            "literal": None,
+            "sha256": None,
+            "tmpdir": {
+                "after": None,
+                "before": None,
+                "structural_identity_stable": False,
+            },
+        },
+        "errors": [
+            {
+                "code": "terminal-assembly-failed",
+                "message": "terminal receipt assembly or validation failed",
+                "step": "terminal",
+            }
+        ],
+        "execution": {
+            "compile": None,
+            "compiler_invocations": 0,
+            "runtime_launches": 0,
+            "simulator_launches": 0,
+            "version_probe": None,
+            "version_probe_invocations": 0,
+            "wse_launches": 0,
+        },
+        "exclusivity": {
+            "census_post": None,
+            "census_pre": None,
+            "lock": None,
+            "monitor": None,
+            "unexpected_post": None,
+            "unexpected_pre": None,
+        },
+        "git": None,
+        "host": None,
+        "launcher_custody": {
+            "after": None,
+            "before": None,
+            "custody_requirements_satisfied": False,
+            "policy": LAUNCHER_CUSTODY_POLICY,
+            "unchanged": False,
+        },
+        "outcome": {
+            "advances_to_d0r2_target_compile": False,
+            "compatibility_established": False,
+            "interpretation": (
+                "The claimed attempt failed during terminal evidence assembly "
+                "or self-validation and cannot establish compatibility."
+            ),
+            "reason_codes": ["terminal-assembly-failed"],
+            "status": "generic-toolchain-syntax-not-established",
+        },
+        "output": None,
+        "plan": {"identity": None, "schema": None, "state": None},
+        "repository_controls": {
+            "after": None,
+            "before": None,
+            "unchanged": False,
+        },
+        "source": {
+            "repository_after": None,
+            "repository_before": None,
+            "repository_unchanged": False,
+            "working_copy_after": None,
+            "working_copy_before": None,
+            "working_copy_unchanged": False,
+        },
+    }
+
+
+def _emergency_terminal_receipt(
+    attempt: Attempt,
+    *,
+    exception_type: str,
+    readiness: ReadinessEvidence,
+) -> dict[str, object]:
+    """Build the minimal verifier-recognized nonadvancing failure receipt."""
+
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", exception_type) is None:
+        exception_type = "BaseException"
+    constant_sections = _emergency_constant_sections()
+    receipt: dict[str, object] = {
+        "authority": AUTHORITY,
+        "campaign": {
+            "campaign_root": attempt.protocol_root,
+            "classification": "compile-only-generic-toolchain-syntax-probe",
+            "run_name": RUN_NAME,
+        },
+        "claim": attempt.claim,
+        "diagnostics": {
+            "last_completed_stage": "attempt-created",
+            "unexpected_exception_type": exception_type,
+        },
+        **constant_sections,
+        "readiness": {
+            "record": readiness.record,
+            "record_sha256": readiness.record_sha256,
+        },
+        "recorded_at_utc": None,
+        "schema": RECEIPT_SCHEMA,
+        "version": 1,
+    }
+    _validate_emergency_terminal_receipt(receipt, attempt=attempt)
+    return receipt
+
+
+def _result_pair_is_exact(result: ProbeResult) -> bool:
+    """Check the immutable receipt+sidecar pair after descriptor close faults."""
+
+    try:
+        raw = result.receipt_path.read_bytes()
+        if len(raw) > 16 * 1024 * 1024:
+            return False
+        digest = _sha(raw)
+        if digest != result.receipt_sha256:
+            return False
+        sidecar = result.receipt_path.with_name(SIDECAR_NAME).read_bytes()
+        return sidecar == f"{digest}  {RECEIPT_NAME}\n".encode("ascii")
+    except (OSError, UnicodeError):
+        return False
+
+
+def _assert_preclaim_campaign_absent(root: Path, run_name: str) -> None:
+    """Read-only proof that the fixed campaign path is absent before scans."""
+
+    if not root.is_absolute() or run_name != RUN_NAME:
+        raise ProbeError(
+            "attempt-arguments-invalid",
+            "attempt",
+            "preclaim absence check requires the fixed absolute run",
+        )
+    run_root = root / run_name
+    try:
+        info = run_root.lstat()
+    except FileNotFoundError:
+        return
+    except OSError as error:
+        raise ProbeError(
+            "attempt-preclaim-residue",
+            "attempt",
+            "run-001 absence cannot be established",
+        ) from error
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+        raise ProbeError(
+            "attempt-preclaim-residue",
+            "attempt",
+            "run-001 path exists in an unsafe form",
+        )
+    try:
+        (run_root / CLAIM_NAME).lstat()
+    except FileNotFoundError as error:
+        raise ProbeError(
+            "attempt-preclaim-residue",
+            "attempt",
+            "run-001 exists without the committed attempt claim",
+        ) from error
+    except OSError as error:
+        raise ProbeError(
+            "attempt-preclaim-residue",
+            "attempt",
+            "run-001 claim presence cannot be established",
+        ) from error
+    raise ProbeError(
+        "attempt-already-consumed",
+        "attempt",
+        "run-001 already exists and contains an attempt claim",
+    )
+
+
+def _validate_preclaim_readiness(
+    readiness: ReadinessEvidence,
+    lock: HeldLock,
+) -> None:
+    """Authenticate qualified and advisory records before any claim mutation."""
+
+    def reject(message: str, *, cause: BaseException | None = None) -> None:
+        error = ProbeError("sdk-readiness-record-invalid", "readiness", message)
+        if cause is None:
+            raise error
+        raise error from cause
+
+    if not isinstance(readiness, ReadinessEvidence):
+        reject("readiness hook returned an invalid result")
+    record = readiness.record
+    required = {
+        "advisory_only",
+        "authority",
+        "claim_consumed",
+        "launch_counts",
+        "qualified",
+        "schema",
+        "sdk_root",
+        "shared_lock",
+        "scans",
+        "violations",
+    }
+    zero_launches = {
+        "child_process": 0,
+        "compiler": 0,
+        "runtime": 0,
+        "simulator": 0,
+        "version_probe": 0,
+        "wse": 0,
+    }
+    if (
+        not isinstance(record, dict)
+        or set(record) != required
+        or record.get("advisory_only") is not True
+        or record.get("authority") != AUTHORITY
+        or record.get("claim_consumed") is not False
+        or record.get("launch_counts") != zero_launches
+        or type(record.get("qualified")) is not bool
+        or record.get("schema") != READINESS_SCHEMA
+        or record.get("sdk_root")
+        != {
+            "expected_mode_octal": "0755",
+            "expected_path": SDK_DIRECTORY_TEXT,
+            "expected_uid": 1000,
+        }
+        or readiness.record_sha256 != _sha(_canonical(record) + b"\n")
+    ):
+        reject("readiness evidence policy or digest differs")
+
+    shared = record["shared_lock"]
+    shared_keys = {
+        "acquired",
+        "active_after_readiness",
+        "continuously_held_during_scans",
+        "descriptor",
+        "device",
+        "identity_sha256",
+        "inode",
+        "mode_octal",
+        "nlink",
+        "path",
+        "resolved_path",
+        "uid",
+    }
+    if not isinstance(shared, dict) or set(shared) != shared_keys:
+        reject("readiness shared-lock schema differs")
+    identity_core = {
+        "device": shared["device"],
+        "inode": shared["inode"],
+        "mode_octal": shared["mode_octal"],
+        "nlink": shared["nlink"],
+        "path": shared["path"],
+        "resolved_path": shared["resolved_path"],
+        "uid": shared["uid"],
+    }
+    if (
+        shared["acquired"] is not True
+        or shared["active_after_readiness"] is not True
+        or shared["continuously_held_during_scans"] is not True
+        or shared["descriptor"] != lock.descriptor
+        or shared["device"] != lock.record.get("device")
+        or shared["inode"] != lock.record.get("inode")
+        or shared["identity_sha256"] != lock.record.get("identity_sha256")
+        or shared["mode_octal"] != lock.record.get("mode_octal")
+        or shared["nlink"] != lock.record.get("nlink")
+        or shared["path"] != lock.record.get("path")
+        or shared["resolved_path"] != lock.record.get("resolved_path")
+        or shared["uid"] != lock.record.get("uid")
+        or shared["identity_sha256"] != _sha(_canonical(identity_core))
+    ):
+        reject("readiness evidence does not bind the exact held lock")
+
+    def violation_rows(value: object, *, context: str) -> list[dict[str, object]]:
+        if not isinstance(value, list) or len(value) > 200_001:
+            reject(f"{context} violations differ")
+        rows: list[dict[str, object]] = []
+        for raw in value:
+            if (
+                not isinstance(raw, dict)
+                or not {"code", "path"} <= set(raw)
+                or not set(raw) <= {"code", "mode_octal", "path", "type"}
+                or not isinstance(raw["code"], str)
+                or not raw["code"]
+                or not isinstance(raw["path"], str)
+                or not raw["path"]
+                or (
+                    "mode_octal" in raw
+                    and (
+                        not isinstance(raw["mode_octal"], str)
+                        or re.fullmatch(r"[0-7]{4}", raw["mode_octal"]) is None
+                    )
+                )
+                or (
+                    "type" in raw
+                    and raw["type"]
+                    not in {"directory", "file", "symlink", "unsupported"}
+                )
+            ):
+                reject(f"{context} violation row differs")
+            rows.append(raw)
+        canonical = [_canonical(row) for row in rows]
+        if canonical != sorted(set(canonical)):
+            reject(f"{context} violations are not deduplicated and ordered")
+        return rows
+
+    def identity_row(raw: object, *, root: bool, context: str) -> dict[str, object]:
+        expected = {
+            "ctime_ns",
+            "device",
+            "gid",
+            "inode",
+            "mode_octal",
+            "mtime_ns",
+            "nlink",
+            "path",
+            "size_bytes",
+            "type",
+            "uid",
+        }
+        if root:
+            expected.add("resolved_path")
+        elif isinstance(raw, dict) and raw.get("type") == "symlink":
+            expected.add("link_text")
+        if not isinstance(raw, dict) or set(raw) != expected:
+            reject(f"{context} identity schema differs")
+        for field in (
+            "ctime_ns",
+            "device",
+            "gid",
+            "inode",
+            "mtime_ns",
+            "nlink",
+            "size_bytes",
+            "uid",
+        ):
+            if type(raw[field]) is not int or raw[field] < 0:
+                reject(f"{context} numeric identity differs")
+        if (
+            not isinstance(raw["mode_octal"], str)
+            or re.fullmatch(r"[0-7]{4}", raw["mode_octal"]) is None
+            or raw["type"] not in {"directory", "file", "symlink", "unsupported"}
+            or not isinstance(raw["path"], str)
+        ):
+            reject(f"{context} identity differs")
+        if root:
+            if raw["path"] != SDK_DIRECTORY_TEXT or raw["resolved_path"] not in {
+                None,
+                SDK_DIRECTORY_TEXT,
+            }:
+                reject(f"{context} SDK-root path differs")
+        else:
+            relative = raw["path"]
+            parsed = PurePosixPath(relative)
+            if (
+                not relative
+                or len(relative.encode("utf-8")) > 4096
+                or "\\" in relative
+                or parsed.is_absolute()
+                or "." in parsed.parts
+                or ".." in parsed.parts
+                or str(parsed) != relative
+            ):
+                reject(f"{context} relative path differs")
+            if "link_text" in raw and (
+                not isinstance(raw["link_text"], str)
+                or len(raw["link_text"].encode("utf-8")) > 4096
+            ):
+                reject(f"{context} link text differs")
+        return raw
+
+    def snapshot(raw: object, *, context: str) -> dict[str, object]:
+        expected = {
+            "aggregate_size_bytes",
+            "entries",
+            "entry_count",
+            "root",
+            "scan_complete",
+            "tree_sha256",
+            "violations",
+        }
+        if not isinstance(raw, dict) or set(raw) != expected:
+            reject(f"{context} schema differs")
+        entries_raw = raw["entries"]
+        if (
+            not isinstance(entries_raw, list)
+            or len(entries_raw) > 100_000
+            or raw["entry_count"] != len(entries_raw)
+            or type(raw["scan_complete"]) is not bool
+        ):
+            reject(f"{context} bounds or count differs")
+        root_row = (
+            None
+            if raw["root"] is None
+            else identity_row(raw["root"], root=True, context=f"{context} root")
+        )
+        entries = [
+            identity_row(item, root=False, context=f"{context} entry")
+            for item in entries_raw
+        ]
+        paths = [str(row["path"]) for row in entries]
+        aggregate = sum(
+            int(row["size_bytes"]) for row in entries if row["type"] == "file"
+        )
+        violation_rows(raw["violations"], context=context)
+        if (
+            paths != sorted(paths)
+            or len(paths) != len(set(paths))
+            or type(raw["aggregate_size_bytes"]) is not int
+            or raw["aggregate_size_bytes"] != aggregate
+            or aggregate > 8 * 1024 * 1024 * 1024
+            or raw["tree_sha256"]
+            != _sha(_canonical({"entries": entries, "root": root_row}))
+        ):
+            reject(f"{context} tree digest differs")
+        return raw
+
+    scans = record["scans"]
+    scan_keys = {
+        "count",
+        "first",
+        "first_sha256",
+        "identical",
+        "second",
+        "second_sha256",
+    }
+    if not isinstance(scans, dict) or set(scans) != scan_keys or scans["count"] != 2:
+        reject("readiness scan schema or count differs")
+    first = snapshot(scans["first"], context="first readiness scan")
+    second = snapshot(scans["second"], context="second readiness scan")
+    identical = first == second
+    if (
+        scans["first_sha256"] != _sha(_canonical(first))
+        or scans["second_sha256"] != _sha(_canonical(second))
+        or scans["identical"] is not identical
+    ):
+        reject("readiness scan digest or equality differs")
+    combined = [*first["violations"], *second["violations"]]
+    if not identical:
+        combined.append(
+            {
+                "code": "sdk-snapshot-drift",
+                "path": SDK_DIRECTORY_TEXT,
+                "type": "directory",
+            }
+        )
+    by_canonical = {_canonical(item): item for item in combined}
+    violations = [by_canonical[key] for key in sorted(by_canonical)]
+    qualified = (
+        first["scan_complete"] is True
+        and second["scan_complete"] is True
+        and identical
+        and not violations
+    )
+    if record["violations"] != violations or record["qualified"] is not qualified:
+        reject("readiness violation union or qualification predicate differs")
+    if qualified:
+        try:
+            _receipt_readiness(
+                {"record": record, "record_sha256": readiness.record_sha256},
+                lock_record=lock.record,
+            )
+        except ProbeError as error:
+            reject("qualified readiness evidence is not exact", cause=error)
+
+
+def run_generic_compatibility_probe(
+    *,
+    run_name: str = RUN_NAME,
+    _evidence_root: Path = EVIDENCE_ROOT,
+    _hooks: Hooks | None = None,
+) -> ProbeResult | ReadinessAdvisoryResult:
+    """Evaluate readiness, then consume the fixed attempt only if qualified."""
+
+    hooks = _default_hooks() if _hooks is None else _hooks
+    using_default_hooks = _hooks is None
+    if using_default_hooks and _evidence_root != EVIDENCE_ROOT:
+        raise ProbeError(
+            "evidence-root-mismatch",
+            "attempt",
+            "production probe requires the exact frozen evidence root",
+        )
+    if not hooks.platform_ok():
+        raise ProbeError("platform-unsupported", "platform", "probe is Linux-only")
+
+    held_lock = hooks.acquire_lock(SHARED_LOCK_PATH)
+
+    try:
+        _assert_preclaim_campaign_absent(_evidence_root, run_name)
+        if hooks.readiness_under_lock is None:
+            raise ProbeError(
+                "sdk-readiness-module-mismatch",
+                "readiness",
+                "readiness-under-lock hook is unavailable",
+            )
+        readiness = hooks.readiness_under_lock(held_lock)
+        _validate_preclaim_readiness(readiness, held_lock)
+        if readiness.record["qualified"] is not True:
+            return ReadinessAdvisoryResult(
+                record=readiness.record,
+                record_sha256=readiness.record_sha256,
+            )
+
+        attempt = hooks.create_attempt(_evidence_root, run_name)
+
+        result: ProbeResult | None = None
+        try:
+            try:
+                result = _run_claimed_compatibility_probe(
+                    attempt=attempt,
+                    hooks=hooks,
+                    using_default_hooks=using_default_hooks,
+                    run_name=run_name,
+                    held_lock=held_lock,
+                    readiness=readiness,
+                )
+            except BaseException as error:
+                if _terminal_receipt_exists(attempt):
+                    raise ProbeError(
+                        "terminal-publication-ambiguous",
+                        "terminal",
+                        "authoritative receipt already exists; emergency overwrite refused",
+                    ) from error
+                emergency = _emergency_terminal_receipt(
+                    attempt,
+                    exception_type=type(error).__name__,
+                    readiness=readiness,
+                )
+                result = _terminal(
+                    attempt,
+                    emergency,
+                    status="generic-toolchain-syntax-not-established",
+                    exit_status=1,
+                    emergency=True,
+                )
+            return result
+        finally:
+            try:
+                attempt.close()
+            except BaseException:
+                if result is None or not _result_pair_is_exact(result):
+                    raise
+                # Publication is already immutable and authoritative.  A close
+                # fault cannot rewrite or contradict the committed evidence pair.
+    finally:
+        held_lock.release()
+
+
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Run the fixed one-shot D0R2 generic compile-only probe."
+    )
+    parser.add_argument("--run-name", default=RUN_NAME, choices=[RUN_NAME])
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    arguments = _parse_args(argv)
+    result = run_generic_compatibility_probe(run_name=arguments.run_name)
+    if isinstance(result, ReadinessAdvisoryResult):
+        sys.stdout.buffer.write(_canonical(result.record) + b"\n")
+        return result.exit_status
+    print(
+        json.dumps(
+            {
+                "receipt_path": str(result.receipt_path),
+                "receipt_sha256": result.receipt_sha256,
+                "status": result.status,
+            },
+            sort_keys=True,
+        )
+    )
+    return result.exit_status
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

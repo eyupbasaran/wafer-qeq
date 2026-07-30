@@ -1,0 +1,19 @@
+// Independent 1x1 PE program for the D0R1 generic compatibility probe.
+
+param memcpy_params;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+var compat_value = @zeros([1]u32);
+const compat_value_ptr: [*]u32 = &compat_value;
+
+fn set_compat_value() void {
+  const action_direction: u32 = 7;
+  compat_value[0] = action_direction;
+  sys_mod.unblock_cmd_stream();
+}
+
+comptime {
+  @export_symbol(compat_value_ptr, "compat_value");
+  @export_symbol(set_compat_value);
+}
