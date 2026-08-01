@@ -34,10 +34,14 @@ never overwritten.
 ## Source custody and the v2 tag
 
 The closure binds the origin, annotated tag name, tag object, commit, and tree
-from the verified receipt. The tag name is obtained from the exact verifier
-loaded from the workspace and is checked against the receipt during the live
-same-host replay. This avoids inventing the commit, tree, or annotated-tag
-object IDs before the repaired source is frozen.
+from the verified receipt. Production construction accepts only the repository
+workspace co-resident with the executing closure builder. Before any verifier
+code executes, the builder stable-reads it, requires the frozen verifier
+SHA-256, and executes only those authenticated bytes; a later path change is
+also rejected by the continuity reread. The exact verifier then supplies the
+tag name and checks it against the receipt during the live same-host replay.
+This avoids trusting a caller-substituted verifier or inventing the commit,
+tree, or annotated-tag object IDs before the repaired source is frozen.
 
 The old `private-d0r2-exp016-compat-source-v1` tag must not be moved. The v2
 attempt instead uses the fresh annotated

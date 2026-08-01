@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import importlib.util
 import json
 import os
 import re
@@ -27,6 +26,9 @@ from typing import Final, NamedTuple
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[1]
 VERIFIER_RELATIVE_PATH: Final = Path(
     "tools/verify_exp016_d0r2_generic_compat_receipt.py"
+)
+VERIFIER_SHA256: Final = (
+    "eefabd745ba140a9132b09c22009ae194c0b6ffc8227eedc5aa07e166dc659f5"
 )
 CLOSURE_RELATIVE_PATH: Final = Path(
     "provenance/d0r2/exp016-d0r2-compat-v2-run-001-record-v1.json"
@@ -565,21 +567,16 @@ def _load_verifier(
         context="generic verifier",
         expected_mode="0644",
     )
-    spec = importlib.util.spec_from_file_location(
-        "_waferqeq_exp016_d0r2_generic_verifier_for_closure",
-        path,
-    )
-    if spec is None or spec.loader is None:
-        raise ClosureBuildError("generic verifier cannot be path-loaded")
-    module = importlib.util.module_from_spec(spec)
-    previous = sys.dont_write_bytecode
-    sys.dont_write_bytecode = True
+    if hashlib.sha256(payload).hexdigest() != VERIFIER_SHA256:
+        raise ClosureBuildError("generic verifier digest differs")
+    module = ModuleType("_waferqeq_exp016_d0r2_generic_verifier_for_closure")
+    module.__file__ = str(path)
+    module.__package__ = ""
     try:
-        spec.loader.exec_module(module)
+        code = compile(payload, str(path), "exec", dont_inherit=True, optimize=0)
+        exec(code, module.__dict__)
     except Exception as error:
         raise ClosureBuildError("generic verifier import failed") from error
-    finally:
-        sys.dont_write_bytecode = previous
     if not callable(getattr(module, "verify_receipt_artifacts", None)):
         raise ClosureBuildError("generic verifier interface is absent")
     return module, _source_policy_from_verifier(module), path, payload, fingerprint
@@ -665,6 +662,15 @@ def build_closure_record(
         raise ClosureBuildError("workspace is unavailable") from error
     if not stat.S_ISDIR(root.lstat().st_mode):
         raise ClosureBuildError("workspace is not a directory")
+    if _verify is None:
+        try:
+            exact_root = REPOSITORY_ROOT.resolve(strict=True)
+        except OSError as error:
+            raise ClosureBuildError("co-resident repository root is unavailable") from error
+        if root != exact_root:
+            raise ClosureBuildError(
+                "production closure requires the co-resident repository workspace"
+            )
     expected_output = root / CLOSURE_RELATIVE_PATH
     if output.resolve(strict=False) != expected_output:
         raise ClosureBuildError(

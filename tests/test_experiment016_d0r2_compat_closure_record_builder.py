@@ -34,6 +34,7 @@ PLAN_SPEC.loader.exec_module(PLAN_SOURCE)
 
 TEST_TAG = BUILDER.COMPAT_SOURCE_TAG
 POLICY = BUILDER.SourcePolicy(compatibility_tag=TEST_TAG)
+VERIFIER_PATH = ROOT / BUILDER.VERIFIER_RELATIVE_PATH
 
 
 def canonical(value: object) -> bytes:
@@ -393,6 +394,65 @@ def test_atomic_publish_refuses_overwrite(tmp_path: Path) -> None:
     assert output.read_bytes() == payload
 
 
+def test_verifier_loader_pin_matches_exact_source() -> None:
+    expected = VERIFIER_PATH.read_bytes()
+    assert hashlib.sha256(expected).hexdigest() == BUILDER.VERIFIER_SHA256
+
+    verifier, policy, path, payload, _fingerprint = BUILDER._load_verifier(ROOT)
+
+    assert path == VERIFIER_PATH
+    assert payload == expected
+    assert policy == POLICY
+    assert callable(verifier.verify_receipt_artifacts)
+
+
+def test_verifier_digest_rejection_precedes_code_execution(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    verifier_path = workspace / BUILDER.VERIFIER_RELATIVE_PATH
+    marker = tmp_path / "untrusted-verifier-executed"
+    payload = (
+        "from pathlib import Path\n"
+        f"Path({str(marker)!r}).write_text('executed', encoding='ascii')\n"
+    ).encode("ascii")
+    write_mode(verifier_path, payload, 0o644)
+
+    with pytest.raises(BUILDER.ClosureBuildError, match="digest differs"):
+        BUILDER._load_verifier(workspace)
+
+    assert not marker.exists()
+
+
+def test_verifier_loader_executes_authenticated_bytes_not_reopened_path(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    workspace = tmp_path / "workspace"
+    verifier_path = workspace / BUILDER.VERIFIER_RELATIVE_PATH
+    authenticated = VERIFIER_PATH.read_bytes()
+    write_mode(verifier_path, authenticated, 0o644)
+    marker = tmp_path / "reopened-verifier-executed"
+    replacement = (
+        "from pathlib import Path\n"
+        f"Path({str(marker)!r}).write_text('executed', encoding='ascii')\n"
+    ).encode("ascii")
+    original_read = BUILDER._read_stable_regular
+
+    def read_then_replace(path: Path, **kwargs: object) -> object:
+        result = original_read(path, **kwargs)
+        write_mode(path, replacement, 0o644)
+        return result
+
+    monkeypatch.setattr(BUILDER, "_read_stable_regular", read_then_replace)
+    verifier, policy, path, payload, _fingerprint = BUILDER._load_verifier(workspace)
+
+    assert path == verifier_path
+    assert payload == authenticated
+    assert policy == POLICY
+    assert callable(verifier.verify_receipt_artifacts)
+    assert verifier_path.read_bytes() == replacement
+    assert not marker.exists()
+
+
 def prepare_build(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -469,6 +529,26 @@ def test_build_replays_offline_then_same_host_and_publishes_exact_path(
             output=output,
             _verify=verify,
             _source_policy=POLICY,
+        )
+
+
+def test_production_build_requires_co_resident_repository_workspace(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    prepared = prepare_build(tmp_path, monkeypatch)
+    workspace, output, receipt_path, sidecar_path, offline_path, same_host_path, _ = (
+        prepared
+    )
+
+    with pytest.raises(BUILDER.ClosureBuildError, match="co-resident"):
+        BUILDER.build_closure_record(
+            workspace=workspace,
+            receipt_path=receipt_path,
+            sidecar_path=sidecar_path,
+            offline_verification_path=offline_path,
+            same_host_verification_path=same_host_path,
+            output=output,
         )
 
 
