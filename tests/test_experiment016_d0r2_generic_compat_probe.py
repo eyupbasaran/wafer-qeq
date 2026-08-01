@@ -7,18 +7,27 @@ import importlib.util
 import json
 import os
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from types import ModuleType, SimpleNamespace
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNNER_PATH = ROOT / "tools/run_exp016_d0r2_generic_compat_probe.py"
+READINESS_PATH = ROOT / "tools/exp016_d0r2_sdk_readiness.py"
 SPEC = importlib.util.spec_from_file_location("exp016_d0r2_compat_runner", RUNNER_PATH)
 assert SPEC is not None and SPEC.loader is not None
 RUNNER = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = RUNNER
 SPEC.loader.exec_module(RUNNER)
+READINESS_SPEC = importlib.util.spec_from_file_location(
+    "exp016_d0r2_readiness_for_runner_integration",
+    READINESS_PATH,
+)
+assert READINESS_SPEC is not None and READINESS_SPEC.loader is not None
+READINESS = importlib.util.module_from_spec(READINESS_SPEC)
+sys.modules[READINESS_SPEC.name] = READINESS
+READINESS_SPEC.loader.exec_module(READINESS)
 
 
 def _process(
@@ -81,13 +90,13 @@ SOURCE_ROWS = [
         "mode_octal": "0644",
         "path": (
             f"{RUNNER.EXPECTED_REPOSITORY_ROOT_TEXT}/"
-            "experiments/016_generic_csl_backend/d0r2_compat_v1/"
+            "experiments/016_generic_csl_backend/d0r2_compat_v2/"
             f"{name}"
         ),
-        "relative_path": ("experiments/016_generic_csl_backend/d0r2_compat_v1/" + name),
+        "relative_path": ("experiments/016_generic_csl_backend/d0r2_compat_v2/" + name),
         "resolved_path": (
             f"{RUNNER.EXPECTED_REPOSITORY_ROOT_TEXT}/"
-            "experiments/016_generic_csl_backend/d0r2_compat_v1/"
+            "experiments/016_generic_csl_backend/d0r2_compat_v2/"
             f"{name}"
         ),
         "sha256": expected["sha256"],
@@ -96,28 +105,40 @@ SOURCE_ROWS = [
     for name, expected in sorted(RUNNER.SOURCE_IDENTITIES.items())
 ]
 REPOSITORY_ROWS = {
+    "closure_builder": _identity("closure_builder", "e" * 64),
+    "closure_schema": _identity("closure_schema", "f" * 64),
     "readiness": _identity("readiness", "d" * 64),
     "runner": _identity("runner", "b" * 64),
     "verifier": _identity("verifier", "c" * 64),
 }
 
 
+def _producer_lock_record(descriptor: int = 7) -> dict[str, object]:
+    info = SimpleNamespace(
+        st_ctime_ns=101,
+        st_dev=11,
+        st_gid=1000,
+        st_ino=13,
+        st_mode=0o100600,
+        st_mtime_ns=103,
+        st_nlink=1,
+        st_size=0,
+        st_uid=1000,
+    )
+    return READINESS._lock_identity_record(
+        info,
+        descriptor=descriptor,
+        path=PurePosixPath(READINESS.SHARED_LOCK_PATH_TEXT),
+    )
+
+
 def _lock_record(descriptor: int = 7) -> dict[str, object]:
-    identity_core = {
-        "device": 11,
-        "inode": 13,
-        "mode_octal": "0600",
-        "nlink": 1,
-        "path": RUNNER.SHARED_LOCK_PATH_TEXT,
-        "resolved_path": RUNNER.SHARED_LOCK_PATH_TEXT,
-        "uid": 1000,
-    }
+    source = _producer_lock_record(descriptor)
     return {
         "acquired": True,
         "descriptor": descriptor,
-        **identity_core,
-        "identity_sha256": RUNNER._sha(RUNNER._canonical(identity_core)),
-        "nlink": 1,
+        **{field: source[field] for field in RUNNER.LOCK_IDENTITY_FIELDS},
+        "identity_sha256": source["identity_sha256"],
         "observation_window": (
             "acquired-before-readiness-retained-through-claim-pre-census-"
             "version-compile-post-census-and-release"
@@ -195,14 +216,8 @@ def _readiness_evidence(
             "active_after_readiness": True,
             "continuously_held_during_scans": True,
             "descriptor": source["descriptor"],
-            "device": source["device"],
+            **{field: source[field] for field in RUNNER.LOCK_IDENTITY_FIELDS},
             "identity_sha256": source["identity_sha256"],
-            "inode": source["inode"],
-            "mode_octal": source["mode_octal"],
-            "nlink": source["nlink"],
-            "path": source["path"],
-            "resolved_path": source["resolved_path"],
-            "uid": source["uid"],
         },
         "scans": {
             "count": 2,
@@ -519,6 +534,25 @@ def test_plan_is_canonical_ascii_lf_and_closed() -> None:
     assert RUNNER.DOCUMENTED_COMMAND == " ".join(RUNNER.COMPILE_ARGV)
     assert plan["source_files"] == RUNNER.SOURCE_IDENTITIES
     assert plan["d0r1_predecessor"] == RUNNER.D0R1_PREDECESSOR
+    assert plan["schema"] == RUNNER.PLAN_SCHEMA
+    assert plan["version"] == RUNNER.PLAN_VERSION
+    assert plan["preclaim_failure_policy"] == RUNNER.PRECLAIM_FAILURE_POLICY
+    assert plan["closure_policy"] == RUNNER.CLOSURE_POLICY
+    assert set(plan["repository_controls"]) == {
+        "closure_builder",
+        "closure_schema",
+        "readiness",
+        "runner",
+        "verifier",
+        "version_probe",
+    }
+    assert set(RUNNER.REPOSITORY_CONTROL_NAMES) == {
+        "closure_builder",
+        "closure_schema",
+        "readiness",
+        "runner",
+        "verifier",
+    }
     assert plan["git_custody"]["message_field_order"] == list(RUNNER.TAG_FIELD_ORDER)
     assert plan["launch_counts"] == {"runtime": 0, "simulator": 0, "wse": 0}
     assert not any(
@@ -528,7 +562,17 @@ def test_plan_is_canonical_ascii_lf_and_closed() -> None:
 
 @pytest.mark.parametrize(
     "mutation",
-    ("top-extra", "claim-extra", "tag-order", "limit", "predecessor", "source-extra"),
+    (
+        "top-extra",
+        "claim-extra",
+        "tag-order",
+        "limit",
+        "predecessor",
+        "preclaim-policy",
+        "closure-policy",
+        "repository-controls",
+        "source-extra",
+    ),
 )
 def test_plan_closed_schema_rejects_adversarial_mutation(mutation: str) -> None:
     plan = json.loads(RUNNER.PLAN_PATH.read_bytes())
@@ -544,6 +588,12 @@ def test_plan_closed_schema_rejects_adversarial_mutation(mutation: str) -> None:
         plan["limits"]["compile_timeout_seconds"] = 61
     elif mutation == "predecessor":
         plan["d0r1_predecessor"]["qualifying"] = True
+    elif mutation == "preclaim-policy":
+        plan["preclaim_failure_policy"]["attempt_consumed"] = True
+    elif mutation == "closure-policy":
+        plan["closure_policy"]["advances_to_d0r2_target_compile"] = True
+    elif mutation == "repository-controls":
+        plan["repository_controls"]["closure_builder"]["path"] = "substitute.py"
     else:
         plan["source_files"]["target.csl"] = {"sha256": "0" * 64, "size_bytes": 1}
     with pytest.raises(RUNNER.ProbeError):
@@ -561,9 +611,15 @@ def test_success_retains_canonical_nonadvancing_receipt(
     )
     receipt = _receipt(result)
     assert result.exit_status == 0
+    assert receipt["schema"] == RUNNER.RECEIPT_SCHEMA
+    assert receipt["version"] == RUNNER.RECEIPT_VERSION
     assert receipt["outcome"]["status"] == "generic-toolchain-syntax-compatible"
     assert receipt["outcome"]["compatibility_established"] is True
     assert receipt["outcome"]["advances_to_d0r2_target_compile"] is False
+    assert (
+        receipt["outcome"]["interpretation"]
+        == RUNNER.NORMAL_OUTCOME_INTERPRETATION
+    )
     assert receipt["authority"] == RUNNER.AUTHORITY
     assert not any(receipt["authority"].values())
     assert receipt["execution"]["compiler_invocations"] == 1
@@ -585,17 +641,7 @@ def test_success_retains_canonical_nonadvancing_receipt(
     assert state["events"][-1] == "lock-released"
     shared = receipt["readiness"]["record"]["shared_lock"]
     lock = receipt["exclusivity"]["lock"]
-    for field in (
-        "descriptor",
-        "device",
-        "identity_sha256",
-        "inode",
-        "mode_octal",
-        "nlink",
-        "path",
-        "resolved_path",
-        "uid",
-    ):
+    for field in RUNNER.LOCK_BINDING_FIELDS:
         assert shared[field] == lock[field]
 
 
@@ -689,13 +735,13 @@ def _git_case() -> tuple[
     sources = [
         {
             "relative_path": (
-                "experiments/016_generic_csl_backend/d0r2_compat_v1/layout.csl"
+                "experiments/016_generic_csl_backend/d0r2_compat_v2/layout.csl"
             ),
             "sha256": RUNNER.SOURCE_IDENTITIES["layout.csl"]["sha256"],
         },
         {
             "relative_path": (
-                "experiments/016_generic_csl_backend/d0r2_compat_v1/pe_program.csl"
+                "experiments/016_generic_csl_backend/d0r2_compat_v2/pe_program.csl"
             ),
             "sha256": RUNNER.SOURCE_IDENTITIES["pe_program.csl"]["sha256"],
         },
@@ -748,6 +794,8 @@ def test_git_custody_reconstructs_dynamic_annotated_tag(
     assert custody["tag_object"] == "3" * 40
     assert custody["message_field_order"] == list(RUNNER.TAG_FIELD_ORDER)
     assert custody["message_fields"]["runner-sha256"] == "b" * 64
+    assert custody["message_fields"]["closure-builder-sha256"] == "e" * 64
+    assert custody["message_fields"]["closure-schema-sha256"] == "f" * 64
     assert custody["read_only_git_probe_count"] == 10
 
 
@@ -793,6 +841,19 @@ def test_cli_exposes_no_compiler_or_execution_override() -> None:
 def test_import_has_no_probe_side_effects() -> None:
     assert isinstance(RUNNER, ModuleType)
     assert not (RUNNER.EVIDENCE_ROOT / RUNNER.RUN_NAME).exists()
+
+
+def test_runtime_source_contains_no_stale_d0r2_v1_namespace_literals() -> None:
+    source = RUNNER_PATH.read_text(encoding="utf-8")
+    for stale in (
+        "wafer-qeq-d0r2-source-v1",
+        "exp016-d0r2-compat-v1",
+        "d0r2_compat_v1",
+        "d0r2-generic-compat-probe-plan-v1",
+        "d0r2-generic-compatibility-receipt.v1",
+        "private-d0r2-exp016-compat-source-v1",
+    ):
+        assert stale not in source
 
 
 def test_negative_compiler_exit_is_incomplete_not_invalid_output(
@@ -857,6 +918,10 @@ def test_terminal_validator_rejects_cross_field_mutations(
 
     mutated = copy.deepcopy(original)
     mutated["outcome"]["compatibility_established"] = False
+    mutations.append(mutated)
+
+    mutated = copy.deepcopy(original)
+    mutated["outcome"]["interpretation"] = "recanonicalized substitute"
     mutations.append(mutated)
 
     for receipt in mutations:
@@ -1022,10 +1087,10 @@ def test_receipt_publish_postcommit_fault_never_overwrites(
     )
     raw = result.receipt_path.read_bytes()
     receipt = json.loads(raw)
-    assert result.status == "terminal-publication-failed"
-    assert result.exit_status == 1
+    assert result.status == "generic-toolchain-syntax-compatible"
+    assert result.exit_status == 0
     assert receipt["outcome"]["status"] == "generic-toolchain-syntax-compatible"
-    assert not result.receipt_path.with_name(RUNNER.SIDECAR_NAME).exists()
+    assert RUNNER._result_pair_is_exact(result) is True
     assert list(result.run_root.glob(f"{RUNNER.RECEIPT_NAME}*")) == [
         result.receipt_path
     ]
@@ -1086,7 +1151,7 @@ def test_staged_claim_fault_leaves_no_claim_and_attempt_is_unconsumed(
         attempt.close()
 
 
-def test_sidecar_publication_failure_has_no_promotable_pair_or_overwrite(
+def test_persistent_sidecar_failure_never_exposes_receipt_commit_marker(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _install_custody(monkeypatch)
@@ -1128,16 +1193,108 @@ def test_sidecar_publication_failure_has_no_promotable_pair_or_overwrite(
         return attempt
 
     hooks.create_attempt = create_and_arm
+    evidence_root = tmp_path / "sidecar-fault"
+    with pytest.raises(RUNNER.TerminalPublicationError):
+        RUNNER.run_generic_compatibility_probe(
+            _evidence_root=evidence_root,
+            _hooks=hooks,
+        )
+    run_root = evidence_root / RUNNER.RUN_NAME
+    assert not run_root.joinpath(RUNNER.RECEIPT_NAME).exists()
+    assert not run_root.joinpath(RUNNER.SIDECAR_NAME).exists()
+    assert not run_root.joinpath(f".{RUNNER.SIDECAR_NAME}.pending").exists()
+
+
+@pytest.mark.parametrize(
+    ("publication_name", "fault_timing"),
+    (
+        (RUNNER.SIDECAR_NAME, "pre-effect"),
+        (RUNNER.SIDECAR_NAME, "post-effect"),
+        (RUNNER.RECEIPT_NAME, "pre-effect"),
+        (RUNNER.RECEIPT_NAME, "post-effect"),
+    ),
+)
+def test_terminal_publication_one_shot_fault_matrix_recovers_exact_pair(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    publication_name: str,
+    fault_timing: str,
+) -> None:
+    _install_custody(monkeypatch)
+    state: dict[str, object] = {}
+    hooks = _hooks(state)
+    original_create = hooks.create_attempt
+    fired = False
+    publications: list[str] = []
+
+    def create_and_arm(root: Path, run_name: str) -> object:
+        attempt = original_create(root, run_name)
+        if os.name == "posix":
+            original_publish = RUNNER._publish_exclusive_at
+
+            def fault_once(
+                descriptor: int,
+                name: str,
+                display: str,
+                payload: bytes,
+            ) -> object:
+                nonlocal fired
+                publications.append(name)
+                targeted = name == publication_name and not fired
+                if targeted and fault_timing == "pre-effect":
+                    fired = True
+                    raise OSError("synthetic pre-effect publication fault")
+                result = original_publish(descriptor, name, display, payload)
+                if targeted and fault_timing == "post-effect":
+                    fired = True
+                    raise OSError("synthetic post-effect publication fault")
+                return result
+
+        else:
+            original_publish = RUNNER._publish_exclusive_path
+
+            def fault_once(path: Path, payload: bytes) -> object:
+                nonlocal fired
+                publications.append(path.name)
+                targeted = path.name == publication_name and not fired
+                if targeted and fault_timing == "pre-effect":
+                    fired = True
+                    raise OSError("synthetic pre-effect publication fault")
+                result = original_publish(path, payload)
+                if targeted and fault_timing == "post-effect":
+                    fired = True
+                    raise OSError("synthetic post-effect publication fault")
+                return result
+
+        monkeypatch.setattr(
+            RUNNER,
+            (
+                "_publish_exclusive_at"
+                if os.name == "posix"
+                else "_publish_exclusive_path"
+            ),
+            fault_once,
+        )
+        return attempt
+
+    hooks.create_attempt = create_and_arm
     result = RUNNER.run_generic_compatibility_probe(
-        _evidence_root=tmp_path / "sidecar-fault",
+        _evidence_root=tmp_path / f"{publication_name}-{fault_timing}",
         _hooks=hooks,
     )
-    assert result.status == "terminal-publication-failed"
-    assert result.exit_status == 1
-    assert result.receipt_path.exists()
-    assert not result.receipt_path.with_name(RUNNER.SIDECAR_NAME).exists()
-    assert not result.run_root.joinpath(f".{RUNNER.SIDECAR_NAME}.pending").exists()
-    assert len(list(result.run_root.glob(RUNNER.RECEIPT_NAME))) == 1
+    assert fired is True
+    assert publications.index(RUNNER.SIDECAR_NAME) < publications.index(
+        RUNNER.RECEIPT_NAME
+    )
+    assert result.status == "generic-toolchain-syntax-compatible"
+    assert result.exit_status == 0
+    assert RUNNER._result_pair_is_exact(result) is True
+    assert not result.run_root.joinpath(
+        f".{RUNNER.SIDECAR_NAME}.pending"
+    ).exists()
+    assert not result.run_root.joinpath(
+        f".{RUNNER.RECEIPT_NAME}.pending"
+    ).exists()
 
 
 def test_descriptor_close_fault_preserves_committed_pair(
@@ -1295,6 +1452,146 @@ def test_claim_postlink_fault_returns_exact_terminal_pair(
     assert RUNNER._result_pair_is_exact(result) is True
 
 
+def test_claim_postlink_plus_first_observation_fault_terminalizes_without_compile(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install_custody(monkeypatch)
+    _arm_claim_postlink_fault(monkeypatch)
+    state: dict[str, object] = {}
+    observation_faulted = False
+    if os.name == "posix":
+        original_optional_stat = RUNNER._optional_stat_at
+
+        def fail_first_claim_observation(
+            descriptor: int,
+            name: str,
+        ) -> object:
+            nonlocal observation_faulted
+            if name == RUNNER.CLAIM_NAME and not observation_faulted:
+                observation_faulted = True
+                raise OSError("synthetic first claim observation fault")
+            return original_optional_stat(descriptor, name)
+
+        monkeypatch.setattr(RUNNER, "_optional_stat_at", fail_first_claim_observation)
+    else:
+        original_optional_stat = RUNNER._optional_stat_path
+
+        def fail_first_claim_observation(path: Path) -> object:
+            nonlocal observation_faulted
+            if path.name == RUNNER.CLAIM_NAME and not observation_faulted:
+                observation_faulted = True
+                raise OSError("synthetic first claim observation fault")
+            return original_optional_stat(path)
+
+        monkeypatch.setattr(
+            RUNNER,
+            "_optional_stat_path",
+            fail_first_claim_observation,
+        )
+
+    result = RUNNER.run_generic_compatibility_probe(
+        _evidence_root=tmp_path / "claim-postlink-observation",
+        _hooks=_hooks(state),
+    )
+    receipt = _receipt(result)
+    claim_path = result.run_root / RUNNER.CLAIM_NAME
+    assert observation_faulted is True
+    assert claim_path.read_bytes() == RUNNER.CLAIM_BYTES
+    assert claim_path.lstat().st_nlink == 1
+    assert not result.run_root.joinpath(f".{RUNNER.CLAIM_NAME}.pending").exists()
+    assert receipt["outcome"]["reason_codes"] == [
+        "attempt-claim-postcommit-failed"
+    ]
+    assert receipt["outcome"]["compatibility_established"] is False
+    assert "argv" not in state
+    assert RUNNER._result_pair_is_exact(result) is True
+
+
+def test_claim_pending_unlink_fault_once_recovers_exact_negative_pair(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install_custody(monkeypatch)
+    state: dict[str, object] = {}
+    unlink_faulted = False
+    pending_name = f".{RUNNER.CLAIM_NAME}.pending"
+    if os.name == "posix":
+        original_unlink = RUNNER.os.unlink
+
+        def fail_claim_pending_unlink_once(
+            path: object,
+            *args: object,
+            **kwargs: object,
+        ) -> None:
+            nonlocal unlink_faulted
+            if Path(path).name == pending_name and not unlink_faulted:
+                unlink_faulted = True
+                raise OSError("synthetic claim pending unlink fault")
+            original_unlink(path, *args, **kwargs)
+
+        monkeypatch.setattr(RUNNER.os, "unlink", fail_claim_pending_unlink_once)
+    else:
+        original_unlink = Path.unlink
+
+        def fail_claim_pending_unlink_once(
+            path: Path,
+            *args: object,
+            **kwargs: object,
+        ) -> None:
+            nonlocal unlink_faulted
+            if path.name == pending_name and not unlink_faulted:
+                unlink_faulted = True
+                raise OSError("synthetic claim pending unlink fault")
+            original_unlink(path, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "unlink", fail_claim_pending_unlink_once)
+
+    result = RUNNER.run_generic_compatibility_probe(
+        _evidence_root=tmp_path / "claim-pending-unlink",
+        _hooks=_hooks(state),
+    )
+    receipt = _receipt(result)
+    claim_path = result.run_root / RUNNER.CLAIM_NAME
+    assert unlink_faulted is True
+    assert claim_path.read_bytes() == RUNNER.CLAIM_BYTES
+    assert claim_path.lstat().st_nlink == 1
+    assert not result.run_root.joinpath(pending_name).exists()
+    assert receipt["outcome"]["reason_codes"] == [
+        "attempt-claim-postcommit-failed"
+    ]
+    assert "argv" not in state
+    assert RUNNER._result_pair_is_exact(result) is True
+
+
+def test_postclaim_pre_return_fault_is_terminalized_and_never_compiles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install_custody(monkeypatch)
+    state: dict[str, object] = {}
+    target = (
+        "_commit_attempt_claim_at"
+        if os.name == "posix"
+        else "_commit_attempt_claim_path"
+    )
+    original_commit = getattr(RUNNER, target)
+
+    def commit_then_fault(attempt: object, payload: bytes) -> None:
+        original_commit(attempt, payload)
+        raise OSError("synthetic postclaim pre-return fault")
+
+    monkeypatch.setattr(RUNNER, target, commit_then_fault)
+    result = RUNNER.run_generic_compatibility_probe(
+        _evidence_root=tmp_path / "postclaim-pre-return",
+        _hooks=_hooks(state),
+    )
+    receipt = _receipt(result)
+    assert receipt["outcome"]["reason_codes"] == [
+        "attempt-claim-postcommit-failed"
+    ]
+    assert receipt["outcome"]["compatibility_established"] is False
+    assert "argv" not in state
+    assert RUNNER._result_pair_is_exact(result) is True
+
+
 def test_persistent_final_claim_identity_fault_is_not_reused_after_commit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1353,18 +1650,19 @@ def test_persistent_final_claim_identity_fault_is_not_reused_after_commit(
             reject_final_claim_identity,
         )
 
-    result = RUNNER.run_generic_compatibility_probe(
-        _evidence_root=tmp_path / "persistent-claim-identity",
-        _hooks=_hooks({}),
-    )
-    receipt = _receipt(result)
-    assert final_identity_calls == 0
-    assert (result.run_root / RUNNER.CLAIM_NAME).read_bytes() == (RUNNER.CLAIM_BYTES)
-    assert receipt["claim"]["sha256"] == hashlib.sha256(RUNNER.CLAIM_BYTES).hexdigest()
-    assert receipt["outcome"]["reason_codes"] == ["attempt-claim-postcommit-failed"]
-    assert receipt["outcome"]["compatibility_established"] is False
-    assert result.exit_status == 1
-    assert RUNNER._result_pair_is_exact(result) is True
+    evidence_root = tmp_path / "persistent-claim-identity"
+    state: dict[str, object] = {}
+    with pytest.raises(RUNNER.ClaimedAttemptHandoff):
+        RUNNER.run_generic_compatibility_probe(
+            _evidence_root=evidence_root,
+            _hooks=_hooks(state),
+        )
+    run_root = evidence_root / RUNNER.RUN_NAME
+    assert final_identity_calls >= 2 * RUNNER.CLAIM_RECOVERY_ATTEMPTS
+    assert (run_root / RUNNER.CLAIM_NAME).read_bytes() == RUNNER.CLAIM_BYTES
+    assert not (run_root / RUNNER.RECEIPT_NAME).exists()
+    assert not (run_root / RUNNER.SIDECAR_NAME).exists()
+    assert "argv" not in state
 
 
 @pytest.mark.skipif(
@@ -1420,9 +1718,13 @@ def test_unqualified_readiness_is_nonconsuming_and_launch_free(tmp_path: Path) -
     assert not root.exists()
     assert not (root / RUNNER.RUN_NAME / RUNNER.CLAIM_NAME).exists()
     assert not (root / RUNNER.RUN_NAME / RUNNER.RECEIPT_NAME).exists()
+    shared = result.record["shared_lock"]
+    produced = _producer_lock_record()
+    for field in RUNNER.LOCK_BINDING_FIELDS:
+        assert shared[field] == produced[field]
 
 
-def test_preclaim_readiness_hash_mismatch_releases_without_claim(
+def test_preclaim_readiness_hash_mismatch_is_bounded_and_nonconsuming(
     tmp_path: Path,
 ) -> None:
     root = tmp_path / "malformed-readiness"
@@ -1441,16 +1743,95 @@ def test_preclaim_readiness_hash_mismatch_releases_without_claim(
         return evidence
 
     hooks.readiness_under_lock = malformed
-    with pytest.raises(RUNNER.ProbeError) as captured:
-        RUNNER.run_generic_compatibility_probe(
-            _evidence_root=root,
-            _hooks=hooks,
-        )
-    assert captured.value.code == "sdk-readiness-record-invalid"
+    result = RUNNER.run_generic_compatibility_probe(
+        _evidence_root=root,
+        _hooks=hooks,
+    )
+    assert isinstance(result, RUNNER.PreclaimFailureResult)
+    expected = copy.deepcopy(RUNNER.PRECLAIM_FAILURE_POLICY)
+    expected_exit_status = expected.pop("exit_status")
+    expected["authority"] = RUNNER.AUTHORITY
+    expected["run_name"] = RUNNER.RUN_NAME
+    assert result.record == expected
+    assert result.status == expected["status"]
+    assert result.exit_status == expected_exit_status
+    raw = RUNNER._canonical(result.record) + b"\n"
+    assert result.record_sha256 == hashlib.sha256(raw).hexdigest()
     assert state["release_count"] == 1
     assert "claim" not in state["events"]
     assert "argv" not in state
     assert not root.exists()
+
+
+@pytest.mark.parametrize(
+    "field",
+    ("ctime_ns", "gid", "mtime_ns", "size_bytes", "identity_sha256"),
+)
+def test_preclaim_full_lock_identity_tamper_is_nonconsuming(
+    tmp_path: Path,
+    field: str,
+) -> None:
+    root = tmp_path / field
+    state: dict[str, object] = {}
+    hooks = _hooks(state)
+    original = hooks.readiness_under_lock
+    assert original is not None
+
+    def malformed(lock: object) -> object:
+        evidence = original(lock)
+        shared = evidence.record["shared_lock"]
+        if field == "identity_sha256":
+            shared[field] = "0" * 64
+            lock.record[field] = "0" * 64
+        else:
+            shared[field] += 1
+            lock.record[field] += 1
+        return RUNNER.ReadinessEvidence(
+            record=evidence.record,
+            record_sha256=RUNNER._sha(RUNNER._canonical(evidence.record) + b"\n"),
+        )
+
+    hooks.readiness_under_lock = malformed
+    result = RUNNER.run_generic_compatibility_probe(
+        _evidence_root=root,
+        _hooks=hooks,
+    )
+    assert isinstance(result, RUNNER.PreclaimFailureResult)
+    assert result.record["attempt_consumed"] is False
+    assert result.record["launch_counts"] == {
+        "child_process": 0,
+        "compiler": 0,
+        "runtime": 0,
+        "simulator": 0,
+        "version_probe": 0,
+        "wse": 0,
+    }
+    assert state["events"] == ["lock-acquired", "readiness", "lock-released"]
+    assert not root.exists()
+
+
+def test_preclaim_failure_cli_is_canonical_and_traceback_free(
+    monkeypatch: pytest.MonkeyPatch,
+    capsysbinary: pytest.CaptureFixture[bytes],
+) -> None:
+    result = RUNNER._preclaim_failure_result(
+        RUNNER.ProbeError(
+            "sdk-readiness-record-invalid",
+            "readiness",
+            "untrusted detail that must not be emitted",
+        ),
+        run_name=RUNNER.RUN_NAME,
+    )
+    monkeypatch.setattr(
+        RUNNER,
+        "run_generic_compatibility_probe",
+        lambda **_kwargs: result,
+    )
+    assert RUNNER.main([]) == RUNNER.PRECLAIM_FAILURE_POLICY["exit_status"]
+    captured = capsysbinary.readouterr()
+    assert captured.out == RUNNER._canonical(result.record) + b"\n"
+    assert captured.err == b""
+    assert b"untrusted detail" not in captured.out
 
 
 def test_existing_campaign_is_rejected_before_readiness_scan(tmp_path: Path) -> None:
@@ -1516,6 +1897,37 @@ def test_readiness_validator_rejects_forged_qualified_symlink(
             exit_status=0,
         )
     assert captured.value.code == "terminal-receipt-invalid"
+
+
+def test_direct_entry_guard_is_last_after_all_runtime_bindings() -> None:
+    tree = ast.parse(RUNNER_PATH.read_text(encoding="utf-8"), filename=str(RUNNER_PATH))
+    guards = [
+        (index, node)
+        for index, node in enumerate(tree.body)
+        if isinstance(node, ast.If)
+        and isinstance(node.test, ast.Compare)
+        and isinstance(node.test.left, ast.Name)
+        and node.test.left.id == "__name__"
+        and len(node.test.ops) == 1
+        and isinstance(node.test.ops[0], ast.Eq)
+        and len(node.test.comparators) == 1
+        and isinstance(node.test.comparators[0], ast.Constant)
+        and node.test.comparators[0].value == "__main__"
+    ]
+    assert len(guards) == 1
+    guard_index, guard = guards[0]
+    assert guard_index == len(tree.body) - 1
+    assert isinstance(guard.body[0], ast.Raise)
+
+    repository_control_bindings = [
+        index
+        for index, node in enumerate(tree.body)
+        if isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id == "REPOSITORY_CONTROL_NAMES"
+    ]
+    assert len(repository_control_bindings) == 1
+    assert repository_control_bindings[0] < guard_index
 
 
 def _literal_probe_error_bindings() -> frozenset[tuple[str, str]]:

@@ -6,7 +6,8 @@ import hashlib
 import importlib.util
 import json
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from types import SimpleNamespace
 
 import pytest
 
@@ -30,6 +31,14 @@ RUNNER = _load(
 VERIFIER = _load(
     "exp016_d0r2_compat_verifier",
     ROOT / "tools/verify_exp016_d0r2_generic_compat_receipt.py",
+)
+READINESS = _load(
+    "exp016_d0r2_readiness_for_verifier_integration",
+    ROOT / "tools/exp016_d0r2_sdk_readiness.py",
+)
+PLAN_V2 = _load(
+    "exp016_d0r2_plan_v2_for_verifier_integration",
+    ROOT / "tools/generate_exp016_d0r2_generic_compat_plan_v2.py",
 )
 
 # These failures occur before an authoritative claim exists, while assembling or
@@ -84,14 +93,14 @@ NORMAL_PROBE_ERROR_BINDINGS = tuple(
 )
 
 
-def _process(*, version: bool) -> object:
+def _process(*, version: bool, exit_status: int = 0) -> object:
     stdout = RUNNER.EXPECTED_VERSION_STDOUT if version else b""
     stderr = b"" if version else b"compiler note\n"
     return RUNNER.ProcessResult(
         started_utc="2026-07-30T00:00:00.000000Z",
         ended_utc="2026-07-30T00:00:00.001000Z",
         duration_ns=1_000_000,
-        exit_status=0,
+        exit_status=exit_status,
         stdout=stdout,
         stderr=stderr,
         stdout_total_bytes=len(stdout),
@@ -268,7 +277,7 @@ def _source_records(*, working_copy: bool) -> list[dict[str, object]]:
         relative = (
             name
             if working_copy
-            else f"experiments/016_generic_csl_backend/d0r2_compat_v1/{name}"
+            else f"experiments/016_generic_csl_backend/d0r2_compat_v2/{name}"
         )
         path = (
             f"{RUNNER.GENERIC_CAMPAIGN_ROOT_TEXT}/source/{name}"
@@ -304,6 +313,8 @@ def _prepare_workspace(attempt: object) -> object:
 
 def _repository_control_records() -> dict[str, dict[str, object]]:
     paths = {
+        "closure_builder": RUNNER.CLOSURE_BUILDER_PATH,
+        "closure_schema": RUNNER.CLOSURE_SCHEMA_PATH,
         "readiness": RUNNER.READINESS_PATH,
         "runner": RUNNER.RUNNER_PATH,
         "verifier": VERIFIER.VERIFIER_PATH,
@@ -312,6 +323,8 @@ def _repository_control_records() -> dict[str, dict[str, object]]:
     for name, local_path in paths.items():
         raw = local_path.read_bytes()
         relative = {
+            "closure_builder": RUNNER.CLOSURE_BUILDER_RELATIVE_PATH,
+            "closure_schema": RUNNER.CLOSURE_SCHEMA_RELATIVE_PATH,
             "readiness": "tools/exp016_d0r2_sdk_readiness.py",
             "runner": "tools/run_exp016_d0r2_generic_compat_probe.py",
             "verifier": "tools/verify_exp016_d0r2_generic_compat_receipt.py",
@@ -389,21 +402,32 @@ def _fake_git(**kwargs: object) -> dict[str, object]:
     }
 
 
+def _producer_lock_record(descriptor: int) -> dict[str, object]:
+    info = SimpleNamespace(
+        st_ctime_ns=107,
+        st_dev=31,
+        st_gid=1000,
+        st_ino=37,
+        st_mode=0o100600,
+        st_mtime_ns=109,
+        st_nlink=1,
+        st_size=0,
+        st_uid=1000,
+    )
+    return READINESS._lock_identity_record(
+        info,
+        descriptor=descriptor,
+        path=PurePosixPath(READINESS.SHARED_LOCK_PATH_TEXT),
+    )
+
+
 def _lock_record(descriptor: int) -> dict[str, object]:
-    identity_core = {
-        "device": 31,
-        "inode": 37,
-        "mode_octal": "0600",
-        "nlink": 1,
-        "path": RUNNER.SHARED_LOCK_PATH_TEXT,
-        "resolved_path": RUNNER.SHARED_LOCK_PATH_TEXT,
-        "uid": 1000,
-    }
+    source = _producer_lock_record(descriptor)
     return {
         "acquired": True,
         "descriptor": descriptor,
-        **identity_core,
-        "identity_sha256": RUNNER._sha(RUNNER._canonical(identity_core)),
+        **{field: source[field] for field in RUNNER.LOCK_IDENTITY_FIELDS},
+        "identity_sha256": source["identity_sha256"],
         "observation_window": (
             "acquired-before-readiness-retained-through-claim-pre-census-"
             "version-compile-post-census-and-release"
@@ -465,14 +489,8 @@ def _readiness_evidence(lock: object) -> object:
             "active_after_readiness": True,
             "continuously_held_during_scans": True,
             "descriptor": source["descriptor"],
-            "device": source["device"],
+            **{field: source[field] for field in RUNNER.LOCK_IDENTITY_FIELDS},
             "identity_sha256": source["identity_sha256"],
-            "inode": source["inode"],
-            "mode_octal": source["mode_octal"],
-            "nlink": source["nlink"],
-            "path": source["path"],
-            "resolved_path": source["resolved_path"],
-            "uid": source["uid"],
         },
         "scans": {
             "count": 2,
@@ -496,6 +514,7 @@ def _run(
     *,
     expected_exit_status: int = 0,
     break_readiness_continuity: bool = False,
+    compiler_exit: int = 0,
 ) -> object:
     monkeypatch.setattr(RUNNER, "_git_custody", _fake_git)
     _install_protocol_fixtures(monkeypatch)
@@ -521,7 +540,11 @@ def _run(
         _environment: dict[str, str],
     ) -> object:
         state["calls"] += 1
-        return _process(version=state["calls"] == 1)
+        version = state["calls"] == 1
+        return _process(
+            version=version,
+            exit_status=0 if version else compiler_exit,
+        )
 
     hooks = RUNNER.Hooks(
         platform_ok=lambda: True,
@@ -779,6 +802,140 @@ def test_offline_verifier_is_nonadvancing_and_launches_no_subprocess(
     assert not any(verified["authority"].values())
 
 
+@pytest.mark.parametrize(
+    ("kind", "expected_status", "gated_exit"),
+    (
+        (
+            "positive",
+            "verified-generic-toolchain-syntax-compatible",
+            0,
+        ),
+        (
+            "rejection",
+            "verified-retained-generic-compiler-rejection",
+            1,
+        ),
+        ("ordinary-terminal", "verified-terminal-probe-failure", 1),
+        ("emergency", "verified-terminal-probe-failure", 1),
+    ),
+)
+def test_cli_require_compatible_is_an_opt_in_exact_positive_gate(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    kind: str,
+    expected_status: str,
+    gated_exit: int,
+) -> None:
+    if kind == "positive":
+        result = _run(tmp_path, monkeypatch)
+    elif kind == "rejection":
+        result = _run(
+            tmp_path,
+            monkeypatch,
+            expected_exit_status=1,
+            compiler_exit=1,
+        )
+    elif kind == "ordinary-terminal":
+        result = _run_terminal_failure(tmp_path, monkeypatch, kind="version")
+    else:
+        result = _run_emergency(tmp_path, monkeypatch)
+
+    arguments = [str(result.receipt_path)]
+    assert VERIFIER.main(arguments) == 0
+    default_capture = capsys.readouterr()
+    default_result = json.loads(default_capture.out)
+    assert default_capture.err == ""
+    assert default_result["status"] == expected_status
+    assert default_capture.out.encode("ascii") == (
+        VERIFIER.canonical_json_bytes(default_result) + b"\n"
+    )
+
+    assert VERIFIER.main([*arguments, "--require-compatible"]) == gated_exit
+    gated_capture = capsys.readouterr()
+    gated_result = json.loads(gated_capture.out)
+    assert gated_capture.err == ""
+    assert gated_result == default_result
+    assert gated_capture.out.encode("ascii") == (
+        VERIFIER.canonical_json_bytes(gated_result) + b"\n"
+    )
+    assert VERIFIER._is_exact_compatible_verification(
+        gated_result,
+        same_host=False,
+    ) is (kind == "positive")
+
+
+def test_cli_help_distinguishes_structural_and_compatible_exit_semantics() -> None:
+    help_text = VERIFIER._parser().format_help()
+    normalized = " ".join(help_text.split())
+    assert "--require-compatible" in normalized
+    assert "every structurally verified terminal outcome exits 0" in normalized
+    assert "exit 0 only for the exact verified compatible outcome" in normalized
+    assert "terminal failure JSON is still printed" in normalized
+
+
+@pytest.mark.parametrize(
+    "field",
+    ("ctime_ns", "gid", "mtime_ns", "size_bytes", "identity_sha256"),
+)
+def test_verifier_rejects_recanonicalized_full_lock_identity_tamper(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    field: str,
+) -> None:
+    result = _run(tmp_path, monkeypatch)
+    receipt = json.loads(result.receipt_path.read_bytes())
+    shared = receipt["readiness"]["record"]["shared_lock"]
+    lock = receipt["exclusivity"]["lock"]
+    if field == "identity_sha256":
+        shared[field] = "0" * 64
+        lock[field] = "0" * 64
+    else:
+        shared[field] += 1
+        lock[field] += 1
+    readiness = receipt["readiness"]
+    readiness["record_sha256"] = RUNNER._sha(
+        RUNNER._canonical(readiness["record"]) + b"\n"
+    )
+    _rewrite(result, receipt)
+    with pytest.raises(VERIFIER.VerificationError):
+        VERIFIER.verify_receipt_artifacts(result.receipt_path)
+
+
+@pytest.mark.parametrize("kind", ("success", "rejection", "ordinary-terminal"))
+def test_verifier_rejects_recanonicalized_residecar_interpretation_tamper(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+) -> None:
+    if kind == "success":
+        result = _run(tmp_path, monkeypatch)
+    elif kind == "rejection":
+        result = _run(
+            tmp_path,
+            monkeypatch,
+            expected_exit_status=1,
+            compiler_exit=1,
+        )
+    else:
+        result = _run_terminal_failure(tmp_path, monkeypatch, kind="version")
+    verified = VERIFIER.verify_receipt_artifacts(result.receipt_path)
+    assert verified["advances_to_d0r2_target_compile"] is False
+
+    receipt = json.loads(result.receipt_path.read_bytes())
+    assert (
+        receipt["outcome"]["interpretation"]
+        == RUNNER.NORMAL_OUTCOME_INTERPRETATION
+        == VERIFIER.NORMAL_OUTCOME_INTERPRETATION
+    )
+    receipt["outcome"]["interpretation"] = (
+        "Attacker-controlled narrative with a fresh receipt digest and sidecar."
+    )
+    _rewrite(result, receipt)
+    with pytest.raises(VERIFIER.VerificationError):
+        VERIFIER.verify_receipt_artifacts(result.receipt_path)
+
+
 def test_exact_emergency_receipt_is_offline_nonadvancing_and_plan_independent(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -929,6 +1086,10 @@ def test_claim_postcommit_failure_rejects_stage_or_diagnostic_relabel(
         "output-root-mode",
         "git",
         "repository-control",
+        "closure-builder-control",
+        "closure-schema-control",
+        "closure-builder-tag",
+        "closure-schema-tag",
         "source",
         "control-alias-link",
         "environment-literal",
@@ -970,6 +1131,13 @@ def test_verifier_rejects_recanonicalized_adversarial_receipt(
     elif mutation == "repository-control":
         receipt["repository_controls"]["before"]["verifier"]["sha256"] = "0" * 64
         receipt["repository_controls"]["after"]["verifier"]["sha256"] = "0" * 64
+    elif mutation in {"closure-builder-control", "closure-schema-control"}:
+        name = mutation.removesuffix("-control").replace("-", "_")
+        receipt["repository_controls"]["before"][name]["sha256"] = "0" * 64
+        receipt["repository_controls"]["after"][name]["sha256"] = "0" * 64
+    elif mutation in {"closure-builder-tag", "closure-schema-tag"}:
+        field = mutation.removesuffix("-tag") + "-sha256"
+        receipt["git"]["message_fields"][field] = "0" * 64
     elif mutation == "source":
         receipt["source"]["repository_before"][0]["sha256"] = "0" * 64
     elif mutation == "control-alias-link":
@@ -1357,3 +1525,99 @@ def test_non_normal_probe_error_allowlist_is_frozen_and_exhaustive() -> None:
     assert all_bindings == (
         frozenset(NORMAL_PROBE_ERROR_BINDINGS) | NON_NORMAL_PROBE_ERROR_BINDINGS
     )
+
+
+def test_verifier_v2_namespace_and_policies_match_canonical_generator() -> None:
+    plan = PLAN_V2.build_plan_v2()
+    VERIFIER._validate_plan(copy.deepcopy(plan))
+    assert VERIFIER.PLAN_PATH == PLAN_V2.PLAN_PATH
+    assert VERIFIER.EXPECTED_REPOSITORY_ROOT_TEXT == PLAN_V2.SOURCE_ROOT_TEXT
+    assert VERIFIER.CAMPAIGN_ROOT_TEXT == PLAN_V2.CAMPAIGN_ROOT_TEXT
+    assert VERIFIER.SHARED_LOCK_PATH == PLAN_V2.SHARED_LOCK_PATH_TEXT
+    assert VERIFIER.CLAIM_BYTES == plan["claim_policy"][
+        "attempt_claim_text"
+    ].encode("ascii")
+    assert VERIFIER.PLAN_SCHEMA == PLAN_V2.PLAN_SCHEMA
+    assert VERIFIER.PLAN_VERSION == PLAN_V2.PLAN_VERSION == 2
+    assert VERIFIER.RECEIPT_SCHEMA == PLAN_V2.RECEIPT_SCHEMA
+    assert VERIFIER.RECEIPT_VERSION == PLAN_V2.RECEIPT_VERSION == 2
+    assert VERIFIER.RESULT_SCHEMA == PLAN_V2.VERIFICATION_SCHEMA
+    assert VERIFIER.RESULT_VERSION == PLAN_V2.VERIFICATION_VERSION == 2
+    assert VERIFIER.COMPAT_SOURCE_TAG == PLAN_V2.COMPAT_SOURCE_TAG
+    assert VERIFIER.TAG_NARRATIVE == PLAN_V2.TAG_NARRATIVE
+    assert VERIFIER.TAG_FIELD_ORDER == PLAN_V2.TAG_FIELD_ORDER
+    assert VERIFIER.PRECLAIM_FAILURE_POLICY == plan["preclaim_failure_policy"]
+    assert VERIFIER.CLOSURE_POLICY == plan["closure_policy"]
+    assert set(plan["repository_controls"]) == {
+        "closure_builder",
+        "closure_schema",
+        "readiness",
+        "runner",
+        "verifier",
+        "version_probe",
+    }
+    assert set(_repository_control_records()) == {
+        "closure_builder",
+        "closure_schema",
+        "readiness",
+        "runner",
+        "verifier",
+    }
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    (
+        "preclaim-status",
+        "preclaim-child-count",
+        "preclaim-extra-key",
+        "closure-mode",
+        "closure-output",
+        "closure-extra-key",
+    ),
+)
+def test_verifier_rejects_any_v2_policy_drift(mutation: str) -> None:
+    plan = PLAN_V2.build_plan_v2()
+    if mutation == "preclaim-status":
+        plan["preclaim_failure_policy"]["status"] = "changed"
+    elif mutation == "preclaim-child-count":
+        plan["preclaim_failure_policy"]["launch_counts"]["child_process"] = 1
+    elif mutation == "preclaim-extra-key":
+        plan["preclaim_failure_policy"]["unexpected"] = False
+    elif mutation == "closure-mode":
+        plan["closure_policy"]["required_verification_modes"] = ["offline"]
+    elif mutation == "closure-output":
+        plan["closure_policy"]["output_path"] = "changed.json"
+    else:
+        plan["closure_policy"]["unexpected"] = False
+    with pytest.raises(VERIFIER.VerificationError):
+        VERIFIER._validate_plan(plan)
+
+
+def test_verifier_blocks_stale_d0r2_v1_namespace_selectively() -> None:
+    sources = "\n".join(
+        (
+            (ROOT / "tools/verify_exp016_d0r2_generic_compat_receipt.py").read_text(
+                encoding="utf-8"
+            ),
+            Path(__file__).read_text(encoding="utf-8"),
+        )
+    )
+    stale = (
+        "d0r2_compat_" + "v1",
+        "exp016-d0r2-compat-" + "v1",
+        "wafer-qeq-d0r2-source-" + "v1",
+        "private-d0r2-exp016-compat-source-" + "v1",
+        "exp016-d0r2-generic-compat-probe-plan-" + "v1.json",
+        "d0r2-generic-compatibility-plan." + "v1",
+        "d0r2-generic-compatibility-receipt." + "v1",
+        "d0r2-generic-compatibility-verification." + "v1",
+    )
+    assert all(value not in sources for value in stale)
+
+    assert VERIFIER.VERSION_PROBE_PATH.name.endswith("_v1")
+    assert VERIFIER.READINESS_SCHEMA == PLAN_V2.READINESS_SCHEMA
+    assert VERIFIER.PRECLAIM_FAILURE_SCHEMA == PLAN_V2.PRECLAIM_FAILURE_SCHEMA
+    assert VERIFIER.CLOSURE_SCHEMA == PLAN_V2.CLOSURE_SCHEMA
+    assert VERIFIER.CLOSURE_VERSION == PLAN_V2.CLOSURE_VERSION == 1
+    assert VERIFIER.D0R1_PREDECESSOR["compatibility_tag"].endswith("-v1")

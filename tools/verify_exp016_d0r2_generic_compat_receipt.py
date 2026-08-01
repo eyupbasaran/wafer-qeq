@@ -26,29 +26,106 @@ REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[1]
 VERIFIER_PATH: Final = Path(__file__).resolve()
 RUNNER_PATH: Final = REPOSITORY_ROOT / "tools/run_exp016_d0r2_generic_compat_probe.py"
 READINESS_PATH: Final = REPOSITORY_ROOT / "tools/exp016_d0r2_sdk_readiness.py"
+CLOSURE_BUILDER_RELATIVE_PATH: Final = (
+    "tools/build_exp016_d0r2_compat_closure_record.py"
+)
+CLOSURE_SCHEMA_RELATIVE_PATH: Final = (
+    "provenance/d0r2/exp016-d0r2-generic-compat-closure-schema-v1.json"
+)
+CLOSURE_BUILDER_PATH: Final = REPOSITORY_ROOT / CLOSURE_BUILDER_RELATIVE_PATH
+CLOSURE_SCHEMA_PATH: Final = REPOSITORY_ROOT / CLOSURE_SCHEMA_RELATIVE_PATH
 PLAN_PATH: Final = (
-    REPOSITORY_ROOT / "provenance/d0r2/exp016-d0r2-generic-compat-probe-plan-v1.json"
+    REPOSITORY_ROOT / "provenance/d0r2/exp016-d0r2-generic-compat-probe-plan-v2.json"
 )
 SOURCE_ROOT: Final = (
-    REPOSITORY_ROOT / "experiments/016_generic_csl_backend/d0r2_compat_v1"
+    REPOSITORY_ROOT / "experiments/016_generic_csl_backend/d0r2_compat_v2"
 )
 VERSION_PROBE_PATH: Final = REPOSITORY_ROOT / "tools/exp016_cslc_version_probe_v1"
 CAMPAIGN_ROOT: Final = Path(
-    "/home/ubuntu/wafer-qeq-evidence/exp016-d0r2-compat-v1/run-001"
+    "/home/ubuntu/wafer-qeq-evidence/exp016-d0r2-compat-v2/run-001"
 )
 CAMPAIGN_ROOT_TEXT: Final = CAMPAIGN_ROOT.as_posix()
 SHARED_LOCK_PATH: Final = "/home/ubuntu/wafer-qeq-evidence/compiler-simulator.lock"
 CLAIM_NAME: Final = "attempt.claim"
-CLAIM_BYTES: Final = b"waferqeq-exp016-d0r2-compat-v1-attempt run-001\n"
+CLAIM_BYTES: Final = b"waferqeq-exp016-d0r2-compat-v2-attempt run-001\n"
 RECEIPT_NAME: Final = "exp016-d0r2-generic-compat-receipt.json"
 SIDECAR_NAME: Final = "exp016-d0r2-generic-compat-receipt.sha256"
-RECEIPT_SCHEMA: Final = "waferqeq.exp016.d0r2-generic-compatibility-receipt.v1"
-PLAN_SCHEMA: Final = "waferqeq.exp016.d0r2-generic-compatibility-plan.v1"
-RESULT_SCHEMA: Final = "waferqeq.exp016.d0r2-generic-compatibility-verification.v1"
-COMPAT_SOURCE_TAG: Final = "private-d0r2-exp016-compat-source-v1"
+RECEIPT_SCHEMA: Final = "waferqeq.exp016.d0r2-generic-compatibility-receipt.v2"
+RECEIPT_VERSION: Final = 2
+PLAN_SCHEMA: Final = "waferqeq.exp016.d0r2-generic-compatibility-plan.v2"
+PLAN_VERSION: Final = 2
+RESULT_SCHEMA: Final = "waferqeq.exp016.d0r2-generic-compatibility-verification.v2"
+RESULT_VERSION: Final = 2
+PRECLAIM_FAILURE_SCHEMA: Final = "waferqeq.exp016.d0r2-preclaim-failure.v1"
+CLOSURE_SCHEMA: Final = (
+    "waferqeq.experiment016.d0r2-generic-compatibility-closure.v1"
+)
+CLOSURE_VERSION: Final = 1
+COMPATIBLE_VERIFICATION_STATUS: Final = (
+    "verified-generic-toolchain-syntax-compatible"
+)
+LOCK_IDENTITY_FIELDS: Final = (
+    "ctime_ns",
+    "device",
+    "gid",
+    "inode",
+    "mode_octal",
+    "mtime_ns",
+    "nlink",
+    "path",
+    "resolved_path",
+    "size_bytes",
+    "uid",
+)
+LOCK_BINDING_FIELDS: Final = (
+    "descriptor",
+    *LOCK_IDENTITY_FIELDS,
+    "identity_sha256",
+)
+NORMAL_OUTCOME_INTERPRETATION: Final = (
+    "Success establishes only syntax compatibility for this exact independent "
+    "1x1 program and toolchain; neither outcome authorizes a WaferQEq target "
+    "compile, F0, science, performance, runtime, simulation, or WSE execution."
+)
+PRECLAIM_FAILURE_POLICY: Final = {
+    "advisory_only": True,
+    "attempt_consumed": False,
+    "campaign_created": False,
+    "error": {
+        "code": "sdk-readiness-record-invalid",
+        "message": "preclaim readiness authentication rejected",
+        "step": "readiness",
+    },
+    "exit_status": 1,
+    "launch_counts": {
+        "child_process": 0,
+        "compiler": 0,
+        "runtime": 0,
+        "simulator": 0,
+        "version_probe": 0,
+        "wse": 0,
+    },
+    "qualified": False,
+    "schema": PRECLAIM_FAILURE_SCHEMA,
+    "status": "sdk-readiness-record-rejected",
+}
+CLOSURE_POLICY: Final = {
+    "advances_to_d0r2_target_compile": False,
+    "builder_path": CLOSURE_BUILDER_RELATIVE_PATH,
+    "nonadvancing": True,
+    "output_path": (
+        "provenance/d0r2/exp016-d0r2-compat-v2-run-001-record-v1.json"
+    ),
+    "required_verification_modes": ["offline", "same-host"],
+    "schema": CLOSURE_SCHEMA,
+    "schema_path": CLOSURE_SCHEMA_RELATIVE_PATH,
+    "successful_receipt_required": True,
+    "version": CLOSURE_VERSION,
+}
+COMPAT_SOURCE_TAG: Final = "private-d0r2-exp016-compat-source-v2"
 EXPECTED_ORIGIN: Final = "https://github.com/eyupbasaran/wafer-qeq.git"
 TAGGER_IDENTITY: Final = "Ey\u00fcp Ba\u015faran <ebasaran21@ku.edu.tr>"
-TAG_NARRATIVE: Final = "WaferQEq Experiment016 D0R2 generic compatibility source v1."
+TAG_NARRATIVE: Final = "WaferQEq Experiment016 D0R2 generic compatibility source v2."
 TAG_FIELD_ORDER: Final = (
     "compat-source-commit",
     "compat-source-tree",
@@ -58,6 +135,8 @@ TAG_FIELD_ORDER: Final = (
     "runner-sha256",
     "verifier-sha256",
     "readiness-sha256",
+    "closure-builder-sha256",
+    "closure-schema-sha256",
     "version-probe-sha256",
 )
 SOURCE_IDENTITIES: Final = {
@@ -70,14 +149,14 @@ SOURCE_IDENTITIES: Final = {
         "size_bytes": 484,
     },
 }
-EXPECTED_REPOSITORY_ROOT_TEXT: Final = "/home/ubuntu/wafer-qeq-d0r2-source-v1"
+EXPECTED_REPOSITORY_ROOT_TEXT: Final = "/home/ubuntu/wafer-qeq-d0r2-source-v2"
 EXPECTED_REPOSITORY_ROOT: Final = Path(EXPECTED_REPOSITORY_ROOT_TEXT)
 VERSION_PROBE_EXECUTION_PATH: Final = (
     f"{EXPECTED_REPOSITORY_ROOT_TEXT}/tools/exp016_cslc_version_probe_v1"
 )
 PLAN_PROTOCOL_PATH_TEXT: Final = (
     f"{EXPECTED_REPOSITORY_ROOT_TEXT}/provenance/d0r2/"
-    "exp016-d0r2-generic-compat-probe-plan-v1.json"
+    "exp016-d0r2-generic-compat-probe-plan-v2.json"
 )
 COMPILE_ARGV: Final = [
     "/home/ubuntu/software/cerebras/sdk/cs_sdk/cslc",
@@ -442,6 +521,7 @@ def _validate_plan(plan: dict[str, object]) -> None:
             "authority",
             "campaign_root",
             "claim_policy",
+            "closure_policy",
             "compile_argv",
             "compile_command",
             "compiler_invocations",
@@ -453,6 +533,7 @@ def _validate_plan(plan: dict[str, object]) -> None:
             "launch_counts",
             "launcher_custody",
             "limits",
+            "preclaim_failure_policy",
             "repository_controls",
             "run_name",
             "schema",
@@ -467,7 +548,7 @@ def _validate_plan(plan: dict[str, object]) -> None:
     )
     if (
         plan["schema"] != PLAN_SCHEMA
-        or plan["version"] != 1
+        or plan["version"] != PLAN_VERSION
         or plan["state"] != "prospectively-frozen-before-run-001"
         or plan["authority"] != AUTHORITY
         or plan["campaign_root"] != CAMPAIGN_ROOT_TEXT
@@ -530,6 +611,39 @@ def _validate_plan(plan: dict[str, object]) -> None:
     }:
         raise VerificationError("plan claim policy differs")
 
+    preclaim_failure = _keys(
+        plan["preclaim_failure_policy"],
+        set(PRECLAIM_FAILURE_POLICY),
+        context="plan preclaim failure policy",
+    )
+    _keys(
+        preclaim_failure["error"],
+        {"code", "message", "step"},
+        context="plan preclaim failure error",
+    )
+    _keys(
+        preclaim_failure["launch_counts"],
+        {
+            "child_process",
+            "compiler",
+            "runtime",
+            "simulator",
+            "version_probe",
+            "wse",
+        },
+        context="plan preclaim failure launch counts",
+    )
+    if preclaim_failure != PRECLAIM_FAILURE_POLICY:
+        raise VerificationError("plan preclaim failure policy differs")
+
+    closure = _keys(
+        plan["closure_policy"],
+        set(CLOSURE_POLICY),
+        context="plan closure policy",
+    )
+    if closure != CLOSURE_POLICY:
+        raise VerificationError("plan closure policy differs")
+
     interpretation = _keys(
         plan["interpretation"],
         {
@@ -580,8 +694,25 @@ def _validate_plan(plan: dict[str, object]) -> None:
 
     repository = _keys(
         plan["repository_controls"],
-        {"readiness", "runner", "verifier", "version_probe"},
+        {
+            "closure_builder",
+            "closure_schema",
+            "readiness",
+            "runner",
+            "verifier",
+            "version_probe",
+        },
         context="plan repository controls",
+    )
+    _keys(
+        repository["closure_builder"],
+        {"identity_bound_by_annotated_tag_and_receipt", "path"},
+        context="plan closure-builder control",
+    )
+    _keys(
+        repository["closure_schema"],
+        {"identity_bound_by_annotated_tag_and_receipt", "path"},
+        context="plan closure-schema control",
     )
     _keys(
         repository["readiness"],
@@ -604,6 +735,14 @@ def _validate_plan(plan: dict[str, object]) -> None:
         context="plan version-probe control",
     )
     if repository != {
+        "closure_builder": {
+            "identity_bound_by_annotated_tag_and_receipt": True,
+            "path": CLOSURE_BUILDER_RELATIVE_PATH,
+        },
+        "closure_schema": {
+            "identity_bound_by_annotated_tag_and_receipt": True,
+            "path": CLOSURE_SCHEMA_RELATIVE_PATH,
+        },
         "readiness": {
             "identity_bound_by_annotated_tag_and_receipt": True,
             "path": "tools/exp016_d0r2_sdk_readiness.py",
@@ -1261,41 +1400,45 @@ def _validate_readiness(
             "acquired",
             "active_after_readiness",
             "continuously_held_during_scans",
+            "ctime_ns",
             "descriptor",
             "device",
+            "gid",
             "identity_sha256",
             "inode",
             "mode_octal",
+            "mtime_ns",
             "nlink",
             "path",
             "resolved_path",
+            "size_bytes",
             "uid",
         },
         context="readiness shared lock",
     )
-    identity_core = {
-        "device": shared["device"],
-        "inode": shared["inode"],
-        "mode_octal": shared["mode_octal"],
-        "nlink": shared["nlink"],
-        "path": shared["path"],
-        "resolved_path": shared["resolved_path"],
-        "uid": shared["uid"],
-    }
+    identity_core = {field: shared[field] for field in LOCK_IDENTITY_FIELDS}
     if (
         shared["acquired"] is not True
         or shared["active_after_readiness"] is not True
         or shared["continuously_held_during_scans"] is not True
+        or type(shared["ctime_ns"]) is not int
+        or shared["ctime_ns"] < 0
         or type(shared["descriptor"]) is not int
         or shared["descriptor"] < 0
         or type(shared["device"]) is not int
         or shared["device"] < 0
+        or type(shared["gid"]) is not int
+        or shared["gid"] < 0
         or type(shared["inode"]) is not int
         or shared["inode"] <= 0
         or shared["mode_octal"] != "0600"
+        or type(shared["mtime_ns"]) is not int
+        or shared["mtime_ns"] < 0
         or shared["nlink"] != 1
         or shared["path"] != SHARED_LOCK_PATH
         or shared["resolved_path"] != SHARED_LOCK_PATH
+        or type(shared["size_bytes"]) is not int
+        or shared["size_bytes"] < 0
         or shared["uid"] != 1000
         or shared["identity_sha256"] != _sha(canonical_json_bytes(identity_core))
     ):
@@ -1445,17 +1588,7 @@ def _validate_readiness(
     ):
         raise VerificationError("readiness two-scan binding differs")
     if lock_record is not None:
-        for field in (
-            "descriptor",
-            "device",
-            "identity_sha256",
-            "inode",
-            "mode_octal",
-            "nlink",
-            "path",
-            "resolved_path",
-            "uid",
-        ):
+        for field in LOCK_BINDING_FIELDS:
             if lock_record.get(field) != shared[field]:
                 raise VerificationError("readiness/exclusivity lock identity differs")
     return record
@@ -1470,11 +1603,14 @@ def _validate_lock_record(
         value,
         {
             "acquired",
+            "ctime_ns",
             "descriptor",
             "device",
+            "gid",
             "identity_sha256",
             "inode",
             "mode_octal",
+            "mtime_ns",
             "nlink",
             "observation_window",
             "path",
@@ -1484,39 +1620,37 @@ def _validate_lock_record(
             "release_result",
             "resolved_path",
             "shared_across_campaigns",
+            "size_bytes",
             "uid",
         },
         context="lock",
     )
+    identity_core = {field: record[field] for field in LOCK_IDENTITY_FIELDS}
     if (
         record["acquired"] is not True
         or record["mode_octal"] != "0600"
+        or type(record["ctime_ns"]) is not int
+        or record["ctime_ns"] < 0
         or type(record["descriptor"]) is not int
         or record["descriptor"] < 0
         or type(record["device"]) is not int
         or record["device"] < 0
+        or type(record["gid"]) is not int
+        or record["gid"] < 0
         or type(record["inode"]) is not int
         or record["inode"] <= 0
+        or type(record["mtime_ns"]) is not int
+        or record["mtime_ns"] < 0
         or record["nlink"] != 1
         or record["observation_window"] != _LOCK_OBSERVATION_WINDOW
         or record["path"] != SHARED_LOCK_PATH
         or record["resolved_path"] != SHARED_LOCK_PATH
+        or type(record["size_bytes"]) is not int
+        or record["size_bytes"] < 0
         or record["uid"] != 1000
         or record["shared_across_campaigns"] is not True
         or record["identity_sha256"]
-        != _sha(
-            canonical_json_bytes(
-                {
-                    "device": record["device"],
-                    "inode": record["inode"],
-                    "mode_octal": record["mode_octal"],
-                    "nlink": record["nlink"],
-                    "path": record["path"],
-                    "resolved_path": record["resolved_path"],
-                    "uid": record["uid"],
-                }
-            )
-        )
+        != _sha(canonical_json_bytes(identity_core))
     ):
         raise VerificationError("lock acquisition binding differs")
     released = (
@@ -1688,7 +1822,7 @@ def _validate_source_protocol_identity(
     relative = (
         name
         if working_copy
-        else f"experiments/016_generic_csl_backend/d0r2_compat_v1/{name}"
+        else f"experiments/016_generic_csl_backend/d0r2_compat_v2/{name}"
     )
     path = (
         f"{CAMPAIGN_ROOT_TEXT}/source/{name}"
@@ -1817,6 +1951,8 @@ def _validate_repository_control_identity(
     context: str,
 ) -> None:
     relative = {
+        "closure_builder": CLOSURE_BUILDER_RELATIVE_PATH,
+        "closure_schema": CLOSURE_SCHEMA_RELATIVE_PATH,
         "readiness": "tools/exp016_d0r2_sdk_readiness.py",
         "runner": "tools/run_exp016_d0r2_generic_compat_probe.py",
         "verifier": "tools/verify_exp016_d0r2_generic_compat_receipt.py",
@@ -1836,6 +1972,8 @@ def _validate_repository_control_identity(
 def _validate_repository_controls(
     value: object,
     *,
+    closure_builder_identity: dict[str, object],
+    closure_schema_identity: dict[str, object],
     readiness_identity: dict[str, object],
     runner_identity: dict[str, object],
     verifier_identity: dict[str, object],
@@ -1847,10 +1985,19 @@ def _validate_repository_controls(
         controls["before"] != controls["after"]
         or controls["unchanged"] is not True
         or not isinstance(controls["before"], dict)
-        or set(controls["before"]) != {"readiness", "runner", "verifier"}
+        or set(controls["before"])
+        != {
+            "closure_builder",
+            "closure_schema",
+            "readiness",
+            "runner",
+            "verifier",
+        }
     ):
         raise VerificationError("repository control continuity differs")
     for name, actual in (
+        ("closure_builder", closure_builder_identity),
+        ("closure_schema", closure_schema_identity),
         ("readiness", readiness_identity),
         ("runner", runner_identity),
         ("verifier", verifier_identity),
@@ -1866,6 +2013,8 @@ def _validate_repository_controls(
 def _validate_git(
     value: object,
     *,
+    closure_builder_sha256: str,
+    closure_schema_sha256: str,
     plan_sha256: str,
     readiness_sha256: str,
     runner_sha256: str,
@@ -1900,6 +2049,8 @@ def _validate_git(
         "runner-sha256": runner_sha256,
         "verifier-sha256": verifier_sha256,
         "readiness-sha256": readiness_sha256,
+        "closure-builder-sha256": closure_builder_sha256,
+        "closure-schema-sha256": closure_schema_sha256,
         "version-probe-sha256": _control_spec("version_probe")["sha256"],
     }
     if (
@@ -2132,6 +2283,12 @@ def _verify_complete_receipt(
     _, readiness_identity = _read_identity(
         READINESS_PATH, maximum=4 * 1024 * 1024, expected_mode="0644"
     )
+    _, closure_builder_identity = _read_identity(
+        CLOSURE_BUILDER_PATH, maximum=4 * 1024 * 1024, expected_mode="0644"
+    )
+    _, closure_schema_identity = _read_identity(
+        CLOSURE_SCHEMA_PATH, maximum=4 * 1024 * 1024, expected_mode="0644"
+    )
     live_sources = {}
     for name, expected in SOURCE_IDENTITIES.items():
         raw, identity = _read_identity(
@@ -2186,7 +2343,7 @@ def _verify_complete_receipt(
     }
     if (
         receipt["schema"] != RECEIPT_SCHEMA
-        or receipt["version"] != 1
+        or receipt["version"] != RECEIPT_VERSION
         or receipt["authority"] != AUTHORITY
         or not isinstance(receipt["recorded_at_utc"], str)
         or receipt["claim"]["sha256"] != claim_identity["sha256"]
@@ -2230,6 +2387,8 @@ def _verify_complete_receipt(
     _validate_controls(receipt["controls"])
     _validate_repository_controls(
         receipt["repository_controls"],
+        closure_builder_identity=closure_builder_identity,
+        closure_schema_identity=closure_schema_identity,
         readiness_identity=readiness_identity,
         runner_identity=runner_identity,
         verifier_identity=verifier_identity,
@@ -2242,6 +2401,8 @@ def _verify_complete_receipt(
     )
     git = _validate_git(
         receipt["git"],
+        closure_builder_sha256=str(closure_builder_identity["sha256"]),
+        closure_schema_sha256=str(closure_schema_identity["sha256"]),
         plan_sha256=str(plan_identity["sha256"]),
         readiness_sha256=str(readiness_identity["sha256"]),
         runner_sha256=str(runner_identity["sha256"]),
@@ -2318,7 +2479,7 @@ def _verify_complete_receipt(
     )
     if (
         outcome["advances_to_d0r2_target_compile"] is not False
-        or not isinstance(outcome["interpretation"], str)
+        or outcome["interpretation"] != NORMAL_OUTCOME_INTERPRETATION
         or (not success and not rejection)
     ):
         raise VerificationError("terminal outcome binding differs")
@@ -2373,7 +2534,7 @@ def _verify_complete_receipt(
             if success
             else "verified-retained-generic-compiler-rejection"
         ),
-        "version": 1,
+        "version": RESULT_VERSION,
     }
 
 
@@ -3147,6 +3308,8 @@ def _validate_terminal_controls(value: object) -> None:
 def _validate_terminal_repository_controls(
     value: object,
     *,
+    closure_builder_identity: dict[str, object],
+    closure_schema_identity: dict[str, object],
     readiness_identity: dict[str, object],
     runner_identity: dict[str, object],
     verifier_identity: dict[str, object],
@@ -3161,20 +3324,31 @@ def _validate_terminal_repository_controls(
     for label, item in (("before", before), ("after", after)):
         if item is not None:
             if not isinstance(item, dict) or set(item) != {
+                "closure_builder",
+                "closure_schema",
                 "readiness",
                 "runner",
                 "verifier",
             }:
                 raise VerificationError(f"terminal repository controls {label} differ")
-            _identity_projection(item["readiness"], context="terminal readiness")
-            _identity_projection(item["runner"], context="terminal runner")
-            _identity_projection(item["verifier"], context="terminal verifier")
+            for name in (
+                "closure_builder",
+                "closure_schema",
+                "readiness",
+                "runner",
+                "verifier",
+            ):
+                _identity_projection(
+                    item[name], context=f"terminal repository control {name}"
+                )
     if controls["unchanged"] is not (
         before is not None and after is not None and before == after
     ):
         raise VerificationError("terminal repository control continuity differs")
     if before is not None:
         for name, actual in (
+            ("closure_builder", closure_builder_identity),
+            ("closure_schema", closure_schema_identity),
             ("readiness", readiness_identity),
             ("runner", runner_identity),
             ("verifier", verifier_identity),
@@ -3347,7 +3521,7 @@ def _verify_emergency_failure(
     if (
         receipt["authority"] != AUTHORITY
         or receipt["schema"] != RECEIPT_SCHEMA
-        or receipt["version"] != 1
+        or receipt["version"] != RECEIPT_VERSION
         or receipt["recorded_at_utc"] is not None
         or campaign
         != {
@@ -3387,7 +3561,7 @@ def _verify_emergency_failure(
         "schema": RESULT_SCHEMA,
         "sidecar_sha256": sidecar_identity["sha256"],
         "status": "verified-terminal-probe-failure",
-        "version": 1,
+        "version": RESULT_VERSION,
     }
 
 
@@ -3433,6 +3607,12 @@ def _verify_terminal_failure(
     )
     _, readiness_identity = _read_identity(
         READINESS_PATH, maximum=4 * 1024 * 1024, expected_mode="0644"
+    )
+    _, closure_builder_identity = _read_identity(
+        CLOSURE_BUILDER_PATH, maximum=4 * 1024 * 1024, expected_mode="0644"
+    )
+    _, closure_schema_identity = _read_identity(
+        CLOSURE_SCHEMA_PATH, maximum=4 * 1024 * 1024, expected_mode="0644"
     )
     live_sources = {}
     for name, expected in SOURCE_IDENTITIES.items():
@@ -3481,7 +3661,7 @@ def _verify_terminal_failure(
     }
     if (
         receipt["schema"] != RECEIPT_SCHEMA
-        or receipt["version"] != 1
+        or receipt["version"] != RECEIPT_VERSION
         or receipt["authority"] != AUTHORITY
         or not isinstance(receipt["recorded_at_utc"], str)
         or not isinstance(receipt["host"], dict)
@@ -3531,6 +3711,8 @@ def _verify_terminal_failure(
     _validate_terminal_controls(receipt["controls"])
     _validate_terminal_repository_controls(
         receipt["repository_controls"],
+        closure_builder_identity=closure_builder_identity,
+        closure_schema_identity=closure_schema_identity,
         readiness_identity=readiness_identity,
         runner_identity=runner_identity,
         verifier_identity=verifier_identity,
@@ -3544,6 +3726,8 @@ def _verify_terminal_failure(
     if receipt["git"] is not None:
         _validate_git(
             receipt["git"],
+            closure_builder_sha256=str(closure_builder_identity["sha256"]),
+            closure_schema_sha256=str(closure_schema_identity["sha256"]),
             plan_sha256=str(plan_identity["sha256"]),
             readiness_sha256=str(readiness_identity["sha256"]),
             runner_sha256=str(runner_identity["sha256"]),
@@ -3613,7 +3797,7 @@ def _verify_terminal_failure(
         outcome["status"] != "generic-toolchain-syntax-not-established"
         or outcome["compatibility_established"] is not False
         or outcome["advances_to_d0r2_target_compile"] is not False
-        or not isinstance(outcome["interpretation"], str)
+        or outcome["interpretation"] != NORMAL_OUTCOME_INTERPRETATION
         or not isinstance(reasons, list)
         or len(reasons) != 1
         or not isinstance(reasons[0], str)
@@ -3669,7 +3853,7 @@ def _verify_terminal_failure(
         "schema": RESULT_SCHEMA,
         "sidecar_sha256": sidecar_identity["sha256"],
         "status": "verified-terminal-probe-failure",
-        "version": 1,
+        "version": RESULT_VERSION,
     }
 
 
@@ -3708,13 +3892,65 @@ def verify_receipt_artifacts(
     return _verify_terminal_failure(receipt_path, sidecar_path, same_host=same_host)
 
 
+def _is_exact_compatible_verification(
+    result: object,
+    *,
+    same_host: bool,
+) -> bool:
+    """Recognize only the frozen positive verifier result envelope."""
+
+    expected_keys = {
+        "advances_to_d0r2_target_compile",
+        "authority",
+        "compatibility_established",
+        "offline_nonadvancing",
+        "receipt_sha256",
+        "same_host_checks_performed",
+        "same_host_relevant_processes",
+        "schema",
+        "sidecar_sha256",
+        "status",
+        "version",
+    }
+    return (
+        isinstance(result, dict)
+        and set(result) == expected_keys
+        and result["advances_to_d0r2_target_compile"] is False
+        and result["authority"] == AUTHORITY
+        and not any(AUTHORITY.values())
+        and result["compatibility_established"] is True
+        and result["offline_nonadvancing"] is (not same_host)
+        and isinstance(result["receipt_sha256"], str)
+        and re.fullmatch(r"[0-9a-f]{64}", result["receipt_sha256"]) is not None
+        and result["same_host_checks_performed"] is same_host
+        and result["same_host_relevant_processes"] == ([] if same_host else None)
+        and result["schema"] == RESULT_SCHEMA
+        and isinstance(result["sidecar_sha256"], str)
+        and re.fullmatch(r"[0-9a-f]{64}", result["sidecar_sha256"]) is not None
+        and result["status"] == COMPATIBLE_VERIFICATION_STATUS
+        and result["version"] == RESULT_VERSION
+    )
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Verify a retained D0R2 generic compatibility receipt."
+        description=(
+            "Verify a retained D0R2 generic compatibility receipt. By default, "
+            "every structurally verified terminal outcome exits 0."
+        )
     )
     parser.add_argument("receipt", type=Path)
     parser.add_argument("--sidecar", type=Path)
     parser.add_argument("--same-host", action="store_true")
+    parser.add_argument(
+        "--require-compatible",
+        action="store_true",
+        help=(
+            "exit 0 only for the exact verified compatible outcome; verified "
+            "compiler rejection and terminal failure JSON is still printed but "
+            "exits 1"
+        ),
+    )
     return parser
 
 
@@ -3726,6 +3962,11 @@ def main(argv: list[str] | None = None) -> int:
         same_host=arguments.same_host,
     )
     print(canonical_json_bytes(result).decode("ascii"))
+    if arguments.require_compatible and not _is_exact_compatible_verification(
+        result,
+        same_host=arguments.same_host,
+    ):
+        return 1
     return 0
 
 
@@ -3872,7 +4113,7 @@ CONTROL_SPECS: Final = tuple(
                 "mode_octal": "0755",
                 "path": "tools/exp016_cslc_version_probe_v1",
                 "resolved_path": (
-                    "/home/ubuntu/wafer-qeq-d0r2-source-v1/"
+                    "/home/ubuntu/wafer-qeq-d0r2-source-v2/"
                     "tools/exp016_cslc_version_probe_v1"
                 ),
                 "role": "version_probe",

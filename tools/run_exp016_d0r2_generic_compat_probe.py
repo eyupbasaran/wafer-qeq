@@ -1,7 +1,7 @@
 """One-shot, compile-only SDK 2.10/WSE-3 generic compatibility probe.
 
 The probe compiles only the independent 1x1 program under
-``experiments/016_generic_csl_backend/d0r2_compat_v1``.  It never constructs
+``experiments/016_generic_csl_backend/d0r2_compat_v2``.  It never constructs
 an SDK runtime and never launches Fabric Simulator or a physical WSE.
 
 ``attempt.claim`` is an irreversible O_EXCL tombstone.  Once it exists,
@@ -34,16 +34,16 @@ from types import MappingProxyType
 from typing import Final, Protocol
 
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[1]
-EXPECTED_REPOSITORY_ROOT_TEXT: Final = "/home/ubuntu/wafer-qeq-d0r2-source-v1"
+EXPECTED_REPOSITORY_ROOT_TEXT: Final = "/home/ubuntu/wafer-qeq-d0r2-source-v2"
 EXPECTED_REPOSITORY_ROOT: Final = Path(EXPECTED_REPOSITORY_ROOT_TEXT)
 VERSION_PROBE_EXECUTION_PATH: Final = (
     f"{EXPECTED_REPOSITORY_ROOT_TEXT}/tools/exp016_cslc_version_probe_v1"
 )
 PLAN_PATH: Final = (
-    REPOSITORY_ROOT / "provenance/d0r2/exp016-d0r2-generic-compat-probe-plan-v1.json"
+    REPOSITORY_ROOT / "provenance/d0r2/exp016-d0r2-generic-compat-probe-plan-v2.json"
 )
 SOURCE_ROOT: Final = (
-    REPOSITORY_ROOT / "experiments/016_generic_csl_backend/d0r2_compat_v1"
+    REPOSITORY_ROOT / "experiments/016_generic_csl_backend/d0r2_compat_v2"
 )
 SOURCE_IDENTITIES: Final = {
     "layout.csl": {
@@ -56,16 +56,58 @@ SOURCE_IDENTITIES: Final = {
     },
 }
 
-EVIDENCE_ROOT_TEXT: Final = "/home/ubuntu/wafer-qeq-evidence/exp016-d0r2-compat-v1"
+EVIDENCE_ROOT_TEXT: Final = "/home/ubuntu/wafer-qeq-evidence/exp016-d0r2-compat-v2"
 EVIDENCE_ROOT: Final = Path(EVIDENCE_ROOT_TEXT)
 SHARED_LOCK_PATH_TEXT: Final = "/home/ubuntu/wafer-qeq-evidence/compiler-simulator.lock"
 SHARED_LOCK_PATH: Final = Path(SHARED_LOCK_PATH_TEXT)
 RUN_NAME: Final = "run-001"
 CLAIM_NAME: Final = "attempt.claim"
-CLAIM_BYTES: Final = b"waferqeq-exp016-d0r2-compat-v1-attempt run-001\n"
+CLAIM_BYTES: Final = b"waferqeq-exp016-d0r2-compat-v2-attempt run-001\n"
 RECEIPT_NAME: Final = "exp016-d0r2-generic-compat-receipt.json"
 SIDECAR_NAME: Final = "exp016-d0r2-generic-compat-receipt.sha256"
-RECEIPT_SCHEMA: Final = "waferqeq.exp016.d0r2-generic-compatibility-receipt.v1"
+CLAIM_RECOVERY_ATTEMPTS: Final = 3
+TERMINAL_PUBLICATION_ATTEMPTS: Final = 3
+PLAN_SCHEMA: Final = "waferqeq.exp016.d0r2-generic-compatibility-plan.v2"
+PLAN_VERSION: Final = 2
+RECEIPT_SCHEMA: Final = "waferqeq.exp016.d0r2-generic-compatibility-receipt.v2"
+RECEIPT_VERSION: Final = 2
+PRECLAIM_FAILURE_SCHEMA: Final = "waferqeq.exp016.d0r2-preclaim-failure.v1"
+CLOSURE_SCHEMA: Final = (
+    "waferqeq.experiment016.d0r2-generic-compatibility-closure.v1"
+)
+CLOSURE_VERSION: Final = 1
+CLOSURE_BUILDER_RELATIVE_PATH: Final = (
+    "tools/build_exp016_d0r2_compat_closure_record.py"
+)
+CLOSURE_SCHEMA_RELATIVE_PATH: Final = (
+    "provenance/d0r2/exp016-d0r2-generic-compat-closure-schema-v1.json"
+)
+CLOSURE_OUTPUT_RELATIVE_PATH: Final = (
+    "provenance/d0r2/exp016-d0r2-compat-v2-run-001-record-v1.json"
+)
+LOCK_IDENTITY_FIELDS: Final = (
+    "ctime_ns",
+    "device",
+    "gid",
+    "inode",
+    "mode_octal",
+    "mtime_ns",
+    "nlink",
+    "path",
+    "resolved_path",
+    "size_bytes",
+    "uid",
+)
+LOCK_BINDING_FIELDS: Final = (
+    "descriptor",
+    *LOCK_IDENTITY_FIELDS,
+    "identity_sha256",
+)
+NORMAL_OUTCOME_INTERPRETATION: Final = (
+    "Success establishes only syntax compatibility for this exact independent "
+    "1x1 program and toolchain; neither outcome authorizes a WaferQEq target "
+    "compile, F0, science, performance, runtime, simulation, or WSE execution."
+)
 
 SDK_DIRECTORY_TEXT: Final = "/home/ubuntu/software/cerebras/sdk/cs_sdk"
 CSLC_PATH_TEXT: Final = f"{SDK_DIRECTORY_TEXT}/cslc"
@@ -109,7 +151,7 @@ _BASE_CONTROL_SPECS: Final = (
         "role": "version_probe",
         "sha256": ("2068a42b0e15c1365925d93360646aa55d192db9e24af437105c4c6bd0d99cdd"),
         "size_bytes": 456,
-        "resolved_path": "/home/ubuntu/wafer-qeq-d0r2-source-v1/tools/exp016_cslc_version_probe_v1",
+        "resolved_path": "/home/ubuntu/wafer-qeq-d0r2-source-v2/tools/exp016_cslc_version_probe_v1",
     },
 )
 _ADDITIONAL_CONTROL_SPECS: Final = (
@@ -322,6 +364,39 @@ SDK_READINESS_POLICY: Final = {
     "same_lock_through_postflight": True,
     "scan_count": 2,
     "schema": READINESS_SCHEMA,
+}
+PRECLAIM_FAILURE_POLICY: Final = {
+    "advisory_only": True,
+    "attempt_consumed": False,
+    "campaign_created": False,
+    "error": {
+        "code": "sdk-readiness-record-invalid",
+        "message": "preclaim readiness authentication rejected",
+        "step": "readiness",
+    },
+    "exit_status": 1,
+    "launch_counts": {
+        "child_process": 0,
+        "compiler": 0,
+        "runtime": 0,
+        "simulator": 0,
+        "version_probe": 0,
+        "wse": 0,
+    },
+    "qualified": False,
+    "schema": PRECLAIM_FAILURE_SCHEMA,
+    "status": "sdk-readiness-record-rejected",
+}
+CLOSURE_POLICY: Final = {
+    "advances_to_d0r2_target_compile": False,
+    "builder_path": CLOSURE_BUILDER_RELATIVE_PATH,
+    "nonadvancing": True,
+    "output_path": CLOSURE_OUTPUT_RELATIVE_PATH,
+    "required_verification_modes": ["offline", "same-host"],
+    "schema": CLOSURE_SCHEMA,
+    "schema_path": CLOSURE_SCHEMA_RELATIVE_PATH,
+    "successful_receipt_required": True,
+    "version": CLOSURE_VERSION,
 }
 D0R1_PREDECESSOR: Final = {
     "attempt_consumed": True,
@@ -561,10 +636,10 @@ FORBIDDEN_DESCENDANT_TOKENS: Final = (
 )
 
 
-COMPAT_SOURCE_TAG: Final = "private-d0r2-exp016-compat-source-v1"
+COMPAT_SOURCE_TAG: Final = "private-d0r2-exp016-compat-source-v2"
 EXPECTED_ORIGIN: Final = "https://github.com/eyupbasaran/wafer-qeq.git"
 TAGGER_IDENTITY: Final = "Ey\u00fcp Ba\u015faran <ebasaran21@ku.edu.tr>"
-TAG_NARRATIVE: Final = "WaferQEq Experiment016 D0R2 generic compatibility source v1."
+TAG_NARRATIVE: Final = "WaferQEq Experiment016 D0R2 generic compatibility source v2."
 TAG_FIELD_ORDER: Final = (
     "compat-source-commit",
     "compat-source-tree",
@@ -574,6 +649,8 @@ TAG_FIELD_ORDER: Final = (
     "runner-sha256",
     "verifier-sha256",
     "readiness-sha256",
+    "closure-builder-sha256",
+    "closure-schema-sha256",
     "version-probe-sha256",
 )
 RUNNER_PATH: Final = Path(__file__).resolve()
@@ -581,6 +658,8 @@ VERIFIER_PATH: Final = (
     REPOSITORY_ROOT / "tools/verify_exp016_d0r2_generic_compat_receipt.py"
 )
 READINESS_PATH: Final = REPOSITORY_ROOT / "tools/exp016_d0r2_sdk_readiness.py"
+CLOSURE_BUILDER_PATH: Final = REPOSITORY_ROOT / CLOSURE_BUILDER_RELATIVE_PATH
+CLOSURE_SCHEMA_PATH: Final = REPOSITORY_ROOT / CLOSURE_SCHEMA_RELATIVE_PATH
 MAX_GIT_BYTES: Final = 1024 * 1024
 
 
@@ -624,6 +703,16 @@ def _git_text(*arguments: str) -> str:
 
 def _repository_controls_snapshot() -> dict[str, dict[str, object]]:
     return {
+        "closure_builder": _file_identity(
+            CLOSURE_BUILDER_PATH,
+            expected_mode="0644",
+            maximum=4 * 1024 * 1024,
+        ),
+        "closure_schema": _file_identity(
+            CLOSURE_SCHEMA_PATH,
+            expected_mode="0644",
+            maximum=4 * 1024 * 1024,
+        ),
         "readiness": _file_identity(
             READINESS_PATH, expected_mode="0644", maximum=4 * 1024 * 1024
         ),
@@ -671,6 +760,12 @@ def _expected_tag_message(
         "runner-sha256": str(repository_controls["runner"]["sha256"]),
         "verifier-sha256": str(repository_controls["verifier"]["sha256"]),
         "readiness-sha256": str(repository_controls["readiness"]["sha256"]),
+        "closure-builder-sha256": str(
+            repository_controls["closure_builder"]["sha256"]
+        ),
+        "closure-schema-sha256": str(
+            repository_controls["closure_schema"]["sha256"]
+        ),
         "version-probe-sha256": str(
             next(
                 record["sha256"]
@@ -780,6 +875,13 @@ class ProbeError(RuntimeError):
         self.message = message
 
 
+class TerminalPublicationError(ProbeError):
+    """The exact terminal pair could not be proved after bounded recovery."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__("terminal-publication-failed", "terminal", message)
+
+
 @dataclass(frozen=True, slots=True)
 class ProcessResult:
     started_utc: str
@@ -824,6 +926,14 @@ class ReadinessAdvisoryResult:
     exit_status: int = 1
 
 
+@dataclass(frozen=True, slots=True)
+class PreclaimFailureResult:
+    record: dict[str, object]
+    record_sha256: str
+    status: str = "sdk-readiness-record-rejected"
+    exit_status: int = 1
+
+
 @dataclass(slots=True)
 class Attempt:
     """A claimed run directory held open for the full one-shot lifecycle."""
@@ -857,6 +967,18 @@ class Attempt:
         # the runner itself retains the directory descriptor.
         yield self.run_root
         yield self.claim
+
+
+class ClaimedAttemptHandoff(RuntimeError):
+    """Carry a possibly committed attempt into the outer lifecycle owner."""
+
+    def __init__(self, attempt: Attempt, cause: BaseException) -> None:
+        super().__init__(
+            "attempt claim state requires outer lifecycle recovery: "
+            f"{type(cause).__name__}"
+        )
+        self.attempt = attempt
+        self.cause = cause
 
 
 @dataclass(slots=True)
@@ -1350,23 +1472,324 @@ def _attempt_claim_failure(error: BaseException) -> ProbeError:
     )
 
 
-def _finish_attempt_claim_at(
+def _optional_stat_at(
     directory_descriptor: int,
-    pending: str,
-) -> None:
-    os.unlink(pending, dir_fd=directory_descriptor)
-    os.fsync(directory_descriptor)
+    name: str,
+) -> os.stat_result | None:
+    try:
+        return os.stat(name, dir_fd=directory_descriptor, follow_symlinks=False)
+    except FileNotFoundError:
+        return None
 
 
-def _finish_attempt_claim_path(pending: Path) -> None:
-    pending.unlink()
+def _optional_stat_path(path: Path) -> os.stat_result | None:
+    try:
+        return path.lstat()
+    except FileNotFoundError:
+        return None
+
+
+def _fsync_directory_path(path: Path) -> None:
+    """Fsync a directory where the host exposes POSIX directory descriptors."""
+
+    if os.name != "posix":
+        return
+    descriptor = os.open(path, _directory_flags())
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def _observe_exact_payload_at(
+    directory_descriptor: int,
+    name: str,
+    display_path: str,
+    payload: bytes,
+) -> tuple[dict[str, object], tuple[int, int]] | None:
+    before = _optional_stat_at(directory_descriptor, name)
+    if before is None:
+        return None
+    identity = _file_identity_at(
+        directory_descriptor,
+        name,
+        display_path,
+        expected_sha256=_sha(payload),
+        expected_size=len(payload),
+        expected_mode="0600",
+        maximum=len(payload),
+    )
+    after = os.stat(name, dir_fd=directory_descriptor, follow_symlinks=False)
+    if (
+        _structural_identity(before) != _structural_identity(after)
+        or before.st_nlink != 1
+        or after.st_nlink != 1
+        or stat.S_IMODE(before.st_mode) != 0o600
+        or stat.S_IMODE(after.st_mode) != 0o600
+    ):
+        raise ProbeError(
+            "file-raced",
+            "identity",
+            f"exact published file changed: {display_path}",
+        )
+    return identity, _structural_identity(after)
+
+
+def _observe_exact_payload_path(
+    path: Path,
+    payload: bytes,
+) -> tuple[dict[str, object], tuple[int, int]] | None:
+    before = _optional_stat_path(path)
+    if before is None:
+        return None
+    identity = _file_identity(
+        path,
+        expected_sha256=_sha(payload),
+        expected_size=len(payload),
+        expected_mode="0600",
+        maximum=len(payload),
+    )
+    after = path.lstat()
+    if (
+        _structural_identity(before) != _structural_identity(after)
+        or before.st_nlink != 1
+        or after.st_nlink != 1
+    ):
+        raise ProbeError(
+            "file-raced",
+            "identity",
+            f"exact published file changed: {path}",
+        )
+    return identity, _structural_identity(after)
+
+
+def _recover_attempt_claim_at(
+    attempt: Attempt,
+    payload: bytes,
+    *,
+    link_succeeded: bool,
+    cause: BaseException | None,
+) -> bool:
+    """Resolve a link effect and return only absent or an exact durable claim."""
+
+    if attempt.descriptor is None:
+        raise ProbeError(
+            "attempt-custody-missing",
+            "attempt",
+            "attempt claim recovery requires a held run descriptor",
+        )
+    descriptor = attempt.descriptor
+    pending = f".{CLAIM_NAME}.pending"
+    display = f"{attempt.protocol_root}/{CLAIM_NAME}"
+    first_fault = cause
+    last_fault: BaseException = cause or ProbeError(
+        "attempt-claim-invalid",
+        "attempt",
+        "attempt claim state is ambiguous",
+    )
+    for _ in range(CLAIM_RECOVERY_ATTEMPTS):
+        try:
+            final_info = _optional_stat_at(descriptor, CLAIM_NAME)
+            pending_info = _optional_stat_at(descriptor, pending)
+            if final_info is None:
+                if link_succeeded:
+                    raise ProbeError(
+                        "attempt-claim-invalid",
+                        "attempt",
+                        "claim link reported success but final name is absent",
+                    )
+                if pending_info is not None:
+                    os.unlink(pending, dir_fd=descriptor)
+                os.fsync(descriptor)
+                if (
+                    _optional_stat_at(descriptor, CLAIM_NAME) is None
+                    and _optional_stat_at(descriptor, pending) is None
+                ):
+                    attempt.claim = None
+                    return False
+                raise ProbeError(
+                    "attempt-claim-invalid",
+                    "attempt",
+                    "precommit claim cleanup could not be proved",
+                )
+            if pending_info is not None:
+                if (
+                    not stat.S_ISREG(final_info.st_mode)
+                    or not stat.S_ISREG(pending_info.st_mode)
+                    or _structural_identity(final_info)
+                    != _structural_identity(pending_info)
+                ):
+                    raise ProbeError(
+                        "attempt-claim-invalid",
+                        "attempt",
+                        "claim final and pending names differ",
+                    )
+                os.unlink(pending, dir_fd=descriptor)
+            os.fsync(descriptor)
+            first = _observe_exact_payload_at(
+                descriptor,
+                CLAIM_NAME,
+                display,
+                payload,
+            )
+            if first is None or _optional_stat_at(descriptor, pending) is not None:
+                raise ProbeError(
+                    "attempt-claim-invalid",
+                    "attempt",
+                    "claim finalization is incomplete",
+                )
+            os.fsync(descriptor)
+            second = _observe_exact_payload_at(
+                descriptor,
+                CLAIM_NAME,
+                display,
+                payload,
+            )
+            if (
+                second is None
+                or first[1] != second[1]
+                or _optional_stat_at(descriptor, pending) is not None
+            ):
+                raise ProbeError(
+                    "attempt-claim-invalid",
+                    "attempt",
+                    "claim final identity is not stable",
+                )
+            claim = dict(second[0])
+            claim["path"] = display
+            claim["resolved_path"] = display
+            attempt.claim = claim
+            if first_fault is not None:
+                attempt.setup_failure = _attempt_claim_failure(first_fault)
+            return True
+        except BaseException as error:  # noqa: BLE001
+            if first_fault is None:
+                first_fault = error
+            last_fault = error
+    raise ClaimedAttemptHandoff(attempt, last_fault)
+
+
+def _recover_attempt_claim_path(
+    attempt: Attempt,
+    payload: bytes,
+    *,
+    link_succeeded: bool,
+    cause: BaseException | None,
+) -> bool:
+    """Portable source-test equivalent of exact bounded claim recovery."""
+
+    path = attempt.run_root / CLAIM_NAME
+    pending = path.with_name(f".{CLAIM_NAME}.pending")
+    display = f"{attempt.protocol_root}/{CLAIM_NAME}"
+    first_fault = cause
+    last_fault: BaseException = cause or ProbeError(
+        "attempt-claim-invalid",
+        "attempt",
+        "attempt claim state is ambiguous",
+    )
+    for _ in range(CLAIM_RECOVERY_ATTEMPTS):
+        try:
+            final_info = _optional_stat_path(path)
+            pending_info = _optional_stat_path(pending)
+            if final_info is None:
+                if link_succeeded:
+                    raise ProbeError(
+                        "attempt-claim-invalid",
+                        "attempt",
+                        "claim link reported success but final name is absent",
+                    )
+                if pending_info is not None:
+                    pending.unlink()
+                _fsync_directory_path(attempt.run_root)
+                if (
+                    _optional_stat_path(path) is None
+                    and _optional_stat_path(pending) is None
+                ):
+                    attempt.claim = None
+                    return False
+                raise ProbeError(
+                    "attempt-claim-invalid",
+                    "attempt",
+                    "precommit claim cleanup could not be proved",
+                )
+            if pending_info is not None:
+                if (
+                    not stat.S_ISREG(final_info.st_mode)
+                    or not stat.S_ISREG(pending_info.st_mode)
+                    or _structural_identity(final_info)
+                    != _structural_identity(pending_info)
+                ):
+                    raise ProbeError(
+                        "attempt-claim-invalid",
+                        "attempt",
+                        "claim final and pending names differ",
+                    )
+                pending.unlink()
+            _fsync_directory_path(attempt.run_root)
+            first = _observe_exact_payload_path(path, payload)
+            if first is None or _optional_stat_path(pending) is not None:
+                raise ProbeError(
+                    "attempt-claim-invalid",
+                    "attempt",
+                    "claim finalization is incomplete",
+                )
+            _fsync_directory_path(attempt.run_root)
+            second = _observe_exact_payload_path(path, payload)
+            if (
+                second is None
+                or first[1] != second[1]
+                or _optional_stat_path(pending) is not None
+            ):
+                raise ProbeError(
+                    "attempt-claim-invalid",
+                    "attempt",
+                    "claim final identity is not stable",
+                )
+            claim = dict(second[0])
+            claim["mode_octal"] = "0600"
+            claim["path"] = display
+            claim["resolved_path"] = display
+            attempt.claim = claim
+            if first_fault is not None:
+                attempt.setup_failure = _attempt_claim_failure(first_fault)
+            return True
+        except BaseException as error:  # noqa: BLE001
+            if first_fault is None:
+                first_fault = error
+            last_fault = error
+    raise ClaimedAttemptHandoff(attempt, last_fault)
+
+
+def _recover_claimed_attempt(
+    attempt: Attempt,
+    cause: BaseException,
+) -> Attempt:
+    if os.name == "posix" and attempt.descriptor is not None:
+        _recover_attempt_claim_at(
+            attempt,
+            CLAIM_BYTES,
+            link_succeeded=True,
+            cause=cause,
+        )
+    else:
+        _recover_attempt_claim_path(
+            attempt,
+            CLAIM_BYTES,
+            link_succeeded=True,
+            cause=cause,
+        )
+    if attempt.claim is None:
+        raise ClaimedAttemptHandoff(attempt, cause)
+    if attempt.setup_failure is None:
+        attempt.setup_failure = _attempt_claim_failure(cause)
+    return attempt
 
 
 def _commit_attempt_claim_at(
     attempt: Attempt,
     payload: bytes,
 ) -> None:
-    """Commit the exact claim; after link success, retain every failure."""
+    """Commit only an exact mode-0600, single-link, durable claim."""
 
     if attempt.descriptor is None:
         raise ProbeError(
@@ -1377,7 +1800,7 @@ def _commit_attempt_claim_at(
     pending = f".{CLAIM_NAME}.pending"
     display = f"{attempt.protocol_root}/{CLAIM_NAME}"
     try:
-        staged = _write_exclusive_at(
+        _write_exclusive_at(
             attempt.descriptor,
             pending,
             f"{display}.pending",
@@ -1390,10 +1813,8 @@ def _commit_attempt_claim_at(
         except FileNotFoundError:
             pass
         raise
-    claim = dict(staged)
-    claim["path"] = display
-    claim["resolved_path"] = display
-    attempt.claim = claim
+    link_succeeded = False
+    link_error: BaseException | None = None
     try:
         os.link(
             pending,
@@ -1402,58 +1823,36 @@ def _commit_attempt_claim_at(
             dst_dir_fd=attempt.descriptor,
             follow_symlinks=False,
         )
-    except BaseException as error:
-        committed = False
-        try:
-            pending_info = os.stat(
-                pending,
-                dir_fd=attempt.descriptor,
-                follow_symlinks=False,
-            )
-            final_info = os.stat(
-                CLAIM_NAME,
-                dir_fd=attempt.descriptor,
-                follow_symlinks=False,
-            )
-            committed = (
-                stat.S_ISREG(pending_info.st_mode)
-                and stat.S_ISREG(final_info.st_mode)
-                and _structural_identity(pending_info)
-                == _structural_identity(final_info)
-            )
-        except OSError:
-            committed = False
-        if committed:
-            attempt.setup_failure = _attempt_claim_failure(error)
-            try:
-                _finish_attempt_claim_at(attempt.descriptor, pending)
-            except BaseException:  # noqa: BLE001
-                attempt.setup_failure = _attempt_claim_failure(error)
-            return
-        attempt.claim = None
-        try:
-            os.unlink(pending, dir_fd=attempt.descriptor)
-            os.fsync(attempt.descriptor)
-        except FileNotFoundError:
-            pass
-        raise
-    try:
-        _finish_attempt_claim_at(attempt.descriptor, pending)
+        link_succeeded = True
     except BaseException as error:  # noqa: BLE001
-        attempt.setup_failure = _attempt_claim_failure(error)
+        link_error = error
+    committed = _recover_attempt_claim_at(
+        attempt,
+        payload,
+        link_succeeded=link_succeeded,
+        cause=link_error,
+    )
+    if not committed:
+        if link_error is not None:
+            raise link_error
+        raise ProbeError(
+            "attempt-claim-invalid",
+            "attempt",
+            "attempt claim was not committed",
+        )
 
 
 def _commit_attempt_claim_path(
     attempt: Attempt,
     payload: bytes,
 ) -> None:
-    """Portable source-test equivalent of the descriptor-relative commit."""
+    """Portable source-test equivalent of the exact claim commit."""
 
     path = attempt.run_root / CLAIM_NAME
     pending = path.with_name(f".{CLAIM_NAME}.pending")
     try:
         _write_exclusive(pending, payload)
-        staged = _file_identity(
+        _file_identity(
             pending,
             expected_sha256=_sha(payload),
             expected_size=len(payload),
@@ -1466,44 +1865,27 @@ def _commit_attempt_claim_path(
         except FileNotFoundError:
             pass
         raise
-    display = f"{attempt.protocol_root}/{CLAIM_NAME}"
-    claim = dict(staged)
-    claim["mode_octal"] = "0600"
-    claim["path"] = display
-    claim["resolved_path"] = display
-    attempt.claim = claim
+    link_succeeded = False
+    link_error: BaseException | None = None
     try:
         os.link(pending, path, follow_symlinks=False)
-    except BaseException as error:
-        committed = False
-        try:
-            pending_info = pending.lstat()
-            final_info = path.lstat()
-            committed = (
-                stat.S_ISREG(pending_info.st_mode)
-                and stat.S_ISREG(final_info.st_mode)
-                and _structural_identity(pending_info)
-                == _structural_identity(final_info)
-            )
-        except OSError:
-            committed = False
-        if committed:
-            attempt.setup_failure = _attempt_claim_failure(error)
-            try:
-                _finish_attempt_claim_path(pending)
-            except BaseException:  # noqa: BLE001
-                attempt.setup_failure = _attempt_claim_failure(error)
-            return
-        attempt.claim = None
-        try:
-            pending.unlink()
-        except FileNotFoundError:
-            pass
-        raise
-    try:
-        _finish_attempt_claim_path(pending)
+        link_succeeded = True
     except BaseException as error:  # noqa: BLE001
-        attempt.setup_failure = _attempt_claim_failure(error)
+        link_error = error
+    committed = _recover_attempt_claim_path(
+        attempt,
+        payload,
+        link_succeeded=link_succeeded,
+        cause=link_error,
+    )
+    if not committed:
+        if link_error is not None:
+            raise link_error
+        raise ProbeError(
+            "attempt-claim-invalid",
+            "attempt",
+            "attempt claim was not committed",
+        )
 
 
 def _validate_directory_chain_openat(path: Path) -> None:
@@ -1787,7 +2169,11 @@ def _create_attempt_at_root(root: Path, run_name: str) -> Attempt:
         _validate_attempt_custody(attempt)
         try:
             _commit_attempt_claim_path(attempt, CLAIM_BYTES)
-        except BaseException:
+        except BaseException as error:
+            if attempt.claim is not None:
+                if attempt.setup_failure is None:
+                    attempt.setup_failure = _attempt_claim_failure(error)
+                return attempt
             if attempt.claim is None:
                 try:
                     run_root.rmdir()
@@ -1884,6 +2270,16 @@ def _create_attempt_at_root(root: Path, run_name: str) -> Attempt:
         root_descriptor = None
         return attempt
     except BaseException as error:  # rollback pre-claim; close post-claim
+        if isinstance(error, ClaimedAttemptHandoff):
+            if attempt is None or error.attempt is not attempt:
+                raise ProbeError(
+                    "attempt-custody-missing",
+                    "attempt",
+                    "claimed attempt handoff lost descriptor ownership",
+                ) from error
+            run_descriptor = None
+            root_descriptor = None
+            raise
         if attempt is not None and attempt.claim is not None:
             if attempt.setup_failure is None:
                 attempt.setup_failure = _attempt_claim_failure(error)
@@ -2186,6 +2582,7 @@ def _validate_plan_closed(plan: dict[str, object]) -> None:
             "authority",
             "campaign_root",
             "claim_policy",
+            "closure_policy",
             "compile_argv",
             "compile_command",
             "compiler_invocations",
@@ -2197,6 +2594,7 @@ def _validate_plan_closed(plan: dict[str, object]) -> None:
             "launch_counts",
             "launcher_custody",
             "limits",
+            "preclaim_failure_policy",
             "repository_controls",
             "run_name",
             "schema",
@@ -2214,6 +2612,28 @@ def _validate_plan_closed(plan: dict[str, object]) -> None:
             "plan-contract-mismatch",
             "plan",
             "D0R1 predecessor binding differs",
+        )
+    preclaim = _require_keys(
+        plan["preclaim_failure_policy"],
+        set(PRECLAIM_FAILURE_POLICY),
+        context="preclaim_failure_policy",
+    )
+    if preclaim != PRECLAIM_FAILURE_POLICY:
+        raise ProbeError(
+            "plan-contract-mismatch",
+            "plan",
+            "preclaim failure policy differs",
+        )
+    closure = _require_keys(
+        plan["closure_policy"],
+        set(CLOSURE_POLICY),
+        context="closure_policy",
+    )
+    if closure != CLOSURE_POLICY:
+        raise ProbeError(
+            "plan-contract-mismatch",
+            "plan",
+            "closure policy differs",
         )
     claim = _require_keys(
         plan["claim_policy"],
@@ -2307,10 +2727,25 @@ def _validate_plan_closed(plan: dict[str, object]) -> None:
         raise ProbeError("plan-limits-mismatch", "plan", "limits differ")
     repositories = _require_keys(
         plan["repository_controls"],
-        {"readiness", "runner", "verifier", "version_probe"},
+        {
+            "closure_builder",
+            "closure_schema",
+            "readiness",
+            "runner",
+            "verifier",
+            "version_probe",
+        },
         context="repository_controls",
     )
     if repositories != {
+        "closure_builder": {
+            "identity_bound_by_annotated_tag_and_receipt": True,
+            "path": CLOSURE_BUILDER_RELATIVE_PATH,
+        },
+        "closure_schema": {
+            "identity_bound_by_annotated_tag_and_receipt": True,
+            "path": CLOSURE_SCHEMA_RELATIVE_PATH,
+        },
         "readiness": {
             "identity_bound_by_annotated_tag_and_receipt": True,
             "path": "tools/exp016_d0r2_sdk_readiness.py",
@@ -2382,8 +2817,8 @@ def _load_plan() -> tuple[dict[str, object], dict[str, object]]:
     plan = _strict_json(raw, context="generic compatibility plan")
     _validate_plan_closed(plan)
     if (
-        plan.get("schema") != "waferqeq.exp016.d0r2-generic-compatibility-plan.v1"
-        or plan.get("version") != 1
+        plan.get("schema") != PLAN_SCHEMA
+        or plan.get("version") != PLAN_VERSION
         or plan.get("state") != "prospectively-frozen-before-run-001"
         or plan.get("authority") != AUTHORITY
         or plan.get("compile_command") != DOCUMENTED_COMMAND
@@ -2397,6 +2832,8 @@ def _load_plan() -> tuple[dict[str, object], dict[str, object]]:
         or plan.get("launcher_custody") != LAUNCHER_CUSTODY_POLICY
         or plan.get("sdk_readiness") != SDK_READINESS_POLICY
         or plan.get("d0r1_predecessor") != D0R1_PREDECESSOR
+        or plan.get("preclaim_failure_policy") != PRECLAIM_FAILURE_POLICY
+        or plan.get("closure_policy") != CLOSURE_POLICY
     ):
         raise ProbeError("plan-contract-mismatch", "plan", "frozen plan differs")
     zero_launches = plan.get("launch_counts")
@@ -2418,7 +2855,7 @@ def _source_snapshot() -> list[dict[str, object]]:
                     maximum=1024 * 1024,
                 ),
                 "relative_path": (
-                    "experiments/016_generic_csl_backend/d0r2_compat_v1/" + name
+                    "experiments/016_generic_csl_backend/d0r2_compat_v2/" + name
                 ),
             }
         )
@@ -3643,29 +4080,52 @@ def _acquire_readiness_lock(path: Path) -> HeldLock:
         source = transferred_owner.record
         required = {
             "acquired",
+            "ctime_ns",
             "descriptor",
             "device",
+            "gid",
             "identity_sha256",
             "inode",
             "mode_octal",
+            "mtime_ns",
             "nlink",
             "path",
             "resolved_path",
             "shared_across_campaigns",
+            "size_bytes",
             "uid",
         }
+        identity_core = (
+            {field: source[field] for field in LOCK_IDENTITY_FIELDS}
+            if isinstance(source, dict) and required <= set(source)
+            else None
+        )
         if (
             not isinstance(source, dict)
             or not required <= set(source)
             or source["acquired"] is not True
             or source["descriptor"] != transferred_owner.descriptor
+            or type(source["ctime_ns"]) is not int
+            or source["ctime_ns"] < 0
+            or type(source["device"]) is not int
+            or source["device"] < 0
+            or type(source["gid"]) is not int
+            or source["gid"] < 0
+            or type(source["inode"]) is not int
+            or source["inode"] <= 0
             or source["path"] != SHARED_LOCK_PATH_TEXT
             or source["resolved_path"] != SHARED_LOCK_PATH_TEXT
             or source["mode_octal"] != "0600"
+            or type(source["mtime_ns"]) is not int
+            or source["mtime_ns"] < 0
             or source["nlink"] != 1
             or source["shared_across_campaigns"] is not True
+            or type(source["size_bytes"]) is not int
+            or source["size_bytes"] < 0
+            or source["uid"] != 1000
             or not isinstance(source["identity_sha256"], str)
             or HEX64.fullmatch(source["identity_sha256"]) is None
+            or source["identity_sha256"] != _sha(_canonical(identity_core))
         ):
             raise ProbeError(
                 "sdk-readiness-record-invalid",
@@ -3674,11 +4134,14 @@ def _acquire_readiness_lock(path: Path) -> HeldLock:
             )
         record = {
             "acquired": True,
+            "ctime_ns": int(source["ctime_ns"]),
             "descriptor": int(source["descriptor"]),
             "device": int(source["device"]),
+            "gid": int(source["gid"]),
             "identity_sha256": str(source["identity_sha256"]),
             "inode": int(source["inode"]),
             "mode_octal": "0600",
+            "mtime_ns": int(source["mtime_ns"]),
             "nlink": 1,
             "observation_window": (
                 "acquired-before-readiness-retained-through-claim-pre-census-"
@@ -3691,6 +4154,7 @@ def _acquire_readiness_lock(path: Path) -> HeldLock:
             "release_result": "pending",
             "resolved_path": SHARED_LOCK_PATH_TEXT,
             "shared_across_campaigns": True,
+            "size_bytes": int(source["size_bytes"]),
             "uid": int(source["uid"]),
         }
         return HeldLock(
@@ -3733,10 +4197,10 @@ def _evaluate_readiness_under_lock(lock: HeldLock) -> ReadinessEvidence:
         or record.get("schema") != READINESS_SCHEMA
         or type(record.get("qualified")) is not bool
         or not isinstance(shared, dict)
-        or shared.get("descriptor") != lock.descriptor
-        or shared.get("device") != lock.record["device"]
-        or shared.get("inode") != lock.record["inode"]
-        or shared.get("identity_sha256") != lock.record["identity_sha256"]
+        or any(
+            shared.get(field) != lock.record.get(field)
+            for field in LOCK_BINDING_FIELDS
+        )
         or shared.get("active_after_readiness") is not True
         or shared.get("continuously_held_during_scans") is not True
         or raw != _canonical(record) + b"\n"
@@ -4201,7 +4665,7 @@ def _receipt_source_rows(
         if not isinstance(relative, str) or relative in rows:
             _receipt_reject(f"{context} relative path differs")
         rows[relative] = row
-    prefix = "" if working else "experiments/016_generic_csl_backend/d0r2_compat_v1/"
+    prefix = "" if working else "experiments/016_generic_csl_backend/d0r2_compat_v2/"
     expected_paths = {
         f"{prefix}{name}": record for name, record in SOURCE_IDENTITIES.items()
     }
@@ -4321,41 +4785,45 @@ def _receipt_readiness(
             "acquired",
             "active_after_readiness",
             "continuously_held_during_scans",
+            "ctime_ns",
             "descriptor",
             "device",
+            "gid",
             "identity_sha256",
             "inode",
             "mode_octal",
+            "mtime_ns",
             "nlink",
             "path",
             "resolved_path",
+            "size_bytes",
             "uid",
         },
         context="terminal readiness shared lock",
     )
-    identity_core = {
-        "device": shared["device"],
-        "inode": shared["inode"],
-        "mode_octal": shared["mode_octal"],
-        "nlink": shared["nlink"],
-        "path": shared["path"],
-        "resolved_path": shared["resolved_path"],
-        "uid": shared["uid"],
-    }
+    identity_core = {field: shared[field] for field in LOCK_IDENTITY_FIELDS}
     if (
         shared["acquired"] is not True
         or shared["active_after_readiness"] is not True
         or shared["continuously_held_during_scans"] is not True
+        or type(shared["ctime_ns"]) is not int
+        or shared["ctime_ns"] < 0
         or type(shared["descriptor"]) is not int
         or shared["descriptor"] < 0
         or type(shared["device"]) is not int
         or shared["device"] < 0
+        or type(shared["gid"]) is not int
+        or shared["gid"] < 0
         or type(shared["inode"]) is not int
         or shared["inode"] <= 0
         or shared["mode_octal"] != "0600"
+        or type(shared["mtime_ns"]) is not int
+        or shared["mtime_ns"] < 0
         or shared["nlink"] != 1
         or shared["path"] != SHARED_LOCK_PATH_TEXT
         or shared["resolved_path"] != SHARED_LOCK_PATH_TEXT
+        or type(shared["size_bytes"]) is not int
+        or shared["size_bytes"] < 0
         or shared["uid"] != 1000
         or shared["identity_sha256"] != _sha(_canonical(identity_core))
     ):
@@ -4514,17 +4982,7 @@ def _receipt_readiness(
     ):
         _receipt_reject("terminal readiness two-scan binding differs")
     if lock_record is not None:
-        for field in (
-            "descriptor",
-            "device",
-            "identity_sha256",
-            "inode",
-            "mode_octal",
-            "nlink",
-            "path",
-            "resolved_path",
-            "uid",
-        ):
+        for field in LOCK_BINDING_FIELDS:
             if lock_record.get(field) != shared[field]:
                 _receipt_reject("terminal readiness/exclusivity lock differs")
     return record
@@ -4561,7 +5019,7 @@ def _validate_terminal_receipt_for_write(
     _receipt_keys(receipt, expected_root, context="terminal receipt")
     if (
         receipt["schema"] != RECEIPT_SCHEMA
-        or receipt["version"] != 1
+        or receipt["version"] != RECEIPT_VERSION
         or receipt["authority"] != AUTHORITY
         or any(AUTHORITY.values())
     ):
@@ -4628,7 +5086,7 @@ def _validate_terminal_receipt_for_write(
         _receipt_identity(plan_record["identity"], context="terminal plan identity")
     if plan_record["schema"] not in {
         None,
-        "waferqeq.exp016.d0r2-generic-compatibility-plan.v1",
+        PLAN_SCHEMA,
     } or plan_record["state"] not in {
         None,
         "prospectively-frozen-before-run-001",
@@ -4773,18 +5231,14 @@ def _validate_terminal_receipt_for_write(
         if rows is not None:
             rows = _receipt_keys(
                 rows,
-                {"readiness", "runner", "verifier"},
+                set(REPOSITORY_CONTROL_NAMES),
                 context=f"terminal repository controls {label}",
             )
-            _receipt_identity(
-                rows["readiness"], context=f"terminal readiness control {label}"
-            )
-            _receipt_identity(
-                rows["runner"], context=f"terminal runner control {label}"
-            )
-            _receipt_identity(
-                rows["verifier"], context=f"terminal verifier control {label}"
-            )
+            for name in REPOSITORY_CONTROL_NAMES:
+                _receipt_identity(
+                    rows[name],
+                    context=f"terminal {name} repository control {label}",
+                )
     repositories_unchanged = (
         repositories["before"] is not None
         and repositories["after"] is not None
@@ -4966,11 +5420,14 @@ def _validate_terminal_receipt_for_write(
             lock,
             {
                 "acquired",
+                "ctime_ns",
                 "descriptor",
                 "device",
+                "gid",
                 "identity_sha256",
                 "inode",
                 "mode_octal",
+                "mtime_ns",
                 "nlink",
                 "observation_window",
                 "path",
@@ -4980,25 +5437,36 @@ def _validate_terminal_receipt_for_write(
                 "release_result",
                 "resolved_path",
                 "shared_across_campaigns",
+                "size_bytes",
                 "uid",
             },
             context="terminal lock",
         )
+        identity_core = {field: lock[field] for field in LOCK_IDENTITY_FIELDS}
         if (
             lock["acquired"] is not True
             or lock["mode_octal"] != "0600"
             or lock["path"] != SHARED_LOCK_PATH_TEXT
             or lock["shared_across_campaigns"] is not True
+            or type(lock["ctime_ns"]) is not int
+            or lock["ctime_ns"] < 0
             or type(lock["descriptor"]) is not int
             or lock["descriptor"] < 0
             or type(lock["device"]) is not int
             or lock["device"] < 0
+            or type(lock["gid"]) is not int
+            or lock["gid"] < 0
             or not isinstance(lock["identity_sha256"], str)
             or HEX64.fullmatch(lock["identity_sha256"]) is None
+            or lock["identity_sha256"] != _sha(_canonical(identity_core))
             or type(lock["inode"]) is not int
             or lock["inode"] <= 0
+            or type(lock["mtime_ns"]) is not int
+            or lock["mtime_ns"] < 0
             or lock["nlink"] != 1
             or lock["resolved_path"] != SHARED_LOCK_PATH_TEXT
+            or type(lock["size_bytes"]) is not int
+            or lock["size_bytes"] < 0
             or lock["uid"] != 1000
             or lock["observation_window"]
             != "acquired-before-readiness-retained-through-claim-pre-census-"
@@ -5070,7 +5538,7 @@ def _validate_terminal_receipt_for_write(
         outcome["status"] != status
         or outcome["advances_to_d0r2_target_compile"] is not False
         or type(outcome["compatibility_established"]) is not bool
-        or not isinstance(outcome["interpretation"], str)
+        or outcome["interpretation"] != NORMAL_OUTCOME_INTERPRETATION
         or not isinstance(reason_codes, list)
         or len(reason_codes) > 1
         or not all(
@@ -5170,6 +5638,325 @@ def _validate_terminal_receipt_for_write(
         _receipt_reject("terminal exit status differs")
 
 
+def _read_exact_published_at(
+    directory_descriptor: int,
+    name: str,
+    display_path: str,
+    payload: bytes,
+) -> dict[str, object] | None:
+    """Return a stable exact final file, repairing only its own pending link."""
+
+    pending = f".{name}.pending"
+    final_info = _optional_stat_at(directory_descriptor, name)
+    if final_info is None:
+        return None
+    pending_info = _optional_stat_at(directory_descriptor, pending)
+    if pending_info is not None:
+        if (
+            not stat.S_ISREG(final_info.st_mode)
+            or not stat.S_ISREG(pending_info.st_mode)
+            or _structural_identity(final_info)
+            != _structural_identity(pending_info)
+        ):
+            raise TerminalPublicationError(
+                f"conflicting pending publication for {name}"
+            )
+        os.unlink(pending, dir_fd=directory_descriptor)
+    os.fsync(directory_descriptor)
+    first = _observe_exact_payload_at(
+        directory_descriptor,
+        name,
+        display_path,
+        payload,
+    )
+    if first is None or _optional_stat_at(directory_descriptor, pending) is not None:
+        raise ProbeError(
+            "terminal-publication-ambiguous",
+            "terminal",
+            f"published file is incomplete: {name}",
+        )
+    os.fsync(directory_descriptor)
+    second = _observe_exact_payload_at(
+        directory_descriptor,
+        name,
+        display_path,
+        payload,
+    )
+    if (
+        second is None
+        or first[1] != second[1]
+        or _optional_stat_at(directory_descriptor, pending) is not None
+    ):
+        raise ProbeError(
+            "terminal-publication-ambiguous",
+            "terminal",
+            f"published file is unstable: {name}",
+        )
+    return second[0]
+
+
+def _read_exact_published_path(
+    path: Path,
+    payload: bytes,
+) -> dict[str, object] | None:
+    pending = path.with_name(f".{path.name}.pending")
+    final_info = _optional_stat_path(path)
+    if final_info is None:
+        return None
+    pending_info = _optional_stat_path(pending)
+    if pending_info is not None:
+        if (
+            not stat.S_ISREG(final_info.st_mode)
+            or not stat.S_ISREG(pending_info.st_mode)
+            or _structural_identity(final_info)
+            != _structural_identity(pending_info)
+        ):
+            raise TerminalPublicationError(
+                f"conflicting pending publication for {path.name}"
+            )
+        pending.unlink()
+    _fsync_directory_path(path.parent)
+    first = _observe_exact_payload_path(path, payload)
+    if first is None or _optional_stat_path(pending) is not None:
+        raise ProbeError(
+            "terminal-publication-ambiguous",
+            "terminal",
+            f"published file is incomplete: {path.name}",
+        )
+    _fsync_directory_path(path.parent)
+    second = _observe_exact_payload_path(path, payload)
+    if (
+        second is None
+        or first[1] != second[1]
+        or _optional_stat_path(pending) is not None
+    ):
+        raise ProbeError(
+            "terminal-publication-ambiguous",
+            "terminal",
+            f"published file is unstable: {path.name}",
+        )
+    return second[0]
+
+
+def _ensure_exact_published_at(
+    directory_descriptor: int,
+    name: str,
+    display_path: str,
+    payload: bytes,
+) -> dict[str, object]:
+    """Idempotently publish one exact file and recover post-effect faults."""
+
+    pending = f".{name}.pending"
+    last_error: BaseException | None = None
+    for _ in range(TERMINAL_PUBLICATION_ATTEMPTS):
+        try:
+            existing = _read_exact_published_at(
+                directory_descriptor,
+                name,
+                display_path,
+                payload,
+            )
+            if existing is not None:
+                return existing
+            if _optional_stat_at(directory_descriptor, pending) is not None:
+                staged = _observe_exact_payload_at(
+                    directory_descriptor,
+                    pending,
+                    f"{display_path}.pending",
+                    payload,
+                )
+                if staged is None:
+                    raise ProbeError(
+                        "terminal-publication-ambiguous",
+                        "terminal",
+                        f"pending publication disappeared: {name}",
+                    )
+                os.unlink(pending, dir_fd=directory_descriptor)
+                os.fsync(directory_descriptor)
+            try:
+                _publish_exclusive_at(
+                    directory_descriptor,
+                    name,
+                    display_path,
+                    payload,
+                )
+            except BaseException as error:  # noqa: BLE001
+                last_error = error
+            existing = _read_exact_published_at(
+                directory_descriptor,
+                name,
+                display_path,
+                payload,
+            )
+            if existing is not None:
+                return existing
+        except TerminalPublicationError:
+            raise
+        except BaseException as error:  # noqa: BLE001
+            last_error = error
+    raise TerminalPublicationError(
+        f"exact publication could not be proved for {name}: "
+        f"{type(last_error).__name__ if last_error is not None else 'unknown'}"
+    ) from last_error
+
+
+def _ensure_exact_published_path(path: Path, payload: bytes) -> dict[str, object]:
+    pending = path.with_name(f".{path.name}.pending")
+    last_error: BaseException | None = None
+    for _ in range(TERMINAL_PUBLICATION_ATTEMPTS):
+        try:
+            existing = _read_exact_published_path(path, payload)
+            if existing is not None:
+                return existing
+            if _optional_stat_path(pending) is not None:
+                staged = _observe_exact_payload_path(pending, payload)
+                if staged is None:
+                    raise ProbeError(
+                        "terminal-publication-ambiguous",
+                        "terminal",
+                        f"pending publication disappeared: {path.name}",
+                    )
+                pending.unlink()
+                _fsync_directory_path(path.parent)
+            try:
+                _publish_exclusive_path(path, payload)
+            except BaseException as error:  # noqa: BLE001
+                last_error = error
+            existing = _read_exact_published_path(path, payload)
+            if existing is not None:
+                return existing
+        except TerminalPublicationError:
+            raise
+        except BaseException as error:  # noqa: BLE001
+            last_error = error
+    raise TerminalPublicationError(
+        f"exact publication could not be proved for {path.name}: "
+        f"{type(last_error).__name__ if last_error is not None else 'unknown'}"
+    ) from last_error
+
+
+def _terminal_pair_is_exact_at(
+    attempt: Attempt,
+    receipt: bytes,
+    sidecar: bytes,
+) -> bool:
+    if attempt.descriptor is None:
+        return False
+    receipt_display = f"{attempt.protocol_root}/{RECEIPT_NAME}"
+    sidecar_display = f"{attempt.protocol_root}/{SIDECAR_NAME}"
+    first_sidecar = _read_exact_published_at(
+        attempt.descriptor,
+        SIDECAR_NAME,
+        sidecar_display,
+        sidecar,
+    )
+    first_receipt = _read_exact_published_at(
+        attempt.descriptor,
+        RECEIPT_NAME,
+        receipt_display,
+        receipt,
+    )
+    os.fsync(attempt.descriptor)
+    second_sidecar = _read_exact_published_at(
+        attempt.descriptor,
+        SIDECAR_NAME,
+        sidecar_display,
+        sidecar,
+    )
+    second_receipt = _read_exact_published_at(
+        attempt.descriptor,
+        RECEIPT_NAME,
+        receipt_display,
+        receipt,
+    )
+    return (
+        first_sidecar is not None
+        and first_receipt is not None
+        and second_sidecar is not None
+        and second_receipt is not None
+    )
+
+
+def _terminal_pair_is_exact_path(
+    attempt: Attempt,
+    receipt: bytes,
+    sidecar: bytes,
+) -> bool:
+    receipt_path = attempt.run_root / RECEIPT_NAME
+    sidecar_path = attempt.run_root / SIDECAR_NAME
+    first_sidecar = _read_exact_published_path(sidecar_path, sidecar)
+    first_receipt = _read_exact_published_path(receipt_path, receipt)
+    _fsync_directory_path(attempt.run_root)
+    second_sidecar = _read_exact_published_path(sidecar_path, sidecar)
+    second_receipt = _read_exact_published_path(receipt_path, receipt)
+    return (
+        first_sidecar is not None
+        and first_receipt is not None
+        and second_sidecar is not None
+        and second_receipt is not None
+    )
+
+
+def _publish_terminal_pair(
+    attempt: Attempt,
+    receipt: bytes,
+    sidecar: bytes,
+) -> None:
+    """Publish sidecar first and the receipt last as the durable commit marker."""
+
+    last_error: BaseException | None = None
+    for _ in range(TERMINAL_PUBLICATION_ATTEMPTS):
+        try:
+            _validate_attempt_custody(attempt)
+            if os.name == "posix" and attempt.descriptor is not None:
+                _ensure_exact_published_at(
+                    attempt.descriptor,
+                    SIDECAR_NAME,
+                    f"{attempt.protocol_root}/{SIDECAR_NAME}",
+                    sidecar,
+                )
+                os.fsync(attempt.descriptor)
+                _ensure_exact_published_at(
+                    attempt.descriptor,
+                    RECEIPT_NAME,
+                    f"{attempt.protocol_root}/{RECEIPT_NAME}",
+                    receipt,
+                )
+                os.fsync(attempt.descriptor)
+                exact = _terminal_pair_is_exact_at(attempt, receipt, sidecar)
+            else:
+                _ensure_exact_published_path(
+                    attempt.run_root / SIDECAR_NAME,
+                    sidecar,
+                )
+                _fsync_directory_path(attempt.run_root)
+                _ensure_exact_published_path(
+                    attempt.run_root / RECEIPT_NAME,
+                    receipt,
+                )
+                _fsync_directory_path(attempt.run_root)
+                exact = _terminal_pair_is_exact_path(attempt, receipt, sidecar)
+            if not exact:
+                raise ProbeError(
+                    "terminal-publication-ambiguous",
+                    "terminal",
+                    "terminal pair exactness could not be established",
+                )
+            _validate_attempt_custody(attempt)
+            if os.name == "posix" and attempt.descriptor is not None:
+                exact = _terminal_pair_is_exact_at(attempt, receipt, sidecar)
+            else:
+                exact = _terminal_pair_is_exact_path(attempt, receipt, sidecar)
+            if exact:
+                return
+        except BaseException as error:  # noqa: BLE001
+            last_error = error
+    raise TerminalPublicationError(
+        "terminal pair could not be durably established after bounded recovery: "
+        f"{type(last_error).__name__ if last_error is not None else 'unknown'}"
+    ) from last_error
+
+
 def _terminal(
     attempt: Attempt,
     receipt: dict[str, object],
@@ -5188,67 +5975,8 @@ def _terminal(
     raw = _canonical(receipt) + b"\n"
     digest = _sha(raw)
     receipt_path = attempt.run_root / RECEIPT_NAME
-    try:
-        if os.name == "posix" and attempt.descriptor is not None:
-            _publish_exclusive_at(
-                attempt.descriptor,
-                RECEIPT_NAME,
-                f"{attempt.protocol_root}/{RECEIPT_NAME}",
-                raw,
-            )
-        else:
-            _publish_exclusive_path(receipt_path, raw)
-    except BaseException:  # noqa: BLE001
-        # Never retry over a committed canonical receipt.  A fault after the
-        # hard-link publish is bounded as a publication failure only when the
-        # named final file is exactly the intended canonical payload.
-        if os.name == "posix" and attempt.descriptor is not None:
-            _file_identity_at(
-                attempt.descriptor,
-                RECEIPT_NAME,
-                f"{attempt.protocol_root}/{RECEIPT_NAME}",
-                expected_sha256=digest,
-                expected_size=len(raw),
-                expected_mode="0600",
-                maximum=len(raw),
-            )
-        else:
-            _file_identity(
-                receipt_path,
-                expected_sha256=digest,
-                expected_size=len(raw),
-                expected_mode="0600",
-                maximum=len(raw),
-            )
-        _validate_attempt_custody(attempt)
-        return ProbeResult(
-            attempt.run_root, receipt_path, digest, "terminal-publication-failed", 1
-        )
-    _validate_attempt_custody(attempt)
     sidecar = f"{digest}  {RECEIPT_NAME}\n".encode("ascii")
-    try:
-        _validate_attempt_custody(attempt)
-        if os.name == "posix" and attempt.descriptor is not None:
-            _publish_exclusive_at(
-                attempt.descriptor,
-                SIDECAR_NAME,
-                f"{attempt.protocol_root}/{SIDECAR_NAME}",
-                sidecar,
-            )
-        else:
-            _publish_exclusive_path(attempt.run_root / SIDECAR_NAME, sidecar)
-    except BaseException:  # noqa: BLE001
-        # The canonical, fsynced, read-back receipt is authoritative.  A
-        # missing companion sidecar is an explicitly nonadvancing publication
-        # failure; an independent verifier must never promote it.
-        return ProbeResult(
-            attempt.run_root,
-            receipt_path,
-            digest,
-            "terminal-publication-failed",
-            1,
-        )
-    _validate_attempt_custody(attempt)
+    _publish_terminal_pair(attempt, raw, sidecar)
     return ProbeResult(attempt.run_root, receipt_path, digest, status, exit_status)
 
 
@@ -5302,7 +6030,7 @@ def _run_claimed_compatibility_probe(
         "recorded_at_utc": None,
         "schema": RECEIPT_SCHEMA,
         "source": None,
-        "version": 1,
+        "version": RECEIPT_VERSION,
     }
     lock: HeldLock | None = held_lock
     monitor: Monitor | None = None
@@ -5348,10 +6076,10 @@ def _run_claimed_compatibility_probe(
         if (
             not isinstance(readiness_lock, dict)
             or lock.descriptor != readiness_lock.get("descriptor")
-            or lock.record.get("device") != readiness_lock.get("device")
-            or lock.record.get("inode") != readiness_lock.get("inode")
-            or lock.record.get("identity_sha256")
-            != readiness_lock.get("identity_sha256")
+            or any(
+                lock.record.get(field) != readiness_lock.get(field)
+                for field in LOCK_BINDING_FIELDS
+            )
         ):
             raise ProbeError(
                 "sdk-readiness-lock-continuity-failed",
@@ -5468,7 +6196,7 @@ def _run_claimed_compatibility_probe(
             raise ProbeError(
                 "repository-control-identity-changed",
                 "controls",
-                "runner or verifier changed during probe",
+                "a repository control changed during probe",
             )
         work_source_post = []
         for name, expected in sorted(SOURCE_IDENTITIES.items()):
@@ -5760,12 +6488,7 @@ def _run_claimed_compatibility_probe(
     receipt["outcome"] = {
         "advances_to_d0r2_target_compile": False,
         "compatibility_established": compatible,
-        "interpretation": (
-            "Success establishes only syntax compatibility for this exact "
-            "independent 1x1 program and toolchain; neither outcome authorizes "
-            "a WaferQEq target compile, F0, science, performance, runtime, "
-            "simulation, or WSE execution."
-        ),
+        "interpretation": NORMAL_OUTCOME_INTERPRETATION,
         "reason_codes": reason_codes,
         "status": status,
     }
@@ -5776,27 +6499,6 @@ def _run_claimed_compatibility_probe(
         status=status,
         exit_status=exit_status,
     )
-
-
-def _terminal_receipt_exists(attempt: Attempt) -> bool:
-    try:
-        if os.name == "posix" and attempt.descriptor is not None:
-            os.stat(
-                RECEIPT_NAME,
-                dir_fd=attempt.descriptor,
-                follow_symlinks=False,
-            )
-        else:
-            (attempt.run_root / RECEIPT_NAME).lstat()
-    except FileNotFoundError:
-        return False
-    except OSError as error:
-        raise ProbeError(
-            "terminal-publication-ambiguous",
-            "terminal",
-            "terminal receipt presence cannot be determined",
-        ) from error
-    return True
 
 
 def _validate_emergency_terminal_receipt(
@@ -5839,7 +6541,7 @@ def _validate_emergency_terminal_receipt(
             "run_name": RUN_NAME,
         }
         or receipt["schema"] != RECEIPT_SCHEMA
-        or receipt["version"] != 1
+        or receipt["version"] != RECEIPT_VERSION
         or receipt["recorded_at_utc"] is not None
     ):
         raise ProbeError(
@@ -5996,10 +6698,45 @@ def _emergency_terminal_receipt(
         },
         "recorded_at_utc": None,
         "schema": RECEIPT_SCHEMA,
-        "version": 1,
+        "version": RECEIPT_VERSION,
     }
     _validate_emergency_terminal_receipt(receipt, attempt=attempt)
     return receipt
+
+
+def _terminalize_emergency(
+    attempt: Attempt,
+    *,
+    exception_type: str,
+    readiness: ReadinessEvidence,
+) -> ProbeResult:
+    """Bounded, non-recursive emergency assembly and terminal publication."""
+
+    last_error: BaseException | None = None
+    for _ in range(TERMINAL_PUBLICATION_ATTEMPTS):
+        try:
+            emergency = _emergency_terminal_receipt(
+                attempt,
+                exception_type=exception_type,
+                readiness=readiness,
+            )
+            return _terminal(
+                attempt,
+                emergency,
+                status="generic-toolchain-syntax-not-established",
+                exit_status=1,
+                emergency=True,
+            )
+        except TerminalPublicationError:
+            # Publication may already have changed namespace state.  Never
+            # construct or attempt a different terminal payload after this.
+            raise
+        except BaseException as error:  # noqa: BLE001
+            last_error = error
+    raise TerminalPublicationError(
+        "emergency terminal assembly did not complete after bounded recovery: "
+        f"{type(last_error).__name__ if last_error is not None else 'unknown'}"
+    ) from last_error
 
 
 def _result_pair_is_exact(result: ProbeResult) -> bool:
@@ -6124,40 +6861,48 @@ def _validate_preclaim_readiness(
         "acquired",
         "active_after_readiness",
         "continuously_held_during_scans",
+        "ctime_ns",
         "descriptor",
         "device",
+        "gid",
         "identity_sha256",
         "inode",
         "mode_octal",
+        "mtime_ns",
         "nlink",
         "path",
         "resolved_path",
+        "size_bytes",
         "uid",
     }
     if not isinstance(shared, dict) or set(shared) != shared_keys:
         reject("readiness shared-lock schema differs")
-    identity_core = {
-        "device": shared["device"],
-        "inode": shared["inode"],
-        "mode_octal": shared["mode_octal"],
-        "nlink": shared["nlink"],
-        "path": shared["path"],
-        "resolved_path": shared["resolved_path"],
-        "uid": shared["uid"],
-    }
+    identity_core = {field: shared[field] for field in LOCK_IDENTITY_FIELDS}
     if (
         shared["acquired"] is not True
         or shared["active_after_readiness"] is not True
         or shared["continuously_held_during_scans"] is not True
-        or shared["descriptor"] != lock.descriptor
-        or shared["device"] != lock.record.get("device")
-        or shared["inode"] != lock.record.get("inode")
-        or shared["identity_sha256"] != lock.record.get("identity_sha256")
-        or shared["mode_octal"] != lock.record.get("mode_octal")
-        or shared["nlink"] != lock.record.get("nlink")
-        or shared["path"] != lock.record.get("path")
-        or shared["resolved_path"] != lock.record.get("resolved_path")
-        or shared["uid"] != lock.record.get("uid")
+        or type(shared["ctime_ns"]) is not int
+        or shared["ctime_ns"] < 0
+        or type(shared["device"]) is not int
+        or shared["device"] < 0
+        or type(shared["gid"]) is not int
+        or shared["gid"] < 0
+        or type(shared["inode"]) is not int
+        or shared["inode"] <= 0
+        or shared["mode_octal"] != "0600"
+        or type(shared["mtime_ns"]) is not int
+        or shared["mtime_ns"] < 0
+        or shared["nlink"] != 1
+        or shared["path"] != SHARED_LOCK_PATH_TEXT
+        or shared["resolved_path"] != SHARED_LOCK_PATH_TEXT
+        or type(shared["size_bytes"]) is not int
+        or shared["size_bytes"] < 0
+        or shared["uid"] != 1000
+        or any(
+            shared[field] != lock.record.get(field)
+            for field in LOCK_BINDING_FIELDS
+        )
         or shared["identity_sha256"] != _sha(_canonical(identity_core))
     ):
         reject("readiness evidence does not bind the exact held lock")
@@ -6355,12 +7100,50 @@ def _validate_preclaim_readiness(
             reject("qualified readiness evidence is not exact", cause=error)
 
 
+def _preclaim_failure_result(
+    error: ProbeError,
+    *,
+    run_name: str,
+) -> PreclaimFailureResult:
+    """Return a bounded diagnostic for an authenticated preclaim rejection."""
+
+    policy_error = PRECLAIM_FAILURE_POLICY["error"]
+    if not isinstance(policy_error, dict):
+        raise RuntimeError("preclaim failure policy error must be an object")
+    if (
+        error.code != policy_error.get("code")
+        or error.step != policy_error.get("step")
+    ):
+        raise error
+
+    record = json.loads(_canonical(PRECLAIM_FAILURE_POLICY))
+    if not isinstance(record, dict):
+        raise RuntimeError("preclaim failure policy must be an object")
+    exit_status = record.pop("exit_status", None)
+    status = record.get("status")
+    if (
+        not isinstance(exit_status, int)
+        or isinstance(exit_status, bool)
+        or not isinstance(status, str)
+    ):
+        raise RuntimeError("preclaim failure policy result fields are invalid")
+    record["authority"] = dict(AUTHORITY)
+    record["run_name"] = run_name
+    raw = _canonical(record) + b"\n"
+    return PreclaimFailureResult(
+        record=record,
+        record_sha256=_sha(raw),
+        status=status,
+        exit_status=exit_status,
+    )
+
+
 def run_generic_compatibility_probe(
     *,
     run_name: str = RUN_NAME,
     _evidence_root: Path = EVIDENCE_ROOT,
     _hooks: Hooks | None = None,
-) -> ProbeResult | ReadinessAdvisoryResult:
+) -> ProbeResult | ReadinessAdvisoryResult | PreclaimFailureResult:
     """Evaluate readiness, then consume the fixed attempt only if qualified."""
 
     hooks = _default_hooks() if _hooks is None else _hooks
@@ -6385,18 +7168,31 @@ def run_generic_compatibility_probe(
                 "readiness-under-lock hook is unavailable",
             )
         readiness = hooks.readiness_under_lock(held_lock)
-        _validate_preclaim_readiness(readiness, held_lock)
+        try:
+            _validate_preclaim_readiness(readiness, held_lock)
+        except ProbeError as error:
+            return _preclaim_failure_result(error, run_name=run_name)
         if readiness.record["qualified"] is not True:
             return ReadinessAdvisoryResult(
                 record=readiness.record,
                 record_sha256=readiness.record_sha256,
             )
 
-        attempt = hooks.create_attempt(_evidence_root, run_name)
-
+        attempt: Attempt | None = None
         result: ProbeResult | None = None
         try:
             try:
+                try:
+                    attempt = hooks.create_attempt(_evidence_root, run_name)
+                except ClaimedAttemptHandoff as handoff:
+                    attempt = handoff.attempt
+                    attempt = _recover_claimed_attempt(attempt, handoff.cause)
+                if attempt is None or attempt.claim is None:
+                    raise ProbeError(
+                        "attempt-custody-missing",
+                        "attempt",
+                        "attempt creation returned without an exact claim",
+                    )
                 result = _run_claimed_compatibility_probe(
                     attempt=attempt,
                     hooks=hooks,
@@ -6405,36 +7201,37 @@ def run_generic_compatibility_probe(
                     held_lock=held_lock,
                     readiness=readiness,
                 )
+            except TerminalPublicationError:
+                raise
             except BaseException as error:
-                if _terminal_receipt_exists(attempt):
-                    raise ProbeError(
-                        "terminal-publication-ambiguous",
-                        "terminal",
-                        "authoritative receipt already exists; emergency overwrite refused",
-                    ) from error
-                emergency = _emergency_terminal_receipt(
+                if attempt is None or attempt.claim is None:
+                    raise
+                result = _terminalize_emergency(
                     attempt,
                     exception_type=type(error).__name__,
                     readiness=readiness,
                 )
-                result = _terminal(
-                    attempt,
-                    emergency,
-                    status="generic-toolchain-syntax-not-established",
-                    exit_status=1,
-                    emergency=True,
-                )
             return result
         finally:
-            try:
-                attempt.close()
-            except BaseException:
-                if result is None or not _result_pair_is_exact(result):
-                    raise
-                # Publication is already immutable and authoritative.  A close
-                # fault cannot rewrite or contradict the committed evidence pair.
+            if attempt is not None:
+                try:
+                    attempt.close()
+                except BaseException:
+                    if result is None or not _result_pair_is_exact(result):
+                        raise
+                    # Publication is already immutable and authoritative.  A close
+                    # fault cannot rewrite or contradict the committed evidence pair.
     finally:
         held_lock.release()
+
+
+REPOSITORY_CONTROL_NAMES: Final = (
+    "closure_builder",
+    "closure_schema",
+    "readiness",
+    "runner",
+    "verifier",
+)
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -6448,7 +7245,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     arguments = _parse_args(argv)
     result = run_generic_compatibility_probe(run_name=arguments.run_name)
-    if isinstance(result, ReadinessAdvisoryResult):
+    if isinstance(result, (ReadinessAdvisoryResult, PreclaimFailureResult)):
         sys.stdout.buffer.write(_canonical(result.record) + b"\n")
         return result.exit_status
     print(

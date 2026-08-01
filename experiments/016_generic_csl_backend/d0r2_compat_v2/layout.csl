@@ -1,0 +1,23 @@
+// Experiment016 D0R1 generic SDK 2.10/WSE-3 compatibility probe.
+//
+// This deliberately independent 1x1 program tests only whether the frozen
+// toolchain accepts a local identifier named `action_direction` in a small
+// memcpy-enabled CSL program.  It is not a WaferQEq kernel.
+
+const width: i16 = 1;
+const height: i16 = 1;
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+  .width = width,
+  .height = height,
+});
+
+layout {
+  @set_rectangle(width, height);
+  @set_tile_code(0, 0, "pe_program.csl", .{
+    .memcpy_params = memcpy.get_params(0),
+  });
+
+  @export_name("compat_value", [*]u32, false);
+  @export_name("set_compat_value", fn()void);
+}
