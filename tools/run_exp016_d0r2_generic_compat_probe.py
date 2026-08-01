@@ -7109,7 +7109,7 @@ def _preclaim_failure_result(
 
     policy_error = PRECLAIM_FAILURE_POLICY["error"]
     if not isinstance(policy_error, dict):
-        raise RuntimeError("preclaim failure policy error must be an object")
+        raise TypeError("preclaim failure policy error must be an object")
     if (
         error.code != policy_error.get("code")
         or error.step != policy_error.get("step")
@@ -7118,7 +7118,7 @@ def _preclaim_failure_result(
 
     record = json.loads(_canonical(PRECLAIM_FAILURE_POLICY))
     if not isinstance(record, dict):
-        raise RuntimeError("preclaim failure policy must be an object")
+        raise TypeError("preclaim failure policy must be an object")
     exit_status = record.pop("exit_status", None)
     status = record.get("status")
     if (
@@ -7126,7 +7126,7 @@ def _preclaim_failure_result(
         or isinstance(exit_status, bool)
         or not isinstance(status, str)
     ):
-        raise RuntimeError("preclaim failure policy result fields are invalid")
+        raise TypeError("preclaim failure policy result fields are invalid")
     record["authority"] = dict(AUTHORITY)
     record["run_name"] = run_name
     raw = _canonical(record) + b"\n"
