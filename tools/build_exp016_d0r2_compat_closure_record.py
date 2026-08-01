@@ -574,7 +574,7 @@ def _load_verifier(
     module.__package__ = ""
     try:
         code = compile(payload, str(path), "exec", dont_inherit=True, optimize=0)
-        exec(code, module.__dict__)
+        exec(code, module.__dict__)  # noqa: S102 - authenticated frozen bytes
     except Exception as error:
         raise ClosureBuildError("generic verifier import failed") from error
     if not callable(getattr(module, "verify_receipt_artifacts", None)):
