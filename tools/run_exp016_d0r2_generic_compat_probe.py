@@ -7167,8 +7167,8 @@ def run_generic_compatibility_probe(
                 "readiness",
                 "readiness-under-lock hook is unavailable",
             )
-        readiness = hooks.readiness_under_lock(held_lock)
         try:
+            readiness = hooks.readiness_under_lock(held_lock)
             _validate_preclaim_readiness(readiness, held_lock)
         except ProbeError as error:
             return _preclaim_failure_result(error, run_name=run_name)

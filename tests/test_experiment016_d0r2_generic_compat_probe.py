@@ -1763,6 +1763,44 @@ def test_preclaim_readiness_hash_mismatch_is_bounded_and_nonconsuming(
     assert not root.exists()
 
 
+def test_preclaim_readiness_hook_policy_error_is_bounded_and_nonconsuming(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "readiness-hook-rejection"
+    state: dict[str, object] = {}
+    hooks = _hooks(state)
+
+    def rejected(_lock: object) -> object:
+        state["events"].append("readiness")
+        raise RUNNER.ProbeError(
+            "sdk-readiness-record-invalid",
+            "readiness",
+            "untrusted producer detail that must not escape",
+        )
+
+    hooks.readiness_under_lock = rejected
+    result = RUNNER.run_generic_compatibility_probe(
+        _evidence_root=root,
+        _hooks=hooks,
+    )
+
+    assert isinstance(result, RUNNER.PreclaimFailureResult)
+    assert result.record["attempt_consumed"] is False
+    assert result.record["launch_counts"] == {
+        "child_process": 0,
+        "compiler": 0,
+        "runtime": 0,
+        "simulator": 0,
+        "version_probe": 0,
+        "wse": 0,
+    }
+    assert state["events"] == ["lock-acquired", "readiness", "lock-released"]
+    assert state["release_count"] == 1
+    assert "argv" not in state
+    assert not root.exists()
+    assert b"untrusted producer detail" not in RUNNER._canonical(result.record)
+
+
 @pytest.mark.parametrize(
     "field",
     ("ctime_ns", "gid", "mtime_ns", "size_bytes", "identity_sha256"),
