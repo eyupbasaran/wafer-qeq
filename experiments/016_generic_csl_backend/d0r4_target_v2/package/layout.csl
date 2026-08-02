@@ -1,0 +1,99 @@
+// Experiment016 SDK 2.10 compile candidate.
+//
+// This file has deliberately not been accepted by cslc yet.  It reuses the
+// resource and route patterns from Experiment006, including the vendored
+// SDK-2.10 all-reduce module materialized by emit_line_image.py.
+
+param width: i16;
+param height: i16;
+param REDUCE_COLOR_ID: i16;
+
+const C0: color = @get_color(0);
+const C1: color = @get_color(1);
+const C2: color = @get_color(2);
+const C3: color = @get_color(3);
+const reduce_color: color = @get_color(REDUCE_COLOR_ID);
+
+// Local tasks 14--16 and exchange DSR/queue IDs 2--4 are disjoint from the
+// all-reduce entrypoints 17--20 and its queue/DSR ID 1 allocation.
+const send_task: local_task_id = @get_local_task_id(14);
+const receive_task: local_task_id = @get_local_task_id(15);
+const stage_task: local_task_id = @get_local_task_id(16);
+const reduce_entry_0: local_task_id = @get_local_task_id(17);
+const reduce_entry_1: local_task_id = @get_local_task_id(18);
+const reduce_entry_2: local_task_id = @get_local_task_id(19);
+const reduce_entry_3: local_task_id = @get_local_task_id(20);
+
+const reduce = @import_module("third_party/cerebras_allreduce/layout.csl", .{
+  .colors = [1]color{reduce_color},
+  .entrypoints = [4]local_task_id{
+    reduce_entry_0,
+    reduce_entry_1,
+    reduce_entry_2,
+    reduce_entry_3,
+  },
+  .width = width,
+  .height = height,
+});
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+  .width = width,
+  .height = height,
+});
+
+const LineColors = struct {
+  receive_west: color,
+  send_east: color,
+  receive_east: color,
+  send_west: color,
+};
+
+fn line_colors(px: i16) LineColors {
+  const x_even: bool = (px % 2) == 0;
+  return LineColors{
+    .receive_west = if (x_even) C1 else C0,
+    .send_east = if (x_even) C0 else C1,
+    .receive_east = if (x_even) C2 else C3,
+    .send_west = if (x_even) C3 else C2,
+  };
+}
+
+layout {
+  // This first device envelope is intentionally a 3x1 causal line.  All three
+  // ranks receive exactly the same PE source and interpret uploaded records.
+  @comptime_assert(width == 3);
+  @comptime_assert(height == 1);
+  @comptime_assert(REDUCE_COLOR_ID == 8);
+  @set_rectangle(width, height);
+
+  var py: i16 = 0;
+  while (py < height) : (py += 1) {
+    var px: i16 = 0;
+    while (px < width) : (px += 1) {
+      const colors = line_colors(px);
+      @set_tile_code(px, py, "pe.csl", .{
+        .memcpy_params = memcpy.get_params(px),
+        .reduce_params = reduce.get_params(px, py),
+        .px = px,
+        .py = py,
+        .width = width,
+        .height = height,
+        .c_receive_west = colors.receive_west,
+        .c_send_east = colors.send_east,
+        .c_receive_east = colors.receive_east,
+        .c_send_west = colors.send_west,
+        .SEND_TASK = send_task,
+        .RECEIVE_TASK = receive_task,
+        .STAGE_TASK = stage_task,
+      });
+    }
+  }
+
+  @export_name("program", [*]u32, true);
+  @export_name("arena", [*]u32, true);
+  @export_name("status", [*]u32, true);
+  @export_name("trace", [*]u32, true);
+
+  @export_name("reset_and_validate", fn()void);
+  @export_name("run_program", fn()void);
+}

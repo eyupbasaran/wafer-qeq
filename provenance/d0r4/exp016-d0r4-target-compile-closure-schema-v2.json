@@ -1,0 +1,439 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:waferqeq:experiment016:d0r4-target-compile-closure:v2",
+  "title": "WaferQEq Experiment016 D0R4 target compile closure v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "advances_to_f0",
+    "artifacts",
+    "authority",
+    "compiled_output",
+    "core_seal",
+    "nonadvancing",
+    "outcome",
+    "schema",
+    "source_custody",
+    "verification",
+    "version"
+  ],
+  "properties": {
+    "advances_to_f0": {"type": "boolean"},
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempt_claim",
+        "offline_verification",
+        "receipt",
+        "receipt_sidecar",
+        "same_host_verification",
+        "sealed_archive",
+        "sealed_manifest"
+      ],
+      "properties": {
+        "attempt_claim": {
+          "$ref": "#/$defs/artifactBinding",
+          "properties": {"filename": {"const": "attempt.claim"}}
+        },
+        "offline_verification": {
+          "$ref": "#/$defs/artifactBinding",
+          "properties": {
+            "filename": {
+              "const": "exp016-d0r4-target-compile-verification-offline.json"
+            }
+          }
+        },
+        "receipt": {
+          "$ref": "#/$defs/artifactBinding",
+          "properties": {
+            "filename": {"const": "exp016-d0r4-target-compile-receipt.json"}
+          }
+        },
+        "receipt_sidecar": {
+          "$ref": "#/$defs/artifactBinding",
+          "properties": {
+            "filename": {"const": "exp016-d0r4-target-compile-receipt.sha256"}
+          }
+        },
+        "same_host_verification": {
+          "$ref": "#/$defs/artifactBinding",
+          "properties": {
+            "filename": {
+              "const": "exp016-d0r4-target-compile-verification-same-host.json"
+            }
+          }
+        },
+        "sealed_archive": {
+          "$ref": "#/$defs/artifactBinding",
+          "properties": {
+            "filename": {
+              "const": "exp016-d0r4-target-compile-v2-run-001-core-evidence-seal-v1.tar"
+            }
+          }
+        },
+        "sealed_manifest": {
+          "$ref": "#/$defs/artifactBinding",
+          "properties": {
+            "filename": {
+              "const": "exp016-d0r4-target-compile-v2-run-001-core-evidence-seal-v1.manifest.json"
+            }
+          }
+        }
+      }
+    },
+    "authority": {"$ref": "#/$defs/authority"},
+    "compiled_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "output_custody_established",
+        "quarantine_status",
+        "runtime_eligible"
+      ],
+      "properties": {
+        "output_custody_established": {"type": "boolean"},
+        "quarantine_status": {
+          "enum": [
+            "not-established-runtime-ineligible",
+            "quarantined-observation-only"
+          ]
+        },
+        "runtime_eligible": {"const": false}
+      }
+    },
+    "core_seal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "archive_format",
+        "canonical_profile",
+        "closure_inputs_bound",
+        "complete_campaign_bound",
+        "manifest_schema",
+        "member_count",
+        "regular_file_count",
+        "required_closure_inputs_sha256",
+        "total_regular_bytes"
+      ],
+      "properties": {
+        "archive_format": {"const": "ustar"},
+        "canonical_profile": {"const": "waferqeq.canonical-ustar.v1"},
+        "closure_inputs_bound": {"const": true},
+        "complete_campaign_bound": {"const": true},
+        "manifest_schema": {
+          "const": "waferqeq.experiment016.d0r4-core-evidence-seal-manifest.v2"
+        },
+        "member_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500000
+        },
+        "regular_file_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500000
+        },
+        "required_closure_inputs_sha256": {"$ref": "#/$defs/sha256"},
+        "total_regular_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4433395712
+        }
+      }
+    },
+    "nonadvancing": {"type": "boolean"},
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "class",
+        "reason_codes",
+        "status",
+        "target_compile_established"
+      ],
+      "properties": {
+        "class": {
+          "enum": [
+            "compiler-rejection",
+            "infrastructure-failure",
+            "success"
+          ]
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "maxItems": 1
+        },
+        "status": {
+          "enum": [
+            "exact-waferqeq-target-compile-recorded",
+            "invocation-failed-retained",
+            "verified-retained-target-compile-failure"
+          ]
+        },
+        "target_compile_established": {"type": "boolean"}
+      }
+    },
+    "schema": {
+      "const": "waferqeq.experiment016.d0r4-target-compile-closure.v2"
+    },
+    "source_custody": {
+      "oneOf": [
+        {"$ref": "#/$defs/sourceCustody"},
+        {"type": "null"}
+      ]
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compiler_observation_authenticated",
+        "eligible_for_f0_closure",
+        "offline_nonadvancing",
+        "offline_status",
+        "output_custody_authenticated",
+        "raw_advances_to_f0",
+        "raw_target_compile_established",
+        "same_host_checks_performed",
+        "same_host_status"
+      ],
+      "properties": {
+        "compiler_observation_authenticated": {"type": "boolean"},
+        "eligible_for_f0_closure": {"type": "boolean"},
+        "offline_nonadvancing": {"const": true},
+        "offline_status": {
+          "enum": [
+            "verified-exact-waferqeq-target-compile-recorded",
+            "verified-invocation-failed-retained",
+            "verified-retained-target-compile-failure"
+          ]
+        },
+        "output_custody_authenticated": {"type": "boolean"},
+        "raw_advances_to_f0": {"const": false},
+        "raw_target_compile_established": {"const": false},
+        "same_host_checks_performed": {"const": true},
+        "same_host_status": {
+          "enum": [
+            "verified-exact-waferqeq-target-compile-recorded",
+            "verified-invocation-failed-retained",
+            "verified-retained-target-compile-failure"
+          ]
+        }
+      }
+    },
+    "version": {"const": 2}
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "properties": {"class": {"const": "success"}},
+            "required": ["class"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "advances_to_f0": {"const": true},
+          "compiled_output": {
+            "properties": {
+              "output_custody_established": {"const": true},
+              "quarantine_status": {"const": "quarantined-observation-only"},
+              "runtime_eligible": {"const": false}
+            }
+          },
+          "nonadvancing": {"const": false},
+          "outcome": {
+            "properties": {
+              "reason_codes": {"const": []},
+              "status": {"const": "exact-waferqeq-target-compile-recorded"},
+              "target_compile_established": {"const": true}
+            }
+          },
+          "source_custody": {"$ref": "#/$defs/sourceCustody"},
+          "verification": {
+            "properties": {
+              "compiler_observation_authenticated": {"const": true},
+              "eligible_for_f0_closure": {"const": true},
+              "offline_status": {
+                "const": "verified-exact-waferqeq-target-compile-recorded"
+              },
+              "output_custody_authenticated": {"const": true},
+              "same_host_status": {
+                "const": "verified-exact-waferqeq-target-compile-recorded"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "properties": {"class": {"const": "compiler-rejection"}},
+            "required": ["class"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "advances_to_f0": {"const": false},
+          "compiled_output": {
+            "properties": {
+              "output_custody_established": {"const": false},
+              "quarantine_status": {
+                "const": "not-established-runtime-ineligible"
+              },
+              "runtime_eligible": {"const": false}
+            }
+          },
+          "nonadvancing": {"const": true},
+          "outcome": {
+            "properties": {
+              "reason_codes": {"const": ["compiler-rejected-waferqeq-target"]},
+              "status": {"const": "verified-retained-target-compile-failure"},
+              "target_compile_established": {"const": false}
+            }
+          },
+          "source_custody": {"$ref": "#/$defs/sourceCustody"},
+          "verification": {
+            "properties": {
+              "compiler_observation_authenticated": {"const": false},
+              "eligible_for_f0_closure": {"const": false},
+              "offline_status": {
+                "const": "verified-retained-target-compile-failure"
+              },
+              "output_custody_authenticated": {"const": false},
+              "same_host_status": {
+                "const": "verified-retained-target-compile-failure"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "properties": {"class": {"const": "infrastructure-failure"}},
+            "required": ["class"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "advances_to_f0": {"const": false},
+          "compiled_output": {
+            "properties": {
+              "output_custody_established": {"const": false},
+              "quarantine_status": {
+                "const": "not-established-runtime-ineligible"
+              },
+              "runtime_eligible": {"const": false}
+            }
+          },
+          "nonadvancing": {"const": true},
+          "outcome": {
+            "properties": {
+              "reason_codes": {
+                "minItems": 1,
+                "maxItems": 1,
+                "not": {"const": ["compiler-rejected-waferqeq-target"]}
+              },
+              "status": {"const": "invocation-failed-retained"},
+              "target_compile_established": {"const": false}
+            }
+          },
+          "verification": {
+            "properties": {
+              "compiler_observation_authenticated": {"const": false},
+              "eligible_for_f0_closure": {"const": false},
+              "offline_status": {
+                "const": "verified-invocation-failed-retained"
+              },
+              "output_custody_authenticated": {"const": false},
+              "same_host_status": {
+                "const": "verified-invocation-failed-retained"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "artifactBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filename", "sha256", "size_bytes"],
+      "properties": {
+        "filename": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "size_bytes": {"type": "integer", "minimum": 1}
+      }
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chemistry_claim",
+        "compile_promotion",
+        "compiler_observation",
+        "cycle_claim",
+        "execution",
+        "independent_scientific_result",
+        "materialization",
+        "performance_claim",
+        "production_claim",
+        "runtime_launch",
+        "simulator_launch",
+        "timing_analysis",
+        "trusted_compile",
+        "wse_launch"
+      ],
+      "properties": {
+        "chemistry_claim": {"const": false},
+        "compile_promotion": {"const": false},
+        "compiler_observation": {"const": true},
+        "cycle_claim": {"const": false},
+        "execution": {"const": false},
+        "independent_scientific_result": {"const": false},
+        "materialization": {"const": false},
+        "performance_claim": {"const": false},
+        "production_claim": {"const": false},
+        "runtime_launch": {"const": false},
+        "simulator_launch": {"const": false},
+        "timing_analysis": {"const": false},
+        "trusted_compile": {"const": false},
+        "wse_launch": {"const": false}
+      }
+    },
+    "sourceCustody": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "origin", "tag", "tag_object", "tree"],
+      "properties": {
+        "commit": {"$ref": "#/$defs/gitObjectId"},
+        "origin": {"const": "https://github.com/eyupbasaran/wafer-qeq.git"},
+        "tag": {"const": "private-d0r4-exp016-target-source-v2"},
+        "tag_object": {"$ref": "#/$defs/gitObjectId"},
+        "tree": {"$ref": "#/$defs/gitObjectId"}
+      }
+    },
+    "gitObjectId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}
