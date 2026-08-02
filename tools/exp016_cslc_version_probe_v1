@@ -1,0 +1,15 @@
+#!/usr/bin/dash
+set -eu
+
+if [ "$#" -ne 1 ] || [ "$1" != "--version" ]; then
+    exit 64
+fi
+
+unset CMADDR CS_IP_ADDR
+unset APPTAINERENV_CMADDR APPTAINERENV_CS_IP_ADDR
+unset SINGULARITYENV_CMADDR SINGULARITYENV_CS_IP_ADDR
+
+exec /usr/bin/apptainer exec --cleanenv \
+    /home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif \
+    /cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc-driver \
+    "$@"

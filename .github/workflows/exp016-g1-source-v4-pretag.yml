@@ -1,0 +1,629 @@
+name: Experiment016 G1-S source qualification v4 pretag
+
+on:
+  push:
+    branches:
+      - agent/private-g1-exp016-source-v4
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: exp016-g1-s-v4-pretag-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  qualify-g1-source-pretag:
+    name: Exact G1-S v4 pretag replica ${{ matrix.replica }}
+    if: >-
+      ${{
+        github.repository == 'eyupbasaran/wafer-qeq' &&
+        github.event_name == 'push' &&
+        github.ref_type == 'branch' &&
+        github.ref == 'refs/heads/agent/private-g1-exp016-source-v4' &&
+        github.ref_name == 'agent/private-g1-exp016-source-v4'
+      }}
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        replica:
+          - 1
+          - 2
+          - 3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      TZ: UTC
+      PYTHONHASHSEED: "0"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONNOUSERSITE: "1"
+      PYTHONUTF8: "1"
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+      PIP_CONFIG_FILE: /dev/null
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PIP_NO_INPUT: "1"
+      PIP_NO_CACHE_DIR: "1"
+      PIP_INDEX_URL: https://pypi.org/simple
+      PIP_EXTRA_INDEX_URL: ""
+      PIP_FIND_LINKS: ""
+      PIP_TRUSTED_HOST: ""
+      REPLICA_ID: ${{ matrix.replica }}
+      EVIDENCE_STEM: >-
+        exp016-g1-source-v4-replica-${{ matrix.replica }}-run-${{
+        github.run_id }}-attempt-${{ github.run_attempt }}
+
+    steps:
+      - name: Check out the exact branch event commit without credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+          lfs: false
+          submodules: false
+          show-progress: false
+          set-safe-directory: false
+
+      - name: Verify exact branch event custody and complete predecessor ancestry
+        run: |
+          set -euo pipefail
+          branch='agent/private-g1-exp016-source-v4'
+          branch_ref="refs/heads/${branch}"
+          g0_ref='refs/tags/private-g0-source-v2'
+          failed_v1_ref='refs/tags/private-g1-exp016-source-v1'
+          failed_v2_ref='refs/tags/private-g1-exp016-source-v2'
+          v2_failure_record_path='provenance/g1/exp016-g1-source-v2-ci-failure-record-v1.json'
+          v2_failure_record_expected_sha='2e96ce118b4e8a1ed3303e4d78f5b5f44218df036909e72fdef1c52794954dd3'
+          failed_v3_pretag_commit='53e52a70b1152bc569098d3dbe88c62d0de02e22'
+          failed_v3_pretag_record_path='provenance/g1/exp016-g1-source-v3-hosted-pretag-failure-record-v1.json'
+          failed_v3_pretag_record_expected_sha='5ff3556cf2c8f0abac7d12f6accff644b228d0abeb501bb73e76aa3efb2bfe70'
+          qualified_v3_ref='refs/tags/private-g1-exp016-source-v3'
+          qualified_v3_tag_object='7fa1b0842d6886ada38cbb14c09da9c647e70dff'
+          qualified_v3_commit='75f7c64d9c6ba5893b8d6fbe887f4ebf8a49ed33'
+          qualified_v3_tree='c5956848fb52d45e2d47e3d8a086fe6c04dec8d6'
+          qualified_v3_path_count='206'
+
+          test "${GITHUB_REPOSITORY}" = 'eyupbasaran/wafer-qeq'
+          test "${GITHUB_EVENT_NAME}" = 'push'
+          test "${GITHUB_REF_TYPE}" = 'branch'
+          test "${GITHUB_REF_NAME}" = "${branch}"
+          test "${GITHUB_REF}" = "${branch_ref}"
+          test "$(git cat-file -t "${g0_ref}")" = 'tag'
+          test "$(git cat-file -t "${failed_v1_ref}")" = 'tag'
+          test "$(git cat-file -t "${failed_v2_ref}")" = 'tag'
+          test "$(git cat-file -t "${qualified_v3_ref}")" = 'tag'
+          test "$(git rev-parse "${qualified_v3_ref}")" = \
+            "${qualified_v3_tag_object}"
+          test "$(git rev-parse "${qualified_v3_ref}^{commit}")" = \
+            "${qualified_v3_commit}"
+          test "$(git rev-parse "${qualified_v3_ref}^{tree}")" = \
+            "${qualified_v3_tree}"
+          test "$(git ls-tree -r --name-only "${qualified_v3_commit}" | \
+            wc -l | tr -d '[:space:]')" = "${qualified_v3_path_count}"
+          test "$(git rev-parse "${g0_ref}")" = \
+            'c12837f173799602ae19e7232279c9ec08cb610a'
+          g0_commit="$(git rev-parse "${g0_ref}^{commit}")"
+          test "${g0_commit}" = \
+            'a29d94637e2e4cab3c217ad6f28db26f588dde14'
+          test "$(git rev-parse "${failed_v1_ref}")" = \
+            '0acd11cc226174738de2752c9ce06c587d04322b'
+          test "$(git rev-parse "${failed_v1_ref}^{commit}")" = \
+            '9957a4c1e9a92919236c1ca51772d52d4fd9a2dd'
+          test "$(git rev-parse "${failed_v2_ref}")" = \
+            '43e2235f77d9444ae9fa189e094c86808f9d9005'
+          failed_v2_commit="$(git rev-parse "${failed_v2_ref}^{commit}")"
+          test "${failed_v2_commit}" = \
+            'cc2b4726846710a9127595069fd5136c88ded3e9'
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          test -z "$(git symbolic-ref -q HEAD || true)"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          git merge-base --is-ancestor \
+            "${g0_commit}" \
+            "${GITHUB_SHA}"
+          git merge-base --is-ancestor \
+            "${failed_v2_commit}" \
+            "${GITHUB_SHA}"
+          git merge-base --is-ancestor \
+            "${failed_v3_pretag_commit}" \
+            "${GITHUB_SHA}"
+          git merge-base --is-ancestor \
+            "${qualified_v3_commit}" \
+            "${GITHUB_SHA}"
+
+          v2_failure_record_sha="$(sha256sum \
+            "${v2_failure_record_path}" | cut -d ' ' -f 1)"
+          test "${v2_failure_record_sha}" = \
+            "${v2_failure_record_expected_sha}"
+          failed_v3_pretag_record_sha="$(sha256sum \
+            "${failed_v3_pretag_record_path}" | cut -d ' ' -f 1)"
+          test "${failed_v3_pretag_record_sha}" = \
+            "${failed_v3_pretag_record_expected_sha}"
+
+      - name: Set up exact CPython 3.12.3
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12.3"
+          architecture: x64
+          check-latest: false
+
+      - name: Verify exact successful qualified v3 parent evidence
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -I -B - <<'PY'
+          import hashlib
+          import io
+          import json
+          import os
+          import re
+          import stat
+          import urllib.request
+          import zipfile
+          from pathlib import PurePosixPath
+
+          repository = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GITHUB_TOKEN"]
+          assert repository == "eyupbasaran/wafer-qeq"
+          assert token
+
+          parent = {
+              "tag_object": "7fa1b0842d6886ada38cbb14c09da9c647e70dff",
+              "commit": "75f7c64d9c6ba5893b8d6fbe887f4ebf8a49ed33",
+              "tree": "c5956848fb52d45e2d47e3d8a086fe6c04dec8d6",
+              "path_count": 206,
+              "run_id": 30439974088,
+              "run_attempt": 1,
+              "job_id": 90536676339,
+              "artifact_id": 8719024467,
+              "artifact_name": (
+                  "exp016-g1-source-v3-"
+                  "75f7c64d9c6ba5893b8d6fbe887f4ebf8a49ed33-"
+                  "30439974088-1"
+              ),
+              "artifact_digest": (
+                  "sha256:1c7beb33b143b9454e9074ab64c9755b389b72540b520e0822458d1e6de32a7f"
+              ),
+              "artifact_size": 99864,
+              "receipt_sha256": (
+                  "c1e04a0b04b8e19dae8335f49a49744b66299a8d84d9f1e48b5c98236da2e98b"
+              ),
+              "receipt_size": 7767,
+              "outer_sha256": (
+                  "301b6da185e99ba990f8c3a889b8d35c32ae98fb16282547e6d1beabbdabdf9c"
+              ),
+          }
+          assert re.fullmatch(r"[0-9a-f]{40}", parent["tag_object"])
+          assert re.fullmatch(r"[0-9a-f]{40}", parent["commit"])
+          assert re.fullmatch(r"[0-9a-f]{40}", parent["tree"])
+
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "waferqeq-exp016-g1-v4-pretag-parent-verifier",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          def get_bytes(url: str, maximum: int) -> bytes:
+              request = urllib.request.Request(url, headers=headers, method="GET")
+              request.add_unredirected_header(
+                  "Authorization", f"Bearer {token}"
+              )
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  assert response.status == 200
+                  payload = response.read(maximum + 1)
+              assert len(payload) <= maximum
+              return payload
+
+          def api(path: str) -> object:
+              return json.loads(
+                  get_bytes(
+                      f"https://api.github.com/repos/{repository}{path}",
+                      4 * 1024 * 1024,
+                  )
+              )
+
+          run = api(f"/actions/runs/{parent['run_id']}")
+          assert isinstance(run, dict)
+          assert run["id"] == parent["run_id"]
+          assert run["name"] == "Experiment016 G1-S source qualification v3"
+          assert run["path"] == ".github/workflows/exp016-g1-source-v3.yml"
+          assert run["event"] == "push"
+          assert run["status"] == "completed"
+          assert run["conclusion"] == "success"
+          assert run["run_attempt"] == parent["run_attempt"]
+          assert run["previous_attempt_url"] is None
+          assert run["head_branch"] == "private-g1-exp016-source-v3"
+          assert run["head_sha"] == parent["commit"]
+          assert run["head_commit"]["id"] == parent["commit"]
+          assert run["repository"]["full_name"] == repository
+          assert run["head_repository"]["full_name"] == repository
+
+          jobs_response = api(f"/actions/runs/{parent['run_id']}/jobs?per_page=100")
+          assert isinstance(jobs_response, dict)
+          jobs = jobs_response["jobs"]
+          assert jobs_response["total_count"] == 1
+          assert isinstance(jobs, list) and len(jobs) == 1
+          job = jobs[0]
+          assert job["id"] == parent["job_id"]
+          assert job["name"] == "Exact G1-S Linux source gate v3"
+          assert job["status"] == "completed"
+          assert job["conclusion"] == "success"
+          assert job["run_attempt"] == parent["run_attempt"]
+          assert job["head_sha"] == parent["commit"]
+
+          artifact_response = api(
+              f"/actions/runs/{parent['run_id']}/artifacts?per_page=100"
+          )
+          assert isinstance(artifact_response, dict)
+          artifacts = artifact_response["artifacts"]
+          assert artifact_response["total_count"] == 1
+          assert isinstance(artifacts, list) and len(artifacts) == 1
+          artifact = artifacts[0]
+          assert artifact["id"] == parent["artifact_id"]
+          assert artifact["name"] == parent["artifact_name"]
+          assert artifact["digest"] == parent["artifact_digest"]
+          assert artifact["size_in_bytes"] == parent["artifact_size"]
+          assert artifact["expired"] is False
+          workflow_run = artifact["workflow_run"]
+          assert workflow_run["id"] == parent["run_id"]
+          assert workflow_run["head_branch"] == "private-g1-exp016-source-v3"
+          assert workflow_run["head_sha"] == parent["commit"]
+
+          expected_url = (
+              f"https://api.github.com/repos/{repository}/actions/"
+              f"artifacts/{parent['artifact_id']}/zip"
+          )
+          assert artifact["archive_download_url"] == expected_url
+          archive_payload = get_bytes(expected_url, 32 * 1024 * 1024)
+          assert len(archive_payload) == parent["artifact_size"]
+          assert "sha256:" + hashlib.sha256(archive_payload).hexdigest() == (
+              parent["artifact_digest"]
+          )
+
+          stem = "exp016-g1-source-v3"
+          expected_names = (
+              f"{stem}.receipt.json",
+              f"{stem}.junit.xml",
+              f"{stem}.stdout.txt",
+              f"{stem}.stderr.txt",
+              f"{stem}.outer-result.json",
+              f"{stem}.external.sha256",
+              "exp016-g1-host-provenance.txt",
+              "exp016-g1-installed-packages.txt",
+          )
+          members: dict[str, bytes] = {}
+          total_uncompressed = 0
+          with zipfile.ZipFile(io.BytesIO(archive_payload), mode="r") as archive:
+              infos = archive.infolist()
+              assert len(infos) == len(expected_names)
+              assert len({info.filename for info in infos}) == len(infos)
+              assert {info.filename for info in infos} == set(expected_names)
+              for info in infos:
+                  name = info.filename
+                  pure = PurePosixPath(name)
+                  assert 92 not in name.encode()
+                  assert not pure.is_absolute()
+                  assert pure.parts == (name,)
+                  assert name not in {".", ".."}
+                  assert not info.is_dir()
+                  assert info.flag_bits & 0x1 == 0
+                  file_type = (info.external_attr >> 16) & 0o170000
+                  assert file_type in {0, stat.S_IFREG}
+                  assert 0 <= info.file_size <= 16 * 1024 * 1024
+                  total_uncompressed += info.file_size
+                  assert total_uncompressed <= 32 * 1024 * 1024
+                  with archive.open(info, mode="r") as member:
+                      payload = member.read(16 * 1024 * 1024 + 1)
+                  assert len(payload) == info.file_size
+                  members[name] = payload
+
+          digest_names = (
+              f"{stem}.receipt.json",
+              f"{stem}.junit.xml",
+              f"{stem}.stdout.txt",
+              f"{stem}.stderr.txt",
+              f"{stem}.outer-result.json",
+          )
+          digest_payload = members[f"{stem}.external.sha256"]
+          digest_text = digest_payload.decode("ascii")
+          assert digest_text.endswith("\n")
+          digest_lines = digest_text.splitlines()
+          assert len(digest_lines) == len(digest_names)
+          for line, name in zip(digest_lines, digest_names, strict=True):
+              match = re.fullmatch(r"([0-9a-f]{64})  ([A-Za-z0-9._-]+)", line)
+              assert match is not None
+              assert match.group(2) == name
+              assert match.group(1) == hashlib.sha256(members[name]).hexdigest()
+
+          receipt_payload = members[f"{stem}.receipt.json"]
+          outer_payload = members[f"{stem}.outer-result.json"]
+          assert len(receipt_payload) == parent["receipt_size"]
+          assert hashlib.sha256(receipt_payload).hexdigest() == (
+              parent["receipt_sha256"]
+          )
+          assert hashlib.sha256(outer_payload).hexdigest() == parent["outer_sha256"]
+          receipt = json.loads(receipt_payload)
+          outer = json.loads(outer_payload)
+          assert receipt["status"] == "pass"
+          assert outer["status"] == "verified"
+          assert outer["receipt_sha256"] == parent["receipt_sha256"]
+          PY
+
+      - name: Require frozen source host and lock bytes
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "x86_64"
+          grep -qx 'ID=ubuntu' /etc/os-release
+          grep -qx 'VERSION_ID="24.04"' /etc/os-release
+          python -I -c 'import platform, sys; assert platform.python_implementation() == "CPython"; assert sys.version_info[:3] == (3, 12, 3)'
+          command -v git > /dev/null
+          test -x /usr/bin/cc
+          printf '%s  %s\n' \
+            '6d0f2d3600b25e7feaa2283dc2ef03cb598ce94cb88b0586da46f938602ed51b' \
+            'requirements/linux-py312-dev-formal.txt' \
+            '9942c5707c1486dad29df31f73910ae72c559caa2e44fc2c246d66e4202dc62e' \
+            'requirements/linux-py312-runtime-constraints.txt' \
+            | sha256sum --check --strict -
+
+      - name: Install the hash-locked G1-S Python closure into a fresh venv
+        run: |
+          set -euo pipefail
+          python -I -m venv "${RUNNER_TEMP}/exp016-g1-venv"
+          "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -I -m pip install \
+            --require-hashes \
+            --only-binary=:all: \
+            --no-cache-dir \
+            --no-deps \
+            -r requirements/linux-py312-dev-formal.txt
+          "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -I -m pip check
+
+      - name: Capture non-qualifying host, process, Git, and dependency provenance
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          evidence_dir="${RUNNER_TEMP}/${EVIDENCE_STEM}"
+          install -d -m 700 "${evidence_dir}"
+          {
+            printf 'MATRIX_REPLICA=%s\n' "${REPLICA_ID}"
+            printf 'EVIDENCE_STEM=%s\n' "${EVIDENCE_STEM}"
+            printf 'GITHUB_REPOSITORY=%s\n' "${GITHUB_REPOSITORY:-}"
+            printf 'GITHUB_EVENT_NAME=%s\n' "${GITHUB_EVENT_NAME:-}"
+            printf 'GITHUB_REF=%s\n' "${GITHUB_REF:-}"
+            printf 'GITHUB_REF_NAME=%s\n' "${GITHUB_REF_NAME:-}"
+            printf 'GITHUB_REF_TYPE=%s\n' "${GITHUB_REF_TYPE:-}"
+            printf 'GITHUB_SHA=%s\n' "${GITHUB_SHA:-}"
+            printf 'GITHUB_RUN_ID=%s\n' "${GITHUB_RUN_ID:-}"
+            printf 'GITHUB_RUN_ATTEMPT=%s\n' "${GITHUB_RUN_ATTEMPT:-}"
+            printf 'GITHUB_WORKFLOW_REF=%s\n' "${GITHUB_WORKFLOW_REF:-}"
+            printf 'GITHUB_WORKFLOW_SHA=%s\n' "${GITHUB_WORKFLOW_SHA:-}"
+            printf 'RUNNER_OS=%s\n' "${RUNNER_OS:-}"
+            printf 'RUNNER_ARCH=%s\n' "${RUNNER_ARCH:-}"
+            printf 'ImageOS=%s\n' "${ImageOS:-}"
+            printf 'ImageVersion=%s\n' "${ImageVersion:-}"
+            printf '%s\n' \
+              'AMBIENT_TOOL_IDENTITIES_QUALIFYING=false'
+            printf '%s\n' \
+              'AMBIENT_PROCESS_LIMIT_PROVENANCE_QUALIFYING=false'
+            ambient_uid="$(id -ru)"
+            ambient_uid_process_count="$(
+              ps -U "${ambient_uid}" -o pid= | wc -l | tr -d '[:space:]'
+            )"
+            printf 'AMBIENT_REAL_UID=%s\n' "${ambient_uid}"
+            printf 'AMBIENT_UID_PROCESS_COUNT=%s\n' \
+              "${ambient_uid_process_count}"
+            printf 'CURRENT_ULIMIT_NPROC=%s\n' "$(ulimit -u)"
+            printf '%s\n' 'CURRENT_ULIMIT_ALL_BEGIN'
+            ulimit -a
+            printf '%s\n' 'CURRENT_ULIMIT_ALL_END'
+            uname -a
+            cat /etc/os-release
+            python -VV
+            python -I -m pip --version
+            if command -v git > /dev/null 2>&1; then
+              command -v git
+              git --version
+              printf 'GIT_HEAD=%s\n' "$(git rev-parse HEAD)"
+              printf '%s\n' 'GIT_STATUS_PORCELAIN_BEGIN'
+              git status --porcelain=v1 --untracked-files=all
+              printf '%s\n' 'GIT_STATUS_PORCELAIN_END'
+              printf '%s\n' 'GIT_CUSTODY_TAGS_BEGIN'
+              git for-each-ref \
+                --format='%(refname) %(objecttype) %(objectname) %(*objectname)' \
+                refs/tags/private-g0-source-v2 \
+                refs/tags/private-g1-exp016-source-v1 \
+                refs/tags/private-g1-exp016-source-v2 \
+                refs/tags/private-g1-exp016-source-v3
+              printf '%s\n' 'GIT_CUSTODY_TAGS_END'
+            else
+              printf '%s\n' 'git unavailable'
+            fi
+            if test -x /usr/bin/cc; then
+              command -v cc
+              readlink -f /usr/bin/cc
+              /usr/bin/cc --version
+              /usr/bin/cc -dumpfullversion -dumpversion
+              /usr/bin/cc -dumpmachine
+            else
+              printf '%s\n' 'cc unavailable'
+            fi
+          } > "${evidence_dir}/exp016-g1-host-provenance.txt" 2>&1
+
+          if test -x "${RUNNER_TEMP}/exp016-g1-venv/bin/python"; then
+            "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -I -m pip list --format=freeze \
+              | LC_ALL=C sort \
+              > "${evidence_dir}/exp016-g1-installed-packages.txt"
+          else
+            printf '%s\n' 'fresh venv unavailable' \
+              > "${evidence_dir}/exp016-g1-installed-packages.txt"
+          fi
+
+      - name: Run fixed portability stress in 100 fresh processes
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence_dir="${RUNNER_TEMP}/${EVIDENCE_STEM}"
+          stress_log="${evidence_dir}/exp016-g1-source-v4.portability-stress.txt"
+          install -d -m 700 "${evidence_dir}"
+          : > "${stress_log}"
+          {
+            printf 'schema=waferqeq.exp016.g1-v4-portability-stress-log.v1\n'
+            printf 'replica=%s\n' "${REPLICA_ID}"
+            printf 'commit=%s\n' "${GITHUB_SHA}"
+            printf 'repetitions_required=100\n'
+            printf 'real_uid=%s\n' "$(id -ru)"
+            ambient_uid_process_count="$(
+              ps -U "$(id -ru)" -o pid= | wc -l | tr -d '[:space:]'
+            )"
+            printf 'ambient_uid_process_count=%s\n' "${ambient_uid_process_count}"
+            printf 'ulimit_nproc=%s\n' "$(ulimit -u)"
+            printf 'git_path=%s\n' "$(command -v git)"
+            git --version
+            sha256sum "$(readlink -f "$(command -v git)")"
+            sha256sum \
+              experiments/016_generic_csl_backend/observation_supervisor.py \
+              tests/test_experiment016_observation_supervisor.py
+          } >> "${stress_log}" 2>&1
+
+          timeout_node='tests/test_experiment016_observation_supervisor.py::test_descendant_holding_pipes_cannot_extend_deadline'
+          git_node='tests/test_experiment016_observation_supervisor.py::test_git_preflight_accepts_exact_seal_then_rejects_dirty_tree'
+          for iteration in $(seq 1 100); do
+            iteration_root="${RUNNER_TEMP}/exp016-g1-v4-stress-replica-${REPLICA_ID}-${iteration}"
+            test ! -e "${iteration_root}"
+            install -d -m 700 "${iteration_root}"
+            printf 'iteration=%03d started_at_utc=%s\n' \
+              "${iteration}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              >> "${stress_log}"
+            if PYTHONPATH="${GITHUB_WORKSPACE}/src" \
+              "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -B -m pytest \
+              -c /dev/null \
+              --rootdir="${GITHUB_WORKSPACE}" \
+              --confcutdir="${GITHUB_WORKSPACE}" \
+              -q \
+              --noconftest \
+              --strict-config \
+              --strict-markers \
+              -p no:cacheprovider \
+              -W error \
+              --color=no \
+              -o 'markers=artifact_required: requires an external artifact' \
+              --basetemp="${iteration_root}/pytest-basetemp" \
+              "${timeout_node}" \
+              "${git_node}" \
+              >> "${stress_log}" 2>&1; then
+              printf 'iteration=%03d status=pass finished_at_utc=%s\n' \
+                "${iteration}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                >> "${stress_log}"
+            else
+              printf 'iteration=%03d status=fail finished_at_utc=%s\n' \
+                "${iteration}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                >> "${stress_log}"
+              exit 1
+            fi
+          done
+          printf 'repetitions_passed=100\n' >> "${stress_log}"
+
+      - name: Run the sole G1-S v4 qualifying entrypoint
+        id: g1_source
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence_dir="${RUNNER_TEMP}/${EVIDENCE_STEM}"
+          "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -I -B \
+            tools/run_exp016_g1_source_gate.py \
+            --contract provenance/g1/exp016-g1-linux-source-gate-v6.json \
+            --workspace "${GITHUB_WORKSPACE}" \
+            --receipt "${evidence_dir}/exp016-g1-source-v4.receipt.json"
+
+      - name: Independently verify the closed v4 receipt and source inventory
+        id: outer_verify
+        if: ${{ always() && steps.g1_source.outcome != 'skipped' }}
+        run: |
+          set -euo pipefail
+          evidence_dir="${RUNNER_TEMP}/${EVIDENCE_STEM}"
+          "${RUNNER_TEMP}/exp016-g1-venv/bin/python" -I -B \
+            tools/verify_exp016_g1_source_receipt.py \
+            --workspace "${GITHUB_WORKSPACE}" \
+            --evidence-dir "${evidence_dir}" \
+            > "${evidence_dir}/exp016-g1-source-v4.outer-result.json"
+
+      - name: Close exact external evidence digests once
+        id: close_evidence
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence_dir="${RUNNER_TEMP}/${EVIDENCE_STEM}"
+          install -d -m 700 "${evidence_dir}"
+
+          evidence_names=(
+            exp016-g1-source-v4.receipt.json
+            exp016-g1-source-v4.junit.xml
+            exp016-g1-source-v4.stdout.txt
+            exp016-g1-source-v4.stderr.txt
+            exp016-g1-source-v4.outer-result.json
+            exp016-g1-host-provenance.txt
+            exp016-g1-installed-packages.txt
+            exp016-g1-source-v4.portability-stress.txt
+          )
+          test "${#evidence_names[@]}" -eq 8
+          for name in "${evidence_names[@]}"; do
+            path="${evidence_dir}/${name}"
+            if ! test -e "${path}" && ! test -L "${path}"; then
+              # Post-verification transport placeholder; not execution evidence.
+              (set -o noclobber; : > "${path}")
+            fi
+            test ! -L "${path}"
+            test -f "${path}"
+          done
+
+          digest_names=(
+            exp016-g1-source-v4.receipt.json
+            exp016-g1-source-v4.junit.xml
+            exp016-g1-source-v4.stdout.txt
+            exp016-g1-source-v4.stderr.txt
+            exp016-g1-source-v4.outer-result.json
+            exp016-g1-source-v4.portability-stress.txt
+          )
+          test "${#digest_names[@]}" -eq 6
+          digest_path="${evidence_dir}/exp016-g1-source-v4.external.sha256"
+          test ! -e "${digest_path}"
+          test ! -L "${digest_path}"
+          (set -o noclobber; : > "${digest_path}")
+          for name in "${digest_names[@]}"; do
+            (cd "${evidence_dir}" && sha256sum -- "${name}") >> \
+              "${digest_path}"
+          done
+          test ! -L "${digest_path}"
+          test -f "${digest_path}"
+          test "$(wc -l < "${digest_path}" | tr -d '[:space:]')" -eq 6
+
+      - name: Always upload the exact nine-file replica evidence set
+        if: ${{ always() && steps.close_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ env.EVIDENCE_STEM }}
+          path: |
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v4.receipt.json
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v4.junit.xml
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v4.stdout.txt
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v4.stderr.txt
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v4.outer-result.json
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v4.external.sha256
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-host-provenance.txt
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-installed-packages.txt
+            ${{ runner.temp }}/${{ env.EVIDENCE_STEM }}/exp016-g1-source-v4.portability-stress.txt
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+          include-hidden-files: true
+          overwrite: false

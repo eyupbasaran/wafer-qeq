@@ -1,0 +1,341 @@
+{
+  "schema": "waferqeq.exp016.g1l-sdk-runtime-contract.v1",
+  "version": 1,
+  "state": "frozen-after-nonqualifying-p0-before-g1l",
+  "owner": {
+    "name": "Eyüp Başaran",
+    "github": "eyupbasaran",
+    "email": "ebasaran21@ku.edu.tr"
+  },
+  "p0_inventory": {
+    "classification": "nonqualifying-read-only-host-inventory",
+    "observed_utc": "2026-07-29T10:22:45Z",
+    "host": "ip-172-31-47-234",
+    "public_ip_at_observation": "13.60.232.230",
+    "qualifying_evidence": false,
+    "compiler_invoked": false,
+    "simulator_invoked": false,
+    "timing_eligible": false,
+    "exclusive_vm_claimed": false,
+    "nonexclusive_reason": "The self-hosted GitHub Actions listener was active during P0; P0 was discovery only.",
+    "discovery_failure_retained": "The documented /opt/cerebras/bin/cs_python candidate was absent. P0 resolved the actual in-SIF Python path before the prospective contract was frozen."
+  },
+  "repository": {
+    "g0_parent_tag": "private-g0-source-v2",
+    "g0_parent_commit": "a29d94637e2e4cab3c217ad6f28db26f588dde14",
+    "parent_g1_source_tag": "private-g1-exp016-source-v3",
+    "parent_g1_source_commit": "75f7c64d9c6ba5893b8d6fbe887f4ebf8a49ed33",
+    "parent_g1_source_tag_object": "7fa1b0842d6886ada38cbb14c09da9c647e70dff",
+    "control_bindings": {
+      "collector": {
+        "path": "tools/run_exp016_g1l_host_qualification.py",
+        "sha256": "b60974a28e00df84b4a9a8089067a26055e7f04010ee6a71aba861fc7a531d22",
+        "size_bytes": 102635
+      },
+      "independent_verifier": {
+        "path": "tools/verify_exp016_g1l_host_qualification_receipt.py",
+        "sha256": "83c277dd628a3547b0eb0e2bafd833fece9b9f043f4a30af77725966807b9121",
+        "size_bytes": 93813
+      },
+      "pure_receipt_contract": {
+        "path": "experiments/016_generic_csl_backend/g1l_contract.py",
+        "sha256": "77d83ad74778b3628c103fe8f2a370ff28033cc53950ee209cc1bb5d26bcb9b8",
+        "size_bytes": 54647
+      }
+    },
+    "qualifying_source_tag": "private-g1-exp016-source-v4",
+    "origin": "https://github.com/eyupbasaran/wafer-qeq.git",
+    "source_gate_contract_path": "provenance/g1/exp016-g1-linux-source-gate-v6.json",
+    "source_manifest_path": "provenance/g1/exp016-g1-source-manifest-v4.jsonl",
+    "qualifying_source_must_be_clean": true,
+    "qualifying_source_tag_must_be_annotated": true,
+    "qualifying_source_manifest_equality_required": true,
+    "qualifying_source_gate_receipt_binding_required": true,
+    "direct_g1s_to_g1l_sequencing_required": true
+  },
+  "platform": {
+    "os_id": "ubuntu",
+    "os_version_id": "24.04",
+    "os_release_sha256": "01af466feb100306498c86aa6bad1815e33036019aa34d4362c20f374ea5c829",
+    "architecture": "x86_64",
+    "host_python": "CPython 3.12.3",
+    "sdk_python": "CPython 3.11.8",
+    "required_host_distributions": {
+      "iniconfig": "2.3.0",
+      "numpy": "2.4.6",
+      "packaging": "26.2",
+      "pluggy": "1.6.0",
+      "pygments": "2.20.0",
+      "pytest": "9.1.1",
+      "ruff": "0.16.0",
+      "scipy": "1.17.1"
+    }
+  },
+  "host_controls": {
+    "exclusive_vm_required": true,
+    "concurrent_experiments_allowed": false,
+    "self_hosted_actions_runner_must_be_stopped": true,
+    "fresh_campaign_root_required": true,
+    "campaign_root_mode_octal": "0700",
+    "exclusive_compiler_simulator_lock_required": true,
+    "pre_and_post_process_census_required": true,
+    "continuous_same_uid_process_monitor_required": true,
+    "continuous_process_monitor_interval_milliseconds": 50,
+    "allowed_resident_same_uid_policy": "exact-user-systemd-and-sd-pam-parent-cgroup-v1",
+    "network_state_recording_required": true,
+    "bounded_process_groups_required": true,
+    "process_termination_grace_seconds": 10,
+    "zero_remaining_descendants_required": true,
+    "retain_every_attempt": true,
+    "one_shot_attempt_claim_required": true,
+    "claim_boundary": "non-hostile-dedicated-vm-identity-qualification-no-performance-evidence-v1"
+  },
+  "environment_policy": {
+    "inherit_parent_environment": false,
+    "forbidden_names_case_insensitive": [
+      "CMADDR",
+      "CS_IP_ADDR"
+    ],
+    "forbidden_container_alias_prefixes_case_insensitive": [
+      "APPTAINERENV_",
+      "SINGULARITYENV_"
+    ],
+    "literal_child_environment": {
+      "HOME": "{campaign_root}/home",
+      "LANG": "C",
+      "LC_ALL": "C",
+      "PATH": "/usr/bin:/bin",
+      "PYTHONHASHSEED": "0",
+      "TZ": "UTC",
+      "APPTAINER_CACHEDIR": "{campaign_root}/apptainer-cache",
+      "APPTAINER_TMPDIR": "{campaign_root}/apptainer-tmp"
+    }
+  },
+  "external_tcb": {
+    "sdk_directory": "/home/ubuntu/software/cerebras/sdk/cs_sdk",
+    "sdk_sif": {
+      "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif",
+      "size_bytes": 3456897024,
+      "mode_octal": "0755",
+      "sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"
+    },
+    "sdk_wrappers": [
+      {
+        "role": "cslc",
+        "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/cslc",
+        "size_bytes": 413,
+        "mode_octal": "0755",
+        "sha256": "e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3"
+      },
+      {
+        "role": "cs_python",
+        "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+        "size_bytes": 881,
+        "mode_octal": "0755",
+        "sha256": "62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6"
+      },
+      {
+        "role": "sdk_debug_shell",
+        "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk_debug_shell",
+        "size_bytes": 2054,
+        "mode_octal": "0755",
+        "sha256": "d6c4cf9ac6932855cd72d7ea22e343bc9e70eeca48646aaa43f5c7559e4ecfb9"
+      }
+    ],
+    "version_probe": {
+      "repository_path": "tools/exp016_cslc_version_probe_v1",
+      "size_bytes": 456,
+      "mode_octal": "0755",
+      "sha256": "2068a42b0e15c1365925d93360646aa55d192db9e24af437105c4c6bd0d99cdd",
+      "interpreter_path": "/usr/bin/dash",
+      "interpreter_mode_octal": "0755",
+      "interpreter_size_bytes": 129784,
+      "interpreter_sha256": "86d31f6fb799e91fa21bad341484564510ca287703a16e9e46c53338776f4f42"
+    },
+    "apptainer": {
+      "path": "/usr/bin/apptainer",
+      "size_bytes": 47876784,
+      "mode_octal": "0755",
+      "sha256": "7f9fa6634edee89b860747c2344589769bf5412ccb7f6df578fadd10a8dab583",
+      "version_stdout": "1.5.1\n",
+      "version_stdout_sha256": "dfe7d71b3f428eb73ed853f8fded65e2986896e21d69f45ebf06bb623b450e14",
+      "buildcfg_stdout_sha256": "445f295046cc3f2f9f2bff4a11b0510cc1278c419fb9b26951d2457c99394071",
+      "buildcfg": {
+        "LIBEXECDIR": "/usr/libexec",
+        "SYSCONFDIR": "/etc",
+        "APPTAINER_CONFDIR": "/etc/apptainer",
+        "APPTAINER_CONF_FILE": "/etc/apptainer/apptainer.conf",
+        "APPTAINER_SUID_INSTALL": "0"
+      },
+      "dynamic_closure": [
+        {
+          "path": "/lib/x86_64-linux-gnu/libseccomp.so.2",
+          "size_bytes": 125360,
+          "sha256": "b4d9140a7797ccf3ac14f5d9d579b64f157111662940cb8330c632b11a8cea8e"
+        },
+        {
+          "path": "/lib/x86_64-linux-gnu/libc.so.6",
+          "size_bytes": 2125328,
+          "sha256": "8db37cf3f2169f59a0f07ef1fea308c35656668c64c8ff294e1860f4121eb161"
+        },
+        {
+          "path": "/lib64/ld-linux-x86-64.so.2",
+          "size_bytes": 236616,
+          "sha256": "cd4df4f3c7b83673d61189bf2eaebd33ca4f2853ab9772b8a25e025ef99b1e81"
+        }
+      ],
+      "config_closure": [
+        {"path": "/etc/apptainer/apptainer.conf", "size_bytes": 18897, "sha256": "cf5e096fb5407d32cf797b181b3b450aad4bc695044ee6fb4d5ffd8303c48c00"},
+        {"path": "/etc/apptainer/capability.json", "size_bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+        {"path": "/etc/apptainer/cgroups/cgroups.toml", "size_bytes": 3709, "sha256": "628df6b1100755183fafe1ce6280df8dcb0bb4c08b44e9d98af8a0fc24aa1836"},
+        {"path": "/etc/apptainer/dmtcp-conf.yaml", "size_bytes": 1046, "sha256": "e9b58c4b7df51a4c6e1bf098876cc8c8c7731fb413d54f7daf70ab713719c616"},
+        {"path": "/etc/apptainer/ecl.toml", "size_bytes": 1904, "sha256": "c8a61dc57868668478306c415cc41f490dbe01fb3f5a0d980278d5f766747b74"},
+        {"path": "/etc/apptainer/global-pgp-public", "size_bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+        {"path": "/etc/apptainer/network/00_bridge.conflist", "size_bytes": 601, "sha256": "d8fc0b69e71a779d49a66495535b19992cfb5f7863e630c02efa7af1ee502551"},
+        {"path": "/etc/apptainer/network/10_ptp.conflist", "size_bytes": 534, "sha256": "9a3ea07e02b85e87c9a35851e27898ef2b7d75c5fc6b8daefc04396e3b3d3941"},
+        {"path": "/etc/apptainer/network/20_ipvlan.conflist", "size_bytes": 513, "sha256": "d0545b9c3e4c466c64a4b8e07a791971717a47f187c5efcc6ef614fdc67e0df7"},
+        {"path": "/etc/apptainer/network/30_macvlan.conflist", "size_bytes": 515, "sha256": "57e1fa8537a0dd7974d02c68e84e517f2150261b473dea93eada4c573006ae47"},
+        {"path": "/etc/apptainer/network/40_fakeroot.conflist", "size_bytes": 539, "sha256": "15ce24fd9d042b80567e9c4b423de568c77b933b313bc80e776dcdf6ed05987c"},
+        {"path": "/etc/apptainer/nvliblist.conf", "size_bytes": 1791, "sha256": "24c3a31246c13b8926800d74592299233b5a93e4433d4f5ceeb9452c33b3821f"},
+        {"path": "/etc/apptainer/remote.yaml", "size_bytes": 115, "sha256": "f364c4f2bb6f5d8e890c9b244d143f168eac4037704bb322aa27011b79e1027d"},
+        {"path": "/etc/apptainer/rocmliblist.conf", "size_bytes": 736, "sha256": "80aa657a230af1de731304b17383bd9839d238b0ff715bf0923ca34a6ab4787e"},
+        {"path": "/etc/apptainer/seccomp-profiles/default.json", "size_bytes": 12024, "sha256": "8576177e7fd3b5eea69cc03b37783612de6e6aa64dfa67ccac6b9535bee5db65"}
+      ],
+      "helper_closure": [
+        {"path": "/usr/libexec/apptainer/bin/fuse-overlayfs", "size_bytes": 101096, "sha256": "451c2f82ff68f99151182836964c587534ed809e56920598d97b6eb74fe85b9b"},
+        {"path": "/usr/libexec/apptainer/bin/fuse2fs", "size_bytes": 369056, "sha256": "1550ca7b04c87f3039a218f6514de71b1faeb529130d768ec809fa96d93bc227"},
+        {"path": "/usr/libexec/apptainer/bin/gocryptfs", "size_bytes": 5087744, "sha256": "8c1155ecbc963aae773880785d146b9a9f61065c5df1aeea95fc0e6782ff0acb"},
+        {"path": "/usr/libexec/apptainer/bin/mksquashfs", "size_bytes": 383608, "sha256": "1ec10d5375102e0a36e888a617667191769e7fed776cbd1f8cb614ef4ae94d6c"},
+        {"path": "/usr/libexec/apptainer/bin/proot", "size_bytes": 214648, "sha256": "c2c0c74857e4c4b8eac0e94272fe1ccabf98aa7da965a0bcb3faf5491f586dfd"},
+        {"path": "/usr/libexec/apptainer/bin/squashfuse_ll", "size_bytes": 43240, "sha256": "6713c315a14ee62e1fcf6dfd31b998e34becd0f372cc4d81159668090f674939"},
+        {"path": "/usr/libexec/apptainer/bin/starter", "size_bytes": 26097680, "sha256": "fab089099a4b1208b651ded63dec18181b3df63a1cc264fa6d489b34417d11c3"},
+        {"path": "/usr/libexec/apptainer/bin/unsquashfs", "size_bytes": 179320, "sha256": "5e697b41996e9a90fa9146b46b25c628419a2924a5d1d6974590c03afb7974c4"},
+        {"path": "/usr/libexec/apptainer/cni/bandwidth", "size_bytes": 3950864, "sha256": "ae37464f9f637193398cb354eb9dcfeb2d45d92e88e4a96404962f88139666ba"},
+        {"path": "/usr/libexec/apptainer/cni/bridge", "size_bytes": 4464944, "sha256": "f80ea3565cc7965449eebd76435d2a0892af7379af17246d504e35e2c633a844"},
+        {"path": "/usr/libexec/apptainer/cni/dhcp", "size_bytes": 10916560, "sha256": "18a75115ca0755fe989665d8bdd06e5d6bd04d7a897f3235457a23a84082855c"},
+        {"path": "/usr/libexec/apptainer/cni/firewall", "size_bytes": 4430320, "sha256": "12e64eec66dd479755c533085737bea015f3082527308dd58051b303f4f993bf"},
+        {"path": "/usr/libexec/apptainer/cni/host-device", "size_bytes": 4021808, "sha256": "f67096a636790a617577fe87098c672fc6030cbdf8dd39882bf98b86ee1de59c"},
+        {"path": "/usr/libexec/apptainer/cni/host-local", "size_bytes": 3348208, "sha256": "eac51193b9305551cdfedc63a261868f4eeb36fafd5d7cc8c275da78fa7dd558"},
+        {"path": "/usr/libexec/apptainer/cni/ipvlan", "size_bytes": 4107760, "sha256": "9b54fc686c84c6f00d19380b233f3e666055d36cd42bc00a9f80e4a407b6ca90"},
+        {"path": "/usr/libexec/apptainer/cni/loopback", "size_bytes": 3353648, "sha256": "221f5a1f62bd9fc07df2c8f78636e41b27df79c4eb876f92270403979e1a67aa"},
+        {"path": "/usr/libexec/apptainer/cni/macvlan", "size_bytes": 4140560, "sha256": "617e9b4dd59f35dd3870de74bc4776d276ae9b729c0e2362d6bb3a1f904ea44c"},
+        {"path": "/usr/libexec/apptainer/cni/portmap", "size_bytes": 3997072, "sha256": "d5107097e980d76824976d676d9b2950a7172866cac7fa5538031fc68e929475"},
+        {"path": "/usr/libexec/apptainer/cni/ptp", "size_bytes": 4284592, "sha256": "fbc442d6e867eb8a5948e95ecc921a3fd291b90edde26b0a7d12ff5e7dd38361"},
+        {"path": "/usr/libexec/apptainer/cni/sbr", "size_bytes": 3538096, "sha256": "22aaebb949717f2f8c8f33fb80933d1b075eb33b166de7e72fff661edf6f5bb2"},
+        {"path": "/usr/libexec/apptainer/cni/static", "size_bytes": 2905552, "sha256": "f083b7f9b5410f126903bf923f5c9232230d8176fee0e0a7b1d6d405e28f61c2"},
+        {"path": "/usr/libexec/apptainer/cni/tuning", "size_bytes": 3427376, "sha256": "c416b675fe7e1575ec6e634d98b3bd7ca4e54b0056a6abc62ff1600a0869895e"},
+        {"path": "/usr/libexec/apptainer/cni/vlan", "size_bytes": 4107760, "sha256": "8654e61c4889212f46292ea0ddf398a0bd15b21b264042e12f3f695778e4493b"},
+        {"path": "/usr/libexec/apptainer/cni/vrf", "size_bytes": 3652784, "sha256": "a0338937558984821eff8fd5e2a7ca34a889da96b2369fd4fd6d3ae3783e4537"},
+        {"path": "/usr/libexec/apptainer/lib/offsetpreload.so", "size_bytes": 14440, "sha256": "fc68fb561a588fec81d89f01b131495711dadf485a96db823190249386fbbf93"}
+      ]
+    },
+    "in_sif": {
+      "cslc_driver": {
+        "path": "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc-driver",
+        "size_bytes": 117616,
+        "mode_octal": "0755",
+        "sha256": "2e9df78a57195087745d02dd4df6ca8880976fa4634ed23ad358544643312e35",
+        "version_stdout": "CSL version 2.10 (Cerebras SDK)\n",
+        "version_stderr": ""
+      },
+      "python": {
+        "path": "/python/python-x86_64/bin/python",
+        "resolved_path": "/cb/toolchains/buildroot/buildroot-all/main/202601080020-115-9c2a6e07/monolith/rootfs-x86_64/usr/bin/python3.11",
+        "size_bytes": 28448,
+        "mode_octal": "0755",
+        "sha256": "39803b35bcbcc580b50c12f32341a4fd61f0c389fa071f00a04c53d4f68773f7",
+        "identity_stdout": "CPython 3.11.8\n",
+        "identity_stderr": ""
+      }
+    }
+  },
+  "probe_plan": {
+    "per_probe_timeout_seconds": 60,
+    "per_stream_limit_bytes": 1048576,
+    "per_stream_retained_total_limit_bytes": 16777216,
+    "process_termination_grace_seconds": 10,
+    "append_to_receipt_journal_before_validation": true,
+    "shell": false,
+    "commands": [
+      {
+        "id": "apptainer-version",
+        "logical_argv": ["apptainer", "version"],
+        "actual_argv": ["/usr/bin/apptainer", "version"]
+      },
+      {
+        "id": "apptainer-buildcfg",
+        "logical_argv": ["apptainer", "buildcfg"],
+        "actual_argv": ["/usr/bin/apptainer", "buildcfg"]
+      },
+      {
+        "id": "cslc-driver-hash",
+        "logical_argv": ["apptainer", "exec", "--cleanenv", "SDK_SIF", "/usr/bin/sha256sum", "CSLC_DRIVER"],
+        "actual_argv": ["/usr/bin/apptainer", "exec", "--cleanenv", "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif", "/usr/bin/sha256sum", "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc-driver"]
+      },
+      {
+        "id": "cslc-driver-stat",
+        "logical_argv": ["apptainer", "exec", "--cleanenv", "SDK_SIF", "/usr/bin/stat", "-Lc", "%s %a", "CSLC_DRIVER"],
+        "actual_argv": ["/usr/bin/apptainer", "exec", "--cleanenv", "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif", "/usr/bin/stat", "-Lc", "%s %a", "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc-driver"]
+      },
+      {
+        "id": "cslc-driver-version",
+        "logical_argv": ["cslc-version-probe", "--version"],
+        "actual_argv": ["{repository_root}/tools/exp016_cslc_version_probe_v1", "--version"]
+      },
+      {
+        "id": "in-sif-python-hash",
+        "logical_argv": ["apptainer", "exec", "--cleanenv", "SDK_SIF", "/usr/bin/sha256sum", "IN_SIF_PYTHON"],
+        "actual_argv": ["/usr/bin/apptainer", "exec", "--cleanenv", "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif", "/usr/bin/sha256sum", "/python/python-x86_64/bin/python"]
+      },
+      {
+        "id": "in-sif-python-stat",
+        "logical_argv": ["apptainer", "exec", "--cleanenv", "SDK_SIF", "/usr/bin/stat", "-Lc", "%s %a", "IN_SIF_PYTHON"],
+        "actual_argv": ["/usr/bin/apptainer", "exec", "--cleanenv", "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif", "/usr/bin/stat", "-Lc", "%s %a", "/python/python-x86_64/bin/python"]
+      },
+      {
+        "id": "in-sif-python-resolve",
+        "logical_argv": ["apptainer", "exec", "--cleanenv", "SDK_SIF", "/usr/bin/readlink", "-f", "IN_SIF_PYTHON"],
+        "actual_argv": ["/usr/bin/apptainer", "exec", "--cleanenv", "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif", "/usr/bin/readlink", "-f", "/python/python-x86_64/bin/python"]
+      },
+      {
+        "id": "in-sif-python-identity",
+        "logical_argv": ["apptainer", "exec", "--cleanenv", "SDK_SIF", "IN_SIF_PYTHON", "-c", "IDENTITY_PROGRAM"],
+        "actual_argv": ["/usr/bin/apptainer", "exec", "--cleanenv", "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif", "/python/python-x86_64/bin/python", "-c", "import platform;print(platform.python_implementation(),platform.python_version())"]
+      }
+    ],
+    "forbidden_commands": [
+      "host cslc --version",
+      "any CSL compile",
+      "host cs_python execution",
+      "host sdk_debug_shell execution",
+      "SdkRuntime construction",
+      "Fabric Simulator launch",
+      "physical WSE launch",
+      "sim_stats.json parsing",
+      "device cycle collection"
+    ]
+  },
+  "receipt_policy": {
+    "schema": "waferqeq.experiment016.g1l-qualification-receipt.v1",
+    "canonical_ascii_json_plus_lf": true,
+    "terminal_receipt_on_failure": true,
+    "overwrite_forbidden": true,
+    "receipt_mode_octal": "0600",
+    "external_sha256_required": true,
+    "independent_same_host_verification_required": true,
+    "frozen_contract_identity_in_receipt_required": true,
+    "complete_probe_journal_on_success_required": true,
+    "execution_prefix_probe_journal_on_failure_required": true,
+    "continuous_exclusivity_evidence_required": true,
+    "source_control_bindings_live_verified_required": true,
+    "raw_vendor_sif_in_repository_forbidden": true
+  },
+  "authorization": {
+    "compiler_observation": false,
+    "compile_promotion": false,
+    "simulator_launch": false,
+    "timing_analysis": false,
+    "wse_launch": false,
+    "performance_claim": false
+  }
+}
