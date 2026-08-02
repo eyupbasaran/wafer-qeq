@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:waferqeq:experiment016:d0r4-core-evidence-seal-manifest:v1",
+  "title": "WaferQEq Experiment016 D0R4 core evidence seal manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "archive",
+    "campaign_root",
+    "member_count",
+    "members",
+    "members_sha256",
+    "policy",
+    "regular_file_count",
+    "required_closure_inputs",
+    "schema",
+    "total_regular_bytes",
+    "version"
+  ],
+  "properties": {
+    "archive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filename", "format", "profile", "sha256", "size_bytes"],
+      "properties": {
+        "filename": {
+          "const": "exp016-d0r4-target-compile-v1-run-001-core-evidence-seal-v1.tar"
+        },
+        "format": {"const": "ustar"},
+        "profile": {"const": "waferqeq.canonical-ustar.v1"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 4944896736
+        }
+      }
+    },
+    "campaign_root": {
+      "const": "/home/ubuntu/wafer-qeq-evidence/exp016-d0r4-target-compile-v1/run-001"
+    },
+    "member_count": {
+      "type": "integer",
+      "minimum": 8,
+      "maximum": 500000
+    },
+    "members": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 500000,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/member"}
+    },
+    "members_sha256": {"$ref": "#/$defs/sha256"},
+    "policy": {
+      "const": {
+        "authenticated_input_cross_binding_required": true,
+        "archive_format": "ustar",
+        "archive_name": "exp016-d0r4-target-compile-v1-run-001-core-evidence-seal-v1.tar",
+        "archive_path": "/home/ubuntu/wafer-qeq-evidence-archives/exp016-d0r4-target-compile-v1-run-001-core-seal-v1/exp016-d0r4-target-compile-v1-run-001-core-evidence-seal-v1.tar",
+        "automatic_retry_permitted": false,
+        "canonical_profile": "waferqeq.canonical-ustar.v1",
+        "campaign_resident_input_roles": [
+          "attempt_claim",
+          "receipt",
+          "receipt_sidecar"
+        ],
+        "close_mutates_campaign_or_seal": false,
+        "closure_mode": "close",
+        "closure_record_in_core_seal": false,
+        "closure_input_members": [
+          "closure-inputs/attempt.claim",
+          "closure-inputs/exp016-d0r4-target-compile-receipt.json",
+          "closure-inputs/exp016-d0r4-target-compile-receipt.sha256",
+          "closure-inputs/exp016-d0r4-target-compile-verification-offline.json",
+          "closure-inputs/exp016-d0r4-target-compile-verification-same-host.json"
+        ],
+        "complete_campaign_prefix": "campaign/",
+        "complete_pre_post_inventory_required": true,
+        "directory_fingerprint_continuity_required": true,
+        "failed_staging_retained": true,
+        "final_root_collision_fails_closed": true,
+        "manifest_name": "exp016-d0r4-target-compile-v1-run-001-core-evidence-seal-v1.manifest.json",
+        "manifest_path": "/home/ubuntu/wafer-qeq-evidence-archives/exp016-d0r4-target-compile-v1-run-001-core-seal-v1/exp016-d0r4-target-compile-v1-run-001-core-evidence-seal-v1.manifest.json",
+        "manifest_schema": "waferqeq.experiment016.d0r4-core-evidence-seal-manifest.v1",
+        "manifest_schema_path": "provenance/d0r4/exp016-d0r4-core-evidence-seal-manifest-schema-v1.json",
+        "manifest_version": 1,
+        "max_archive_bytes": 4944896736,
+        "max_manifest_bytes": 257048576,
+        "max_members": 500000,
+        "max_total_regular_bytes": 4433395712,
+        "member_order": "ascii-bytewise-posix-path",
+        "publication_mode": "sibling-staging-directory-atomic-rename-no-replace",
+        "required_closure_inputs_digest": "canonical-json-sha256",
+        "required_for_all_terminal_closures": true,
+        "seal_mode": "seal-core",
+        "seal_root": "/home/ubuntu/wafer-qeq-evidence-archives/exp016-d0r4-target-compile-v1-run-001-core-seal-v1",
+        "seal_root_initially_absent": true,
+        "staging_root": "/home/ubuntu/wafer-qeq-evidence-archives/exp016-d0r4-target-compile-v1-run-001-core-seal-v1.staging",
+        "staging_root_initially_absent": true,
+        "tar_directory_suffix_required": true,
+        "tar_end_zero_blocks": 2,
+        "tar_extensions_forbidden": ["gnu", "pax"],
+        "tar_gid": 0,
+        "tar_gname": "",
+        "tar_mode_policy": "live-permission-bits",
+        "tar_mtime": 0,
+        "tar_record_padding_bytes": 0,
+        "tar_types": ["directory", "file"],
+        "tar_types_forbidden": [
+          "block-device",
+          "character-device",
+          "fifo",
+          "hardlink",
+          "sparse",
+          "symlink"
+        ],
+        "tar_uid": 0,
+        "tar_uname": "",
+        "verification_input_residency": "campaign-or-external-direct-regular"
+      }
+    },
+    "regular_file_count": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 500000
+    },
+    "required_closure_inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempt_claim",
+        "offline_verification",
+        "receipt",
+        "receipt_sidecar",
+        "same_host_verification"
+      ],
+      "properties": {
+        "attempt_claim": {
+          "$ref": "#/$defs/inputBinding",
+          "properties": {
+            "archive_path": {"const": "closure-inputs/attempt.claim"}
+          }
+        },
+        "offline_verification": {
+          "$ref": "#/$defs/inputBinding",
+          "properties": {
+            "archive_path": {
+              "const": "closure-inputs/exp016-d0r4-target-compile-verification-offline.json"
+            }
+          }
+        },
+        "receipt": {
+          "$ref": "#/$defs/inputBinding",
+          "properties": {
+            "archive_path": {
+              "const": "closure-inputs/exp016-d0r4-target-compile-receipt.json"
+            }
+          }
+        },
+        "receipt_sidecar": {
+          "$ref": "#/$defs/inputBinding",
+          "properties": {
+            "archive_path": {
+              "const": "closure-inputs/exp016-d0r4-target-compile-receipt.sha256"
+            }
+          }
+        },
+        "same_host_verification": {
+          "$ref": "#/$defs/inputBinding",
+          "properties": {
+            "archive_path": {
+              "const": "closure-inputs/exp016-d0r4-target-compile-verification-same-host.json"
+            }
+          }
+        }
+      }
+    },
+    "schema": {
+      "const": "waferqeq.experiment016.d0r4-core-evidence-seal-manifest.v1"
+    },
+    "total_regular_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4433395712
+    },
+    "version": {"const": 1}
+  },
+  "$defs": {
+    "inputBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["archive_path", "sha256", "size_bytes"],
+      "properties": {
+        "archive_path": {"type": "string"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "size_bytes": {"type": "integer", "minimum": 1}
+      }
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "mode_octal", "path", "sha256", "size_bytes"],
+      "properties": {
+        "kind": {"enum": ["directory", "file"]},
+        "mode_octal": {"type": "string", "pattern": "^[0-7]{4}$"},
+        "path": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 255,
+          "pattern": "^(?:campaign|closure-inputs)/[ -~]*$"
+        },
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4433395712
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"const": "directory"}}},
+          "then": {
+            "properties": {
+              "path": {"pattern": "/$"},
+              "sha256": {
+                "const": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "size_bytes": {"const": 0}
+            }
+          },
+          "else": {"properties": {"path": {"pattern": "[^/]$"}}}
+        }
+      ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

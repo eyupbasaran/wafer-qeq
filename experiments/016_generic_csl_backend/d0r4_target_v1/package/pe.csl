@@ -1,0 +1,975 @@
+// Experiment016 generic descriptor interpreter for one 3x1 causal line.
+//
+// IMPORTANT: this is an SDK-2.10-facing source candidate, not a compiler-
+// accepted artifact.  Syntax and resource use are patterned after the
+// hand-written Experiment006 kernels and its vendored SDK 2.10 all-reduce.
+// A trusted cslc audit is still required before any launch wrapper may run it.
+
+param memcpy_params;
+param reduce_params;
+param px: i16;
+param py: i16;
+param width: i16;
+param height: i16;
+
+param c_receive_west: color;
+param c_send_east: color;
+param c_receive_east: color;
+param c_send_west: color;
+
+param SEND_TASK: local_task_id;
+param RECEIVE_TASK: local_task_id;
+param STAGE_TASK: local_task_id;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+const rank: i16 = py * width + px;
+
+// Fixed-capacity exported image.
+const PROGRAM_WORD_CAPACITY: i16 = 64;
+const ARENA_WORD_CAPACITY: i16 = 8;
+const STATUS_WORD_CAPACITY: i16 = 16;
+const TRACE_EVENT_CAPACITY: i16 = 32;
+const TRACE_EVENT_WORDS: i16 = 4;
+const TRACE_WORD_CAPACITY: i16 =
+    TRACE_EVENT_CAPACITY * TRACE_EVENT_WORDS;
+
+// LE-u32 ABI v1.  The host parses canonical little-endian bytes into u32
+// scalar values before SDK MEMCPY_32BIT upload; CSL never consumes raw bytes.
+const ABI_MAGIC: u32 = 0x51455157;
+const ABI_VERSION: u32 = 1;
+const HEADER_WORDS: i16 = 16;
+const STAGE_RECORD_WORDS: i16 = 6;
+const ACTION_RECORD_WORDS: i16 = 9;
+const LANE_RECORD_WORDS: i16 = 5;
+const MAX_STAGES: u32 = 2;
+const MAX_ACTIONS_PER_STREAM: u32 = 1;
+const MAX_LANES_PER_STREAM: u32 = 1;
+const MAX_PAYLOAD_WORDS: u32 = 16;
+
+const H_MAGIC: i16 = 0;
+const H_VERSION: i16 = 1;
+const H_RANK: i16 = 2;
+const H_RANK_COUNT: i16 = 3;
+const H_STAGE_COUNT: i16 = 4;
+const H_SEND_ACTION_COUNT: i16 = 5;
+const H_RECEIVE_ACTION_COUNT: i16 = 6;
+const H_SEND_LANE_COUNT: i16 = 7;
+const H_RECEIVE_LANE_COUNT: i16 = 8;
+const H_ARENA_WORDS: i16 = 9;
+const H_TRACE_CAPACITY: i16 = 10;
+const H_FLAGS: i16 = 11;
+const H_PROGRAM_TAG_0: i16 = 12;
+
+const S_SEND_BEGIN: i16 = 2;
+const S_SEND_COUNT: i16 = 3;
+const S_RECEIVE_BEGIN: i16 = 4;
+const S_RECEIVE_COUNT: i16 = 5;
+
+const A_OPERATION_TOKEN: i16 = 0;
+const A_STAGE_INDEX: i16 = 1;
+const A_PEER_RANK: i16 = 2;
+const A_DIRECTION: i16 = 3;
+const A_PAYLOAD_WORDS: i16 = 4;
+const A_BUFFER_WORD_OFFSET: i16 = 5;
+const A_LANE_BEGIN: i16 = 6;
+const A_LANE_COUNT: i16 = 7;
+const A_FLAGS: i16 = 8;
+
+const L_VALUE_TOKEN: i16 = 0;
+const L_BUFFER_WORD_OFFSET: i16 = 1;
+const L_LOCAL_WORD_OFFSET: i16 = 2;
+const L_WORD_COUNT: i16 = 3;
+const L_STORAGE_KIND: i16 = 4;
+
+const DIRECTION_EAST: u32 = 1;
+const DIRECTION_WEST: u32 = 2;
+const STORAGE_RESIDENT: u32 = 1;
+const STORAGE_TRANSIT: u32 = 2;
+const STORAGE_TERMINAL: u32 = 3;
+
+const TRANSIT_POISON: u32 = 0xD15EA5E1;
+const TERMINAL_POISON: u32 = 0xD15EA5E2;
+const BUFFER_POISON: u32 = 0xD15EA5E3;
+const UNUSED_POISON: u32 = 0xD15EA5EF;
+
+const COMPLETION_OK: u32 = 1;
+const COMPLETION_INVALID: u32 = 2;
+const COMPLETION_VALIDATED: u32 = 3;
+
+const PHASE_IDLE: i16 = 0;
+const PHASE_RUNNING: i16 = 1;
+const PHASE_BARRIER: i16 = 2;
+const PHASE_DONE: u32 = 3;
+
+const ERROR_HEADER: u32 = 1;
+const ERROR_TABLE_BOUNDS: u32 = 2;
+const ERROR_STAGE_RANGES: u32 = 4;
+const ERROR_ACTION: u32 = 8;
+const ERROR_LANE: u32 = 16;
+const ERROR_POISON: u32 = 32;
+const ERROR_TRACE_BOUNDS: u32 = 64;
+const ERROR_NOT_VALIDATED: u32 = 128;
+const ERROR_TASK_PATH: u32 = 256;
+const ERROR_BARRIER: u32 = 512;
+
+// Trace word record: kind, rank, stage_index, operation_token.  Slots are
+// assigned from descriptor counts, so asynchronous task interleavings cannot
+// change the exact final trace image.
+const TRACE_STAGE_ENTER: u32 = 1;
+const TRACE_SEND_START: u32 = 2;
+const TRACE_SEND_DONE: u32 = 3;
+const TRACE_SEND_STREAM_DONE: u32 = 4;
+const TRACE_RECEIVE_START: u32 = 5;
+const TRACE_RECEIVE_DONE: u32 = 6;
+const TRACE_RECEIVE_STREAM_DONE: u32 = 7;
+const TRACE_BARRIER_ENTER: u32 = 8;
+const TRACE_BARRIER_DONE: u32 = 9;
+const TRACE_FINAL: u32 = 10;
+
+var program = @zeros([PROGRAM_WORD_CAPACITY]u32);
+var arena = @zeros([ARENA_WORD_CAPACITY]u32);
+var status = @zeros([STATUS_WORD_CAPACITY]u32);
+var trace = @zeros([TRACE_WORD_CAPACITY]u32);
+
+var program_ptr: [*]u32 = &program;
+var arena_ptr: [*]u32 = &arena;
+var status_ptr: [*]u32 = &status;
+var trace_ptr: [*]u32 = &trace;
+
+// Non-exported validation scratch.
+var arena_marks = @zeros([ARENA_WORD_CAPACITY]u32);
+var payload_marks = @zeros([MAX_PAYLOAD_WORDS]u32);
+var barrier_value = @zeros([1]f32);
+
+var phase: i16 = PHASE_IDLE;
+var validated: bool = false;
+var runtime_errors: u32 = 0;
+var stage_count: i16 = 0;
+var send_action_count: i16 = 0;
+var receive_action_count: i16 = 0;
+var send_lane_count: i16 = 0;
+var receive_lane_count: i16 = 0;
+var send_action_base: i16 = 0;
+var receive_action_base: i16 = 0;
+var send_lane_base: i16 = 0;
+var receive_lane_base: i16 = 0;
+var program_used_words: i16 = 0;
+
+var stage_index: i16 = 0;
+var send_index: i16 = 0;
+var send_end: i16 = 0;
+var receive_index: i16 = 0;
+var receive_end: i16 = 0;
+var current_send_begin: i16 = 0;
+var current_receive_begin: i16 = 0;
+var current_send_count: i16 = 0;
+var current_receive_count: i16 = 0;
+var current_trace_base: i16 = 0;
+var streams_done: i16 = 0;
+var send_pending: bool = false;
+var receive_pending: bool = false;
+var pending_send_action: i16 = 0;
+var pending_receive_action: i16 = 0;
+var completed_sends: u32 = 0;
+var completed_receives: u32 = 0;
+var completed_barriers: u32 = 0;
+
+// Exchange queue/DSR IDs remain disjoint from all-reduce queue/DSR ID 1.
+const iq_receive_west = @get_input_queue(3);
+const iq_receive_east = @get_input_queue(4);
+const oq_send_east = @get_output_queue(3);
+const oq_send_west = @get_output_queue(4);
+const out_ut: ut_id = @get_ut_id(2);
+const dest_dsr_send = @get_dsr(dsr_dest, 2);
+const src1_dsr_send = @get_dsr(dsr_src1, 2);
+const dest_dsr_receive = @get_dsr(dsr_dest, 3);
+const src1_dsr_receive = @get_dsr(dsr_src1, 3);
+
+var mem_send = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{1} -> arena[i],
+});
+var mem_receive = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{1} -> arena[i],
+});
+var fab_send_east = @get_dsd(fabout_dsd, .{
+  .extent = 1, .output_queue = oq_send_east,
+});
+var fab_send_west = @get_dsd(fabout_dsd, .{
+  .extent = 1, .output_queue = oq_send_west,
+});
+var fab_receive_west = @get_dsd(fabin_dsd, .{
+  .extent = 1, .input_queue = iq_receive_west,
+});
+var fab_receive_east = @get_dsd(fabin_dsd, .{
+  .extent = 1, .input_queue = iq_receive_east,
+});
+
+fn stage_record_base(local_stage: i16) i16 {
+  return HEADER_WORDS + local_stage * STAGE_RECORD_WORDS;
+}
+
+fn action_record_base(sending: bool, action_index: i16) i16 {
+  if (sending) {
+    return send_action_base + action_index * ACTION_RECORD_WORDS;
+  }
+  return receive_action_base + action_index * ACTION_RECORD_WORDS;
+}
+
+fn lane_record_base(sending: bool, lane_index: i16) i16 {
+  if (sending) {
+    return send_lane_base + lane_index * LANE_RECORD_WORDS;
+  }
+  return receive_lane_base + lane_index * LANE_RECORD_WORDS;
+}
+
+fn clear_status_and_trace() void {
+  for (@range(i16, STATUS_WORD_CAPACITY)) |i| {
+    status[i] = 0;
+  }
+  for (@range(i16, TRACE_WORD_CAPACITY)) |i| {
+    trace[i] = 0;
+  }
+}
+
+fn write_status_header(completion: u32, errors: u32) void {
+  status[0] = completion;
+  status[1] = @as(u32, rank);
+  status[2] = errors;
+  status[9] = program[H_MAGIC];
+  status[10] = program[H_PROGRAM_TAG_0];
+  status[11] = program[H_PROGRAM_TAG_0 + 1];
+  status[12] = program[H_PROGRAM_TAG_0 + 2];
+  status[13] = program[H_PROGRAM_TAG_0 + 3];
+}
+
+fn write_validation_status(errors: u32) void {
+  write_status_header(
+      if (errors == 0) COMPLETION_VALIDATED else COMPLETION_INVALID,
+      errors);
+  status[3] = 0;
+  status[4] = 0;
+  status[5] = 0;
+  status[6] = 0;
+  status[7] = 0;
+  status[8] = 0;
+  status[14] = @as(u32, PHASE_IDLE);
+  status[15] = 0;
+}
+
+fn write_final_status(completion: u32, errors: u32) void {
+  write_status_header(completion, errors);
+  status[3] = @as(u32, stage_index);
+  status[4] = completed_sends;
+  status[5] = completed_receives;
+  status[6] = completed_barriers;
+  status[7] = if (receive_pending) 1 else 0;
+  if (validated) {
+    status[8] = @as(u32, expected_trace_events());
+  } else {
+    status[8] = 0;
+  }
+  status[14] = PHASE_DONE;
+  status[15] = 0;
+}
+
+fn trace_slot(
+    slot: i16, kind: u32, local_stage: i16, operation_token: u32) void {
+  if ((slot < 0) or (slot >= TRACE_EVENT_CAPACITY) or
+      (slot >= @as(i16, program[H_TRACE_CAPACITY]))) {
+    runtime_errors |= ERROR_TRACE_BOUNDS;
+    return;
+  }
+  const base: i16 = slot * TRACE_EVENT_WORDS;
+  trace[base] = kind;
+  trace[base + 1] = @as(u32, rank);
+  trace[base + 2] = @as(u32, local_stage);
+  trace[base + 3] = operation_token;
+}
+
+fn trace_base_for_stage(local_stage: i16) i16 {
+  var base: i16 = 0;
+  var prior: i16 = 0;
+  while (prior < local_stage) : (prior += 1) {
+    const record: i16 = stage_record_base(prior);
+    const sends: i16 = @as(i16, program[record + S_SEND_COUNT]);
+    const receives: i16 =
+        @as(i16, program[record + S_RECEIVE_COUNT]);
+    base += 5 + 2 * (sends + receives);
+  }
+  return base;
+}
+
+fn expected_trace_events() i16 {
+  return 1 + 5 * stage_count +
+      2 * (send_action_count + receive_action_count);
+}
+
+fn set_table_bases() void {
+  stage_count = @as(i16, program[H_STAGE_COUNT]);
+  send_action_count = @as(i16, program[H_SEND_ACTION_COUNT]);
+  receive_action_count = @as(i16, program[H_RECEIVE_ACTION_COUNT]);
+  send_lane_count = @as(i16, program[H_SEND_LANE_COUNT]);
+  receive_lane_count = @as(i16, program[H_RECEIVE_LANE_COUNT]);
+  send_action_base =
+      HEADER_WORDS + stage_count * STAGE_RECORD_WORDS;
+  receive_action_base =
+      send_action_base + send_action_count * ACTION_RECORD_WORDS;
+  send_lane_base =
+      receive_action_base + receive_action_count * ACTION_RECORD_WORDS;
+  receive_lane_base =
+      send_lane_base + send_lane_count * LANE_RECORD_WORDS;
+  program_used_words =
+      receive_lane_base + receive_lane_count * LANE_RECORD_WORDS;
+}
+
+fn validate_header() u32 {
+  var errors: u32 = 0;
+  if ((program[H_MAGIC] != ABI_MAGIC) or
+      (program[H_VERSION] != ABI_VERSION) or
+      (program[H_RANK] != @as(u32, rank)) or
+      (program[H_RANK_COUNT] != @as(u32, width * height)) or
+      (program[H_STAGE_COUNT] == 0) or
+      (program[H_STAGE_COUNT] > MAX_STAGES) or
+      (program[H_SEND_ACTION_COUNT] > MAX_ACTIONS_PER_STREAM) or
+      (program[H_RECEIVE_ACTION_COUNT] > MAX_ACTIONS_PER_STREAM) or
+      (program[H_SEND_LANE_COUNT] > MAX_LANES_PER_STREAM) or
+      (program[H_RECEIVE_LANE_COUNT] > MAX_LANES_PER_STREAM) or
+      (program[H_ARENA_WORDS] != @as(u32, ARENA_WORD_CAPACITY)) or
+      (program[H_TRACE_CAPACITY] != @as(u32, TRACE_EVENT_CAPACITY)) or
+      (program[H_FLAGS] != 0)) {
+    errors |= ERROR_HEADER;
+  }
+  if ((program[H_PROGRAM_TAG_0] == 0) and
+      (program[H_PROGRAM_TAG_0 + 1] == 0) and
+      (program[H_PROGRAM_TAG_0 + 2] == 0) and
+      (program[H_PROGRAM_TAG_0 + 3] == 0)) {
+    errors |= ERROR_HEADER;
+  }
+  if (errors != 0) {
+    return errors;
+  }
+
+  set_table_bases();
+  if ((program_used_words > PROGRAM_WORD_CAPACITY) or
+      (expected_trace_events() > TRACE_EVENT_CAPACITY)) {
+    errors |= ERROR_TABLE_BOUNDS;
+  } else {
+    var padding: i16 = program_used_words;
+    while (padding < PROGRAM_WORD_CAPACITY) : (padding += 1) {
+      if (program[padding] != UNUSED_POISON) {
+        errors |= ERROR_TABLE_BOUNDS;
+      }
+    }
+  }
+  return errors;
+}
+
+fn validate_stage_ranges() u32 {
+  var errors: u32 = 0;
+  var expected_send: i16 = 0;
+  var expected_receive: i16 = 0;
+  var local_stage: i16 = 0;
+  while (local_stage < stage_count) : (local_stage += 1) {
+    const record: i16 = stage_record_base(local_stage);
+    const send_begin_raw: u32 = program[record + S_SEND_BEGIN];
+    const send_count_raw: u32 = program[record + S_SEND_COUNT];
+    const receive_begin_raw: u32 = program[record + S_RECEIVE_BEGIN];
+    const receive_count_raw: u32 = program[record + S_RECEIVE_COUNT];
+    if ((send_begin_raw > @as(u32, send_action_count)) or
+        (send_count_raw > @as(u32, send_action_count)) or
+        (receive_begin_raw > @as(u32, receive_action_count)) or
+        (receive_count_raw > @as(u32, receive_action_count))) {
+      errors |= ERROR_STAGE_RANGES;
+    } else {
+      const local_send_begin: i16 = @as(i16, send_begin_raw);
+      const local_send_count: i16 = @as(i16, send_count_raw);
+      const local_receive_begin: i16 = @as(i16, receive_begin_raw);
+      const local_receive_count: i16 = @as(i16, receive_count_raw);
+      if ((local_send_begin != expected_send) or
+          (local_receive_begin != expected_receive) or
+          (local_send_begin + local_send_count > send_action_count) or
+          (local_receive_begin + local_receive_count >
+              receive_action_count)) {
+        errors |= ERROR_STAGE_RANGES;
+      }
+
+      var local_action: i16 = local_send_begin;
+      while (local_action < local_send_begin + local_send_count)
+          : (local_action += 1) {
+        const action: i16 = action_record_base(true, local_action);
+        if (program[action + A_STAGE_INDEX] != @as(u32, local_stage)) {
+          errors |= ERROR_STAGE_RANGES;
+        }
+      }
+      local_action = local_receive_begin;
+      while (local_action < local_receive_begin + local_receive_count)
+          : (local_action += 1) {
+        const action: i16 = action_record_base(false, local_action);
+        if (program[action + A_STAGE_INDEX] != @as(u32, local_stage)) {
+          errors |= ERROR_STAGE_RANGES;
+        }
+      }
+      expected_send += local_send_count;
+      expected_receive += local_receive_count;
+    }
+  }
+  if ((expected_send != send_action_count) or
+      (expected_receive != receive_action_count)) {
+    errors |= ERROR_STAGE_RANGES;
+  }
+  return errors;
+}
+
+fn mark_arena(begin: i16, count: i16, marker: u32) u32 {
+  var errors: u32 = 0;
+  if ((begin < 0) or (count <= 0) or
+      (begin + count > ARENA_WORD_CAPACITY)) {
+    return ERROR_LANE;
+  }
+  var word: i16 = 0;
+  while (word < count) : (word += 1) {
+    const offset: i16 = begin + word;
+    if ((arena_marks[offset] != 0) and
+        (arena_marks[offset] != marker)) {
+      errors |= ERROR_LANE;
+    } else {
+      arena_marks[offset] = marker;
+    }
+  }
+  return errors;
+}
+
+fn expected_storage_poison(storage_kind: u32) u32 {
+  if (storage_kind == STORAGE_TRANSIT) {
+    return TRANSIT_POISON;
+  }
+  if (storage_kind == STORAGE_TERMINAL) {
+    return TERMINAL_POISON;
+  }
+  return 0;
+}
+
+fn validate_action(sending: bool, action_index: i16) u32 {
+  var errors: u32 = 0;
+  const action: i16 = action_record_base(sending, action_index);
+  const peer: u32 = program[action + A_PEER_RANK];
+  const action_direction: u32 = program[action + A_DIRECTION];
+  const payload: u32 = program[action + A_PAYLOAD_WORDS];
+  const buffer_offset: u32 = program[action + A_BUFFER_WORD_OFFSET];
+  const lane_begin: u32 = program[action + A_LANE_BEGIN];
+  const lane_count: u32 = program[action + A_LANE_COUNT];
+  const available_lanes: u32 =
+      if (sending) @as(u32, send_lane_count)
+      else @as(u32, receive_lane_count);
+
+  if ((program[action + A_STAGE_INDEX] >= @as(u32, stage_count)) or
+      (program[action + A_FLAGS] != 0) or
+      (payload == 0) or (payload > MAX_PAYLOAD_WORDS) or
+      (buffer_offset >= @as(u32, ARENA_WORD_CAPACITY)) or
+      (buffer_offset + payload > @as(u32, ARENA_WORD_CAPACITY)) or
+      (lane_count == 0) or
+      (lane_begin > available_lanes) or
+      (lane_count > available_lanes) or
+      (lane_begin + lane_count > available_lanes)) {
+    errors |= ERROR_ACTION;
+    return errors;
+  }
+
+  // The line engine supports both compile-time horizontal fabric DSDs.  The
+  // selected one and its neighbor are entirely descriptor-driven at runtime.
+  if (action_direction == DIRECTION_EAST) {
+    if ((px >= width - 1) or (peer != @as(u32, rank + 1))) {
+      errors |= ERROR_ACTION;
+    }
+  } else if (action_direction == DIRECTION_WEST) {
+    if ((px <= 0) or (peer != @as(u32, rank - 1))) {
+      errors |= ERROR_ACTION;
+    }
+  } else {
+    errors |= ERROR_ACTION;
+  }
+
+  const payload_i16: i16 = @as(i16, payload);
+  const buffer_i16: i16 = @as(i16, buffer_offset);
+  errors |= mark_arena(
+      buffer_i16, payload_i16, @as(u32, STORAGE_TERMINAL + 1));
+  var buffer_word: i16 = 0;
+  while (buffer_word < payload_i16) : (buffer_word += 1) {
+    if (arena[buffer_i16 + buffer_word] != BUFFER_POISON) {
+      errors |= ERROR_POISON;
+    }
+    payload_marks[buffer_word] = 0;
+  }
+
+  var local_lane: i16 = 0;
+  while (local_lane < @as(i16, lane_count)) : (local_lane += 1) {
+    const lane_index: i16 = @as(i16, lane_begin) + local_lane;
+    const lane: i16 = lane_record_base(sending, lane_index);
+    const lane_buffer: u32 = program[lane + L_BUFFER_WORD_OFFSET];
+    const lane_local: u32 = program[lane + L_LOCAL_WORD_OFFSET];
+    const words: u32 = program[lane + L_WORD_COUNT];
+    const storage_kind: u32 = program[lane + L_STORAGE_KIND];
+    if ((words == 0) or
+        (lane_buffer >= payload) or
+        (lane_buffer + words > payload) or
+        (lane_local >= @as(u32, ARENA_WORD_CAPACITY)) or
+        (lane_local + words > @as(u32, ARENA_WORD_CAPACITY)) or
+        (storage_kind < STORAGE_RESIDENT) or
+        (storage_kind > STORAGE_TERMINAL) or
+        ((!sending) and (storage_kind == STORAGE_RESIDENT))) {
+      errors |= ERROR_LANE;
+    } else {
+      const words_i16: i16 = @as(i16, words);
+      const lane_buffer_i16: i16 = @as(i16, lane_buffer);
+      const lane_local_i16: i16 = @as(i16, lane_local);
+      errors |= mark_arena(lane_local_i16, words_i16, storage_kind);
+      var word: i16 = 0;
+      while (word < words_i16) : (word += 1) {
+        if (payload_marks[lane_buffer_i16 + word] != 0) {
+          errors |= ERROR_LANE;
+        } else {
+          payload_marks[lane_buffer_i16 + word] = 1;
+        }
+        if ((storage_kind != STORAGE_RESIDENT) and
+            (arena[lane_local_i16 + word] !=
+                expected_storage_poison(storage_kind))) {
+          errors |= ERROR_POISON;
+        }
+      }
+    }
+  }
+  buffer_word = 0;
+  while (buffer_word < payload_i16) : (buffer_word += 1) {
+    if (payload_marks[buffer_word] != 1) {
+      errors |= ERROR_LANE;
+    }
+  }
+  return errors;
+}
+
+fn validate_actions_and_poison() u32 {
+  var errors: u32 = 0;
+  for (@range(i16, ARENA_WORD_CAPACITY)) |word| {
+    arena_marks[word] = 0;
+  }
+
+  var action: i16 = 0;
+  while (action < send_action_count) : (action += 1) {
+    errors |= validate_action(true, action);
+  }
+  action = 0;
+  while (action < receive_action_count) : (action += 1) {
+    errors |= validate_action(false, action);
+  }
+
+  for (@range(i16, ARENA_WORD_CAPACITY)) |word| {
+    if ((arena_marks[word] == 0) and
+        (arena[word] != UNUSED_POISON)) {
+      errors |= ERROR_POISON;
+    }
+  }
+  return errors;
+}
+
+fn pack_action(action: i16) void {
+  const buffer: i16 =
+      @as(i16, program[action + A_BUFFER_WORD_OFFSET]);
+  const lane_begin: i16 = @as(i16, program[action + A_LANE_BEGIN]);
+  const lane_count: i16 = @as(i16, program[action + A_LANE_COUNT]);
+  var local_lane: i16 = 0;
+  while (local_lane < lane_count) : (local_lane += 1) {
+    const lane: i16 =
+        lane_record_base(true, lane_begin + local_lane);
+    const lane_buffer: i16 =
+        @as(i16, program[lane + L_BUFFER_WORD_OFFSET]);
+    const lane_local: i16 =
+        @as(i16, program[lane + L_LOCAL_WORD_OFFSET]);
+    const words: i16 = @as(i16, program[lane + L_WORD_COUNT]);
+    var word: i16 = 0;
+    while (word < words) : (word += 1) {
+      arena[buffer + lane_buffer + word] = arena[lane_local + word];
+    }
+  }
+}
+
+fn unpack_action(action: i16) void {
+  const buffer: i16 =
+      @as(i16, program[action + A_BUFFER_WORD_OFFSET]);
+  const lane_begin: i16 = @as(i16, program[action + A_LANE_BEGIN]);
+  const lane_count: i16 = @as(i16, program[action + A_LANE_COUNT]);
+  var local_lane: i16 = 0;
+  while (local_lane < lane_count) : (local_lane += 1) {
+    const lane: i16 =
+        lane_record_base(false, lane_begin + local_lane);
+    const lane_buffer: i16 =
+        @as(i16, program[lane + L_BUFFER_WORD_OFFSET]);
+    const lane_local: i16 =
+        @as(i16, program[lane + L_LOCAL_WORD_OFFSET]);
+    const words: i16 = @as(i16, program[lane + L_WORD_COUNT]);
+    var word: i16 = 0;
+    while (word < words) : (word += 1) {
+      arena[lane_local + word] = arena[buffer + lane_buffer + word];
+    }
+  }
+}
+
+fn configure_send(action: i16) void {
+  const buffer: i16 =
+      @as(i16, program[action + A_BUFFER_WORD_OFFSET]);
+  const words: u16 = @as(u16, program[action + A_PAYLOAD_WORDS]);
+  const base_ptr = @ptrcast([*]u32, &arena[buffer]);
+  mem_send = @set_dsd_base_addr(mem_send, base_ptr);
+  mem_send = @set_dsd_length(mem_send, words);
+  fab_send_east = @set_dsd_length(fab_send_east, words);
+  fab_send_west = @set_dsd_length(fab_send_west, words);
+}
+
+fn configure_receive(action: i16) void {
+  const buffer: i16 =
+      @as(i16, program[action + A_BUFFER_WORD_OFFSET]);
+  const words: u16 = @as(u16, program[action + A_PAYLOAD_WORDS]);
+  const base_ptr = @ptrcast([*]u32, &arena[buffer]);
+  mem_receive = @set_dsd_base_addr(mem_receive, base_ptr);
+  mem_receive = @set_dsd_length(mem_receive, words);
+  fab_receive_west = @set_dsd_length(fab_receive_west, words);
+  fab_receive_east = @set_dsd_length(fab_receive_east, words);
+}
+
+fn dispatch_send(action: i16) void {
+  configure_send(action);
+  const action_direction: u32 = program[action + A_DIRECTION];
+  if (action_direction == DIRECTION_EAST) {
+    @load_to_dsr(dest_dsr_send, fab_send_east, .{
+      .async = true, .activate = SEND_TASK, .ut_id = out_ut,
+    });
+  } else {
+    @load_to_dsr(dest_dsr_send, fab_send_west, .{
+      .async = true, .activate = SEND_TASK, .ut_id = out_ut,
+    });
+  }
+  @load_to_dsr(src1_dsr_send, mem_send);
+  @mov32(dest_dsr_send, src1_dsr_send, .{
+    .async = true, .ut_id = out_ut,
+  });
+}
+
+fn dispatch_receive(action: i16) void {
+  configure_receive(action);
+  @load_to_dsr(dest_dsr_receive, mem_receive);
+  const action_direction: u32 = program[action + A_DIRECTION];
+  if (action_direction == DIRECTION_WEST) {
+    @load_to_dsr(src1_dsr_receive, fab_receive_west, .{
+      .async = true, .activate = RECEIVE_TASK,
+    });
+  } else {
+    @load_to_dsr(src1_dsr_receive, fab_receive_east, .{
+      .async = true, .activate = RECEIVE_TASK,
+    });
+  }
+  @mov32(dest_dsr_receive, src1_dsr_receive, .{ .async = true });
+}
+
+fn send_trace_slot(action_index: i16, done: bool) i16 {
+  const ordinal: i16 = action_index - current_send_begin;
+  return current_trace_base + 1 + 2 * ordinal +
+      (if (done) 1 else 0);
+}
+
+fn send_stream_trace_slot() i16 {
+  return current_trace_base + 1 + 2 * current_send_count;
+}
+
+fn receive_trace_slot(action_index: i16, done: bool) i16 {
+  const ordinal: i16 = action_index - current_receive_begin;
+  return send_stream_trace_slot() + 1 + 2 * ordinal +
+      (if (done) 1 else 0);
+}
+
+fn receive_stream_trace_slot() i16 {
+  return send_stream_trace_slot() + 1 + 2 * current_receive_count;
+}
+
+fn barrier_enter_trace_slot() i16 {
+  return receive_stream_trace_slot() + 1;
+}
+
+fn barrier_done_trace_slot() i16 {
+  return receive_stream_trace_slot() + 2;
+}
+
+fn fail_runtime(error: u32) void {
+  runtime_errors |= error;
+  phase = PHASE_IDLE;
+  write_final_status(COMPLETION_INVALID, runtime_errors);
+  sys_mod.unblock_cmd_stream();
+}
+
+fn stream_finished() void {
+  streams_done += 1;
+  if (streams_done == 2) {
+    @activate(STAGE_TASK);
+  }
+}
+
+fn start_stage() void {
+  if ((phase != PHASE_RUNNING) or send_pending or receive_pending or
+      (stage_index >= stage_count)) {
+    fail_runtime(ERROR_TASK_PATH);
+    return;
+  }
+  const stage: i16 = stage_record_base(stage_index);
+  current_send_begin = @as(i16, program[stage + S_SEND_BEGIN]);
+  current_send_count = @as(i16, program[stage + S_SEND_COUNT]);
+  current_receive_begin =
+      @as(i16, program[stage + S_RECEIVE_BEGIN]);
+  current_receive_count =
+      @as(i16, program[stage + S_RECEIVE_COUNT]);
+  send_index = current_send_begin;
+  send_end = current_send_begin + current_send_count;
+  receive_index = current_receive_begin;
+  receive_end = current_receive_begin + current_receive_count;
+  current_trace_base = trace_base_for_stage(stage_index);
+  streams_done = 0;
+  trace_slot(
+      current_trace_base, TRACE_STAGE_ENTER, stage_index, 0);
+  @activate(SEND_TASK);
+  @activate(RECEIVE_TASK);
+}
+
+fn finish_success() void {
+  trace_slot(
+      expected_trace_events() - 1,
+      TRACE_FINAL,
+      stage_count,
+      0);
+  if (runtime_errors == 0) {
+    write_final_status(COMPLETION_OK, 0);
+  } else {
+    write_final_status(COMPLETION_INVALID, runtime_errors);
+  }
+  phase = PHASE_IDLE;
+  sys_mod.unblock_cmd_stream();
+}
+
+task generic_send_task() void {
+  if (phase != PHASE_RUNNING) {
+    fail_runtime(ERROR_TASK_PATH);
+    return;
+  }
+  if (send_pending) {
+    const action: i16 = pending_send_action;
+    trace_slot(
+        send_trace_slot(send_index - 1, true),
+        TRACE_SEND_DONE,
+        stage_index,
+        program[action + A_OPERATION_TOKEN]);
+    completed_sends += 1;
+    send_pending = false;
+  }
+  if (send_index >= send_end) {
+    trace_slot(
+        send_stream_trace_slot(),
+        TRACE_SEND_STREAM_DONE,
+        stage_index,
+        0);
+    stream_finished();
+    return;
+  }
+
+  const action: i16 = action_record_base(true, send_index);
+  pack_action(action);
+  trace_slot(
+      send_trace_slot(send_index, false),
+      TRACE_SEND_START,
+      stage_index,
+      program[action + A_OPERATION_TOKEN]);
+  pending_send_action = action;
+  send_pending = true;
+  send_index += 1;
+  dispatch_send(action);
+}
+
+task generic_receive_task() void {
+  if (phase != PHASE_RUNNING) {
+    fail_runtime(ERROR_TASK_PATH);
+    return;
+  }
+  if (receive_pending) {
+    const action: i16 = pending_receive_action;
+    unpack_action(action);
+    trace_slot(
+        receive_trace_slot(receive_index - 1, true),
+        TRACE_RECEIVE_DONE,
+        stage_index,
+        program[action + A_OPERATION_TOKEN]);
+    completed_receives += 1;
+    receive_pending = false;
+  }
+  if (receive_index >= receive_end) {
+    trace_slot(
+        receive_stream_trace_slot(),
+        TRACE_RECEIVE_STREAM_DONE,
+        stage_index,
+        0);
+    stream_finished();
+    return;
+  }
+
+  const action: i16 = action_record_base(false, receive_index);
+  trace_slot(
+      receive_trace_slot(receive_index, false),
+      TRACE_RECEIVE_START,
+      stage_index,
+      program[action + A_OPERATION_TOKEN]);
+  pending_receive_action = action;
+  receive_pending = true;
+  receive_index += 1;
+  dispatch_receive(action);
+}
+
+// Callback invoked only after every PE has contributed to the vendored
+// all-reduce.  Stage advancement is impossible before this callback.
+fn advance_after_all_pe_barrier() void {
+  if (phase != PHASE_BARRIER) {
+    fail_runtime(ERROR_TASK_PATH);
+    return;
+  }
+  if (barrier_value[0] != 3.0) {
+    fail_runtime(ERROR_BARRIER);
+    return;
+  }
+  trace_slot(
+      barrier_done_trace_slot(), TRACE_BARRIER_DONE, stage_index, 0);
+  completed_barriers += 1;
+  stage_index += 1;
+  if (stage_index < stage_count) {
+    phase = PHASE_RUNNING;
+    start_stage();
+  } else {
+    finish_success();
+  }
+}
+
+const reduce_mod = @import_module(
+    "third_party/cerebras_allreduce/pe.csl", .{
+  .reduce_params = reduce_params,
+  .f_callback = advance_after_all_pe_barrier,
+  .queues = [1]u16{2},
+  .dest_dsr_ids = [1]u16{1},
+  .src0_dsr_ids = [1]u16{1},
+  .src1_dsr_ids = [1]u16{1},
+});
+
+task generic_stage_task() void {
+  if ((phase != PHASE_RUNNING) or (streams_done != 2) or
+      send_pending or receive_pending) {
+    fail_runtime(ERROR_TASK_PATH);
+    return;
+  }
+  trace_slot(
+      barrier_enter_trace_slot(), TRACE_BARRIER_ENTER, stage_index, 0);
+  phase = PHASE_BARRIER;
+  barrier_value[0] = 1.0;
+  reduce_mod.allreduce(
+      1, &barrier_value, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn reset_and_validate() void {
+  if (phase != PHASE_IDLE) {
+    write_validation_status(ERROR_TASK_PATH);
+    sys_mod.unblock_cmd_stream();
+    return;
+  }
+  clear_status_and_trace();
+  validated = false;
+  runtime_errors = 0;
+  const header_errors: u32 = validate_header();
+  var errors: u32 = header_errors;
+  if (header_errors == 0) {
+    errors |= validate_stage_ranges();
+    errors |= validate_actions_and_poison();
+  }
+  validated = errors == 0;
+  write_validation_status(errors);
+  sys_mod.unblock_cmd_stream();
+}
+
+fn run_program() void {
+  if ((phase != PHASE_IDLE) or (!validated)) {
+    clear_status_and_trace();
+    runtime_errors = ERROR_NOT_VALIDATED;
+    write_final_status(COMPLETION_INVALID, runtime_errors);
+    sys_mod.unblock_cmd_stream();
+    return;
+  }
+  clear_status_and_trace();
+  runtime_errors = 0;
+  stage_index = 0;
+  streams_done = 0;
+  send_pending = false;
+  receive_pending = false;
+  completed_sends = 0;
+  completed_receives = 0;
+  completed_barriers = 0;
+  phase = PHASE_RUNNING;
+  start_stage();
+}
+
+comptime {
+  @bind_local_task(generic_send_task, SEND_TASK);
+  @bind_local_task(generic_receive_task, RECEIVE_TASK);
+  @bind_local_task(generic_stage_task, STAGE_TASK);
+
+  @export_symbol(program_ptr, "program");
+  @export_symbol(arena_ptr, "arena");
+  @export_symbol(status_ptr, "status");
+  @export_symbol(trace_ptr, "trace");
+  @export_symbol(reset_and_validate);
+  @export_symbol(run_program);
+}
+
+// Horizontal route topology copied from the accepted Experiment006 pattern.
+comptime {
+  if (px == 0) {
+    @set_local_color_config(c_send_east, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{EAST} },
+    });
+  } else if (px == width - 1) {
+    @set_local_color_config(c_receive_west, .{
+      .routes = .{ .rx = .{WEST}, .tx = .{RAMP} },
+    });
+  } else {
+    @set_local_color_config(c_receive_west, .{
+      .routes = .{ .rx = .{WEST}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_east, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{EAST} },
+    });
+  }
+
+  if (px == 0) {
+    @set_local_color_config(c_receive_east, .{
+      .routes = .{ .rx = .{EAST}, .tx = .{RAMP} },
+    });
+  } else if (px == width - 1) {
+    @set_local_color_config(c_send_west, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{WEST} },
+    });
+  } else {
+    @set_local_color_config(c_receive_east, .{
+      .routes = .{ .rx = .{EAST}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_west, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{WEST} },
+    });
+  }
+
+  @initialize_queue(
+      iq_receive_west, .{ .color = c_receive_west });
+  @initialize_queue(
+      iq_receive_east, .{ .color = c_receive_east });
+  if (@is_arch("wse3")) {
+    @initialize_queue(oq_send_east, .{ .color = c_send_east });
+    @initialize_queue(oq_send_west, .{ .color = c_send_west });
+  }
+}
