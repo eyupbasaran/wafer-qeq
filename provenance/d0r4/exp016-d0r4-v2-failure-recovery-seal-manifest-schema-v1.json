@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eyupbasaran/wafer-qeq/raw/private-d0r4-exp016-failure-closure-repair-v1/provenance/d0r4/exp016-d0r4-v2-failure-recovery-seal-manifest-schema-v1.json",
+  "title": "WaferQEq Experiment016 D0R4 v2 failure recovery seal manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "archive",
+    "authority",
+    "campaign_capture",
+    "external_raw_quarantine",
+    "input_bindings",
+    "members",
+    "profile",
+    "schema",
+    "status",
+    "version"
+  ],
+  "properties": {
+    "archive": {"$ref": "#/$defs/fileIdentity"},
+    "authority": {"$ref": "#/$defs/falseAuthority"},
+    "campaign_capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host_identity_observations", "inventory_sha256", "member_count", "scan_count", "stable_direct_reads", "unsafe_member_count", "unsafe_member_prefix"],
+      "properties": {
+        "host_identity_observations": {
+          "type": "array",
+          "minItems": 63,
+          "maxItems": 63,
+          "items": {"$ref": "#/$defs/hostObservation"}
+        },
+        "inventory_sha256": {"const": "669dc0b39484106caf3e452b7509ed1565e6453c09c12ef15c071dac08cbd4dd"},
+        "member_count": {"const": 63},
+        "scan_count": {"const": 3},
+        "stable_direct_reads": {"const": true},
+        "unsafe_member_count": {"const": 18},
+        "unsafe_member_prefix": {"const": "exp016-d0r4-target-compile-v2/run-001/source/out"}
+      }
+    },
+    "external_raw_quarantine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["archive_rehashed", "sha256", "size_bytes", "vendored_in_recovery_seal"],
+      "properties": {
+        "archive_rehashed": {"const": true},
+        "sha256": {"const": "f8a11b521addee2fb423b15a4e98de803bf14cb4515e51c243034d4269599350"},
+        "size_bytes": {"const": 952320},
+        "vendored_in_recovery_seal": {"const": false}
+      }
+    },
+    "input_bindings": {
+      "type": "array",
+      "minItems": 17,
+      "maxItems": 17,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/fileIdentity"}
+    },
+    "members": {
+      "type": "array",
+      "minItems": 80,
+      "maxItems": 80,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mode_octal", "path", "size_bytes", "type"],
+        "properties": {
+          "mode_octal": {"type": "string", "pattern": "^[0-7]{4}$"},
+          "path": {"type": "string", "minLength": 1},
+          "sha256": {"$ref": "#/$defs/hex64"},
+          "size_bytes": {"type": "integer", "minimum": 0},
+          "type": {"enum": ["directory", "file"]}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"type": {"const": "file"}}},
+            "then": {"required": ["sha256"]},
+            "else": {"not": {"required": ["sha256"]}}
+          }
+        ]
+      }
+    },
+    "profile": {"const": "waferqeq.d0r4-v2-failure-recovery-ustar.v1"},
+    "schema": {"const": "waferqeq.experiment016.d0r4-v2-failure-recovery-seal-manifest.v1"},
+    "status": {"const": "sealed-quarantined-d0r4-v2-failure-only"},
+    "version": {"const": 1}
+  },
+  "$defs": {
+    "hex64": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "fileIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "size_bytes"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/hex64"},
+        "size_bytes": {"type": "integer", "minimum": 0}
+      }
+    },
+    "hostIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["device", "gid", "inode", "mode_octal", "nlink", "size_bytes", "uid"],
+      "properties": {
+        "device": {"type": "integer", "minimum": 0},
+        "gid": {"type": "integer", "minimum": 0},
+        "inode": {"type": "integer", "minimum": 1},
+        "mode_octal": {"type": "string", "pattern": "^[0-7]{4}$"},
+        "nlink": {"type": "integer", "minimum": 1},
+        "size_bytes": {"type": "integer", "minimum": 0},
+        "uid": {"type": "integer", "minimum": 0}
+      }
+    },
+    "hostObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["before_open_after_equal", "observations", "path"],
+      "properties": {
+        "before_open_after_equal": {"const": true},
+        "observations": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {"$ref": "#/$defs/hostIdentity"}
+        },
+        "path": {"type": "string", "minLength": 1}
+      }
+    },
+    "falseAuthority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["advances_to_f0", "chemistry_claim", "compiler_observation_authenticated", "eligible_for_f0_closure", "execution", "output_custody_authenticated", "performance_claim", "runtime_launch", "simulator_launch", "target_compile_established", "trusted_compile", "wse_launch"],
+      "properties": {
+        "advances_to_f0": {"const": false},
+        "chemistry_claim": {"const": false},
+        "compiler_observation_authenticated": {"const": false},
+        "eligible_for_f0_closure": {"const": false},
+        "execution": {"const": false},
+        "output_custody_authenticated": {"const": false},
+        "performance_claim": {"const": false},
+        "runtime_launch": {"const": false},
+        "simulator_launch": {"const": false},
+        "target_compile_established": {"const": false},
+        "trusted_compile": {"const": false},
+        "wse_launch": {"const": false}
+      }
+    }
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eyupbasaran/wafer-qeq/raw/private-d0r4-exp016-failure-closure-repair-v1/provenance/d0r4/exp016-d0r4-v2-failure-verification-repair-schema-v1.json",
+  "title": "WaferQEq Experiment016 D0R4 v2 failure-only repair verification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "authority",
+    "claim_sha256",
+    "failure_predicate",
+    "frozen_verifier_rejection",
+    "mode",
+    "nonadvancing",
+    "original_source",
+    "receipt_sha256",
+    "repair_tool_custody",
+    "same_host_checks_performed",
+    "same_host_relevant_processes",
+    "schema",
+    "sidecar_sha256",
+    "status",
+    "version"
+  ],
+  "properties": {
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "advances_to_f0",
+        "chemistry_claim",
+        "compiler_observation_authenticated",
+        "eligible_for_f0_closure",
+        "execution",
+        "output_custody_authenticated",
+        "performance_claim",
+        "runtime_launch",
+        "simulator_launch",
+        "target_compile_established",
+        "trusted_compile",
+        "wse_launch"
+      ],
+      "properties": {
+        "advances_to_f0": {"const": false},
+        "chemistry_claim": {"const": false},
+        "compiler_observation_authenticated": {"const": false},
+        "eligible_for_f0_closure": {"const": false},
+        "execution": {"const": false},
+        "output_custody_authenticated": {"const": false},
+        "performance_claim": {"const": false},
+        "runtime_launch": {"const": false},
+        "simulator_launch": {"const": false},
+        "target_compile_established": {"const": false},
+        "trusted_compile": {"const": false},
+        "wse_launch": {"const": false}
+      }
+    },
+    "claim_sha256": {"const": "a7f21de0bbcb0f6f1f17f978c8aee633f1d73e643499c80f80cabc29e1495f8b"},
+    "failure_predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compile_exit_status",
+        "compiler_invocations",
+        "failing_path",
+        "reason",
+        "step",
+        "version_probe_invocations"
+      ],
+      "properties": {
+        "compile_exit_status": {"const": 0},
+        "compiler_invocations": {"const": 1},
+        "failing_path": {"const": "/home/ubuntu/wafer-qeq-evidence/exp016-d0r4-target-compile-v2/run-001/source/out/out.json"},
+        "reason": {"const": "file-writable-by-others"},
+        "step": {"const": "identity"},
+        "version_probe_invocations": {"const": 1}
+      }
+    },
+    "frozen_verifier_rejection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exception_message", "exception_type", "frozen_verifier_sha256", "reproduced"],
+      "properties": {
+        "exception_message": {"const": "terminal reason does not match recorded stage"},
+        "exception_type": {"const": "VerificationError"},
+        "frozen_verifier_sha256": {"const": "34abcdb535e74f2bebafe08d164197c61f7f1aed67e8f03022f7b8c7242e6924"},
+        "reproduced": {"const": true}
+      }
+    },
+    "mode": {"enum": ["offline", "same-host"]},
+    "nonadvancing": {"const": true},
+    "original_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "tag", "tag_object", "tree"],
+      "properties": {
+        "commit": {"const": "6505b9e32a3d93d36a2d0bf220ff047d4af10a34"},
+        "tag": {"const": "private-d0r4-exp016-target-source-v2"},
+        "tag_object": {"const": "f38d09275ea9faabf38bad6df7d98d1f23a13b2c"},
+        "tree": {"const": "d5fb587196f57ddd5c1d1d6b9f9cb8b9b92f8124"}
+      }
+    },
+    "receipt_sha256": {"const": "6cc24139b58166ddb1e1600b77cb9b9d60487338168ea3621ed002a98681d5f3"},
+    "repair_tool_custody": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["controls", "repository"],
+      "properties": {
+        "controls": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": {"$ref": "#/$defs/identity"}
+        },
+        "repository": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["commit", "detached_head", "origin", "parent", "tag", "tag_object", "tree", "worktree_clean"],
+              "properties": {
+                "commit": {"$ref": "#/$defs/hex40"},
+                "detached_head": {"const": true},
+                "origin": {"const": "https://github.com/eyupbasaran/wafer-qeq.git"},
+                "parent": {"const": "6505b9e32a3d93d36a2d0bf220ff047d4af10a34"},
+                "tag": {"const": "private-d0r4-exp016-failure-closure-repair-v1"},
+                "tag_object": {"$ref": "#/$defs/hex40"},
+                "tree": {"$ref": "#/$defs/hex40"},
+                "worktree_clean": {"const": true}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "same_host_checks_performed": {"type": "boolean"},
+    "same_host_relevant_processes": {
+      "oneOf": [
+        {"type": "null"},
+        {"type": "array", "maxItems": 0}
+      ]
+    },
+    "schema": {"const": "waferqeq.experiment016.d0r4-v2-failure-verification-repair.v1"},
+    "sidecar_sha256": {"const": "73a96b21f865e5e9393434743ebd17d6b77dd31b140ef1c23fa95017b0b38af3"},
+    "status": {"const": "verified-d0r4-v2-output-permission-failure-only"},
+    "version": {"const": 1}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"mode": {"const": "offline"}}},
+      "then": {
+        "properties": {
+          "same_host_checks_performed": {"const": false},
+          "same_host_relevant_processes": {"type": "null"},
+          "repair_tool_custody": {"properties": {"repository": {"type": "null"}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"mode": {"const": "same-host"}}},
+      "then": {
+        "properties": {
+          "same_host_checks_performed": {"const": true},
+          "same_host_relevant_processes": {"type": "array", "maxItems": 0},
+          "repair_tool_custody": {"properties": {"repository": {"type": "object"}}}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "hex40": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "hex64": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "size_bytes"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/hex64"},
+        "size_bytes": {"type": "integer", "minimum": 0, "maximum": 4194304}
+      }
+    }
+  }
+}
