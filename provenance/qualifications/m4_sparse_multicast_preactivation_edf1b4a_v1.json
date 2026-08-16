@@ -1,0 +1,70 @@
+{
+    "schema":  "waferqeq.m4-sparse-multicast-preactivation-qualification",
+    "version":  1,
+    "recorded_date_utc":  "2026-08-16T19:06:49Z",
+    "status":  "compiler-free-preactivation-passed",
+    "source":  {
+                   "branch":  "agent/m4-sparse-multicast-v2",
+                   "commit":  "edf1b4a21982f5297d543ef503b955961afc45c3",
+                   "remote":  "https://github.com/eyupbasaran/wafer-qeq.git",
+                   "private":  true
+               },
+    "execution_environment":  {
+                                  "host":  "ubuntu@16.171.34.189",
+                                  "sdk_artifact_path":  "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif",
+                                  "sdk_artifact_sha256":  "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a",
+                                  "python_launcher":  "cs_python",
+                                  "compiler_invoked":  false,
+                                  "simulator_invoked":  false,
+                                  "runtime_materialized":  false
+                              },
+    "inputs":  {
+                   "dataset":  {
+                                   "manifest_sha256":  "2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b",
+                                   "arrays_sha256":  "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83",
+                                   "source_evidence_sha256":  "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74"
+                               },
+                   "gate_e_archive_sha256":  "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f"
+               },
+    "qualification":  {
+                          "bash_syntax_passed":  true,
+                          "tests":  {
+                                        "count":  151,
+                                        "failures":  0,
+                                        "errors":  0,
+                                        "skipped":  0
+                                    },
+                          "host_oracle_status":  "oracle-ready",
+                          "schedule_fingerprint_sha256":  "8dab953f6ba2feb7e2dcbd2b999004932a98422ff0533021110641b6c2e510d3",
+                          "expected_ap_sha256":  "f37839228fe44dc2a8f11c92a84ee8c837b37e2f0d27c58e82d9b1a223e84b35",
+                          "payload_word_hops":  {
+                                                    "P":  21840,
+                                                    "S":  12576,
+                                                    "reduction_percent":  42.4176
+                                                },
+                          "physical_send_operations":  {
+                                                           "P":  2100,
+                                                           "S":  2017,
+                                                           "reduction_percent":  3.9524
+                                                       },
+                          "inactive_activation_gate":  {
+                                                           "rejected":  true,
+                                                           "exit_status":  1
+                                                       },
+                          "record_sha256":  {
+                                                "focused-tests.junit.xml":  "a888f0c8093f89fa68761f5662ed6111f1f198267132c03d205d220fa77d7f31",
+                                                "host-only.json":  "aebba852a6abfe66feda7d845a207da0a217186cae2e7d3795481ddec3dabfce",
+                                                "inactive-gate.exit-status":  "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+                                                "inactive-gate.stderr":  "495ba3e175702ea58c31b4db242d7127b159dfa8ed4ffe436239d09ed13844a9",
+                                                "inactive-gate.stdout":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                            }
+                      },
+    "authority":  {
+                      "compile_authorized":  false,
+                      "materialization_authorized":  false,
+                      "fabric_simulator_execution_authorized":  false,
+                      "retained_timing_authorized":  false,
+                      "physical_wse3_execution_authorized":  false
+                  },
+    "claim_boundary":  "Compiler-free source, governance, and host-oracle qualification only; no CSL compile, simulator/runtime execution, timing outcome, chemistry outcome, performance result, or physical WSE-3 observation."
+}
