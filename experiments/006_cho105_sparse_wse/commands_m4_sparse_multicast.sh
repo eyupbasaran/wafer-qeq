@@ -1,0 +1,947 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export LC_ALL=C
+export PYTHONDONTWRITEBYTECODE=1
+
+die() {
+  printf 'ERROR: %s\n' "$*" >&2
+  exit 2
+}
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+repo_root="$(cd -- "${script_dir}/../.." && pwd -P)"
+
+readonly SIMULATOR_LOCK_PATH="${WAFERQEQ_SIMULATOR_LOCK:-/tmp/waferqeq-wse3-fabric-simulator.lock}"
+command -v flock >/dev/null || die "flock is required for campaign isolation."
+exec 9>"${SIMULATOR_LOCK_PATH}"
+flock -n 9 || die "Another cooperative WSE-3 Fabric Simulator campaign is active."
+
+for utility in realpath sha256sum find sort xargs cmp tee grep cp chmod; do
+  command -v "${utility}" >/dev/null \
+    || die "Required utility is missing: ${utility}"
+done
+[[ "${KEEP_SIMFAB_TRACE:-0}" == "0" ]] \
+  || die "M4 requires simulator instruction tracing to remain suppressed."
+
+readonly WIDTH=15
+readonly HEIGHT=7
+readonly N=105
+readonly MAX_DEGREE=66
+readonly FROZEN_SDK_ARTIFACT_PATH="/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif"
+readonly EXPECTED_SDK_ARTIFACT_SHA256="4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"
+readonly SUPPORT_ROUTES_SHA256="8024512e9f6709a390df9cbf18c02f42128da3adad44dcbd67e8f45219d8d807"
+readonly SUPPORT_COORD_SHA256="10b2713fd85969a73da3eabd69e5e282fefc95db4f595fb79d04545370a36731"
+readonly SUPPORT_DEFAULT_SHA256="dd18cded9615fd59cf2ae0907b7b1a24f95fb68b2acd626fe52ca46eca77e079"
+readonly DATASET_MANIFEST_SHA256="2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b"
+readonly DATASET_ARRAYS_SHA256="1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83"
+readonly DATASET_SOURCE_EVIDENCE_SHA256="9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74"
+readonly M4_AMENDMENT_1_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_1.md"
+readonly M4_AMENDMENT_1_FREEZE_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_amendment_1_freeze_v1.json"
+readonly M4_AMENDMENT_2_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_2.md"
+readonly M4_AMENDMENT_2_FREEZE_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_amendment_2_freeze_v1.json"
+
+[[ -f "${FROZEN_SDK_ARTIFACT_PATH}" && ! -L "${FROZEN_SDK_ARTIFACT_PATH}" ]] \
+  || die "Frozen SDK artifact is not a regular non-symlink file."
+SDK_ARTIFACT_PATH="$(realpath -e -- "${FROZEN_SDK_ARTIFACT_PATH}")"
+[[ "${SDK_ARTIFACT_PATH}" == "${FROZEN_SDK_ARTIFACT_PATH}" ]] \
+  || die "Frozen SDK artifact resolved away from its preregistered path."
+SDK_DIRECTORY="$(dirname -- "${SDK_ARTIFACT_PATH}")"
+SDK_DIRECTORY="$(cd -- "${SDK_DIRECTORY}" && pwd -P)"
+
+resolve_sdk_launcher() {
+  local name="$1"
+  local candidate="${SDK_DIRECTORY}/${name}"
+  local resolved
+  [[ -f "${candidate}" && -x "${candidate}" && ! -L "${candidate}" ]] \
+    || die "SDK launcher is not a regular executable: ${candidate}"
+  resolved="$(realpath -e -- "${candidate}")"
+  [[ "$(dirname -- "${resolved}")" == "${SDK_DIRECTORY}" ]] \
+    || die "SDK launcher resolves outside the frozen SDK directory: ${candidate}"
+  printf '%s\n' "${resolved}"
+}
+
+CS_PYTHON="$(resolve_sdk_launcher cs_python)"
+CSLC="$(resolve_sdk_launcher cslc)"
+SDK_DEBUG_SHELL="$(resolve_sdk_launcher sdk_debug_shell)"
+readonly SDK_ARTIFACT_PATH SDK_DIRECTORY CS_PYTHON CSLC SDK_DEBUG_SHELL
+
+sdk_inventory_contents() {
+  (
+    cd -- "${SDK_DIRECTORY}"
+    find . -mindepth 1 -maxdepth 1 -printf '%P\t%y\t%s\t%l\n' | sort
+  )
+}
+
+verify_sdk_identity() {
+  local candidates=()
+  local digest resolved
+  shopt -s nullglob
+  candidates=("${SDK_DIRECTORY}"/*.sif)
+  shopt -u nullglob
+  [[ "${#candidates[@]}" -eq 1 ]] \
+    || die "SDK directory must contain exactly one adjacent SIF."
+  [[ -f "${candidates[0]}" && ! -L "${candidates[0]}" ]] \
+    || die "Adjacent SDK SIF is not a regular non-symlink file."
+  resolved="$(realpath -e -- "${candidates[0]}")"
+  [[ "${resolved}" == "${SDK_ARTIFACT_PATH}" ]] \
+    || die "The sole adjacent SIF is not the frozen SDK artifact."
+  digest="$(sha256sum -- "${SDK_ARTIFACT_PATH}")"
+  digest="${digest%% *}"
+  [[ "${digest}" == "${EXPECTED_SDK_ARTIFACT_SHA256}" ]] \
+    || die "SDK artifact SHA-256 differs from the preregistration."
+  [[ "$(resolve_sdk_launcher cs_python)" == "${CS_PYTHON}" ]] \
+    || die "cs_python launcher binding changed."
+  [[ "$(resolve_sdk_launcher cslc)" == "${CSLC}" ]] \
+    || die "cslc launcher binding changed."
+  [[ "$(resolve_sdk_launcher sdk_debug_shell)" == "${SDK_DEBUG_SHELL}" ]] \
+    || die "sdk_debug_shell launcher binding changed."
+  if [[ -n "${SDK_DIRECTORY_INVENTORY_PATH:-}" ]]; then
+    cmp -s -- <(sdk_inventory_contents) "${SDK_DIRECTORY_INVENTORY_PATH}" \
+      || die "Frozen SDK-directory inventory changed."
+  fi
+}
+
+candidate_path() {
+  local requested="$1"
+  local base="$2"
+  if [[ "${requested}" = /* ]]; then
+    printf '%s\n' "${requested}"
+  else
+    printf '%s/%s\n' "${base}" "${requested}"
+  fi
+}
+
+canonical_new_path() {
+  local requested="$1"
+  local base="$2"
+  local label="$3"
+  local candidate canonical
+  candidate="$(candidate_path "${requested}" "${base}")"
+  [[ ! -e "${candidate}" && ! -L "${candidate}" ]] \
+    || die "Refusing to reuse ${label}: ${candidate}"
+  canonical="$(realpath -m -- "${candidate}")"
+  [[ ! -e "${canonical}" && ! -L "${canonical}" ]] \
+    || die "Refusing to reuse canonical ${label}: ${canonical}"
+  printf '%s\n' "${canonical}"
+}
+
+path_is_at_or_below() {
+  local child="$1"
+  local parent="$2"
+  [[ "${child}" == "${parent}" || "${child}" == "${parent}/"* ]]
+}
+
+reject_overlap() {
+  local left_name="$1"
+  local left="$2"
+  local right_name="$3"
+  local right="$4"
+  if path_is_at_or_below "${left}" "${right}" \
+    || path_is_at_or_below "${right}" "${left}"; then
+    die "${left_name} (${left}) and ${right_name} (${right}) overlap."
+  fi
+}
+
+[[ -z "${DATASET_DIR+x}" ]] \
+  || die "DATASET_DIR overrides are forbidden for the M4 campaign."
+dataset_candidate="${repo_root}/data/generated/lammps-reaxff-cho105-exact-v1"
+[[ -d "${dataset_candidate}" && ! -L "${dataset_candidate}" ]] \
+  || die "Dataset must be a non-symlink directory: ${dataset_candidate}"
+dataset_path="$(realpath -e -- "${dataset_candidate}")"
+[[ "${dataset_path}" == "${dataset_candidate}" ]] \
+  || die "Default dataset resolved away from its frozen path."
+
+# Amendment 2 makes activation an explicit, machine-readable precondition.
+# This gate runs before a campaign directory is created, so an inactive or
+# malformed receipt cannot consume a results namespace or reach compilation.
+"${CS_PYTHON}" -B "${script_dir}/m4_activation_gate.py" \
+  --receipt "${repo_root}/${M4_AMENDMENT_2_FREEZE_RELATIVE}" \
+  --amendment "${repo_root}/${M4_AMENDMENT_2_RELATIVE}" \
+  --amendment-1-freeze "${repo_root}/${M4_AMENDMENT_1_FREEZE_RELATIVE}" \
+  >/dev/null \
+  || die "M4 Amendment 2 is not owner-authorized for compile and execution."
+
+campaign_request="${RESULTS_DIR:-results/m4-sparse-multicast-campaign-v2}"
+campaign_root="$(canonical_new_path "${campaign_request}" "${repo_root}" "campaign root")"
+results_root="$(realpath -m -- "${repo_root}/results")"
+case "${campaign_root}" in
+  "${results_root}/"*) ;;
+  *) die "Campaign root must be a new child of ${results_root}." ;;
+esac
+reject_overlap "dataset" "${dataset_path}" "campaign" "${campaign_root}"
+
+mkdir -p -- "$(dirname -- "${campaign_root}")"
+mkdir -- "${campaign_root}"
+mkdir -- "${campaign_root}/logs"
+mkdir -- "${campaign_root}/records"
+mkdir -- "${campaign_root}/pycache-prefixes"
+mkdir -- "${campaign_root}/materialization-initial"
+mkdir -- "${campaign_root}/materialization-verify"
+mkdir -- "${campaign_root}/qualification"
+for slug in packed-exact packed-sparse; do
+  mkdir -- "${campaign_root}/qualification/${slug}"
+  mkdir -- "${campaign_root}/qualification/${slug}/runtime"
+done
+
+out_path="${campaign_root}/compiled-v2"
+readonly campaign_root dataset_path out_path
+
+SDK_DIRECTORY_INVENTORY_PATH="${campaign_root}/logs/sdk-directory.inventory"
+readonly SDK_DIRECTORY_INVENTORY_PATH
+sdk_inventory_contents > "${SDK_DIRECTORY_INVENTORY_PATH}"
+verify_sdk_identity
+sdk_hash_line="$(sha256sum -- "${SDK_ARTIFACT_PATH}")"
+SDK_ARTIFACT_SHA256="${sdk_hash_line%% *}"
+readonly SDK_ARTIFACT_SHA256
+printf '%s\n' "${sdk_hash_line}" > "${campaign_root}/logs/sdk-artifact.sha256"
+
+pre_run_sources=(
+  "pyproject.toml"
+  "experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION.md"
+  "${M4_AMENDMENT_1_RELATIVE}"
+  "${M4_AMENDMENT_1_FREEZE_RELATIVE}"
+  "${M4_AMENDMENT_2_RELATIVE}"
+  "${M4_AMENDMENT_2_FREEZE_RELATIVE}"
+  "experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_DESIGN.md"
+  "experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_ABI.md"
+  "experiments/006_cho105_sparse_wse/M4_IMPLEMENTATION_LEDGER.md"
+  "experiments/006_cho105_sparse_wse/layout_m4_sparse_multicast_v2.csl"
+  "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
+  "experiments/006_cho105_sparse_wse/m4_sparse_schedule.py"
+  "experiments/006_cho105_sparse_wse/m4_device_contract.py"
+  "experiments/006_cho105_sparse_wse/m4_compiled_v2_audit.py"
+  "experiments/006_cho105_sparse_wse/m4_activation_gate.py"
+  "experiments/006_cho105_sparse_wse/run_m4_sparse_multicast.py"
+  "experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast.sh"
+  "experiments/006_cho105_sparse_wse/preprocess.py"
+  "experiments/006_cho105_sparse_wse/m1_reference.py"
+  "experiments/006_cho105_sparse_wse/run_m1.py"
+  "experiments/006_cho105_sparse_wse/run_m3_allgather.py"
+  "experiments/016_generic_csl_backend/compiler_facts_v2.py"
+  "tests/test_experiment016_compiler_facts_v2.py"
+  "tests/test_experiment006_m4_sparse_multicast.py"
+  "tests/test_experiment006_m4_device_contract.py"
+  "tests/test_experiment006_m4_csl_source.py"
+  "tests/test_experiment006_m4_runner.py"
+  "tests/test_experiment006_m4_wrapper.py"
+  "tests/test_experiment006_m4_compile_audit.py"
+  "tests/test_experiment006_m4_preregistration_amendment_1.py"
+  "tests/test_experiment006_m4_preregistration_amendment_2.py"
+  "tests/test_experiment006_m4_activation_gate.py"
+)
+
+reject_tree_symlinks() {
+  local label="$1"
+  local tree="$2"
+  local first_link
+  [[ -d "${tree}" && ! -L "${tree}" ]] \
+    || die "${label} root is not a non-symlink directory: ${tree}"
+  first_link="$(find "${tree}" -type l -print -quit)"
+  [[ -z "${first_link}" ]] || die "${label} contains a symlink: ${first_link}"
+}
+
+verify_no_bytecode() {
+  local first_bytecode
+  first_bytecode="$(find \
+    "${script_dir}" \
+    "${repo_root}/src/waferqeq" \
+    "${repo_root}/tests" \
+    -type f \( -name '*.pyc' -o -name '*.pyo' \) -print -quit)"
+  [[ -z "${first_bytecode}" ]] \
+    || die "Python bytecode is forbidden in frozen source trees: ${first_bytecode}"
+}
+
+verify_source_inputs() {
+  local relative source
+  for relative in "${pre_run_sources[@]}"; do
+    source="${repo_root}/${relative}"
+    [[ -f "${source}" && ! -L "${source}" ]] \
+      || die "Frozen source is not a regular non-symlink file: ${source}"
+  done
+  reject_tree_symlinks "Third-party source" "${script_dir}/third_party"
+  reject_tree_symlinks "WaferQEq source" "${repo_root}/src/waferqeq"
+  reject_tree_symlinks "Tests" "${repo_root}/tests"
+  reject_tree_symlinks "Dataset" "${dataset_path}"
+  verify_dataset_identity
+  verify_no_bytecode
+}
+
+verify_dataset_identity() {
+  local name expected observed
+  for name in manifest.json arrays.npz source-evidence.npz; do
+    [[ -f "${dataset_path}/${name}" && ! -L "${dataset_path}/${name}" ]] \
+      || die "Required dataset payload is missing: ${dataset_path}/${name}"
+    case "${name}" in
+      manifest.json) expected="${DATASET_MANIFEST_SHA256}" ;;
+      arrays.npz) expected="${DATASET_ARRAYS_SHA256}" ;;
+      source-evidence.npz) expected="${DATASET_SOURCE_EVIDENCE_SHA256}" ;;
+      *) die "Internal dataset member ledger differs: ${name}" ;;
+    esac
+    observed="$(sha256sum -- "${dataset_path}/${name}")"
+    observed="${observed%% *}"
+    [[ "${observed}" == "${expected}" ]] \
+      || die "Dataset payload SHA-256 differs: ${name}"
+  done
+}
+
+emit_pre_compile_source_manifest() {
+  (
+    cd -- "${repo_root}"
+    {
+      printf '%s\0' "${pre_run_sources[@]}"
+      find experiments/006_cho105_sparse_wse/third_party -type f -print0
+      find src/waferqeq -type f -print0
+      find tests -type f -print0
+      printf '%s\0' \
+        "${dataset_path}/manifest.json" \
+        "${dataset_path}/arrays.npz" \
+        "${dataset_path}/source-evidence.npz" \
+        "${SDK_ARTIFACT_PATH}" \
+        "${CS_PYTHON}" \
+        "${CSLC}" \
+        "${SDK_DEBUG_SHELL}"
+    } | sort -zu | xargs -0 -r sha256sum --
+  )
+}
+
+verify_pre_compile_source_manifest() {
+  local phase="$1"
+  [[ -f "${SOURCE_MANIFEST_PATH}" && ! -L "${SOURCE_MANIFEST_PATH}" ]] \
+    || die "Pre-compile source manifest is not a regular non-symlink file."
+  verify_source_inputs
+  verify_sdk_identity
+  (
+    cd -- "${repo_root}"
+    sha256sum --check --strict "${SOURCE_MANIFEST_PATH}"
+  ) > "${campaign_root}/logs/source-manifest-${phase}-bytes.log" \
+    || die "Pre-compile source manifest byte verification failed: ${phase}"
+  cmp -s -- <(emit_pre_compile_source_manifest) "${SOURCE_MANIFEST_PATH}" \
+    || die "Pre-compile source manifest regeneration differs: ${phase}"
+}
+
+run_logged() {
+  local label="$1"
+  local log_path="$2"
+  shift 2
+  local prefix="${campaign_root}/pycache-prefixes/${label}"
+  local statuses=()
+  local cache_entry
+  [[ ! -e "${prefix}" && ! -L "${prefix}" ]] \
+    || die "Refusing to reuse Python cache prefix: ${prefix}"
+  mkdir -- "${prefix}"
+  PYTHONPYCACHEPREFIX="${prefix}" "$@" 2>&1 | tee "${log_path}"
+  statuses=("${PIPESTATUS[@]}")
+  cache_entry="$(find "${prefix}" -mindepth 1 -print -quit)"
+  [[ -z "${cache_entry}" ]] \
+    || die "Isolated Python cache is not empty after ${label}: ${cache_entry}"
+  [[ "${statuses[0]}" -eq 0 ]] || return "${statuses[0]}"
+  [[ "${statuses[1]}" -eq 0 ]] || return "${statuses[1]}"
+}
+
+run_step() {
+  local label="$1"
+  local log_path="$2"
+  shift 2
+  if ! run_logged "${label}" "${log_path}" "$@"; then
+    die "Campaign step failed: ${label}"
+  fi
+}
+
+verify_source_inputs
+SOURCE_MANIFEST_PATH="${campaign_root}/logs/PRE_COMPILE_SOURCE_INPUTS.sha256"
+readonly SOURCE_MANIFEST_PATH
+emit_pre_compile_source_manifest > "${SOURCE_MANIFEST_PATH}"
+verify_pre_compile_source_manifest "initial"
+cd -- "${repo_root}"
+run_step \
+  "focused-tests" \
+  "${campaign_root}/logs/focused-tests.log" \
+  "${CS_PYTHON}" -B -m pytest -q -p no:cacheprovider \
+  "${repo_root}/tests/test_experiment016_compiler_facts_v2.py" \
+  "${repo_root}/tests/test_experiment006_m4_sparse_multicast.py" \
+  "${repo_root}/tests/test_experiment006_m4_device_contract.py" \
+  "${repo_root}/tests/test_experiment006_m4_csl_source.py" \
+  "${repo_root}/tests/test_experiment006_m4_runner.py" \
+  "${repo_root}/tests/test_experiment006_m4_wrapper.py" \
+  "${repo_root}/tests/test_experiment006_m4_compile_audit.py" \
+  "${repo_root}/tests/test_experiment006_m4_preregistration_amendment_1.py" \
+  "${repo_root}/tests/test_experiment006_m4_preregistration_amendment_2.py" \
+  "${repo_root}/tests/test_experiment006_m4_activation_gate.py" \
+  --junitxml="${campaign_root}/records/focused-tests.junit.xml"
+
+run_step \
+  "focused-tests-junit" \
+  "${campaign_root}/logs/focused-tests-junit.log" \
+  "${CS_PYTHON}" -B "${script_dir}/m4_compiled_v2_audit.py" \
+  --verify-junit "${campaign_root}/records/focused-tests.junit.xml"
+
+run_step \
+  "host-record" \
+  "${campaign_root}/logs/host-record.log" \
+  "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+  --host-only \
+  --dataset-dir "${dataset_path}" \
+  --timestep 0 \
+  --output "${campaign_root}/records/host-record.json"
+
+verify_pre_compile_source_manifest "before-compile"
+verify_sdk_identity
+[[ ! -e "${out_path}" && ! -L "${out_path}" ]] \
+  || die "Refusing to overwrite compiled output: ${out_path}"
+compile_argv=(
+  "${CSLC}"
+  ./experiments/006_cho105_sparse_wse/layout_m4_sparse_multicast_v2.csl
+  --arch=wse3
+  --fabric-dims=22,9
+  --fabric-offsets=4,1
+  --params="width:${WIDTH},height:${HEIGHT},N:${N},MAX_DEGREE:${MAX_DEGREE},REDUCE_COLOR_ID:8"
+  --memcpy
+  --channels=1
+  --width-west-buf=0
+  --width-east-buf=0
+  -o "${out_path}"
+  --out-routes
+)
+run_step \
+  "compile" \
+  "${campaign_root}/logs/compile.log" \
+  "${compile_argv[@]}"
+[[ -d "${out_path}" && ! -L "${out_path}" ]] \
+  || die "Compiler did not create the expected non-symlink V2 tree."
+printf '%s\0' "${compile_argv[@]}" > "${out_path}/compile-command.argv0"
+reject_tree_symlinks "Compiled V2 tree" "${out_path}"
+verify_no_bytecode
+verify_sdk_identity
+
+emit_compiled_tree_manifest() {
+  (
+    cd -- "${out_path}"
+    find . -type f -print0 | sort -z | xargs -0 -r sha256sum
+  )
+}
+
+verify_runtime_artifacts() {
+  local runtime_dir="$1"
+  local name
+  reject_tree_symlinks "Materialization runtime" "${runtime_dir}"
+  for name in simconfig.json sim_stats.json sim.log; do
+    [[ -f "${runtime_dir}/${name}" && ! -L "${runtime_dir}/${name}" ]] \
+      || die "Materialization runtime artifact is missing: ${runtime_dir}/${name}"
+  done
+}
+
+readonly MATERIALIZE_CODE='
+import json
+import os
+from pathlib import Path
+import sys
+
+from cerebras.sdk.runtime.sdkruntimepybind import SdkRuntime
+
+compile_path = Path(sys.argv[1]).resolve()
+runtime_dir = Path(sys.argv[2]).resolve()
+if not compile_path.is_dir() or compile_path.is_symlink():
+    raise NotADirectoryError(compile_path)
+if not runtime_dir.is_dir() or runtime_dir.is_symlink():
+    raise NotADirectoryError(runtime_dir)
+if any(runtime_dir.iterdir()):
+    raise FileExistsError(f"materialization runtime is not empty: {runtime_dir}")
+previous_cwd = Path.cwd()
+runner = None
+try:
+    os.chdir(runtime_dir)
+    runner = SdkRuntime(
+        str(compile_path), cmaddr=None, suppress_simfab_trace=True
+    )
+    runner.load()
+    runner.run()
+finally:
+    try:
+        if runner is not None:
+            runner.stop()
+    finally:
+        os.chdir(previous_cwd)
+print(
+    "RESULT_JSON="
+    + json.dumps(
+        {
+            "lifecycle": {
+                "construct": 1,
+                "load": 1,
+                "run": 1,
+                "stop": 1,
+                "get_id": 0,
+                "memcpy_h2d": 0,
+                "memcpy_d2h": 0,
+                "launch": 0,
+                "capture": 0,
+            },
+            "suppress_simfab_trace": True,
+            "timing_eligible": False,
+            "status": "materialization-lifecycle-complete",
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+)
+'
+
+before_materialization_manifest="${campaign_root}/logs/compiled-tree-before-materialization.sha256"
+after_initial_manifest="${campaign_root}/logs/compiled-tree-after-initial.sha256"
+after_verify_manifest="${campaign_root}/logs/compiled-tree-after-verify.sha256"
+support_manifest="${campaign_root}/logs/runtime-support.expected.sha256"
+stripped_initial_manifest="${campaign_root}/logs/compiled-tree-after-initial-without-support.sha256"
+readonly before_materialization_manifest after_initial_manifest after_verify_manifest
+readonly support_manifest stripped_initial_manifest
+
+emit_compiled_tree_manifest > "${before_materialization_manifest}"
+if [[ -d "${out_path}/generated" ]]; then
+  first_generated="$(find "${out_path}/generated" -type f -print -quit)"
+  [[ -z "${first_generated}" ]] \
+    || die "Fresh compiler output already contains a generated support file."
+fi
+
+run_step \
+  "compile-audit" \
+  "${campaign_root}/logs/compile-audit.log" \
+  "${CS_PYTHON}" -B "${script_dir}/m4_compiled_v2_audit.py" \
+  --compiled-tree "${out_path}" \
+  --compiler "${CSLC}" \
+  --sdk-artifact "${SDK_ARTIFACT_PATH}" \
+  --expected-sdk-sha256 "${EXPECTED_SDK_ARTIFACT_SHA256}" \
+  --compile-log "${campaign_root}/logs/compile.log" \
+  --source-manifest "${SOURCE_MANIFEST_PATH}" \
+  --output "${campaign_root}/records/m4-compiled-v2-audit.json"
+
+verify_pre_compile_source_manifest "after-compile-audit"
+run_step \
+  "materialize-initial" \
+  "${campaign_root}/logs/materialize-initial.log" \
+  "${CS_PYTHON}" -B -c "${MATERIALIZE_CODE}" \
+  "${out_path}" "${campaign_root}/materialization-initial"
+verify_runtime_artifacts "${campaign_root}/materialization-initial"
+reject_tree_symlinks "Materialized compiled V2 tree" "${out_path}"
+emit_compiled_tree_manifest > "${after_initial_manifest}"
+
+printf '%s  %s\n' \
+  "${SUPPORT_ROUTES_SHA256}" "./generated/MEMCPY_XY_ROUTES.elf" \
+  "${SUPPORT_COORD_SHA256}" "./generated/coord.elf" \
+  "${SUPPORT_DEFAULT_SHA256}" "./generated/default.elf" \
+  > "${support_manifest}"
+(
+  cd -- "${out_path}"
+  sha256sum --check --strict "${support_manifest}"
+) > "${campaign_root}/logs/runtime-support-initial-check.log"
+
+while IFS= read -r line; do
+  case "${line}" in
+    *"  ./generated/MEMCPY_XY_ROUTES.elf"|\
+    *"  ./generated/coord.elf"|\
+    *"  ./generated/default.elf") ;;
+    *) printf '%s\n' "${line}" ;;
+  esac
+done < "${after_initial_manifest}" > "${stripped_initial_manifest}"
+cmp -s -- "${before_materialization_manifest}" "${stripped_initial_manifest}" \
+  || die "Initial materialization changed the compiled tree outside the frozen support set."
+
+run_step \
+  "materialize-verify" \
+  "${campaign_root}/logs/materialize-verify.log" \
+  "${CS_PYTHON}" -B -c "${MATERIALIZE_CODE}" \
+  "${out_path}" "${campaign_root}/materialization-verify"
+verify_runtime_artifacts "${campaign_root}/materialization-verify"
+reject_tree_symlinks "Verified compiled V2 tree" "${out_path}"
+emit_compiled_tree_manifest > "${after_verify_manifest}"
+cmp -s -- "${after_initial_manifest}" "${after_verify_manifest}" \
+  || die "Verification lifecycle changed the fully materialized compiled tree."
+(
+  cd -- "${out_path}"
+  sha256sum --check --strict "${support_manifest}"
+) > "${campaign_root}/logs/runtime-support-verify-check.log"
+
+COMPILED_TREE_SHA256="$(sha256sum -- "${after_verify_manifest}")"
+COMPILED_TREE_SHA256="${COMPILED_TREE_SHA256%% *}"
+readonly COMPILED_TREE_SHA256
+printf '%s  %s\n' \
+  "${COMPILED_TREE_SHA256}" "compiled-tree-after-verify.sha256" \
+  > "${campaign_root}/logs/compiled-tree.root.sha256"
+(
+  cd -- "${campaign_root}/logs"
+  sha256sum --check --strict compiled-tree.root.sha256
+) > "${campaign_root}/logs/compiled-tree-root-check.log"
+printf '%s\n' \
+  "status=materialization-audit-passed" \
+  "compiled_tree_sha256=${COMPILED_TREE_SHA256}" \
+  "support_artifact_count=3" \
+  "verification_tree_identical=true" \
+  > "${campaign_root}/logs/materialization-audit.log"
+verify_no_bytecode
+verify_sdk_identity
+
+verify_materialized_tree() {
+  reject_tree_symlinks "Frozen compiled V2 tree" "${out_path}"
+  cmp -s -- <(emit_compiled_tree_manifest) "${after_verify_manifest}" \
+    || die "Fully materialized compiled tree changed."
+  verify_no_bytecode
+  verify_sdk_identity
+}
+
+run_qualification_arm() {
+  local arm="$1"
+  local slug="${arm//_/-}"
+  local arm_root="${campaign_root}/qualification/${slug}"
+  run_step \
+    "qualification-${slug}" \
+    "${arm_root}/child.log" \
+    "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+    --name "${out_path}" \
+    --dataset-dir "${dataset_path}" \
+    --timestep 0 \
+    --qualification-arm "${arm}" \
+    --runtime-dir "${arm_root}/runtime" \
+    --capture "${arm_root}/capture.npz" \
+    --invocation-id "qualification-${slug}" \
+    --sdk-artifact-path-label "${SDK_ARTIFACT_PATH}" \
+    --sdk-artifact-sha256 "${SDK_ARTIFACT_SHA256}" \
+    --output "${arm_root}/child.json"
+  verify_materialized_tree
+}
+
+verify_pre_compile_source_manifest "before-qualification"
+# Each qualification arm is a fresh process. No timer entrypoint or timer
+# symbol is resolved by the authoritative qualification path.
+run_qualification_arm packed_exact
+run_qualification_arm packed_sparse
+
+qualification_common_args=(
+  --name "${out_path}"
+  --dataset-dir "${dataset_path}"
+  --timestep 0
+  --sdk-artifact-path-label "${SDK_ARTIFACT_PATH}"
+  --sdk-artifact-sha256 "${SDK_ARTIFACT_SHA256}"
+  --qualification-packed-exact-capture \
+    "${campaign_root}/qualification/packed-exact/capture.npz"
+  --qualification-packed-sparse-capture \
+    "${campaign_root}/qualification/packed-sparse/capture.npz"
+)
+run_step \
+  "aggregate-qualification" \
+  "${campaign_root}/qualification/aggregate.log" \
+  "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+  --aggregate-qualification \
+  "${qualification_common_args[@]}" \
+  --output "${campaign_root}/qualification/result.json"
+run_step \
+  "verify-qualification" \
+  "${campaign_root}/qualification/verify.log" \
+  "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+  --verify-qualification-result "${campaign_root}/qualification/result.json" \
+  "${qualification_common_args[@]}" \
+  --output "${campaign_root}/qualification/verification.json"
+verify_materialized_tree
+verify_pre_compile_source_manifest "after-qualification"
+
+emit_frozen_namespace_inventory() {
+  local relative
+  {
+    for relative in "${pre_run_sources[@]}"; do
+      find "${repo_root}/${relative}" -maxdepth 0 \
+        -printf '%p\t%y\t%s\t%l\0'
+    done
+    find "${script_dir}/third_party" -mindepth 1 \
+      -printf '%p\t%y\t%s\t%l\0'
+    find "${repo_root}/src/waferqeq" -mindepth 1 \
+      -printf '%p\t%y\t%s\t%l\0'
+    find "${repo_root}/tests" -mindepth 1 \
+      -printf '%p\t%y\t%s\t%l\0'
+    find "${dataset_path}" -mindepth 1 \
+      -printf '%p\t%y\t%s\t%l\0'
+    find "${out_path}" -mindepth 1 \
+      -printf '%p\t%y\t%s\t%l\0'
+    find "${campaign_root}/materialization-initial" -mindepth 1 \
+      -printf '%p\t%y\t%s\t%l\0'
+    find "${campaign_root}/materialization-verify" -mindepth 1 \
+      -printf '%p\t%y\t%s\t%l\0'
+    find "${campaign_root}/qualification" -mindepth 1 \
+      -printf '%p\t%y\t%s\t%l\0'
+    find "${campaign_root}/records" -mindepth 1 \
+      -printf '%p\t%y\t%s\t%l\0'
+  } | sort -zu
+}
+
+verify_pre_compile_source_manifest "before-pre-run-freeze"
+FROZEN_NAMESPACE_INVENTORY_PATH="${campaign_root}/logs/frozen-namespace.inventory0"
+readonly FROZEN_NAMESPACE_INVENTORY_PATH
+emit_frozen_namespace_inventory > "${FROZEN_NAMESPACE_INVENTORY_PATH}"
+
+PRE_RUN_MANIFEST_PATH="${campaign_root}/logs/PRE_RUN_ARTIFACTS.sha256"
+PRE_RUN_ANCHOR_PATH="${campaign_root}/logs/PRE_RUN_ARTIFACTS.root.sha256"
+readonly PRE_RUN_MANIFEST_PATH PRE_RUN_ANCHOR_PATH
+(
+  cd -- "${repo_root}"
+  {
+    printf '%s\0' "${pre_run_sources[@]}"
+    find experiments/006_cho105_sparse_wse/third_party -type f -print0
+    find src/waferqeq -type f -print0
+    find tests -type f -print0
+    find "${dataset_path}" -type f -print0
+    find "${out_path}" -type f -print0
+    find "${campaign_root}/materialization-initial" -type f -print0
+    find "${campaign_root}/materialization-verify" -type f -print0
+    find "${campaign_root}/qualification" -type f -print0
+    find "${campaign_root}/records" -type f -print0
+    find "${campaign_root}/logs" -type f \
+      ! -name 'PRE_RUN_ARTIFACTS.sha256' \
+      ! -name 'PRE_RUN_ARTIFACTS.root.sha256' -print0
+    printf '%s\0' \
+      "${SDK_ARTIFACT_PATH}" \
+      "${CS_PYTHON}" \
+      "${CSLC}" \
+      "${SDK_DEBUG_SHELL}"
+  } | sort -zu | xargs -0 -r sha256sum
+) > "${PRE_RUN_MANIFEST_PATH}"
+
+[[ "$(grep -Fxc -- "${EXPECTED_SDK_ARTIFACT_SHA256}  ${SDK_ARTIFACT_PATH}" "${PRE_RUN_MANIFEST_PATH}")" -eq 1 ]] \
+  || die "Pre-run manifest does not bind the sole SDK SIF to its frozen digest."
+(
+  cd -- "${repo_root}"
+  sha256sum --check --strict "${PRE_RUN_MANIFEST_PATH}"
+) >/dev/null
+PRE_RUN_MANIFEST_SHA256="$(sha256sum -- "${PRE_RUN_MANIFEST_PATH}")"
+PRE_RUN_MANIFEST_SHA256="${PRE_RUN_MANIFEST_SHA256%% *}"
+readonly PRE_RUN_MANIFEST_SHA256
+PRE_RUN_ANCHOR_LINE="${PRE_RUN_MANIFEST_SHA256}  PRE_RUN_ARTIFACTS.sha256"
+readonly PRE_RUN_ANCHOR_LINE
+printf '%s\n' "${PRE_RUN_ANCHOR_LINE}" > "${PRE_RUN_ANCHOR_PATH}"
+chmod a-w -- "${PRE_RUN_MANIFEST_PATH}" "${PRE_RUN_ANCHOR_PATH}"
+
+verify_pre_run() {
+  local current_manifest
+  current_manifest="$(sha256sum -- "${PRE_RUN_MANIFEST_PATH}")"
+  current_manifest="${current_manifest%% *}"
+  [[ "${current_manifest}" == "${PRE_RUN_MANIFEST_SHA256}" ]] \
+    || die "Pre-run manifest digest changed."
+  [[ "$(<"${PRE_RUN_ANCHOR_PATH}")" == "${PRE_RUN_ANCHOR_LINE}" ]] \
+    || die "Pre-run manifest anchor changed."
+  (
+    cd -- "${campaign_root}/logs"
+    sha256sum --check --strict PRE_RUN_ARTIFACTS.root.sha256
+  ) >/dev/null || die "Pre-run anchor verification failed."
+  (
+    cd -- "${repo_root}"
+    sha256sum --check --strict "${PRE_RUN_MANIFEST_PATH}"
+  ) >/dev/null || die "Pre-run artifact verification failed."
+  cmp -s -- <(emit_frozen_namespace_inventory) \
+    "${FROZEN_NAMESPACE_INVENTORY_PATH}" \
+    || die "Frozen source/input/qualification namespace changed."
+  verify_materialized_tree
+  verify_source_inputs
+  printf '%s\n' \
+    "status=pre-run-verification-passed" \
+    "pre_run_manifest_sha256=${PRE_RUN_MANIFEST_SHA256}"
+}
+
+verify_pre_run_logged() {
+  local phase="$1"
+  local statuses=()
+  verify_pre_run 2>&1 | tee "${campaign_root}/logs/pre-run-${phase}.log"
+  statuses=("${PIPESTATUS[@]}")
+  [[ "${statuses[0]}" -eq 0 ]] || return "${statuses[0]}"
+  [[ "${statuses[1]}" -eq 0 ]] || return "${statuses[1]}"
+}
+
+run_frozen_step() {
+  local label="$1"
+  local log_path="$2"
+  shift 2
+  local process_status=0
+  local post_status=0
+  verify_pre_run_logged "before-${label}" || return $?
+  if run_logged "${label}" "${log_path}" "$@"; then
+    process_status=0
+  else
+    process_status=$?
+  fi
+  if verify_pre_run_logged "after-${label}"; then
+    post_status=0
+  else
+    post_status=$?
+  fi
+  [[ "${post_status}" -eq 0 ]] || return "${post_status}"
+  [[ "${process_status}" -eq 0 ]] || return "${process_status}"
+}
+
+run_frozen_or_die() {
+  local label="$1"
+  local log_path="$2"
+  shift 2
+  if ! run_frozen_step "${label}" "${log_path}" "$@"; then
+    die "Frozen campaign step failed: ${label}"
+  fi
+}
+
+verify_invocation_references() {
+  local invocation_root="$1"
+  cmp -s -- "${PRE_RUN_MANIFEST_PATH}" \
+    "${invocation_root}/PRE_RUN_ARTIFACTS.sha256" \
+    || die "Invocation pre-run manifest copy changed."
+  cmp -s -- "${PRE_RUN_ANCHOR_PATH}" \
+    "${invocation_root}/PRE_RUN_ARTIFACTS.root.sha256" \
+    || die "Invocation pre-run anchor copy changed."
+  cmp -s -- "${script_dir}/M4_SPARSE_MULTICAST_PREREGISTRATION.md" \
+    "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION.md" \
+    || die "Invocation preregistration copy changed."
+  cmp -s -- "${repo_root}/${M4_AMENDMENT_1_RELATIVE}" \
+    "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_1.md" \
+    || die "Invocation Amendment 1 copy changed."
+  cmp -s -- "${repo_root}/${M4_AMENDMENT_1_FREEZE_RELATIVE}" \
+    "${invocation_root}/m4_sparse_multicast_amendment_1_freeze_v1.json" \
+    || die "Invocation Amendment 1 freeze copy changed."
+  cmp -s -- "${repo_root}/${M4_AMENDMENT_2_RELATIVE}" \
+    "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_2.md" \
+    || die "Invocation Amendment 2 copy changed."
+  cmp -s -- "${repo_root}/${M4_AMENDMENT_2_FREEZE_RELATIVE}" \
+    "${invocation_root}/m4_sparse_multicast_amendment_2_freeze_v1.json" \
+    || die "Invocation Amendment 2 freeze copy changed."
+  cmp -s -- "${campaign_root}/qualification/result.json" \
+    "${invocation_root}/QUALIFICATION_RESULT.json" \
+    || die "Invocation qualification-result copy changed."
+  cmp -s -- "${campaign_root}/records/host-record.json" \
+    "${invocation_root}/HOST_RECORD.json" \
+    || die "Invocation host-record copy changed."
+  cmp -s -- "${campaign_root}/logs/compiled-tree.root.sha256" \
+    "${invocation_root}/compiled-tree.root.sha256" \
+    || die "Invocation compiled-tree root copy changed."
+  cmp -s -- "${campaign_root}/logs/sdk-artifact.sha256" \
+    "${invocation_root}/sdk-artifact.sha256" \
+    || die "Invocation SDK-identity copy changed."
+}
+
+prepare_invocation() {
+  local invocation="$1"
+  local invocation_root="${campaign_root}/retained/${invocation}"
+  [[ ! -e "${invocation_root}" && ! -L "${invocation_root}" ]] \
+    || die "Refusing to reuse retained invocation: ${invocation_root}"
+  mkdir -- "${invocation_root}"
+  [[ -z "$(find "${invocation_root}" -mindepth 1 -print -quit)" ]] \
+    || die "New retained invocation was not initially empty."
+  mkdir -- "${invocation_root}/runtime"
+  cp -- "${PRE_RUN_MANIFEST_PATH}" \
+    "${invocation_root}/PRE_RUN_ARTIFACTS.sha256"
+  cp -- "${PRE_RUN_ANCHOR_PATH}" \
+    "${invocation_root}/PRE_RUN_ARTIFACTS.root.sha256"
+  cp -- "${script_dir}/M4_SPARSE_MULTICAST_PREREGISTRATION.md" \
+    "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION.md"
+  cp -- "${repo_root}/${M4_AMENDMENT_1_RELATIVE}" \
+    "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_1.md"
+  cp -- "${repo_root}/${M4_AMENDMENT_1_FREEZE_RELATIVE}" \
+    "${invocation_root}/m4_sparse_multicast_amendment_1_freeze_v1.json"
+  cp -- "${repo_root}/${M4_AMENDMENT_2_RELATIVE}" \
+    "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_2.md"
+  cp -- "${repo_root}/${M4_AMENDMENT_2_FREEZE_RELATIVE}" \
+    "${invocation_root}/m4_sparse_multicast_amendment_2_freeze_v1.json"
+  cp -- "${campaign_root}/qualification/result.json" \
+    "${invocation_root}/QUALIFICATION_RESULT.json"
+  cp -- "${campaign_root}/records/host-record.json" \
+    "${invocation_root}/HOST_RECORD.json"
+  cp -- "${campaign_root}/logs/compiled-tree.root.sha256" \
+    "${invocation_root}/compiled-tree.root.sha256"
+  cp -- "${campaign_root}/logs/sdk-artifact.sha256" \
+    "${invocation_root}/sdk-artifact.sha256"
+  chmod a-w -- \
+    "${invocation_root}/PRE_RUN_ARTIFACTS.sha256" \
+    "${invocation_root}/PRE_RUN_ARTIFACTS.root.sha256" \
+    "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION.md" \
+    "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_1.md" \
+    "${invocation_root}/m4_sparse_multicast_amendment_1_freeze_v1.json" \
+    "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_2.md" \
+    "${invocation_root}/m4_sparse_multicast_amendment_2_freeze_v1.json" \
+    "${invocation_root}/QUALIFICATION_RESULT.json" \
+    "${invocation_root}/HOST_RECORD.json" \
+    "${invocation_root}/compiled-tree.root.sha256" \
+    "${invocation_root}/sdk-artifact.sha256"
+  verify_invocation_references "${invocation_root}"
+}
+
+mkdir -- "${campaign_root}/retained"
+
+run_retained_arm() {
+  local invocation="$1"
+  local arm="$2"
+  local schedule_index="$3"
+  local invocation_root="${campaign_root}/retained/${invocation}"
+  prepare_invocation "${invocation}"
+  run_frozen_or_die \
+    "${invocation}" \
+    "${invocation_root}/child.log" \
+    "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+    --name "${out_path}" \
+    --dataset-dir "${dataset_path}" \
+    --timestep 0 \
+    --arm "${arm}" \
+    --schedule-index "${schedule_index}" \
+    --invocation-id "${invocation}" \
+    --runtime-dir "${invocation_root}/runtime" \
+    --capture "${invocation_root}/capture.npz" \
+    --qualification-result "${campaign_root}/qualification/result.json" \
+    --pre-run-manifest-sha256 "${PRE_RUN_MANIFEST_SHA256}" \
+    --sdk-artifact-path-label "${SDK_ARTIFACT_PATH}" \
+    --sdk-artifact-sha256 "${SDK_ARTIFACT_SHA256}" \
+    --output "${invocation_root}/child.json"
+  verify_invocation_references "${invocation_root}"
+}
+
+# Frozen four-process order: P, S, S, P.
+run_retained_arm pair-a-packed-exact packed_exact 1
+run_retained_arm pair-a-packed-sparse packed_sparse 2
+run_retained_arm pair-b-packed-sparse packed_sparse 3
+run_retained_arm pair-b-packed-exact packed_exact 4
+
+retained_common_args=(
+  --name "${out_path}"
+  --dataset-dir "${dataset_path}"
+  --timestep 0
+  --qualification-result "${campaign_root}/qualification/result.json"
+  --pre-run-manifest-sha256 "${PRE_RUN_MANIFEST_SHA256}"
+  --sdk-artifact-path-label "${SDK_ARTIFACT_PATH}"
+  --sdk-artifact-sha256 "${SDK_ARTIFACT_SHA256}"
+  --pair-a-packed-exact-capture \
+    "${campaign_root}/retained/pair-a-packed-exact/capture.npz"
+  --pair-a-packed-sparse-capture \
+    "${campaign_root}/retained/pair-a-packed-sparse/capture.npz"
+  --pair-b-packed-sparse-capture \
+    "${campaign_root}/retained/pair-b-packed-sparse/capture.npz"
+  --pair-b-packed-exact-capture \
+    "${campaign_root}/retained/pair-b-packed-exact/capture.npz"
+)
+run_frozen_or_die \
+  "aggregate-retained" \
+  "${campaign_root}/logs/aggregate-retained.log" \
+  "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+  --aggregate \
+  "${retained_common_args[@]}" \
+  --output "${campaign_root}/result.json"
+run_frozen_or_die \
+  "verify-retained" \
+  "${campaign_root}/logs/verify-retained.log" \
+  "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+  --verify-result "${campaign_root}/result.json" \
+  "${retained_common_args[@]}" \
+  --output "${campaign_root}/verification.json"
+
+verify_pre_run_logged "final"
+result_symlink="$(find "${campaign_root}" -type l -print -quit)"
+[[ -z "${result_symlink}" ]] \
+  || die "Campaign result tree contains a symlink: ${result_symlink}"
+(
+  cd -- "${campaign_root}"
+  find . -type f ! -path './ARTIFACTS.sha256' -print0 \
+    | sort -z | xargs -0 -r sha256sum
+) > "${campaign_root}/ARTIFACTS.sha256"
+(
+  cd -- "${campaign_root}"
+  sha256sum --check --strict ARTIFACTS.sha256
+)
+chmod a-w -- "${campaign_root}/ARTIFACTS.sha256"
+sha256sum -- "${campaign_root}/ARTIFACTS.sha256"

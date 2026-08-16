@@ -1,0 +1,84 @@
+{
+  "schema": "waferqeq.m4-sparse-multicast-amendment-freeze",
+  "version": 1,
+  "freeze_date_utc": "2026-07-28",
+  "status": "prospective-procedural-amendment-frozen-inactive",
+  "authority": {
+    "owner_review_completed_for_this_prospective_freeze": true,
+    "procedural_amendment_bytes_frozen": true,
+    "compile_authorized": false,
+    "materialization_authorized": false,
+    "fabric_simulator_execution_authorized": false,
+    "retained_timing_authorized": false,
+    "physical_wse3_execution_authorized": false,
+    "outcome_access_authorized": false,
+    "production_readiness_claimed": false,
+    "scientific_evidence": false
+  },
+  "bindings": {
+    "owner_decision": {
+      "path": "provenance/owner_decisions_v1.json",
+      "sha256": "eb2b53f25009fdda72e5517ef4338eb50a8120a2a30a06aaed1d09f9ab469e69",
+      "bytes": 2811,
+      "decision_key": "protocol_policy.m4_amendment_candidate.owner_approved_for_separate_machine_readable_freeze"
+    },
+    "amendment_candidate": {
+      "path": "experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_1.md",
+      "sha256": "2cabca147c8944c671431cc228f1b3d23e0acfe496c2be879008325220f8d578",
+      "bytes": 19898,
+      "embedded_contract_schema": "waferqeq-m4-preregistration-amendment-1-candidate-v1",
+      "embedded_contract_canonical_sha256": "2f502744862c47625230f0d0f6140836f549f6b0094a5f2e8b439244107a22d3",
+      "embedded_contract_hash_scope": "sha256-of-sorted-compact-ascii-json"
+    },
+    "base_preregistration": {
+      "path": "experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION.md",
+      "sha256": "13a2347c174006b331d712d7b2d32607d8fed481a2fc52d6a408af10dc795001"
+    }
+  },
+  "candidate_metadata_disposition": {
+    "candidate_embedded_frozen_false_superseded_only_by_this_receipt": true,
+    "candidate_embedded_owner_review_pending_true_superseded_only_by_this_receipt": true,
+    "candidate_file_remains_immutable": true,
+    "all_other_embedded_authority_false_flags_remain_false": true
+  },
+  "frozen_scope": {
+    "changes_procedure_and_provenance_only": true,
+    "scientific_contract_inherited_without_change": true,
+    "arms": {
+      "P": "packed_exact",
+      "S": "packed_sparse"
+    },
+    "control_denominator": "same-image-P",
+    "historical_m3_substitution_allowed": false,
+    "fixed_process_order": [
+      "P",
+      "S",
+      "S",
+      "P"
+    ],
+    "primary_difference": "D_r = C_S,r - C_P,r",
+    "primary_statistic": "median_r(D_r)",
+    "directional_support": "median_r(D_r) < 0 and every retained D_r < 0",
+    "strong_cho105_exchange_reduction_percent_at_least": 5.0
+  },
+  "pre_activation_gates": {
+    "separate_explicit_compile_authority_required": true,
+    "separate_explicit_execution_authority_required": true,
+    "repository_custody_and_external_timestamp_required": true,
+    "all_bound_source_and_external_bytes_must_rehash": true,
+    "restricted_dataset_payloads_must_remain_excluded_from_public_source": true,
+    "linux_bash_and_zero-skip_focused_junit_must_verify": true,
+    "fresh_pre_compile_source_input_manifest_must_verify": true,
+    "authoritative_compile_and_independent_compile_only_audit_must_verify": true,
+    "immutable_pre_run_manifest_must_bind_the_audit_before_timing": true,
+    "fresh_campaign_and_retained_roots_required": true
+  },
+  "nonclaims": {
+    "compiler_executed_under_this_freeze": false,
+    "fabric_simulator_executed_under_this_freeze": false,
+    "physical_wse3_executed_under_this_freeze": false,
+    "timing_observed_under_this_freeze": false,
+    "scientific_outcome_observed_under_this_freeze": false,
+    "campaign_ready": false
+  }
+}

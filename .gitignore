@@ -1,0 +1,86 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+dist/
+build/
+*.egg-info/
+
+# Cerebras compiler and simulator outputs
+out/
+out-*/
+sim.log
+sim_stats.json
+simconfig.json
+simfab_traces/
+*.elf
+*.o
+*.sif
+
+# Credentials and private keys must never enter a source commit
+*.pem
+*.key
+.env
+.env.*
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+.aws/
+credentials.json
+client_secret.json
+client_secret_*.json
+*service-account*.json
+*.p12
+*.pfx
+*.jks
+.netrc
+.npmrc
+.pypirc
+# Experiment-local staging and generated results
+experiments/*/results/
+experiments/*/worktree/
+experiments/*/runtime.env
+experiments/*/setup-manifest.txt
+/results/
+/tmp/
+
+# Retained after the sealed package is pushed/tagged; deliberately outside
+# the anchored source commit to avoid a package/anchor hash cycle.
+/experiments/017_a2_critical_pair_development/primary_sham_causal_execution_package_external_anchor_v1.json
+/experiments/017_a2_critical_pair_development/primary_sham_causal_execution_package_external_anchor_v2.json
+
+# Generated diagnostic artifacts; diagnostic source remains reviewable
+/diagnostics/gate-e-amendment3-tests.xml
+/diagnostics/M3_GEOMETRY_BATCHING_HOST_QUALIFICATION.amendment3.json
+# Campaign A contains private administrative receipts and eight noncanonical
+# partial outcome shards. Privacy-v2 uses only the sanitized disclosure, so the
+# complete raw campaign tree remains private and cannot enter source custody.
+/diagnostics/experiment017-primary-sham-local-windows-campaign-a-v1/**
+
+# Historical path- or host-bearing records remain private; privacy-v2 has
+# clean parallel replacements and never rewrites these local originals.
+/experiments/017_a2_critical_pair_development/primary_sham_causal_followup_protocol_v1.json
+/tools/build_experiment017_primary_sham_causal_followup_protocol_v1.py
+/tools/verify_experiment017_primary_sham_causal_followup_protocol_v1.py
+/experiments/017_a2_critical_pair_development/hardware_contract_closure_plan_v1.json
+/docs/hardware/EXPERIMENT017_SIMULATOR_TO_WSE3_LADDER_2026-07-27.md
+/docs/paper/EXPERIMENT017_PRIMARY_SHAM_CAUSAL_FOLLOWUP_ROADMAP_V1_2026-07-27.md
+/experiments/009_exact_schedule_oracle/evidence/m4-fixed-tree-19/controller.json
+
+# Local chemistry datasets; tiny reviewed fixtures may be force-added later
+data/raw/
+data/generated/
+*.npz
+
+# Local transfer bundles and external content-addressed evidence objects
+/waferqeq-gate-e-amendment*-fix.tar.gz
+/evidence/gate-e/campaign-v4/*.tar.gz
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
