@@ -1,0 +1,727 @@
+from __future__ import annotations
+
+import ast
+import copy
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULE_PATH = ROOT / "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py"
+SPEC = importlib.util.spec_from_file_location("m4_run002_activation_gate", MODULE_PATH)
+assert SPEC is not None and SPEC.loader is not None
+GATE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(GATE)
+
+AMENDMENT = (
+    ROOT
+    / "experiments/006_cho105_sparse_wse/"
+    "M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md"
+)
+AMENDMENT_2_RECEIPT = (
+    ROOT
+    / "provenance/protocol_freezes/"
+    "m4_sparse_multicast_amendment_2_freeze_v1.json"
+)
+CLOSURE = ROOT / "provenance/m4/m4_v2_run001_failure_closure_v1.json"
+ARCHIVE_MANIFEST = (
+    ROOT
+    / "provenance/m4/run001-evidence/"
+    "m4_v2_run001_failure_archive_manifest_v1.json"
+)
+PE = ROOT / "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _binding(path: Path, relative: str) -> dict[str, object]:
+    return {
+        "path": relative,
+        "sha256": _sha256(path),
+        "bytes": path.stat().st_size,
+    }
+
+
+def _write(path: Path, value: dict[str, object]) -> None:
+    path.write_text(
+        json.dumps(value, sort_keys=True, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+
+def _record(path: Path) -> dict[str, object]:
+    value = json.loads(path.read_text(encoding="utf-8"))
+    assert isinstance(value, dict)
+    return value
+
+
+def _copy(source: Path, target: Path) -> None:
+    target.write_bytes(source.read_bytes())
+
+
+def _census_observation(timestamp: str) -> dict[str, object]:
+    return {
+        "observed_date_utc": timestamp,
+        "observation_scope": GATE.POINT_IN_TIME_PROCESS_SCOPE,
+        "command": "ps -ww -eo pid=,ppid=,args=",
+        "relevant_process_count": 0,
+        "relevant_processes": [],
+    }
+
+
+def _preactivation(
+    amendment: Path,
+    amendment_2: Path,
+    closure: Path,
+    archive_manifest: Path,
+    repaired_pe: Path,
+) -> dict[str, object]:
+    return {
+        "schema": (
+            "waferqeq.m4-sparse-multicast-"
+            "run002-preactivation-qualification"
+        ),
+        "version": 1,
+        "recorded_date_utc": "2026-08-17T12:34:56Z",
+        "status": "compiler-free-run002-preactivation-passed",
+        "source": {
+            "branch": "agent/m4-sparse-multicast-v2",
+            "remote": "https://github.com/eyupbasaran/wafer-qeq.git",
+            "private": True,
+            "failure_closure_commit": GATE.FAILURE_CLOSURE_COMMIT,
+            "source_repair_commit": GATE.SOURCE_REPAIR_COMMIT,
+            "governance_commit": "1" * 40,
+        },
+        "execution_environment": copy.deepcopy(
+            GATE.EXPECTED_PREACTIVATION_ENVIRONMENT
+        ),
+        "inputs": {
+            "amendment_3": _binding(amendment, GATE.AMENDMENT_3_RELATIVE),
+            "inactive_amendment_3_receipt": copy.deepcopy(
+                GATE.INACTIVE_RECEIPT_BINDING
+            ),
+            "amendment_2_receipt": _binding(
+                amendment_2, GATE.AMENDMENT_2_RECEIPT_RELATIVE
+            ),
+            "run001_failure_closure": _binding(
+                closure, GATE.FAILURE_CLOSURE_RELATIVE
+            ),
+            "run001_archive_manifest": _binding(
+                archive_manifest, GATE.ARCHIVE_MANIFEST_RELATIVE
+            ),
+            "external_run001_archive": copy.deepcopy(
+                GATE.KNOWN_EXTERNAL_ARCHIVE_BINDING
+            ),
+            "gate_e_archive": copy.deepcopy(GATE.KNOWN_GATE_E_ARCHIVE_BINDING),
+            "run001_failure_verifier": _binding(
+                GATE.FAILURE_VERIFIER_PATH, GATE.FAILURE_VERIFIER_RELATIVE
+            ),
+            "governance_tests": [
+                _binding(path, relative)
+                for path, relative in zip(
+                    GATE.GOVERNANCE_TEST_PATHS,
+                    GATE.GOVERNANCE_TEST_RELATIVES,
+                    strict=True,
+                )
+            ],
+            "repaired_pe": copy.deepcopy(GATE.KNOWN_REPAIRED_PE_BINDING),
+            "activation_gate": _binding(GATE.GATE_PATH, GATE.GATE_RELATIVE),
+            "wrapper": _binding(GATE.WRAPPER_PATH, GATE.WRAPPER_RELATIVE),
+            "dataset": copy.deepcopy(GATE.EXPECTED_DATASET_INPUTS),
+        },
+        "qualification": {
+            "bash_syntax_passed": True,
+            "focused_test_modules": copy.deepcopy(GATE.EXPECTED_FOCUSED_MODULES),
+            "tests": {
+                "count": GATE.EXPECTED_FOCUSED_TEST_COUNT,
+                "failures": 0,
+                "errors": 0,
+                "skipped": 0,
+            },
+            "junit_sha256": "a" * 64,
+            "source_bindings_verified": True,
+            "git_custody_verified": True,
+            "authorized_host_verified": True,
+            "sdk_artifact_verified": True,
+            "launcher_hashes_verified": True,
+            "run001_failure_closure_replay": {
+                "passed": True,
+                "exit_status": 0,
+                "stdout_bytes": 613,
+                "stdout_sha256": GATE.EXPECTED_FAILURE_REPLAY_STDOUT_SHA256,
+                "stderr_sha256": (
+                    "e3b0c44298fc1c149afbf4c8996fb924"
+                    "27ae41e4649b934ca495991b7852b855"
+                ),
+                "result": copy.deepcopy(GATE.EXPECTED_RUN001_FAILURE_REPLAY),
+            },
+            "external_run001_archive_verified": True,
+            "gate_e_archive_verified": True,
+            "repaired_pe_proof": copy.deepcopy(GATE.REPAIRED_PE_PROOF),
+            "inactive_activation_gate": {
+                "rejected": True,
+                "exit_status": 1,
+                "error_contains": "ValueError: activation receipt is inactive",
+                "stdout_sha256": "b" * 64,
+                "stderr_sha256": "c" * 64,
+                "exit_status_sha256": "d" * 64,
+            },
+            "host_oracle": copy.deepcopy(GATE.EXPECTED_HOST_ORACLE),
+            "host_only_sha256": GATE.EXPECTED_HOST_ONLY_SHA256,
+            "one_shot_state": {
+                "observed_date_utc": "2026-08-17T12:34:54Z",
+                "observation_scope": GATE.POINT_IN_TIME_FILESYSTEM_SCOPE,
+                "run001_claim": copy.deepcopy(GATE.EXPECTED_RUN001_CLAIM),
+                "run002_claim": copy.deepcopy(
+                    GATE.EXPECTED_RUN002_CLAIM_ABSENCE
+                ),
+                "run002_results_root": copy.deepcopy(
+                    GATE.EXPECTED_RUN002_RESULTS_ABSENCE
+                ),
+            },
+            "live_process_census": {
+                "pattern_classes": copy.deepcopy(
+                    GATE.EXPECTED_PROCESS_PATTERN_CLASSES
+                ),
+                "pre": _census_observation("2026-08-17T12:34:53Z"),
+                "post": _census_observation("2026-08-17T12:34:55Z"),
+                "both_zero_relevant_processes": True,
+            },
+        },
+        "authority": copy.deepcopy(GATE.EXPECTED_PREACTIVATION_AUTHORITY),
+        "pre_activation_observations": copy.deepcopy(
+            GATE.EXPECTED_PRE_ACTIVATION_OBSERVATIONS
+        ),
+        "claim_boundary": GATE.PREACTIVATION_CLAIM_BOUNDARY,
+    }
+
+
+def _receipt(q3: Path | None, *, active: bool) -> dict[str, object]:
+    bindings: dict[str, object] = {
+        "amendment_3": copy.deepcopy(GATE.KNOWN_AMENDMENT_3_BINDING),
+        "amendment_2_receipt": copy.deepcopy(
+            GATE.KNOWN_AMENDMENT_2_RECEIPT_BINDING
+        ),
+        "run001_failure_closure": copy.deepcopy(
+            GATE.KNOWN_FAILURE_CLOSURE_BINDING
+        ),
+        "run001_archive_manifest": copy.deepcopy(
+            GATE.KNOWN_ARCHIVE_MANIFEST_BINDING
+        ),
+        "external_run001_archive": copy.deepcopy(
+            GATE.KNOWN_EXTERNAL_ARCHIVE_BINDING
+        ),
+        "failure_closure_commit": GATE.FAILURE_CLOSURE_COMMIT,
+        "source_repair_commit": GATE.SOURCE_REPAIR_COMMIT,
+        "run001_activation_commit": GATE.RUN001_ACTIVATION_COMMIT,
+        "repaired_pe": copy.deepcopy(GATE.KNOWN_REPAIRED_PE_BINDING),
+        "preactivation_qualification": (
+            _binding(q3, GATE.PREACTIVATION_RELATIVE)
+            if q3 is not None
+            else copy.deepcopy(GATE.NULL_PREACTIVATION_BINDING)
+        ),
+        "governance_commit": "1" * 40 if active else None,
+        "qualification_custody_commit": "2" * 40 if active else None,
+        "activation_parent_commit": "2" * 40 if active else None,
+    }
+    return {
+        "schema": GATE.SCHEMA,
+        "version": 1,
+        "status": GATE.ACTIVE_STATUS if active else GATE.INACTIVE_STATUS,
+        "freeze_date_utc": "2026-08-17" if active else None,
+        "authority": copy.deepcopy(
+            GATE.ACTIVE_AUTHORITY if active else GATE.INACTIVE_AUTHORITY
+        ),
+        "owner_approval": (
+            copy.deepcopy(GATE.EXPECTED_OWNER_APPROVAL) if active else None
+        ),
+        "execution_scope": copy.deepcopy(
+            GATE.ACTIVE_EXECUTION_SCOPE if active else GATE.INACTIVE_EXECUTION_SCOPE
+        ),
+        "pre_activation_observations": copy.deepcopy(
+            GATE.EXPECTED_PRE_ACTIVATION_OBSERVATIONS
+        ),
+        "bindings": bindings,
+        "claim_boundary": (
+            GATE.ACTIVE_CLAIM_BOUNDARY if active else GATE.INACTIVE_CLAIM_BOUNDARY
+        ),
+    }
+
+
+def _fixture(
+    tmp_path: Path, *, active: bool = True
+) -> tuple[Path, Path, Path, Path, Path, Path, Path]:
+    amendment = tmp_path / "amendment-3.md"
+    amendment_2 = tmp_path / "amendment-2-receipt.json"
+    closure = tmp_path / "failure-closure.json"
+    archive_manifest = tmp_path / "archive-manifest.json"
+    q3 = tmp_path / "preactivation.json"
+    repaired_pe = tmp_path / "pe.csl"
+    if active:
+        for source, target in (
+            (AMENDMENT, amendment),
+            (AMENDMENT_2_RECEIPT, amendment_2),
+            (CLOSURE, closure),
+            (ARCHIVE_MANIFEST, archive_manifest),
+            (PE, repaired_pe),
+        ):
+            _copy(source, target)
+        _write(
+            q3,
+            _preactivation(
+                amendment, amendment_2, closure, archive_manifest, repaired_pe
+            ),
+        )
+    receipt = tmp_path / "receipt.json"
+    _write(receipt, _receipt(q3 if active else None, active=active))
+    return (
+        receipt,
+        amendment,
+        amendment_2,
+        closure,
+        archive_manifest,
+        q3,
+        repaired_pe,
+    )
+
+
+def _validate(
+    paths: tuple[Path, Path, Path, Path, Path, Path, Path],
+) -> dict[str, object]:
+    return GATE.validate_activation(*paths)
+
+
+def _rebind_q3(
+    paths: tuple[Path, Path, Path, Path, Path, Path, Path],
+) -> None:
+    receipt = _record(paths[0])
+    receipt["bindings"]["preactivation_qualification"] = _binding(
+        paths[5], GATE.PREACTIVATION_RELATIVE
+    )
+    _write(paths[0], receipt)
+
+
+def _mutate_q3(
+    paths: tuple[Path, Path, Path, Path, Path, Path, Path],
+    components: tuple[str, ...],
+    value: object,
+) -> None:
+    record = _record(paths[5])
+    target: object = record
+    for component in components[:-1]:
+        target = target[component]  # type: ignore[index]
+    target[components[-1]] = value  # type: ignore[index]
+    _write(paths[5], record)
+    _rebind_q3(paths)
+
+
+def test_active_exact_run002_receipt_passes(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    result = _validate(paths)
+    assert result["status"] == "activation-gate-passed"
+    assert result["campaign_id"] == "m4-v2-run-002"
+    assert result["custody"] == {
+        "failure_closure_commit": GATE.FAILURE_CLOSURE_COMMIT,
+        "source_repair_commit": GATE.SOURCE_REPAIR_COMMIT,
+        "governance_commit": "1" * 40,
+        "qualification_custody_commit": "2" * 40,
+        "activation_parent_commit": "2" * 40,
+    }
+    assert result["authority"]["physical_wse3_execution_authorized"] is False
+
+
+def test_inactive_receipt_fails_without_any_future_or_dependency_file(
+    tmp_path: Path,
+) -> None:
+    paths = _fixture(tmp_path, active=False)
+    with pytest.raises(ValueError, match="activation receipt is inactive"):
+        _validate(paths)
+
+
+def test_inactive_receipt_still_requires_all_authority_false(
+    tmp_path: Path,
+) -> None:
+    paths = _fixture(tmp_path, active=False)
+    receipt = _record(paths[0])
+    receipt["authority"]["compile_authorized"] = True
+    _write(paths[0], receipt)
+    with pytest.raises(ValueError, match="inactive activation authority differs"):
+        _validate(paths)
+
+
+def test_active_gate_snapshots_every_input_exactly_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = _fixture(tmp_path)
+    actual_open = GATE.os.open
+    counts: dict[Path, int] = {}
+
+    def counted_open(path: os.PathLike[str] | str, flags: int, *args: int) -> int:
+        absolute = Path(path).absolute()
+        counts[absolute] = counts.get(absolute, 0) + 1
+        return actual_open(path, flags, *args)
+
+    monkeypatch.setattr(GATE.os, "open", counted_open)
+    _validate(paths)
+    assert len(counts) == 15
+    assert set(counts.values()) == {1}
+
+
+def test_gate_imports_only_standard_library_modules() -> None:
+    tree = ast.parse(MODULE_PATH.read_text(encoding="utf-8"))
+    imported = {
+        node.names[0].name.split(".", 1)[0]
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Import)
+    } | {
+        (node.module or "").split(".", 1)[0]
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom)
+    }
+    assert imported <= {
+        "__future__",
+        "argparse",
+        "hashlib",
+        "json",
+        "os",
+        "pathlib",
+        "re",
+        "stat",
+        "typing",
+    }
+
+
+def test_missing_active_q3_fails_closed(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    paths[5].unlink()
+    with pytest.raises(ValueError, match="cannot open governance file"):
+        _validate(paths)
+
+
+def test_receipt_duplicate_key_fails_closed(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    text = paths[0].read_text(encoding="utf-8")
+    needle = '"status":"active-owner-authorized"'
+    paths[0].write_text(
+        text.replace(needle, f"{needle},{needle}", 1), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="not strict UTF-8 JSON"):
+        _validate(paths)
+
+
+def test_receipt_nonfinite_number_fails_closed(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    text = paths[0].read_text(encoding="utf-8")
+    paths[0].write_text(
+        text.replace('"campaigns_maximum":1', '"campaigns_maximum":NaN', 1),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="not strict UTF-8 JSON"):
+        _validate(paths)
+
+
+def test_numeric_boolean_authority_fails_closed(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    receipt = _record(paths[0])
+    receipt["authority"]["compile_authorized"] = 1
+    _write(paths[0], receipt)
+    with pytest.raises(ValueError, match="activation authority differs"):
+        _validate(paths)
+
+
+def test_physical_wse_authority_fails_closed(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    receipt = _record(paths[0])
+    receipt["authority"]["physical_wse3_execution_authorized"] = True
+    _write(paths[0], receipt)
+    with pytest.raises(ValueError, match="activation authority differs"):
+        _validate(paths)
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value"),
+    [
+        ("compile", "cslc_invocations_exactly", 2),
+        ("compile", "automatic_retry_authorized", True),
+        ("qualification", "arm_order", ["S", "P"]),
+        ("retained", "arm_order", ["P", "S", "P", "S"]),
+    ],
+)
+def test_execution_scope_mutations_fail_closed(
+    tmp_path: Path, section: str, key: str, value: object
+) -> None:
+    paths = _fixture(tmp_path)
+    receipt = _record(paths[0])
+    receipt["execution_scope"][section][key] = value
+    _write(paths[0], receipt)
+    with pytest.raises(ValueError, match="execution scope differs"):
+        _validate(paths)
+
+
+def test_unknown_receipt_claim_fails_closed(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    receipt = _record(paths[0])
+    receipt["extra_authority"] = True
+    _write(paths[0], receipt)
+    with pytest.raises(ValueError, match="top-level keys differ"):
+        _validate(paths)
+
+
+def test_qualification_commit_must_be_child_of_governance(
+    tmp_path: Path,
+) -> None:
+    paths = _fixture(tmp_path)
+    receipt = _record(paths[0])
+    receipt["bindings"]["qualification_custody_commit"] = "1" * 40
+    receipt["bindings"]["activation_parent_commit"] = "1" * 40
+    _write(paths[0], receipt)
+    with pytest.raises(ValueError, match="child of governance"):
+        _validate(paths)
+
+
+def test_activation_parent_must_equal_q3_commit(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    receipt = _record(paths[0])
+    receipt["bindings"]["activation_parent_commit"] = "3" * 40
+    _write(paths[0], receipt)
+    with pytest.raises(ValueError, match="activation parent"):
+        _validate(paths)
+
+
+def test_amendment_tamper_fails_exact_identity(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    paths[1].write_bytes(b"changed")
+    with pytest.raises(ValueError, match="Amendment 3 identity differs"):
+        _validate(paths)
+
+
+def test_failure_closure_tamper_fails_exact_identity(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    paths[3].write_bytes(b"{}")
+    with pytest.raises(ValueError, match="run-001 closure identity differs"):
+        _validate(paths)
+
+
+def test_repaired_pe_tamper_fails_exact_identity(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    payload = bytearray(paths[6].read_bytes())
+    payload[-1] ^= 1
+    paths[6].write_bytes(payload)
+    with pytest.raises(ValueError, match="repaired PE identity differs"):
+        _validate(paths)
+
+
+def test_q3_duplicate_key_fails_closed(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    text = paths[5].read_text(encoding="utf-8")
+    needle = '"status":"compiler-free-run002-preactivation-passed"'
+    paths[5].write_text(
+        text.replace(needle, f"{needle},{needle}", 1), encoding="utf-8"
+    )
+    _rebind_q3(paths)
+    with pytest.raises(ValueError, match="not strict UTF-8 JSON"):
+        _validate(paths)
+
+
+def test_q3_nonfinite_number_fails_closed(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    text = paths[5].read_text(encoding="utf-8")
+    paths[5].write_text(
+        text.replace('"count":256', '"count":NaN', 1), encoding="utf-8"
+    )
+    _rebind_q3(paths)
+    with pytest.raises(ValueError, match="not strict UTF-8 JSON"):
+        _validate(paths)
+
+
+def test_q3_compiler_observation_fails_closed(tmp_path: Path) -> None:
+    mutations = (
+        ("compiler_invoked", True),
+        ("python_optimize_unset", False),
+        ("pytest_addopts_unset", False),
+        ("pytest_plugins_unset", False),
+        ("pytest_plugin_autoload_disabled", False),
+    )
+    for index, (key, value) in enumerate(mutations):
+        fixture_root = tmp_path / str(index)
+        fixture_root.mkdir()
+        paths = _fixture(fixture_root)
+        _mutate_q3(paths, ("execution_environment", key), value)
+        with pytest.raises(ValueError, match="execution environment differs"):
+            _validate(paths)
+
+
+def test_q3_physical_wse_authority_fails_closed(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        ("authority", "physical_wse3_execution_authorized"),
+        True,
+    )
+    with pytest.raises(ValueError, match="preactivation authority differs"):
+        _validate(paths)
+
+
+def test_q3_source_repair_commit_must_be_exact(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(paths, ("source", "source_repair_commit"), "3" * 40)
+    with pytest.raises(ValueError, match="source-repair commit differs"):
+        _validate(paths)
+
+
+def test_q3_governance_commit_must_match_receipt(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(paths, ("source", "governance_commit"), "3" * 40)
+    with pytest.raises(ValueError, match="governance commit binding differs"):
+        _validate(paths)
+
+
+def test_q3_gate_e_archive_binding_is_exact(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(paths, ("inputs", "gate_e_archive", "bytes"), 1)
+    with pytest.raises(ValueError, match="preactivation input bindings differ"):
+        _validate(paths)
+
+
+def test_q3_inactive_receipt_binding_is_exact(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        ("inputs", "inactive_amendment_3_receipt", "sha256"),
+        "0" * 64,
+    )
+    with pytest.raises(ValueError, match="preactivation input bindings differ"):
+        _validate(paths)
+
+
+def test_q3_failure_verifier_binding_is_exact(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        ("inputs", "run001_failure_verifier", "sha256"),
+        "0" * 64,
+    )
+    with pytest.raises(ValueError, match="preactivation input bindings differ"):
+        _validate(paths)
+
+
+def test_q3_requires_zero_skips_without_type_confusion(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(paths, ("qualification", "tests", "skipped"), True)
+    with pytest.raises(ValueError, match="preactivation test gate differs"):
+        _validate(paths)
+
+
+def test_q3_failure_replay_output_is_exact(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        (
+            "qualification",
+            "run001_failure_closure_replay",
+            "stdout_sha256",
+        ),
+        "0" * 64,
+    )
+    with pytest.raises(ValueError, match="failure-closure replay differs"):
+        _validate(paths)
+
+
+def test_q3_inactive_rejection_reason_is_semantic(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        ("qualification", "inactive_activation_gate", "error_contains"),
+        "FileNotFoundError",
+    )
+    with pytest.raises(ValueError, match="reason differs"):
+        _validate(paths)
+
+
+def test_q3_prior_claim_must_be_exact_and_present(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        ("qualification", "one_shot_state", "run001_claim", "mode"),
+        "0700",
+    )
+    with pytest.raises(ValueError, match="run-001 machine-global claim"):
+        _validate(paths)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        (
+            "run002_claim",
+            {
+                "path": "/home/ubuntu/.waferqeq-m4-v2-run-002.claim",
+                "exists": True,
+                "symlink": False,
+            },
+            "claim",
+        ),
+        (
+            "run002_results_root",
+            {
+                "path": "results/m4-v2-run-002",
+                "exists": True,
+                "symlink": False,
+            },
+            "result root",
+        ),
+    ],
+)
+def test_q3_fresh_run002_namespaces_are_required(
+    tmp_path: Path, field: str, value: object, message: str
+) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(paths, ("qualification", "one_shot_state", field), value)
+    with pytest.raises(ValueError, match=message):
+        _validate(paths)
+
+
+@pytest.mark.parametrize("phase", ["pre", "post"])
+def test_q3_process_census_must_be_zero(tmp_path: Path, phase: str) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        (
+            "qualification",
+            "live_process_census",
+            phase,
+            "relevant_process_count",
+        ),
+        1,
+    )
+    with pytest.raises(ValueError, match="process census is nonzero"):
+        _validate(paths)
+
+
+def test_q3_census_uses_exact_wide_process_command(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        ("qualification", "live_process_census", "pre", "command"),
+        "ps -eo pid=,ppid=,args=",
+    )
+    with pytest.raises(ValueError, match="census pre command differs"):
+        _validate(paths)
+
+
+def test_q3_timestamp_rejects_hour_29(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        ("qualification", "live_process_census", "post", "observed_date_utc"),
+        "2026-08-17T29:00:00Z",
+    )
+    with pytest.raises(ValueError, match="census post timestamp differs"):
+        _validate(paths)

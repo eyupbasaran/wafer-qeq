@@ -1,0 +1,453 @@
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+import re
+
+
+REPO = Path(__file__).resolve().parents[1]
+EXPERIMENT = REPO / "experiments" / "006_cho105_sparse_wse"
+WRAPPER = EXPERIMENT / "commands_m4_sparse_multicast_run002.sh"
+HISTORICAL_WRAPPER = EXPERIMENT / "commands_m4_sparse_multicast.sh"
+SOURCE = WRAPPER.read_text(encoding="utf-8")
+GATE_SOURCE = (EXPERIMENT / "m4_run002_activation_gate.py").read_text(
+    encoding="utf-8"
+)
+
+
+def _section(start: str, end: str) -> str:
+    begin = SOURCE.index(start)
+    return SOURCE[begin : SOURCE.index(end, begin)]
+
+
+def test_historical_run001_wrapper_is_byte_immutable() -> None:
+    assert hashlib.sha256(HISTORICAL_WRAPPER.read_bytes()).hexdigest() == (
+        "cbb4ea1ff148faa4c6733253137fb3655d89db325b0ecfb8e81a8dccaa4f15e5"
+    )
+    assert WRAPPER != HISTORICAL_WRAPPER
+
+
+def test_run002_identity_paths_and_override_boundaries_are_fixed() -> None:
+    assert (
+        'ONE_SHOT_CLAIM_PATH="/home/ubuntu/.waferqeq-m4-v2-run-002.claim"'
+        in SOURCE
+    )
+    assert 'campaign_request="results/m4-v2-run-002"' in SOURCE
+    assert SOURCE.count("campaign_id=m4-v2-run-002") == 2
+    assert '[[ -z "${RESULTS_DIR+x}" ]]' in SOURCE
+    assert "RESULTS_DIR overrides are forbidden" in SOURCE
+    assert "RESULTS_DIR=" not in SOURCE
+    assert '[[ -z "${WAFERQEQ_SIMULATOR_LOCK+x}" ]]' in SOURCE
+    assert "WAFERQEQ_SIMULATOR_LOCK overrides are forbidden" in SOURCE
+    assert "WAFERQEQ_SIMULATOR_LOCK=" not in SOURCE
+    assert (
+        'SIMULATOR_LOCK_PATH="/tmp/waferqeq-wse3-fabric-simulator.lock"'
+        in SOURCE
+    )
+    assert 'exec 9>>"${SIMULATOR_LOCK_PATH}"' in SOURCE
+    assert 'exec 9>"${SIMULATOR_LOCK_PATH}"' not in SOURCE
+    for injection in (
+        "PYTHONOPTIMIZE",
+        "PYTEST_ADDOPTS",
+        "PYTEST_PLUGINS",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD",
+    ):
+        assert injection in SOURCE
+    assert "export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1" in SOURCE
+
+
+def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
+    gate_argv = _section("activation_gate_argv=(", ")\nreadonly -a activation_gate_argv")
+    expected_flags = (
+        "--receipt",
+        "--amendment",
+        "--amendment-2-receipt",
+        "--failure-closure",
+        "--archive-manifest",
+        "--preactivation-qualification",
+        "--repaired-pe",
+    )
+    observed_flags = tuple(
+        re.findall(r"^\s+(--[a-z0-9-]+)\s", gate_argv, flags=re.MULTILINE)
+    )
+    assert observed_flags == expected_flags
+    assert '"${CS_PYTHON}" -I -B' in gate_argv
+    assert '"${repo_root}/${M4_RUN002_GATE_RELATIVE}"' in gate_argv
+    assert SOURCE.count('"${activation_gate_argv[@]}"') == 2
+
+    initial_gate = SOURCE.index("INITIAL_ACTIVATION_GATE_RESULT=")
+    initial_custody = SOURCE.index(
+        'verify_git_custody || die "M4 Git custody chain is invalid."', initial_gate
+    )
+    claim = SOURCE.index('mkdir -- "${ONE_SHOT_CLAIM_PATH}"', initial_custody)
+    second_gate = SOURCE.index('  "activation-gate-before-compile" \\', claim)
+    byte_bridge = SOURCE.index(
+        '|| die "Activation-gate inputs changed before compilation."', second_gate
+    )
+    second_custody = SOURCE.index(
+        'verify_git_custody || die "M4 Git custody changed before compilation."',
+        byte_bridge,
+    )
+    compile_step = SOURCE.index('  "compile" \\', second_custody)
+    assert [
+        initial_gate,
+        initial_custody,
+        claim,
+        second_gate,
+        byte_bridge,
+        second_custody,
+        compile_step,
+    ] == sorted(
+        [
+            initial_gate,
+            initial_custody,
+            claim,
+            second_gate,
+            byte_bridge,
+            second_custody,
+            compile_step,
+        ]
+    )
+
+
+def test_consumed_run001_claim_failure_closure_and_archive_are_read_only_gates() -> None:
+    for value in (
+        "c24ec9955f330a81c912a9005d00d938fe83898a",
+        "aac03152703fc91c3d9af7e5cb2ff291289f10a6",
+        "478a8079a58af174afd9df70656c5badb7a4f3de",
+        "6e05d336f8408dded17182d38b6287953a559347db5893e0accdbc4cd3e45346",
+        "3e658c34489750a19863b3ab23cb954361eaad04b230f99f24e8e2f20a727992",
+        "974f9e6d096bf70f54ec023a1bc528d9bd27fbfaeb0fce788aad7c50f69976e2",
+        "e2ca2fe06d25cd78f8f3a507749c82eed14a72b4bdb7b6c34ba478dcbcc813c3",
+    ):
+        assert value in SOURCE
+    assert "RUN001_FAILURE_ARCHIVE_BYTES=133120" in SOURCE
+    assert (
+        'run001_archive_candidate="$(dirname -- "${repo_root}")/'
+        '${RUN001_FAILURE_ARCHIVE_NAME}"'
+    ) in SOURCE
+    assert "regular non-symlink sibling file" in SOURCE
+    assert '[[ "${mode}" == "500" ]]' in SOURCE
+    assert '[[ "${mode}" == "400" ]]' in SOURCE
+    verifier = _section(
+        "verify_prior_run001_failure() {", "\n}\n\nverify_sdk_identity"
+    )
+    assert '"${CS_PYTHON}" -I -B' in verifier
+    assert '--closure "${repo_root}/${M4_RUN001_FAILURE_CLOSURE_RELATIVE}"' in verifier
+    assert '--manifest "${repo_root}/${M4_RUN001_ARCHIVE_MANIFEST_RELATIVE}"' in verifier
+    assert '--archive "${RUN001_FAILURE_ARCHIVE_PATH}"' in verifier
+    assert re.findall(
+        r"^verify_prior_run001_failure$", SOURCE, flags=re.MULTILINE
+    ) == ["verify_prior_run001_failure", "verify_prior_run001_failure"]
+    first_check = SOURCE.index("\nverify_prior_run001_failure\n")
+    initial_gate = SOURCE.index("INITIAL_ACTIVATION_GATE_RESULT=", first_check)
+    second_gate = SOURCE.index('  "activation-gate-before-compile" \\', initial_gate)
+    second_check = SOURCE.index("\nverify_prior_run001_failure\n", second_gate)
+    compile_step = SOURCE.index('  "compile" \\', second_check)
+    assert first_check < initial_gate < second_gate < second_check < compile_step
+
+    # Amendment 3 forbids copying the historical claim into the later campaign.
+    assert 'cp -- "${RUN001_CLAIM_PATH}' not in SOURCE
+    # The sealed archive is only read or copied into invocation custody.
+    assert SOURCE.count('cp -- "${RUN001_FAILURE_ARCHIVE_PATH}"') == 1
+    assert not re.search(r"(?:chmod|rm|mv).*RUN001_FAILURE_ARCHIVE_PATH", SOURCE)
+
+
+def test_live_process_guard_is_fail_closed_and_immediately_preclaim() -> None:
+    guard = _section(
+        "verify_no_relevant_live_processes() {", "\n}\n\nverify_run002_claim() {"
+    )
+    assert "ps -ww -eo pid=,ppid=,args=" in guard
+    assert '[[ "${pid}" == "$$" || "${pid}" == "${PPID}" ]]' in guard
+    for process_pattern in (
+        "commands_m4_sparse_multicast_run002.sh",
+        "commands_m4_sparse_multicast.sh",
+        "m4_run002_activation_gate.py",
+        "run_m4_sparse_multicast.py",
+        "cslc",
+        "cs_python",
+        "sdk_debug_shell",
+        "sdk-cbcore-",
+        "apptainer",
+        "cs_sim|simfab|fabric_simulator",
+    ):
+        assert process_pattern in guard
+    assert "matched_processes=0" in guard
+    assert "future_or_global_nonexecution_claim=false" in guard
+    assert (
+        "rejected_process_classes=run002-wrapper;legacy-m4-wrapper;"
+        "run002-activation-gate;m4-runner;cslc;cs-python;sdk-debug-shell;"
+        "cerebras-sdk-sif;cerebras-simulator;apptainer"
+    ) in guard
+    gate_process_block = GATE_SOURCE[
+        GATE_SOURCE.index("EXPECTED_PROCESS_PATTERN_CLASSES = [") :
+        GATE_SOURCE.index("POINT_IN_TIME_FILESYSTEM_SCOPE")
+    ]
+    assert tuple(re.findall(r'"class": "([^"]+)"', gate_process_block)) == (
+        "run002-wrapper",
+        "legacy-m4-wrapper",
+        "run002-activation-gate",
+        "m4-runner",
+        "cslc",
+        "cs-python",
+        "sdk-debug-shell",
+        "cerebras-sdk-sif",
+        "cerebras-simulator",
+        "apptainer",
+    )
+    assert "${census}" not in guard[guard.index("LIVE_PROCESS_CENSUS_RECORD=") :]
+
+    active_custody = SOURCE.index(
+        'verify_git_custody || die "M4 Git custody chain is invalid."'
+    )
+    recheck = SOURCE.index("\nverify_no_relevant_live_processes\n", active_custody)
+    fresh_check = SOURCE.index('[[ ! -e "${ONE_SHOT_CLAIM_PATH}"', recheck)
+    claim = SOURCE.index('mkdir -- "${ONE_SHOT_CLAIM_PATH}"', fresh_check)
+    assert active_custody < recheck < fresh_check < claim
+
+
+def test_run002_claim_has_exactly_three_mode_0400_members_and_is_bound() -> None:
+    claim_verifier = _section(
+        "verify_run002_claim() {", "\n}\n\nINITIAL_ACTIVATION"
+    )
+    assert '[[ "${#members[@]}" -eq 3 ]]' in claim_verifier
+    for member in (
+        "activation-gate-initial.json",
+        "claim.txt",
+        "live-process-census.txt",
+    ):
+        assert member in claim_verifier
+        assert f'"${{ONE_SHOT_CLAIM_PATH}}/{member}"' in SOURCE
+    assert 'chmod 0400 -- \\' in SOURCE
+    assert 'chmod 0500 -- "${ONE_SHOT_CLAIM_PATH}"' in SOURCE
+    assert SOURCE.count("verify_run002_claim\n") >= 2
+    assert '"${campaign_root}/records/live-process-census.txt"' in SOURCE
+    assert "point-in-time-immediately-before-atomic-run002-claim" in SOURCE
+
+
+def test_source_and_pre_run_manifests_bind_all_new_custody_inputs() -> None:
+    source_manifest = _section(
+        "emit_pre_compile_source_manifest() {",
+        "\n}\n\nverify_pre_compile_source_manifest() {",
+    )
+    for item in (
+        '"${RUN001_CLAIM_PATH}/activation-gate-initial.json"',
+        '"${RUN001_CLAIM_PATH}/claim.txt"',
+        '"${RUN001_FAILURE_ARCHIVE_PATH}"',
+        '"${ONE_SHOT_CLAIM_PATH}/activation-gate-initial.json"',
+        '"${ONE_SHOT_CLAIM_PATH}/claim.txt"',
+        '"${ONE_SHOT_CLAIM_PATH}/live-process-census.txt"',
+        '"${campaign_root}/records/live-process-census.txt"',
+    ):
+        assert item in source_manifest
+    for relative in (
+        "M4_AMENDMENT_3_RELATIVE",
+        "M4_AMENDMENT_3_FREEZE_RELATIVE",
+        "M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE",
+        "M4_RUN001_FAILURE_CLOSURE_RELATIVE",
+        "M4_RUN001_ARCHIVE_MANIFEST_RELATIVE",
+        "M4_RUN001_FAILURE_VERIFIER_RELATIVE",
+        "M4_RUN002_GATE_RELATIVE",
+        "M4_RUN002_WRAPPER_RELATIVE",
+    ):
+        assert f'"${{{relative}}}"' in SOURCE
+    frozen_inventory = _section(
+        "emit_frozen_namespace_inventory() {",
+        '\n}\n\nverify_pre_compile_source_manifest "before-pre-run-freeze"',
+    )
+    for path in (
+        '"${RUN001_CLAIM_PATH}"',
+        '"${RUN001_FAILURE_ARCHIVE_PATH}"',
+        '"${ONE_SHOT_CLAIM_PATH}"',
+    ):
+        assert path in frozen_inventory
+    pre_run = _section(
+        'PRE_RUN_MANIFEST_PATH="${campaign_root}/logs/PRE_RUN_ARTIFACTS.sha256"',
+        "\nverify_pre_run() {",
+    )
+    assert '"${RUN001_FAILURE_ARCHIVE_PATH}"' in pre_run
+    assert '"${ONE_SHOT_CLAIM_PATH}/live-process-census.txt"' in pre_run
+
+
+def test_each_retained_invocation_carries_new_governance_and_failure_custody() -> None:
+    references = _section(
+        "verify_invocation_references() {", "\n}\n\nprepare_invocation() {"
+    )
+    preparation = _section(
+        "prepare_invocation() {", '\n}\n\nmkdir -- "${campaign_root}/retained"'
+    )
+    expected_copies = (
+        "M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md",
+        "m4_sparse_multicast_amendment_3_freeze_v1.json",
+        "M4_RUN002_PREACTIVATION_QUALIFICATION.json",
+        "M4_RUN001_FAILURE_CLOSURE.json",
+        "M4_RUN001_FAILURE_ARCHIVE_MANIFEST.json",
+        "M4_RUN001_FAILURE_VERIFIER.py",
+        "RUN001_FAILURE_ARCHIVE.tar",
+        "PE_M4_SPARSE_MULTICAST_V2.csl",
+        "M4_RUN002_ACTIVATION_GATE.py",
+        "COMMANDS_M4_SPARSE_MULTICAST_RUN002.sh",
+    )
+    for name in expected_copies:
+        assert name in references
+        assert name in preparation
+    assert 'cp -- "${RUN001_CLAIM_PATH}' not in preparation
+    assert 'cmp -s -- "${RUN001_CLAIM_PATH}' not in references
+
+
+def test_exactly_one_compile_and_one_independent_compiled_tree_audit() -> None:
+    assert SOURCE.count("compile_argv=(") == 1
+    compile_sources = re.findall(
+        r"^\s+\./experiments/006_cho105_sparse_wse/(layout_[^\s]+\.csl)$",
+        SOURCE,
+        flags=re.MULTILINE,
+    )
+    assert compile_sources == ["layout_m4_sparse_multicast_v2.csl"]
+    assert SOURCE.count('\n  "${compile_argv[@]}"\n') == 1
+    assert SOURCE.count('  "compile" \\\n') == 1
+    assert SOURCE.count('  "compile-audit" \\\n') == 1
+    compile_step = SOURCE.index('  "compile" \\')
+    audit = SOURCE.index('  "compile-audit" \\', compile_step)
+    materialize = SOURCE.index('  "materialize-initial" \\', audit)
+    assert compile_step < audit < materialize
+    assert '--compiled-tree "${out_path}"' in SOURCE
+    assert '--compiler "${CSLC}"' in SOURCE
+    assert '--source-manifest "${SOURCE_MANIFEST_PATH}"' in SOURCE
+
+
+def test_timer_free_qualification_precedes_conditional_pssp_retained_sequence() -> None:
+    qualification_function = _section(
+        "run_qualification_arm() {",
+        '\n}\n\nverify_pre_compile_source_manifest "before-qualification"',
+    )
+    assert "--qualification-arm" in qualification_function
+    for forbidden in ("--arm ", "--collect-timing", "--timer"):
+        assert forbidden not in qualification_function
+    assert re.findall(
+        r"^run_qualification_arm (\S+)$", SOURCE, flags=re.MULTILINE
+    ) == ["packed_exact", "packed_sparse"]
+    retained = re.findall(
+        r"^run_retained_arm (\S+) (\S+) ([1-4])$",
+        SOURCE,
+        flags=re.MULTILINE,
+    )
+    assert retained == [
+        ("pair-a-packed-exact", "packed_exact", "1"),
+        ("pair-a-packed-sparse", "packed_sparse", "2"),
+        ("pair-b-packed-sparse", "packed_sparse", "3"),
+        ("pair-b-packed-exact", "packed_exact", "4"),
+    ]
+    verify_qualification = SOURCE.index('  "verify-qualification" \\')
+    retained_start = SOURCE.index("# Frozen four-process order: P, S, S, P.")
+    aggregate = SOURCE.index('  "aggregate-retained" \\', retained_start)
+    verification = SOURCE.index('  "verify-retained" \\', aggregate)
+    assert verify_qualification < retained_start < aggregate < verification
+
+
+def test_focused_suite_is_the_exact_fourteen_module_contract() -> None:
+    focused = _section('"focused-tests"', '--junitxml=')
+    modules = re.findall(r'"\$\{repo_root\}/(tests/[^"]+\.py)"', focused)
+    assert modules == [
+        "tests/test_experiment016_compiler_facts_v2.py",
+        "tests/test_experiment006_m4_sparse_multicast.py",
+        "tests/test_experiment006_m4_device_contract.py",
+        "tests/test_experiment006_m4_csl_source.py",
+        "tests/test_experiment006_m4_runner.py",
+        "tests/test_experiment006_m4_wrapper.py",
+        "tests/test_experiment006_m4_compile_audit.py",
+        "tests/test_experiment006_m4_preregistration_amendment_1.py",
+        "tests/test_experiment006_m4_preregistration_amendment_2.py",
+        "tests/test_experiment006_m4_activation_gate.py",
+        "tests/test_experiment006_m4_run001_failure_closure.py",
+        "tests/test_experiment006_m4_preregistration_amendment_3.py",
+        "tests/test_experiment006_m4_run002_activation_gate.py",
+        "tests/test_experiment006_m4_run002_wrapper.py",
+    ]
+    assert '--verify-junit "${campaign_root}/records/focused-tests.junit.xml"' in SOURCE
+    assert "readonly EXPECTED_FOCUSED_TEST_COUNT=256" in SOURCE
+    assert (
+        r'RESULT_JSON={\"errors\":0,\"failures\":0,\"skipped\":0,'
+        r'\"tests\":${EXPECTED_FOCUSED_TEST_COUNT}}'
+    ) in SOURCE
+    assert "exactly 256 all-pass tests" in SOURCE
+
+
+def test_git_custody_separates_inactive_qualification_from_active_receipt() -> None:
+    receipt_parser = _section(
+        "readonly ACTIVE_RECEIPT_CUSTODY_CODE='",
+        "'\n\nverify_git_custody() {",
+    )
+    custody = _section(
+        "verify_git_custody() {", "\n}\n\nverify_no_relevant_live_processes() {"
+    )
+    for control in (
+        "object_pairs_hook=reject_duplicates",
+        'if hasattr(os, "O_NOFOLLOW"):',
+        "flags |= os.O_NOFOLLOW",
+        '"governance_commit": sys.argv[2]',
+        '"qualification_custody_commit": sys.argv[3]',
+        '"activation_parent_commit": sys.argv[3]',
+        "if observed != expected:",
+        'print("status=active-receipt-custody-verified")',
+    ):
+        assert control in receipt_parser
+    assert (
+        '"${CS_PYTHON}" -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}"'
+        in custody
+    )
+    assert "HEAD^^^" in custody
+    assert "HEAD^^" in custody
+    assert "HEAD^" in custody
+    assert (
+        "e01a2e59b828294a5ffd72eef956bc2831d8a171a347775df48e358f7c27eb08"
+        in SOURCE
+    )
+    assert '${revision}:${M4_AMENDMENT_3_FREEZE_RELATIVE}' in custody
+    assert '"${active_receipt_digest%% *}" !=' in custody
+    assert 'activation_changes[0]}" == "${M4_AMENDMENT_3_FREEZE_RELATIVE}' in custody
+    assert "M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE" in custody
+    assert 'git -C "${repo_root}" diff --quiet --' in custody
+    assert 'git -C "${repo_root}" diff --cached --quiet --' in custody
+    assert "--untracked-files=all" in custody
+
+    governance = custody[
+        custody.index("mapfile -t governance_changes") :
+        custody.index("mapfile -t activation_changes")
+    ]
+    assert '[[ "${#governance_changes[@]}" -eq 7 ]]' in governance
+    expected_g3_checks = (
+        "${M4_AMENDMENT_3_RELATIVE}",
+        "${M4_RUN002_WRAPPER_RELATIVE}",
+        "${M4_RUN002_GATE_RELATIVE}",
+        "${M4_AMENDMENT_3_FREEZE_RELATIVE}",
+        "tests/test_experiment006_m4_preregistration_amendment_3.py",
+        "tests/test_experiment006_m4_run002_activation_gate.py",
+        "tests/test_experiment006_m4_run002_wrapper.py",
+    )
+    for index, check in enumerate(expected_g3_checks):
+        assert f'governance_changes[{index}]}}" == ' in governance
+        assert check in governance
+    assert governance.count("governance_changes[") == 8
+    for path in (
+        "experiments/006_cho105_sparse_wse/"
+        "M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md",
+        "experiments/006_cho105_sparse_wse/"
+        "commands_m4_sparse_multicast_run002.sh",
+        "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py",
+        "provenance/protocol_freezes/"
+        "m4_sparse_multicast_amendment_3_freeze_v1.json",
+    ):
+        assert path in SOURCE
+
+
+def test_no_retry_overwrite_calibration_or_physical_wse_path_exists() -> None:
+    lowered = SOURCE.lower()
+    assert "retry" not in lowered
+    assert "calibrat" not in lowered
+    assert "--cmaddr" not in SOURCE
+    assert "cmaddr=None" in SOURCE
+    assert "--arch=wse3" in SOURCE
+    assert not re.search(r"^\s*(?:rm|mv)\s", SOURCE, flags=re.MULTILINE)
+    assert '[[ ! -e "${out_path}" && ! -L "${out_path}" ]]' in SOURCE
+    assert '[[ ! -e "${invocation_root}" && ! -L "${invocation_root}" ]]' in SOURCE
+    assert "physical WSE-3" not in SOURCE

@@ -1,0 +1,1364 @@
+"""Fail-closed activation gate for the repaired M4 run-002 campaign.
+
+This module snapshots and validates governance and custody bytes only. It does
+not import the Cerebras SDK, compile CSL, construct a runtime, launch the
+Fabric Simulator, inspect timing, or read a scientific result.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+from typing import Any
+
+
+SCHEMA = "waferqeq.m4-sparse-multicast-amendment-3-freeze"
+ACTIVE_STATUS = "active-owner-authorized"
+INACTIVE_STATUS = "owner-review-pending-inactive"
+
+FAILURE_CLOSURE_COMMIT = "c24ec9955f330a81c912a9005d00d938fe83898a"
+SOURCE_REPAIR_COMMIT = "aac03152703fc91c3d9af7e5cb2ff291289f10a6"
+RUN001_ACTIVATION_COMMIT = "478a8079a58af174afd9df70656c5badb7a4f3de"
+
+AMENDMENT_3_RELATIVE = (
+    "experiments/006_cho105_sparse_wse/"
+    "M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md"
+)
+AMENDMENT_2_RECEIPT_RELATIVE = (
+    "provenance/protocol_freezes/"
+    "m4_sparse_multicast_amendment_2_freeze_v1.json"
+)
+FAILURE_CLOSURE_RELATIVE = (
+    "provenance/m4/m4_v2_run001_failure_closure_v1.json"
+)
+ARCHIVE_MANIFEST_RELATIVE = (
+    "provenance/m4/run001-evidence/"
+    "m4_v2_run001_failure_archive_manifest_v1.json"
+)
+REPAIRED_PE_RELATIVE = (
+    "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
+)
+PREACTIVATION_RELATIVE = (
+    "provenance/qualifications/"
+    "m4_sparse_multicast_run002_preactivation_v1.json"
+)
+GATE_RELATIVE = (
+    "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py"
+)
+WRAPPER_RELATIVE = (
+    "experiments/006_cho105_sparse_wse/"
+    "commands_m4_sparse_multicast_run002.sh"
+)
+GATE_E_ARCHIVE_RELATIVE = (
+    "evidence/gate-e/campaign-v4/"
+    "m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz"
+)
+FAILURE_VERIFIER_RELATIVE = "tools/verify_m4_v2_run001_failure_closure.py"
+GOVERNANCE_TEST_RELATIVES = [
+    "tests/test_experiment006_m4_preregistration_amendment_3.py",
+    "tests/test_experiment006_m4_run002_activation_gate.py",
+    "tests/test_experiment006_m4_run002_wrapper.py",
+]
+RECEIPT_RELATIVE = (
+    "provenance/protocol_freezes/"
+    "m4_sparse_multicast_amendment_3_freeze_v1.json"
+)
+
+AMENDMENT_3_BYTES = 8468
+AMENDMENT_3_SHA256 = (
+    "29b8daccb1bc9ea9883016402b51aaa0362c36a0ae909bab5bbbed79b3a3f327"
+)
+AMENDMENT_2_RECEIPT_BYTES = 3393
+AMENDMENT_2_RECEIPT_SHA256 = (
+    "93e579793a39d7fb49d89ade73caf9b6029db49c75c2e48273d25c0116d2be5b"
+)
+FAILURE_CLOSURE_BYTES = 11482
+FAILURE_CLOSURE_SHA256 = (
+    "881587d63b9992c04e4d7f8c51e12d78a595c1cb110cd56462556fc5eddc60c2"
+)
+ARCHIVE_MANIFEST_BYTES = 9179
+ARCHIVE_MANIFEST_SHA256 = (
+    "fc18d9ac472bd15c23d020f5780aa1e3c91e793dd912627dc93e56e511930c9f"
+)
+EXTERNAL_ARCHIVE_NAME = "wafer-qeq-m4-run-001-compile-failure-478a8079.tar"
+EXTERNAL_ARCHIVE_BYTES = 133120
+EXTERNAL_ARCHIVE_SHA256 = (
+    "e2ca2fe06d25cd78f8f3a507749c82eed14a72b4bdb7b6c34ba478dcbcc813c3"
+)
+GATE_E_ARCHIVE_BYTES = 30082067
+GATE_E_ARCHIVE_SHA256 = (
+    "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f"
+)
+OLD_PE_BYTES = 30728
+OLD_PE_SHA256 = (
+    "5d862603da42841788520a76c34a5efc0755e6fdbff846ef5acb9c6feb2c2012"
+)
+REPAIRED_PE_BYTES = 30800
+REPAIRED_PE_SHA256 = (
+    "c1b3459769d9c957c50512870174596e82235eb233b93c0bc5c4468d4541a2b2"
+)
+
+GATE_PATH = Path(__file__).absolute()
+REPOSITORY_ROOT = GATE_PATH.parents[2]
+WRAPPER_PATH = GATE_PATH.with_name("commands_m4_sparse_multicast_run002.sh")
+EXTERNAL_ARCHIVE_PATH = REPOSITORY_ROOT.parent / EXTERNAL_ARCHIVE_NAME
+GATE_E_ARCHIVE_PATH = REPOSITORY_ROOT / GATE_E_ARCHIVE_RELATIVE
+FAILURE_VERIFIER_PATH = REPOSITORY_ROOT / FAILURE_VERIFIER_RELATIVE
+GOVERNANCE_TEST_PATHS = [
+    REPOSITORY_ROOT / relative for relative in GOVERNANCE_TEST_RELATIVES
+]
+
+_AUTHORITY_KEYS = (
+    "owner_review_completed",
+    "procedural_repair_bytes_frozen",
+    "compile_authorized",
+    "materialization_authorized",
+    "fabric_simulator_execution_authorized",
+    "retained_timing_authorized",
+    "outcome_access_authorized",
+    "physical_wse3_execution_authorized",
+)
+INACTIVE_AUTHORITY = {key: False for key in _AUTHORITY_KEYS}
+ACTIVE_AUTHORITY = {
+    **{key: True for key in _AUTHORITY_KEYS},
+    "physical_wse3_execution_authorized": False,
+}
+EXPECTED_OWNER_APPROVAL = {
+    "source": "explicit repository-owner instruction in the active Codex task",
+    "approved_scope": (
+        "one fresh V2 compile and independent audit; timer-free P,S; "
+        "conditional retained P,S,S,P; no physical WSE-3"
+    ),
+    "automatic_retry_authorized": False,
+    "scope_expansion_authorized": False,
+    "physical_wse3_execution_authorized": False,
+}
+
+_RUN001_OBSERVATIONS = {
+    "compiler_executed": True,
+    "compiled_tree_audit_executed": False,
+    "materialization_executed": False,
+    "fabric_simulator_executed": False,
+    "timer_free_qualification_executed": False,
+    "retained_timing_executed": False,
+    "chemistry_outcome_observed": False,
+    "performance_outcome_observed": False,
+    "physical_wse3_executed": False,
+}
+_RUN002_PREACTIVATION_OBSERVATIONS = {
+    key: False for key in _RUN001_OBSERVATIONS
+}
+EXPECTED_PRE_ACTIVATION_OBSERVATIONS = {
+    "historical_run001": _RUN001_OBSERVATIONS,
+    "run002_pre_activation": _RUN002_PREACTIVATION_OBSERVATIONS,
+}
+
+_BASE_EXECUTION_SCOPE = {
+    "campaigns_maximum": 1,
+    "campaign_id": "m4-v2-run-002",
+    "machine_global_claim": "/home/ubuntu/.waferqeq-m4-v2-run-002.claim",
+    "results_root": "results/m4-v2-run-002",
+    "prior_campaign": {
+        "campaign_id": "m4-v2-run-001",
+        "machine_global_claim": "/home/ubuntu/.waferqeq-m4-v2-run-001.claim",
+        "consumed": True,
+        "deletion_rename_or_reuse_authorized": False,
+    },
+    "fresh_campaign_root_required": True,
+    "machine_global_claim_required": True,
+    "overwrite_allowed": False,
+    "authorized_host": {
+        "ssh_target": "ubuntu@16.171.34.189",
+        "hostname": "ip-172-31-47-234",
+        "machine_id_sha256": (
+            "b6d0813151d41a470e041e230e23b116bed3b452b88798b0fe7774c8b9acb968"
+        ),
+    },
+    "compile": {
+        "cslc_invocations_exactly": 1,
+        "compiled_tree_audit_invocations_exactly": 1,
+        "layout": (
+            "experiments/006_cho105_sparse_wse/"
+            "layout_m4_sparse_multicast_v2.csl"
+        ),
+        "arch": "wse3",
+        "calibration_compile_authorized": False,
+        "automatic_retry_authorized": False,
+    },
+    "materialization": {
+        "fresh_support_lifecycles_exactly": 2,
+        "scientific_entrypoint_launches": 0,
+        "timing_access": False,
+    },
+    "qualification": {
+        "fresh_arm_processes_exactly": 2,
+        "aggregate_processes_exactly": 1,
+        "verification_processes_exactly": 1,
+        "total_processes_exactly": 4,
+        "arm_order": ["P", "S"],
+        "timer_entrypoints_allowed": False,
+        "timing_enabled": False,
+        "must_pass_before_retained": True,
+    },
+    "retained": {
+        "conditionally_authorized": False,
+        "fresh_arm_processes_exactly": 4,
+        "aggregate_processes_exactly": 1,
+        "verification_processes_exactly": 1,
+        "total_processes_exactly": 6,
+        "arm_order": ["P", "S", "S", "P"],
+        "timed_arm_launches_per_process": 1,
+        "automatic_retry_authorized": False,
+        "requires": [
+            "compiled-tree-audit-passed",
+            "timer-free-P-passed",
+            "timer-free-S-passed",
+            "qualification-aggregate-verified",
+            "pre-run-manifest-frozen-and-verified",
+        ],
+    },
+}
+INACTIVE_EXECUTION_SCOPE = _BASE_EXECUTION_SCOPE
+ACTIVE_EXECUTION_SCOPE = {
+    **_BASE_EXECUTION_SCOPE,
+    "retained": {
+        **_BASE_EXECUTION_SCOPE["retained"],
+        "conditionally_authorized": True,
+    },
+}
+
+INACTIVE_CLAIM_BOUNDARY = (
+    "Inactive planning receipt only; grants no compiler, materialization, "
+    "simulator/runtime, timing, outcome-access, retry, overwrite, "
+    "scope-expansion, or physical WSE-3 authority."
+)
+ACTIVE_CLAIM_BOUNDARY = (
+    "Authorizes only the exact one-shot Fabric Simulator run-002 sequence; "
+    "physical WSE-3 execution remains unauthorized."
+)
+PREACTIVATION_CLAIM_BOUNDARY = (
+    "Compiler-free qualification of repaired run-002 governance only; no CSL "
+    "compile, simulator/runtime execution, timing, chemistry outcome, "
+    "performance result, or physical WSE-3 observation."
+)
+
+EXPECTED_PREACTIVATION_ENVIRONMENT = {
+    "host": "ubuntu@16.171.34.189",
+    "hostname": "ip-172-31-47-234",
+    "machine_id_sha256": (
+        "b6d0813151d41a470e041e230e23b116bed3b452b88798b0fe7774c8b9acb968"
+    ),
+    "sdk_artifact_path": (
+        "/home/ubuntu/software/cerebras/sdk/cs_sdk/"
+        "sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif"
+    ),
+    "sdk_artifact_sha256": (
+        "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"
+    ),
+    "launcher_sha256": {
+        "cs_python": (
+            "62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6"
+        ),
+        "cslc": (
+            "e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3"
+        ),
+        "sdk_debug_shell": (
+            "d6c4cf9ac6932855cd72d7ea22e343bc9e70eeca48646aaa43f5c7559e4ecfb9"
+        ),
+    },
+    "governance_python_launcher": "cs_python -I -B",
+    "pytest_python_launcher": "cs_python -B",
+    "host_only_python_launcher": "cs_python -B",
+    "python_optimize_unset": True,
+    "pytest_addopts_unset": True,
+    "pytest_plugins_unset": True,
+    "pytest_plugin_autoload_disabled": True,
+    "compiler_invoked": False,
+    "simulator_invoked": False,
+    "runtime_materialized": False,
+    "timing_observed": False,
+    "physical_wse3_executed": False,
+}
+EXPECTED_DATASET_INPUTS = {
+    "manifest_sha256": (
+        "2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b"
+    ),
+    "arrays_sha256": (
+        "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83"
+    ),
+    "source_evidence_sha256": (
+        "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74"
+    ),
+}
+EXPECTED_HOST_ORACLE = {
+    "status": "oracle-ready",
+    "schedule_fingerprint_sha256": (
+        "8dab953f6ba2feb7e2dcbd2b999004932a98422ff0533021110641b6c2e510d3"
+    ),
+    "expected_ap_sha256": (
+        "f37839228fe44dc2a8f11c92a84ee8c837b37e2f0d27c58e82d9b1a223e84b35"
+    ),
+    "payload_word_hops": {"P": 21840, "S": 12576},
+    "physical_send_operations": {"P": 2100, "S": 2017},
+}
+EXPECTED_FOCUSED_MODULES = [
+    "tests/test_experiment016_compiler_facts_v2.py",
+    "tests/test_experiment006_m4_sparse_multicast.py",
+    "tests/test_experiment006_m4_device_contract.py",
+    "tests/test_experiment006_m4_csl_source.py",
+    "tests/test_experiment006_m4_runner.py",
+    "tests/test_experiment006_m4_wrapper.py",
+    "tests/test_experiment006_m4_compile_audit.py",
+    "tests/test_experiment006_m4_preregistration_amendment_1.py",
+    "tests/test_experiment006_m4_preregistration_amendment_2.py",
+    "tests/test_experiment006_m4_activation_gate.py",
+    "tests/test_experiment006_m4_run001_failure_closure.py",
+    "tests/test_experiment006_m4_preregistration_amendment_3.py",
+    "tests/test_experiment006_m4_run002_activation_gate.py",
+    "tests/test_experiment006_m4_run002_wrapper.py",
+]
+EXPECTED_FOCUSED_TEST_COUNT = 256
+EXPECTED_PREACTIVATION_AUTHORITY = {
+    "compile_authorized": False,
+    "materialization_authorized": False,
+    "fabric_simulator_execution_authorized": False,
+    "retained_timing_authorized": False,
+    "outcome_access_authorized": False,
+    "physical_wse3_execution_authorized": False,
+}
+INACTIVE_RECEIPT_BINDING = {
+    "path": RECEIPT_RELATIVE,
+    "sha256": "e01a2e59b828294a5ffd72eef956bc2831d8a171a347775df48e358f7c27eb08",
+    "bytes": 5986,
+}
+KNOWN_GATE_E_ARCHIVE_BINDING = {
+    "path": GATE_E_ARCHIVE_RELATIVE,
+    "sha256": GATE_E_ARCHIVE_SHA256,
+    "bytes": GATE_E_ARCHIVE_BYTES,
+}
+KNOWN_FAILURE_VERIFIER_BINDING = {
+    "path": FAILURE_VERIFIER_RELATIVE,
+    "sha256": "974f9e6d096bf70f54ec023a1bc528d9bd27fbfaeb0fce788aad7c50f69976e2",
+    "bytes": 37580,
+}
+EXPECTED_HOST_ONLY_SHA256 = (
+    "aebba852a6abfe66feda7d845a207da0a217186cae2e7d3795481ddec3dabfce"
+)
+EXPECTED_FAILURE_REPLAY_STDOUT_SHA256 = (
+    "60e1b613dfee17842c7de4acabd76fe36a7950de4098d5c968016c1a6bef6692"
+)
+EXPECTED_RUN001_FAILURE_REPLAY = {
+    "schema": "waferqeq.m4-v2-run001-failure-closure-verification",
+    "version": 1,
+    "status": "verified-consumed-terminal-compile-syntax-failure",
+    "campaign_id": "m4-v2-run-001",
+    "repository_head": RUN001_ACTIVATION_COMMIT,
+    "controlled_campaign_cslc_invocations": 1,
+    "invocation_count_scope": "retained controlled-campaign logs plus frozen wrapper",
+    "os_wait_status_observed": False,
+    "compiled_tree_audit_executed": False,
+    "fabric_simulator_executed": False,
+    "retained_timing_executed": False,
+    "physical_wse3_executed": False,
+    "archive_sha256": EXTERNAL_ARCHIVE_SHA256,
+}
+EXPECTED_RUN001_CLAIM = {
+    "path": "/home/ubuntu/.waferqeq-m4-v2-run-001.claim",
+    "present": True,
+    "symlink": False,
+    "mode": "0500",
+    "members": [
+        {
+            "name": "activation-gate-initial.json",
+            "type": "regular",
+            "symlink": False,
+            "mode": "0400",
+            "bytes": 2653,
+            "sha256": (
+                "3e658c34489750a19863b3ab23cb954361eaad04b230f99f24e8e2f20a727992"
+            ),
+        },
+        {
+            "name": "claim.txt",
+            "type": "regular",
+            "symlink": False,
+            "mode": "0400",
+            "bytes": 196,
+            "sha256": (
+                "6e05d336f8408dded17182d38b6287953a559347db5893e0accdbc4cd3e45346"
+            ),
+        },
+    ],
+}
+EXPECTED_RUN002_CLAIM_ABSENCE = {
+    "path": "/home/ubuntu/.waferqeq-m4-v2-run-002.claim",
+    "exists": False,
+    "symlink": False,
+}
+EXPECTED_RUN002_RESULTS_ABSENCE = {
+    "path": "results/m4-v2-run-002",
+    "exists": False,
+    "symlink": False,
+}
+EXPECTED_PROCESS_PATTERN_CLASSES = [
+    {
+        "class": "run002-wrapper",
+        "pattern": "commands_m4_sparse_multicast_run002.sh",
+    },
+    {
+        "class": "legacy-m4-wrapper",
+        "pattern": "commands_m4_sparse_multicast.sh",
+    },
+    {
+        "class": "run002-activation-gate",
+        "pattern": "m4_run002_activation_gate.py",
+    },
+    {"class": "m4-runner", "pattern": "run_m4_sparse_multicast.py"},
+    {"class": "cslc", "pattern": "(^|[[:space:]/])cslc([[:space:]]|$)"},
+    {"class": "cs-python", "pattern": "(^|[[:space:]/])cs_python([[:space:]]|$)"},
+    {
+        "class": "sdk-debug-shell",
+        "pattern": "(^|[[:space:]/])sdk_debug_shell([[:space:]]|$)",
+    },
+    {"class": "cerebras-sdk-sif", "pattern": "sdk-cbcore-[^[:space:]]*[.]sif"},
+    {
+        "class": "cerebras-simulator",
+        "pattern": (
+            "(^|[[:space:]/])(cs_sim|simfab|fabric_simulator)"
+            "([[:space:]]|$)"
+        ),
+    },
+    {
+        "class": "apptainer",
+        "pattern": "(^|[[:space:]/])apptainer([[:space:]]|$)",
+    },
+]
+POINT_IN_TIME_FILESYSTEM_SCOPE = (
+    "Read-only point-in-time filesystem observation on the authorized host; "
+    "not a global or future-state proof."
+)
+POINT_IN_TIME_PROCESS_SCOPE = (
+    "Read-only point-in-time process-list observation on the authorized host; "
+    "not a global or future-state proof."
+)
+
+KNOWN_AMENDMENT_3_BINDING = {
+    "path": AMENDMENT_3_RELATIVE,
+    "sha256": AMENDMENT_3_SHA256,
+    "bytes": AMENDMENT_3_BYTES,
+}
+KNOWN_AMENDMENT_2_RECEIPT_BINDING = {
+    "path": AMENDMENT_2_RECEIPT_RELATIVE,
+    "sha256": AMENDMENT_2_RECEIPT_SHA256,
+    "bytes": AMENDMENT_2_RECEIPT_BYTES,
+}
+KNOWN_FAILURE_CLOSURE_BINDING = {
+    "path": FAILURE_CLOSURE_RELATIVE,
+    "sha256": FAILURE_CLOSURE_SHA256,
+    "bytes": FAILURE_CLOSURE_BYTES,
+}
+KNOWN_ARCHIVE_MANIFEST_BINDING = {
+    "path": ARCHIVE_MANIFEST_RELATIVE,
+    "sha256": ARCHIVE_MANIFEST_SHA256,
+    "bytes": ARCHIVE_MANIFEST_BYTES,
+}
+KNOWN_EXTERNAL_ARCHIVE_BINDING = {
+    "sibling_filename": EXTERNAL_ARCHIVE_NAME,
+    "location_policy": "sibling-of-repository-root",
+    "sha256": EXTERNAL_ARCHIVE_SHA256,
+    "bytes": EXTERNAL_ARCHIVE_BYTES,
+}
+KNOWN_REPAIRED_PE_BINDING = {
+    "path": REPAIRED_PE_RELATIVE,
+    "before_sha256": OLD_PE_SHA256,
+    "before_bytes": OLD_PE_BYTES,
+    "after_sha256": REPAIRED_PE_SHA256,
+    "after_bytes": REPAIRED_PE_BYTES,
+    "executable_identifier_token_replacements_exactly": 12,
+    "reverse_normalization_reconstructs_before_bytes": True,
+}
+NULL_PREACTIVATION_BINDING = {
+    "path": PREACTIVATION_RELATIVE,
+    "sha256": None,
+    "bytes": None,
+}
+REPAIRED_PE_PROOF = {
+    "rename": "packed -> packed_index",
+    "executable_identifier_token_replacements_exactly": 12,
+    "before_bytes": OLD_PE_BYTES,
+    "before_sha256": OLD_PE_SHA256,
+    "after_bytes": REPAIRED_PE_BYTES,
+    "after_sha256": REPAIRED_PE_SHA256,
+    "reverse_normalization_verified": True,
+    "scientific_logic_changed": False,
+    "compiler_acceptance_observed": False,
+}
+
+
+class _Snapshot:
+    __slots__ = ("path", "data", "sha256", "size")
+
+    def __init__(self, *, path: Path, data: bytes, sha256: str, size: int) -> None:
+        self.path = path
+        self.data = data
+        self.sha256 = sha256
+        self.size = size
+
+
+class _StrictJsonError(ValueError):
+    pass
+
+
+def _metadata_key(metadata: os.stat_result) -> tuple[int, int, int, int, int]:
+    return (
+        metadata.st_dev,
+        metadata.st_ino,
+        metadata.st_mode,
+        metadata.st_size,
+        metadata.st_mtime_ns,
+    )
+
+
+def _snapshot(path: Path) -> _Snapshot:
+    if path.is_symlink():
+        raise ValueError(f"not a regular non-symlink file: {path}")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(path, flags)
+    except OSError as exc:
+        raise ValueError(f"cannot open governance file: {path}") from exc
+    try:
+        before = os.fstat(descriptor)
+        if not stat.S_ISREG(before.st_mode):
+            raise ValueError(f"not a regular non-symlink file: {path}")
+        chunks: list[bytes] = []
+        while True:
+            block = os.read(descriptor, 1024 * 1024)
+            if not block:
+                break
+            chunks.append(block)
+        data = b"".join(chunks)
+        after = os.fstat(descriptor)
+        if _metadata_key(before) != _metadata_key(after) or len(data) != before.st_size:
+            raise ValueError(f"governance file changed while read: {path}")
+    finally:
+        os.close(descriptor)
+    return _Snapshot(
+        path=path.absolute(),
+        data=data,
+        sha256=hashlib.sha256(data).hexdigest(),
+        size=len(data),
+    )
+
+
+def _strict_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise _StrictJsonError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _reject_constant(value: str) -> None:
+    raise _StrictJsonError(f"non-finite JSON constant: {value}")
+
+
+def _strict_json(snapshot: _Snapshot, label: str) -> dict[str, Any]:
+    try:
+        text = snapshot.data.decode("utf-8", errors="strict")
+        record = json.loads(
+            text,
+            object_pairs_hook=_strict_object,
+            parse_constant=_reject_constant,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError, _StrictJsonError) as exc:
+        raise ValueError(f"{label} is not strict UTF-8 JSON") from exc
+    if type(record) is not dict:
+        raise ValueError(f"{label} root must be an object")
+    return record
+
+
+def _typed_equal(actual: object, expected: object) -> bool:
+    if type(actual) is not type(expected):
+        return False
+    if type(expected) is dict:
+        actual_dict = actual
+        expected_dict = expected
+        return actual_dict.keys() == expected_dict.keys() and all(
+            _typed_equal(actual_dict[key], expected_dict[key])
+            for key in expected_dict
+        )
+    if type(expected) is list:
+        actual_list = actual
+        expected_list = expected
+        return len(actual_list) == len(expected_list) and all(
+            _typed_equal(left, right)
+            for left, right in zip(actual_list, expected_list, strict=True)
+        )
+    return actual == expected
+
+
+def _digest(value: object) -> bool:
+    return type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def _commit(value: object) -> bool:
+    return type(value) is str and re.fullmatch(r"[0-9a-f]{40}", value) is not None
+
+
+def _qualification_timestamp(value: object) -> bool:
+    return type(value) is str and re.fullmatch(
+        r"2026-08-(?:1[7-9]|2[0-9]|3[01])T(?:[01][0-9]|2[0-3]):"
+        r"[0-5][0-9]:[0-5][0-9]Z",
+        value,
+    ) is not None
+
+
+def _file_binding(snapshot: _Snapshot, relative: str) -> dict[str, object]:
+    return {"path": relative, "sha256": snapshot.sha256, "bytes": snapshot.size}
+
+
+def _identity(snapshot: _Snapshot, expected: dict[str, object], label: str) -> None:
+    actual = {
+        "path": expected["path"],
+        "sha256": snapshot.sha256,
+        "bytes": snapshot.size,
+    }
+    if not _typed_equal(actual, expected):
+        raise ValueError(f"{label} identity differs")
+
+
+def _validate_receipt_shape(record: dict[str, Any]) -> dict[str, Any]:
+    expected_top_level = {
+        "schema",
+        "version",
+        "status",
+        "freeze_date_utc",
+        "authority",
+        "owner_approval",
+        "execution_scope",
+        "pre_activation_observations",
+        "bindings",
+        "claim_boundary",
+    }
+    if set(record) != expected_top_level:
+        raise ValueError("activation receipt top-level keys differ")
+    if (
+        record.get("schema") != SCHEMA
+        or type(record.get("version")) is not int
+        or record["version"] != 1
+    ):
+        raise ValueError("activation receipt schema/version differs")
+    if record.get("status") not in {INACTIVE_STATUS, ACTIVE_STATUS}:
+        raise ValueError("activation receipt status differs")
+    if not _typed_equal(
+        record.get("pre_activation_observations"),
+        EXPECTED_PRE_ACTIVATION_OBSERVATIONS,
+    ):
+        raise ValueError("pre-activation observations differ")
+    bindings = record.get("bindings")
+    expected_binding_keys = {
+        "amendment_3",
+        "amendment_2_receipt",
+        "run001_failure_closure",
+        "run001_archive_manifest",
+        "external_run001_archive",
+        "failure_closure_commit",
+        "source_repair_commit",
+        "run001_activation_commit",
+        "repaired_pe",
+        "preactivation_qualification",
+        "governance_commit",
+        "qualification_custody_commit",
+        "activation_parent_commit",
+    }
+    if type(bindings) is not dict or set(bindings) != expected_binding_keys:
+        raise ValueError("activation bindings differ")
+    expected_stable = {
+        "amendment_3": KNOWN_AMENDMENT_3_BINDING,
+        "amendment_2_receipt": KNOWN_AMENDMENT_2_RECEIPT_BINDING,
+        "run001_failure_closure": KNOWN_FAILURE_CLOSURE_BINDING,
+        "run001_archive_manifest": KNOWN_ARCHIVE_MANIFEST_BINDING,
+        "external_run001_archive": KNOWN_EXTERNAL_ARCHIVE_BINDING,
+        "failure_closure_commit": FAILURE_CLOSURE_COMMIT,
+        "source_repair_commit": SOURCE_REPAIR_COMMIT,
+        "run001_activation_commit": RUN001_ACTIVATION_COMMIT,
+        "repaired_pe": KNOWN_REPAIRED_PE_BINDING,
+    }
+    for key, expected in expected_stable.items():
+        if not _typed_equal(bindings.get(key), expected):
+            raise ValueError(f"activation binding differs: {key}")
+    return bindings
+
+
+def _validate_receipt(record: dict[str, Any]) -> dict[str, Any]:
+    bindings = _validate_receipt_shape(record)
+    if record["status"] == INACTIVE_STATUS:
+        if record.get("freeze_date_utc") is not None:
+            raise ValueError("inactive activation freeze date differs")
+        if not _typed_equal(record.get("authority"), INACTIVE_AUTHORITY):
+            raise ValueError("inactive activation authority differs")
+        if record.get("owner_approval") is not None:
+            raise ValueError("inactive owner approval must be null")
+        if not _typed_equal(record.get("execution_scope"), INACTIVE_EXECUTION_SCOPE):
+            raise ValueError("inactive execution scope differs")
+        if record.get("claim_boundary") != INACTIVE_CLAIM_BOUNDARY:
+            raise ValueError("inactive claim boundary differs")
+        if not _typed_equal(
+            bindings.get("preactivation_qualification"),
+            NULL_PREACTIVATION_BINDING,
+        ):
+            raise ValueError("inactive preactivation binding differs")
+        for key in (
+            "governance_commit",
+            "qualification_custody_commit",
+            "activation_parent_commit",
+        ):
+            if bindings.get(key) is not None:
+                raise ValueError(f"inactive commit binding must be null: {key}")
+        raise ValueError("activation receipt is inactive")
+
+    freeze_date = record.get("freeze_date_utc")
+    if type(freeze_date) is not str or re.fullmatch(
+        r"2026-08-(?:1[7-9]|2[0-9]|3[01])", freeze_date
+    ) is None:
+        raise ValueError("activation freeze date differs")
+    if not _typed_equal(record.get("authority"), ACTIVE_AUTHORITY):
+        raise ValueError("activation authority differs from the exact approved scope")
+    if not _typed_equal(record.get("owner_approval"), EXPECTED_OWNER_APPROVAL):
+        raise ValueError("owner approval differs from the exact approved scope")
+    if not _typed_equal(record.get("execution_scope"), ACTIVE_EXECUTION_SCOPE):
+        raise ValueError("execution scope differs from the exact one-shot protocol")
+    if record.get("claim_boundary") != ACTIVE_CLAIM_BOUNDARY:
+        raise ValueError("activation claim boundary differs")
+    preactivation = bindings.get("preactivation_qualification")
+    if (
+        type(preactivation) is not dict
+        or set(preactivation) != {"path", "sha256", "bytes"}
+        or preactivation.get("path") != PREACTIVATION_RELATIVE
+        or not _digest(preactivation.get("sha256"))
+        or type(preactivation.get("bytes")) is not int
+        or preactivation["bytes"] <= 0
+    ):
+        raise ValueError("active preactivation binding is invalid")
+    for key in (
+        "governance_commit",
+        "qualification_custody_commit",
+        "activation_parent_commit",
+    ):
+        if not _commit(bindings.get(key)):
+            raise ValueError(f"active commit binding is invalid: {key}")
+    if bindings["qualification_custody_commit"] != bindings["activation_parent_commit"]:
+        raise ValueError("activation parent must be the qualification custody commit")
+    if bindings["governance_commit"] == bindings["qualification_custody_commit"]:
+        raise ValueError("qualification receipt must be a child of governance")
+    return bindings
+
+
+def _validate_amendment_2_receipt(record: dict[str, Any]) -> None:
+    if set(record) != {
+        "schema",
+        "version",
+        "status",
+        "freeze_date_utc",
+        "authority",
+        "owner_approval",
+        "execution_scope",
+        "bindings",
+        "pre_activation_observations",
+        "claim_boundary",
+    }:
+        raise ValueError("Amendment 2 receipt top-level keys differ")
+    if (
+        record.get("schema") != "waferqeq.m4-sparse-multicast-amendment-2-freeze"
+        or type(record.get("version")) is not int
+        or record["version"] != 1
+        or record.get("status") != ACTIVE_STATUS
+    ):
+        raise ValueError("Amendment 2 receipt contract differs")
+    authority = record.get("authority")
+    if type(authority) is not dict or authority.get(
+        "physical_wse3_execution_authorized"
+    ) is not False:
+        raise ValueError("Amendment 2 physical-WSE boundary differs")
+    scope = record.get("execution_scope")
+    if type(scope) is not dict or scope.get("campaign_id") != "m4-v2-run-001":
+        raise ValueError("Amendment 2 campaign binding differs")
+
+
+def _validate_failure_closure(record: dict[str, Any]) -> None:
+    if set(record) != {
+        "schema",
+        "version",
+        "recorded_date_utc",
+        "status",
+        "campaign",
+        "custody",
+        "claim",
+        "execution_environment",
+        "precompile_gates",
+        "source_manifest",
+        "compiler_failure",
+        "downstream_absence",
+        "diagnosis",
+        "archive_manifest",
+        "authority",
+        "claim_boundary",
+    }:
+        raise ValueError("run-001 failure closure top-level keys differ")
+    if (
+        record.get("schema") != "waferqeq.m4-v2-run001-compile-failure-closure"
+        or type(record.get("version")) is not int
+        or record["version"] != 1
+        or record.get("status") != "consumed-terminal-compile-syntax-failure"
+    ):
+        raise ValueError("run-001 failure closure contract differs")
+    campaign = record.get("campaign")
+    if (
+        type(campaign) is not dict
+        or campaign.get("id") != "m4-v2-run-001"
+        or campaign.get("repository_head") != RUN001_ACTIVATION_COMMIT
+        or campaign.get("consumed") is not True
+        or campaign.get("retry_authorized") is not False
+    ):
+        raise ValueError("run-001 consumed campaign differs")
+    compiler = record.get("compiler_failure")
+    if (
+        type(compiler) is not dict
+        or type(compiler.get("controlled_campaign_cslc_invocations_exactly"))
+        is not int
+        or compiler["controlled_campaign_cslc_invocations_exactly"] != 1
+        or compiler.get("compiler_observed") is not True
+        or compiler.get("terminal_step") != "compile"
+    ):
+        raise ValueError("run-001 compiler failure differs")
+    absence = record.get("downstream_absence")
+    for key in (
+        "compiled_tree_audit_executed",
+        "materialization_executed",
+        "fabric_simulator_executed",
+        "timer_free_qualification_executed",
+        "retained_timing_executed",
+        "chemistry_outcome_observed",
+        "performance_outcome_observed",
+        "physical_wse3_executed",
+    ):
+        if type(absence) is not dict or absence.get(key) is not False:
+            raise ValueError(f"run-001 downstream absence differs: {key}")
+    authority = record.get("authority")
+    if type(authority) is not dict or any(value is not False for value in authority.values()):
+        raise ValueError("run-001 closure authority differs")
+    repair = record.get("diagnosis")
+    candidate = repair.get("minimal_candidate_repair") if type(repair) is dict else None
+    if (
+        type(candidate) is not dict
+        or candidate.get("code_token_occurrences") != 12
+        or candidate.get("expected_repaired_pe_bytes") != REPAIRED_PE_BYTES
+        or candidate.get("expected_repaired_pe_sha256") != REPAIRED_PE_SHA256
+        or repair.get("repair_compiler_confirmed") is not False
+    ):
+        raise ValueError("run-001 repair diagnosis differs")
+
+
+def _validate_archive_manifest(record: dict[str, Any]) -> None:
+    if set(record) != {"schema", "version", "archive", "members"}:
+        raise ValueError("run-001 archive manifest top-level keys differ")
+    if (
+        record.get("schema") != "waferqeq.m4-v2-run001-failure-archive-manifest"
+        or type(record.get("version")) is not int
+        or record["version"] != 1
+    ):
+        raise ValueError("run-001 archive manifest contract differs")
+    archive = record.get("archive")
+    if type(archive) is not dict or not _typed_equal(
+        {key: archive.get(key) for key in ("name", "bytes", "sha256")},
+        {
+            "name": EXTERNAL_ARCHIVE_NAME,
+            "bytes": EXTERNAL_ARCHIVE_BYTES,
+            "sha256": EXTERNAL_ARCHIVE_SHA256,
+        },
+    ):
+        raise ValueError("run-001 external archive binding differs")
+    members = record.get("members")
+    if (
+        type(members) is not list
+        or type(archive.get("member_count")) is not int
+        or archive["member_count"] != 39
+        or len(members) != 39
+    ):
+        raise ValueError("run-001 archive member ledger differs")
+
+
+def _validate_repaired_pe(snapshot: _Snapshot) -> None:
+    if snapshot.size != REPAIRED_PE_BYTES or snapshot.sha256 != REPAIRED_PE_SHA256:
+        raise ValueError("repaired PE identity differs")
+    try:
+        text = snapshot.data.decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise ValueError("repaired PE is not strict UTF-8") from exc
+    executable = "\n".join(line.split("//", 1)[0] for line in text.splitlines())
+    if len(re.findall(r"\bpacked_index\b", executable)) != 12:
+        raise ValueError("repaired PE token count differs")
+    if re.search(r"\bpacked\b", executable) is not None:
+        raise ValueError("repaired PE retains the rejected identifier")
+    normalized = re.sub(rb"\bpacked_index\b", b"packed", snapshot.data)
+    if len(normalized) != OLD_PE_BYTES or hashlib.sha256(normalized).hexdigest() != OLD_PE_SHA256:
+        raise ValueError("repaired PE reverse normalization differs")
+
+
+def _validate_preactivation(
+    record: dict[str, Any],
+    *,
+    amendment_snapshot: _Snapshot,
+    amendment_2_snapshot: _Snapshot,
+    closure_snapshot: _Snapshot,
+    archive_manifest_snapshot: _Snapshot,
+    external_archive_snapshot: _Snapshot,
+    gate_e_archive_snapshot: _Snapshot,
+    failure_verifier_snapshot: _Snapshot,
+    governance_test_snapshots: list[_Snapshot],
+    repaired_pe_snapshot: _Snapshot,
+    gate_snapshot: _Snapshot,
+    wrapper_snapshot: _Snapshot,
+) -> str:
+    if set(record) != {
+        "schema",
+        "version",
+        "recorded_date_utc",
+        "status",
+        "source",
+        "execution_environment",
+        "inputs",
+        "qualification",
+        "authority",
+        "pre_activation_observations",
+        "claim_boundary",
+    }:
+        raise ValueError("preactivation qualification top-level keys differ")
+    if (
+        record.get("schema")
+        != "waferqeq.m4-sparse-multicast-run002-preactivation-qualification"
+        or type(record.get("version")) is not int
+        or record["version"] != 1
+        or record.get("status") != "compiler-free-run002-preactivation-passed"
+    ):
+        raise ValueError("preactivation qualification schema/status differs")
+    recorded = record.get("recorded_date_utc")
+    if not _qualification_timestamp(recorded):
+        raise ValueError("preactivation qualification timestamp differs")
+    source = record.get("source")
+    if type(source) is not dict or set(source) != {
+        "branch",
+        "remote",
+        "private",
+        "failure_closure_commit",
+        "source_repair_commit",
+        "governance_commit",
+    }:
+        raise ValueError("preactivation qualification source differs")
+    if not _typed_equal(
+        {key: source.get(key) for key in ("branch", "remote", "private")},
+        {
+            "branch": "agent/m4-sparse-multicast-v2",
+            "remote": "https://github.com/eyupbasaran/wafer-qeq.git",
+            "private": True,
+        },
+    ):
+        raise ValueError("preactivation repository identity differs")
+    if source.get("failure_closure_commit") != FAILURE_CLOSURE_COMMIT:
+        raise ValueError("preactivation failure-closure commit differs")
+    if source.get("source_repair_commit") != SOURCE_REPAIR_COMMIT:
+        raise ValueError("preactivation source-repair commit differs")
+    governance_commit = source.get("governance_commit")
+    if not _commit(governance_commit):
+        raise ValueError("preactivation governance commit is invalid")
+    if not _typed_equal(
+        record.get("execution_environment"), EXPECTED_PREACTIVATION_ENVIRONMENT
+    ):
+        raise ValueError("preactivation execution environment differs")
+    if not _typed_equal(
+        record.get("pre_activation_observations"),
+        EXPECTED_PRE_ACTIVATION_OBSERVATIONS,
+    ):
+        raise ValueError("preactivation observations differ")
+    if not _typed_equal(record.get("authority"), EXPECTED_PREACTIVATION_AUTHORITY):
+        raise ValueError("preactivation authority differs")
+    if record.get("claim_boundary") != PREACTIVATION_CLAIM_BOUNDARY:
+        raise ValueError("preactivation claim boundary differs")
+
+    inputs = record.get("inputs")
+    expected_inputs = {
+        "amendment_3": _file_binding(amendment_snapshot, AMENDMENT_3_RELATIVE),
+        "inactive_amendment_3_receipt": INACTIVE_RECEIPT_BINDING,
+        "amendment_2_receipt": _file_binding(
+            amendment_2_snapshot, AMENDMENT_2_RECEIPT_RELATIVE
+        ),
+        "run001_failure_closure": _file_binding(
+            closure_snapshot, FAILURE_CLOSURE_RELATIVE
+        ),
+        "run001_archive_manifest": _file_binding(
+            archive_manifest_snapshot, ARCHIVE_MANIFEST_RELATIVE
+        ),
+        "external_run001_archive": KNOWN_EXTERNAL_ARCHIVE_BINDING,
+        "gate_e_archive": KNOWN_GATE_E_ARCHIVE_BINDING,
+        "run001_failure_verifier": _file_binding(
+            failure_verifier_snapshot, FAILURE_VERIFIER_RELATIVE
+        ),
+        "governance_tests": [
+            _file_binding(snapshot, relative)
+            for snapshot, relative in zip(
+                governance_test_snapshots,
+                GOVERNANCE_TEST_RELATIVES,
+                strict=True,
+            )
+        ],
+        "repaired_pe": KNOWN_REPAIRED_PE_BINDING,
+        "activation_gate": _file_binding(gate_snapshot, GATE_RELATIVE),
+        "wrapper": _file_binding(wrapper_snapshot, WRAPPER_RELATIVE),
+        "dataset": EXPECTED_DATASET_INPUTS,
+    }
+    if not _typed_equal(inputs, expected_inputs):
+        raise ValueError("preactivation input bindings differ")
+    if (
+        external_archive_snapshot.size != EXTERNAL_ARCHIVE_BYTES
+        or external_archive_snapshot.sha256 != EXTERNAL_ARCHIVE_SHA256
+        or gate_e_archive_snapshot.size != GATE_E_ARCHIVE_BYTES
+        or gate_e_archive_snapshot.sha256 != GATE_E_ARCHIVE_SHA256
+        or failure_verifier_snapshot.size
+        != KNOWN_FAILURE_VERIFIER_BINDING["bytes"]
+        or failure_verifier_snapshot.sha256
+        != KNOWN_FAILURE_VERIFIER_BINDING["sha256"]
+        or repaired_pe_snapshot.size != REPAIRED_PE_BYTES
+        or repaired_pe_snapshot.sha256 != REPAIRED_PE_SHA256
+    ):
+        raise ValueError("preactivation external/source input identity differs")
+
+    qualification = record.get("qualification")
+    if type(qualification) is not dict or set(qualification) != {
+        "bash_syntax_passed",
+        "focused_test_modules",
+        "tests",
+        "junit_sha256",
+        "source_bindings_verified",
+        "git_custody_verified",
+        "authorized_host_verified",
+        "sdk_artifact_verified",
+        "launcher_hashes_verified",
+        "run001_failure_closure_replay",
+        "external_run001_archive_verified",
+        "gate_e_archive_verified",
+        "repaired_pe_proof",
+        "inactive_activation_gate",
+        "host_oracle",
+        "host_only_sha256",
+        "one_shot_state",
+        "live_process_census",
+    }:
+        raise ValueError("preactivation qualification ledger differs")
+    for flag in (
+        "bash_syntax_passed",
+        "source_bindings_verified",
+        "git_custody_verified",
+        "authorized_host_verified",
+        "sdk_artifact_verified",
+        "launcher_hashes_verified",
+        "external_run001_archive_verified",
+        "gate_e_archive_verified",
+    ):
+        if qualification.get(flag) is not True:
+            raise ValueError(f"preactivation qualification flag differs: {flag}")
+    if not _typed_equal(
+        qualification.get("focused_test_modules"), EXPECTED_FOCUSED_MODULES
+    ):
+        raise ValueError("preactivation focused module ledger differs")
+    if not _typed_equal(
+        qualification.get("tests"),
+        {
+            "count": EXPECTED_FOCUSED_TEST_COUNT,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+        },
+    ):
+        raise ValueError("preactivation test gate differs")
+    if not _digest(qualification.get("junit_sha256")):
+        raise ValueError("preactivation JUnit digest is invalid")
+    if not _typed_equal(qualification.get("repaired_pe_proof"), REPAIRED_PE_PROOF):
+        raise ValueError("preactivation repaired-PE proof differs")
+    inactive = qualification.get("inactive_activation_gate")
+    if type(inactive) is not dict or set(inactive) != {
+        "rejected",
+        "exit_status",
+        "error_contains",
+        "stdout_sha256",
+        "stderr_sha256",
+        "exit_status_sha256",
+    }:
+        raise ValueError("inactive-gate replay ledger differs")
+    if inactive.get("rejected") is not True or (
+        type(inactive.get("exit_status")) is not int or inactive["exit_status"] != 1
+    ):
+        raise ValueError("inactive activation gate was not demonstrated")
+    if inactive.get("error_contains") != "ValueError: activation receipt is inactive":
+        raise ValueError("inactive activation-gate reason differs")
+    for key in ("stdout_sha256", "stderr_sha256", "exit_status_sha256"):
+        if not _digest(inactive.get(key)):
+            raise ValueError(f"inactive activation-gate digest is invalid: {key}")
+    if not _typed_equal(qualification.get("host_oracle"), EXPECTED_HOST_ORACLE):
+        raise ValueError("preactivation host oracle differs")
+    if qualification.get("host_only_sha256") != EXPECTED_HOST_ONLY_SHA256:
+        raise ValueError("preactivation host-only digest differs")
+    replay = qualification.get("run001_failure_closure_replay")
+    if not _typed_equal(
+        replay,
+        {
+            "passed": True,
+            "exit_status": 0,
+            "stdout_bytes": 613,
+            "stdout_sha256": EXPECTED_FAILURE_REPLAY_STDOUT_SHA256,
+            "stderr_sha256": (
+                "e3b0c44298fc1c149afbf4c8996fb924"
+                "27ae41e4649b934ca495991b7852b855"
+            ),
+            "result": EXPECTED_RUN001_FAILURE_REPLAY,
+        },
+    ):
+        raise ValueError("run-001 failure-closure replay differs")
+    one_shot = qualification.get("one_shot_state")
+    if type(one_shot) is not dict or set(one_shot) != {
+        "observed_date_utc",
+        "observation_scope",
+        "run001_claim",
+        "run002_claim",
+        "run002_results_root",
+    }:
+        raise ValueError("one-shot state observation differs")
+    if not _qualification_timestamp(one_shot.get("observed_date_utc")):
+        raise ValueError("one-shot state timestamp differs")
+    if one_shot.get("observation_scope") != POINT_IN_TIME_FILESYSTEM_SCOPE:
+        raise ValueError("one-shot state observation scope differs")
+    if not _typed_equal(one_shot.get("run001_claim"), EXPECTED_RUN001_CLAIM):
+        raise ValueError("run-001 machine-global claim state differs")
+    if not _typed_equal(
+        one_shot.get("run002_claim"), EXPECTED_RUN002_CLAIM_ABSENCE
+    ):
+        raise ValueError("run-002 machine-global claim is not fresh")
+    if not _typed_equal(
+        one_shot.get("run002_results_root"), EXPECTED_RUN002_RESULTS_ABSENCE
+    ):
+        raise ValueError("run-002 result root is not fresh")
+    census = qualification.get("live_process_census")
+    if type(census) is not dict or set(census) != {
+        "pattern_classes",
+        "pre",
+        "post",
+        "both_zero_relevant_processes",
+    }:
+        raise ValueError("live process census differs")
+    if not _typed_equal(
+        census.get("pattern_classes"), EXPECTED_PROCESS_PATTERN_CLASSES
+    ):
+        raise ValueError("live process census pattern classes differ")
+    if census.get("both_zero_relevant_processes") is not True:
+        raise ValueError("live process census agreement differs")
+    for phase in ("pre", "post"):
+        observation = census.get(phase)
+        if type(observation) is not dict or set(observation) != {
+            "observed_date_utc",
+            "observation_scope",
+            "command",
+            "relevant_process_count",
+            "relevant_processes",
+        }:
+            raise ValueError(f"live process census {phase} record differs")
+        if not _qualification_timestamp(observation.get("observed_date_utc")):
+            raise ValueError(f"live process census {phase} timestamp differs")
+        if observation.get("observation_scope") != POINT_IN_TIME_PROCESS_SCOPE:
+            raise ValueError(f"live process census {phase} scope differs")
+        if observation.get("command") != "ps -ww -eo pid=,ppid=,args=":
+            raise ValueError(f"live process census {phase} command differs")
+        if (
+            type(observation.get("relevant_process_count")) is not int
+            or observation["relevant_process_count"] != 0
+            or not _typed_equal(observation.get("relevant_processes"), [])
+        ):
+            raise ValueError(f"relevant live process census is nonzero: {phase}")
+    return governance_commit
+
+
+def validate_activation(
+    receipt_path: Path,
+    amendment_path: Path,
+    amendment_2_receipt_path: Path,
+    failure_closure_path: Path,
+    archive_manifest_path: Path,
+    preactivation_qualification_path: Path,
+    repaired_pe_path: Path,
+) -> dict[str, Any]:
+    receipt_snapshot = _snapshot(receipt_path)
+    receipt = _strict_json(receipt_snapshot, "activation receipt")
+    bindings = _validate_receipt(receipt)
+
+    # Every active dependency is opened and read exactly once into a stable
+    # descriptor snapshot. The inactive path above intentionally reaches none
+    # of these future or executable dependencies.
+    amendment_snapshot = _snapshot(amendment_path)
+    amendment_2_snapshot = _snapshot(amendment_2_receipt_path)
+    closure_snapshot = _snapshot(failure_closure_path)
+    archive_manifest_snapshot = _snapshot(archive_manifest_path)
+    external_archive_snapshot = _snapshot(EXTERNAL_ARCHIVE_PATH)
+    gate_e_archive_snapshot = _snapshot(GATE_E_ARCHIVE_PATH)
+    failure_verifier_snapshot = _snapshot(FAILURE_VERIFIER_PATH)
+    governance_test_snapshots = [
+        _snapshot(path) for path in GOVERNANCE_TEST_PATHS
+    ]
+    repaired_pe_snapshot = _snapshot(repaired_pe_path)
+    gate_snapshot = _snapshot(GATE_PATH)
+    wrapper_snapshot = _snapshot(WRAPPER_PATH)
+    preactivation_snapshot = _snapshot(preactivation_qualification_path)
+
+    _identity(amendment_snapshot, KNOWN_AMENDMENT_3_BINDING, "Amendment 3")
+    _identity(
+        amendment_2_snapshot,
+        KNOWN_AMENDMENT_2_RECEIPT_BINDING,
+        "Amendment 2 receipt",
+    )
+    _identity(closure_snapshot, KNOWN_FAILURE_CLOSURE_BINDING, "run-001 closure")
+    _identity(
+        archive_manifest_snapshot,
+        KNOWN_ARCHIVE_MANIFEST_BINDING,
+        "run-001 archive manifest",
+    )
+    if (
+        external_archive_snapshot.size != EXTERNAL_ARCHIVE_BYTES
+        or external_archive_snapshot.sha256 != EXTERNAL_ARCHIVE_SHA256
+    ):
+        raise ValueError("external run-001 archive identity differs")
+    if (
+        gate_e_archive_snapshot.size != GATE_E_ARCHIVE_BYTES
+        or gate_e_archive_snapshot.sha256 != GATE_E_ARCHIVE_SHA256
+    ):
+        raise ValueError("Gate-E archive identity differs")
+    _identity(
+        failure_verifier_snapshot,
+        KNOWN_FAILURE_VERIFIER_BINDING,
+        "run-001 failure verifier",
+    )
+    try:
+        amendment_snapshot.data.decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise ValueError("Amendment 3 is not strict UTF-8") from exc
+    _validate_repaired_pe(repaired_pe_snapshot)
+
+    if not _typed_equal(
+        bindings["preactivation_qualification"],
+        _file_binding(preactivation_snapshot, PREACTIVATION_RELATIVE),
+    ):
+        raise ValueError("preactivation qualification binding differs")
+    _validate_amendment_2_receipt(
+        _strict_json(amendment_2_snapshot, "Amendment 2 receipt")
+    )
+    _validate_failure_closure(
+        _strict_json(closure_snapshot, "run-001 failure closure")
+    )
+    _validate_archive_manifest(
+        _strict_json(archive_manifest_snapshot, "run-001 archive manifest")
+    )
+    governance_commit = _validate_preactivation(
+        _strict_json(preactivation_snapshot, "preactivation qualification"),
+        amendment_snapshot=amendment_snapshot,
+        amendment_2_snapshot=amendment_2_snapshot,
+        closure_snapshot=closure_snapshot,
+        archive_manifest_snapshot=archive_manifest_snapshot,
+        external_archive_snapshot=external_archive_snapshot,
+        gate_e_archive_snapshot=gate_e_archive_snapshot,
+        failure_verifier_snapshot=failure_verifier_snapshot,
+        governance_test_snapshots=governance_test_snapshots,
+        repaired_pe_snapshot=repaired_pe_snapshot,
+        gate_snapshot=gate_snapshot,
+        wrapper_snapshot=wrapper_snapshot,
+    )
+    if bindings["governance_commit"] != governance_commit:
+        raise ValueError("governance commit binding differs")
+
+    return {
+        "schema": "waferqeq.m4-sparse-multicast-run002-activation-gate-result",
+        "version": 1,
+        "status": "activation-gate-passed",
+        "campaign_id": "m4-v2-run-002",
+        "receipt_sha256": receipt_snapshot.sha256,
+        "preactivation_qualification_sha256": preactivation_snapshot.sha256,
+        "run001_failure_closure_sha256": closure_snapshot.sha256,
+        "run001_external_archive_sha256": external_archive_snapshot.sha256,
+        "repaired_pe_sha256": repaired_pe_snapshot.sha256,
+        "authority": receipt["authority"],
+        "execution_scope": receipt["execution_scope"],
+        "custody": {
+            "failure_closure_commit": FAILURE_CLOSURE_COMMIT,
+            "source_repair_commit": SOURCE_REPAIR_COMMIT,
+            "governance_commit": governance_commit,
+            "qualification_custody_commit": bindings[
+                "qualification_custody_commit"
+            ],
+            "activation_parent_commit": bindings["activation_parent_commit"],
+        },
+        "claim_boundary": (
+            "Governance activation snapshot only; no compiler, simulator, "
+            "runtime, timing, chemistry, performance, or physical-WSE observation."
+        ),
+    }
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--receipt", type=Path, required=True)
+    parser.add_argument("--amendment", type=Path, required=True)
+    parser.add_argument("--amendment-2-receipt", type=Path, required=True)
+    parser.add_argument("--failure-closure", type=Path, required=True)
+    parser.add_argument("--archive-manifest", type=Path, required=True)
+    parser.add_argument("--preactivation-qualification", type=Path, required=True)
+    parser.add_argument("--repaired-pe", type=Path, required=True)
+    parser.add_argument("--output", type=Path)
+    return parser.parse_args()
+
+
+def _write_new(path: Path, payload: bytes) -> None:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    flags |= getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(path, flags, 0o600)
+    try:
+        written = 0
+        while written < len(payload):
+            count = os.write(descriptor, payload[written:])
+            if count <= 0:
+                raise OSError("short write")
+            written += count
+    finally:
+        os.close(descriptor)
+
+
+def main() -> None:
+    args = parse_args()
+    result = validate_activation(
+        args.receipt,
+        args.amendment,
+        args.amendment_2_receipt,
+        args.failure_closure,
+        args.archive_manifest,
+        args.preactivation_qualification,
+        args.repaired_pe,
+    )
+    rendered = json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n"
+    if args.output is not None:
+        _write_new(args.output, rendered.encode("utf-8"))
+    print(f"RESULT_JSON={rendered}", end="")
+
+
+if __name__ == "__main__":
+    main()

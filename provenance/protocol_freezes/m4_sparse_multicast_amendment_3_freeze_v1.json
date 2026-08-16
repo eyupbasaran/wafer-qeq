@@ -1,0 +1,158 @@
+{
+  "schema": "waferqeq.m4-sparse-multicast-amendment-3-freeze",
+  "version": 1,
+  "status": "owner-review-pending-inactive",
+  "freeze_date_utc": null,
+  "authority": {
+    "owner_review_completed": false,
+    "procedural_repair_bytes_frozen": false,
+    "compile_authorized": false,
+    "materialization_authorized": false,
+    "fabric_simulator_execution_authorized": false,
+    "retained_timing_authorized": false,
+    "outcome_access_authorized": false,
+    "physical_wse3_execution_authorized": false
+  },
+  "owner_approval": null,
+  "execution_scope": {
+    "campaigns_maximum": 1,
+    "campaign_id": "m4-v2-run-002",
+    "machine_global_claim": "/home/ubuntu/.waferqeq-m4-v2-run-002.claim",
+    "results_root": "results/m4-v2-run-002",
+    "prior_campaign": {
+      "campaign_id": "m4-v2-run-001",
+      "machine_global_claim": "/home/ubuntu/.waferqeq-m4-v2-run-001.claim",
+      "consumed": true,
+      "deletion_rename_or_reuse_authorized": false
+    },
+    "fresh_campaign_root_required": true,
+    "machine_global_claim_required": true,
+    "overwrite_allowed": false,
+    "authorized_host": {
+      "ssh_target": "ubuntu@16.171.34.189",
+      "hostname": "ip-172-31-47-234",
+      "machine_id_sha256": "b6d0813151d41a470e041e230e23b116bed3b452b88798b0fe7774c8b9acb968"
+    },
+    "compile": {
+      "cslc_invocations_exactly": 1,
+      "compiled_tree_audit_invocations_exactly": 1,
+      "layout": "experiments/006_cho105_sparse_wse/layout_m4_sparse_multicast_v2.csl",
+      "arch": "wse3",
+      "calibration_compile_authorized": false,
+      "automatic_retry_authorized": false
+    },
+    "materialization": {
+      "fresh_support_lifecycles_exactly": 2,
+      "scientific_entrypoint_launches": 0,
+      "timing_access": false
+    },
+    "qualification": {
+      "fresh_arm_processes_exactly": 2,
+      "aggregate_processes_exactly": 1,
+      "verification_processes_exactly": 1,
+      "total_processes_exactly": 4,
+      "arm_order": [
+        "P",
+        "S"
+      ],
+      "timer_entrypoints_allowed": false,
+      "timing_enabled": false,
+      "must_pass_before_retained": true
+    },
+    "retained": {
+      "conditionally_authorized": false,
+      "fresh_arm_processes_exactly": 4,
+      "aggregate_processes_exactly": 1,
+      "verification_processes_exactly": 1,
+      "total_processes_exactly": 6,
+      "arm_order": [
+        "P",
+        "S",
+        "S",
+        "P"
+      ],
+      "timed_arm_launches_per_process": 1,
+      "automatic_retry_authorized": false,
+      "requires": [
+        "compiled-tree-audit-passed",
+        "timer-free-P-passed",
+        "timer-free-S-passed",
+        "qualification-aggregate-verified",
+        "pre-run-manifest-frozen-and-verified"
+      ]
+    }
+  },
+  "pre_activation_observations": {
+    "historical_run001": {
+      "compiler_executed": true,
+      "compiled_tree_audit_executed": false,
+      "materialization_executed": false,
+      "fabric_simulator_executed": false,
+      "timer_free_qualification_executed": false,
+      "retained_timing_executed": false,
+      "chemistry_outcome_observed": false,
+      "performance_outcome_observed": false,
+      "physical_wse3_executed": false
+    },
+    "run002_pre_activation": {
+      "compiler_executed": false,
+      "compiled_tree_audit_executed": false,
+      "materialization_executed": false,
+      "fabric_simulator_executed": false,
+      "timer_free_qualification_executed": false,
+      "retained_timing_executed": false,
+      "chemistry_outcome_observed": false,
+      "performance_outcome_observed": false,
+      "physical_wse3_executed": false
+    }
+  },
+  "bindings": {
+    "amendment_3": {
+      "path": "experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md",
+      "sha256": "29b8daccb1bc9ea9883016402b51aaa0362c36a0ae909bab5bbbed79b3a3f327",
+      "bytes": 8468
+    },
+    "amendment_2_receipt": {
+      "path": "provenance/protocol_freezes/m4_sparse_multicast_amendment_2_freeze_v1.json",
+      "sha256": "93e579793a39d7fb49d89ade73caf9b6029db49c75c2e48273d25c0116d2be5b",
+      "bytes": 3393
+    },
+    "run001_failure_closure": {
+      "path": "provenance/m4/m4_v2_run001_failure_closure_v1.json",
+      "sha256": "881587d63b9992c04e4d7f8c51e12d78a595c1cb110cd56462556fc5eddc60c2",
+      "bytes": 11482
+    },
+    "run001_archive_manifest": {
+      "path": "provenance/m4/run001-evidence/m4_v2_run001_failure_archive_manifest_v1.json",
+      "sha256": "fc18d9ac472bd15c23d020f5780aa1e3c91e793dd912627dc93e56e511930c9f",
+      "bytes": 9179
+    },
+    "external_run001_archive": {
+      "sibling_filename": "wafer-qeq-m4-run-001-compile-failure-478a8079.tar",
+      "location_policy": "sibling-of-repository-root",
+      "sha256": "e2ca2fe06d25cd78f8f3a507749c82eed14a72b4bdb7b6c34ba478dcbcc813c3",
+      "bytes": 133120
+    },
+    "failure_closure_commit": "c24ec9955f330a81c912a9005d00d938fe83898a",
+    "source_repair_commit": "aac03152703fc91c3d9af7e5cb2ff291289f10a6",
+    "run001_activation_commit": "478a8079a58af174afd9df70656c5badb7a4f3de",
+    "repaired_pe": {
+      "path": "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl",
+      "before_sha256": "5d862603da42841788520a76c34a5efc0755e6fdbff846ef5acb9c6feb2c2012",
+      "before_bytes": 30728,
+      "after_sha256": "c1b3459769d9c957c50512870174596e82235eb233b93c0bc5c4468d4541a2b2",
+      "after_bytes": 30800,
+      "executable_identifier_token_replacements_exactly": 12,
+      "reverse_normalization_reconstructs_before_bytes": true
+    },
+    "preactivation_qualification": {
+      "path": "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v1.json",
+      "sha256": null,
+      "bytes": null
+    },
+    "governance_commit": null,
+    "qualification_custody_commit": null,
+    "activation_parent_commit": null
+  },
+  "claim_boundary": "Inactive planning receipt only; grants no compiler, materialization, simulator/runtime, timing, outcome-access, retry, overwrite, scope-expansion, or physical WSE-3 authority."
+}
