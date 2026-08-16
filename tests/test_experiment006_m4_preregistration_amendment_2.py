@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 EXP = ROOT / "experiments/006_cho105_sparse_wse"
@@ -13,6 +16,15 @@ SCHEDULE = EXP / "m4_sparse_schedule.py"
 ABI = EXP / "M4_SPARSE_MULTICAST_ABI.md"
 RECEIPT = ROOT / "provenance/protocol_freezes/m4_sparse_multicast_amendment_2_freeze_v1.json"
 FREEZE_1 = ROOT / "provenance/protocol_freezes/m4_sparse_multicast_amendment_1_freeze_v1.json"
+PREACTIVATION = (
+    ROOT
+    / "provenance/qualifications/m4_sparse_multicast_one_shot_repair_v1.json"
+)
+GATE_PATH = EXP / "m4_activation_gate.py"
+GATE_SPEC = importlib.util.spec_from_file_location("m4_activation_gate_real", GATE_PATH)
+assert GATE_SPEC is not None and GATE_SPEC.loader is not None
+GATE = importlib.util.module_from_spec(GATE_SPEC)
+GATE_SPEC.loader.exec_module(GATE)
 
 
 def _sha256(path: Path) -> str:
@@ -31,16 +43,18 @@ def _contract() -> dict[str, object]:
     return json.loads(match.group(1))
 
 
-def test_amendment_is_prospective_and_outcome_free() -> None:
+def test_amendment_document_grants_no_authority_and_is_outcome_free() -> None:
     text = AMENDMENT.read_text(encoding="utf-8")
-    assert "owner-review-pending" in text
+    assert "grants no authority by itself" in text
     contract = _contract()
-    assert contract["authority"] == {
+    assert contract["document_authority"] == {
         "compile_authorized": False,
         "execution_authorized": False,
-        "frozen": False,
         "observations_recorded": False,
-        "owner_review_pending": True,
+        "current_authority_source": (
+            "provenance/protocol_freezes/"
+            "m4_sparse_multicast_amendment_2_freeze_v1.json"
+        ),
     }
 
 
@@ -94,10 +108,65 @@ def test_source_bindings_match() -> None:
     for relative, expected in bindings.items():
         assert _sha256(ROOT / relative) == expected
 
-
-def test_inactive_receipt_binds_amendment_and_prior_freeze() -> None:
+def test_receipt_state_is_consistent_bound_and_gate_checked() -> None:
     record = json.loads(RECEIPT.read_text(encoding="utf-8"))
-    assert record["status"] == "owner-review-pending-inactive"
-    assert not any(record["authority"].values())
-    assert record["bindings"]["amendment_2"]["sha256"] == _sha256(AMENDMENT)
-    assert record["bindings"]["amendment_1_freeze"]["sha256"] == _sha256(FREEZE_1)
+    assert record["schema"] == "waferqeq.m4-sparse-multicast-amendment-2-freeze"
+    assert record["version"] == 1
+    amendment_binding = record["bindings"]["amendment_2"]
+    assert amendment_binding == {
+        "path": (
+            "experiments/006_cho105_sparse_wse/"
+            "M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_2.md"
+        ),
+        "sha256": _sha256(AMENDMENT),
+        "bytes": AMENDMENT.stat().st_size,
+    }
+    freeze_binding = record["bindings"]["amendment_1_freeze"]
+    assert freeze_binding == {
+        "path": (
+            "provenance/protocol_freezes/"
+            "m4_sparse_multicast_amendment_1_freeze_v1.json"
+        ),
+        "sha256": _sha256(FREEZE_1),
+        "bytes": FREEZE_1.stat().st_size,
+    }
+    gate_args = (RECEIPT, AMENDMENT, FREEZE_1, PREACTIVATION)
+    if record["status"] == "owner-review-pending-inactive":
+        assert record["authority"] == {
+            "owner_review_completed": False,
+            "procedural_repair_bytes_frozen": False,
+            "compile_authorized": False,
+            "materialization_authorized": False,
+            "fabric_simulator_execution_authorized": False,
+            "retained_timing_authorized": False,
+            "outcome_access_authorized": False,
+            "physical_wse3_execution_authorized": False,
+        }
+        assert record["bindings"]["base_commit"] == (
+            "5225f6a0ca9e97c62104cd17799a370d97510987"
+        )
+        assert record["activation_source"] == (
+            "separate explicit owner approval still required"
+        )
+        assert not any(record["nonclaims"].values())
+        with pytest.raises(ValueError, match="activation receipt is inactive"):
+            GATE.validate_activation(*gate_args)
+        return
+    assert record["status"] == "active-owner-authorized"
+    assert record["authority"] == GATE.EXPECTED_AUTHORITY
+    assert record["owner_approval"] == GATE.EXPECTED_OWNER_APPROVAL
+    assert record["execution_scope"] == GATE.EXPECTED_EXECUTION_SCOPE
+    assert record["bindings"]["preactivation_qualification"]["sha256"] == (
+        _sha256(PREACTIVATION)
+    )
+    assert record["bindings"]["qualified_source_commit"] == (
+        "edf1b4a21982f5297d543ef503b955961afc45c3"
+    )
+    assert record["bindings"]["qualification_custody_commit"] == (
+        "cb9e095478c3a28d90a6463b66e75bc9e53393af"
+    )
+    result = GATE.validate_activation(*gate_args)
+    assert result["status"] == "activation-gate-passed"
+    assert result["receipt_sha256"] == _sha256(RECEIPT)
+    assert result["amendment_2_sha256"] == _sha256(AMENDMENT)
+    assert result["preactivation_qualification_sha256"] == _sha256(PREACTIVATION)

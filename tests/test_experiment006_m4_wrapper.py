@@ -207,3 +207,106 @@ def test_dataset_and_focused_tests_are_exact_and_zero_skip() -> None:
         first_m4_test
     )
     assert "tests/test_experiment006_m4_compile_audit.py" in SOURCE
+
+def test_one_shot_activation_scope_and_preactivation_closure() -> None:
+    assert '[[ -z "${RESULTS_DIR+x}" ]]' in SOURCE
+    assert "RESULTS_DIR overrides are forbidden for the one-shot M4 campaign" in SOURCE
+    assert 'campaign_request="results/m4-v2-run-001"' in SOURCE
+    assert SOURCE.count("--preactivation-qualification") == 1
+    qualification = (
+        "provenance/qualifications/"
+        "m4_sparse_multicast_one_shot_repair_v1.json"
+    )
+    assert SOURCE.count(qualification) == 1
+    assert '"${M4_PREACTIVATION_QUALIFICATION_RELATIVE}"' in SOURCE
+    assert SOURCE.count("M4_PREACTIVATION_QUALIFICATION.json") == 3
+    assert (
+        'ONE_SHOT_CLAIM_PATH="/home/ubuntu/'
+        '.waferqeq-m4-v2-run-001.claim"'
+    ) in SOURCE
+    assert 'mkdir -- "${ONE_SHOT_CLAIM_PATH}"' in SOURCE
+    assert "one-shot claim is already consumed" in SOURCE
+    assert (
+        "chmod a-w -- \\\n"
+        '  "${ONE_SHOT_CLAIM_PATH}/'
+    ) in SOURCE
+    assert "verify_git_custody()" in SOURCE
+    assert SOURCE.count('verify_git_custody || die "M4 Git custody') == 2
+    assert "diff-tree --no-commit-id --name-only -r HEAD" in SOURCE
+    assert "diff-tree --no-commit-id --name-only -r 'HEAD^'" in SOURCE
+
+
+def test_activation_gate_is_bridged_to_the_compile_boundary() -> None:
+    initial_gate = SOURCE.index("INITIAL_ACTIVATION_GATE_RESULT=")
+    global_claim = SOURCE.index('mkdir -- "${ONE_SHOT_CLAIM_PATH}"', initial_gate)
+    campaign = SOURCE.index('campaign_request="results/m4-v2-run-001"', global_claim)
+    focused_tests = SOURCE.index('  "focused-tests" \\\n', campaign)
+    host_record = SOURCE.index('  "host-record" \\\n', focused_tests)
+    second_gate = SOURCE.index(
+        '  "activation-gate-before-compile" \\\n', host_record
+    )
+    bridge = SOURCE.index(
+        '|| die "Activation-gate inputs changed before compilation."',
+        second_gate,
+    )
+    custody = SOURCE.index(
+        'verify_git_custody || die "M4 Git custody changed before compilation."',
+        bridge,
+    )
+    source_recheck = SOURCE.index(
+        'verify_pre_compile_source_manifest "after-activation-gate"',
+        custody,
+    )
+    compile_step = SOURCE.index('  "compile" \\\n', source_recheck)
+    assert [
+        initial_gate,
+        global_claim,
+        campaign,
+        focused_tests,
+        host_record,
+        second_gate,
+        bridge,
+        custody,
+        source_recheck,
+        compile_step,
+    ] == sorted(
+        [
+            initial_gate,
+            global_claim,
+            campaign,
+            focused_tests,
+            host_record,
+            second_gate,
+            bridge,
+            custody,
+            source_recheck,
+            compile_step,
+        ]
+    )
+
+def test_pregate_tcb_lock_and_python_startup_are_pinned() -> None:
+    assert '[[ -z "${WAFERQEQ_SIMULATOR_LOCK+x}" ]]' in SOURCE
+    assert "WAFERQEQ_SIMULATOR_LOCK overrides are forbidden" in SOURCE
+    assert 'exec 9>>"${SIMULATOR_LOCK_PATH}"' in SOURCE
+    assert 'exec 9>"${SIMULATOR_LOCK_PATH}"' not in SOURCE
+    for injection in (
+        "PYTHONPATH",
+        "PYTHONHOME",
+        "PYTHONSTARTUP",
+        "PYTHONINSPECT",
+        "PYTHONUSERBASE",
+    ):
+        assert injection in SOURCE
+    for digest in (
+        "62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6",
+        "e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3",
+        "d6c4cf9ac6932855cd72d7ea22e343bc9e70eeca48646aaa43f5c7559e4ecfb9",
+        "b6d0813151d41a470e041e230e23b116bed3b452b88798b0fe7774c8b9acb968",
+    ):
+        assert digest in SOURCE
+    sdk_check = SOURCE.index("verify_sdk_identity\n[[ \"$(hostname)\"")
+    host_check = SOURCE.index("Authorized VM machine identity differs", sdk_check)
+    gate = SOURCE.index("INITIAL_ACTIVATION_GATE_RESULT=", host_check)
+    assert sdk_check < host_check < gate
+    assert '"${CS_PYTHON}" -I -B "${script_dir}/m4_activation_gate.py"' in SOURCE
+    assert '"${CS_PYTHON}" -I -B -c "${CUSTODY_PARSE_CODE}"' in SOURCE

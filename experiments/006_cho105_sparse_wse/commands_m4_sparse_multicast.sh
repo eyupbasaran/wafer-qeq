@@ -12,17 +12,28 @@ die() {
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 repo_root="$(cd -- "${script_dir}/../.." && pwd -P)"
 
-readonly SIMULATOR_LOCK_PATH="${WAFERQEQ_SIMULATOR_LOCK:-/tmp/waferqeq-wse3-fabric-simulator.lock}"
+[[ -z "${WAFERQEQ_SIMULATOR_LOCK+x}" ]] \
+  || die "WAFERQEQ_SIMULATOR_LOCK overrides are forbidden."
+readonly SIMULATOR_LOCK_PATH="/tmp/waferqeq-wse3-fabric-simulator.lock"
+readonly ONE_SHOT_CLAIM_PATH="/home/ubuntu/.waferqeq-m4-v2-run-001.claim"
 command -v flock >/dev/null || die "flock is required for campaign isolation."
-exec 9>"${SIMULATOR_LOCK_PATH}"
+[[ ! -L "${SIMULATOR_LOCK_PATH}" ]] \
+  || die "Simulator lock path must not be a symlink."
+exec 9>>"${SIMULATOR_LOCK_PATH}"
+[[ -f "${SIMULATOR_LOCK_PATH}" && ! -L "${SIMULATOR_LOCK_PATH}" ]] \
+  || die "Simulator lock is not a regular non-symlink file."
 flock -n 9 || die "Another cooperative WSE-3 Fabric Simulator campaign is active."
 
-for utility in realpath sha256sum find sort xargs cmp tee grep cp chmod; do
+for utility in realpath sha256sum find sort xargs cmp tee grep cp chmod git date cut hostname; do
   command -v "${utility}" >/dev/null \
     || die "Required utility is missing: ${utility}"
 done
 [[ "${KEEP_SIMFAB_TRACE:-0}" == "0" ]] \
   || die "M4 requires simulator instruction tracing to remain suppressed."
+for injection in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONINSPECT PYTHONUSERBASE; do
+  [[ -z "${!injection+x}" ]] \
+    || die "Python startup injection variable is forbidden: ${injection}"
+done
 
 readonly WIDTH=15
 readonly HEIGHT=7
@@ -30,6 +41,11 @@ readonly N=105
 readonly MAX_DEGREE=66
 readonly FROZEN_SDK_ARTIFACT_PATH="/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif"
 readonly EXPECTED_SDK_ARTIFACT_SHA256="4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"
+readonly EXPECTED_CS_PYTHON_SHA256="62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6"
+readonly EXPECTED_CSLC_SHA256="e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3"
+readonly EXPECTED_SDK_DEBUG_SHELL_SHA256="d6c4cf9ac6932855cd72d7ea22e343bc9e70eeca48646aaa43f5c7559e4ecfb9"
+readonly EXPECTED_HOSTNAME="ip-172-31-47-234"
+readonly EXPECTED_MACHINE_ID_SHA256="b6d0813151d41a470e041e230e23b116bed3b452b88798b0fe7774c8b9acb968"
 readonly SUPPORT_ROUTES_SHA256="8024512e9f6709a390df9cbf18c02f42128da3adad44dcbd67e8f45219d8d807"
 readonly SUPPORT_COORD_SHA256="10b2713fd85969a73da3eabd69e5e282fefc95db4f595fb79d04545370a36731"
 readonly SUPPORT_DEFAULT_SHA256="dd18cded9615fd59cf2ae0907b7b1a24f95fb68b2acd626fe52ca46eca77e079"
@@ -40,6 +56,7 @@ readonly M4_AMENDMENT_1_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MU
 readonly M4_AMENDMENT_1_FREEZE_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_amendment_1_freeze_v1.json"
 readonly M4_AMENDMENT_2_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_2.md"
 readonly M4_AMENDMENT_2_FREEZE_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_amendment_2_freeze_v1.json"
+readonly M4_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/qualifications/m4_sparse_multicast_one_shot_repair_v1.json"
 
 [[ -f "${FROZEN_SDK_ARTIFACT_PATH}" && ! -L "${FROZEN_SDK_ARTIFACT_PATH}" ]] \
   || die "Frozen SDK artifact is not a regular non-symlink file."
@@ -96,6 +113,15 @@ verify_sdk_identity() {
     || die "cslc launcher binding changed."
   [[ "$(resolve_sdk_launcher sdk_debug_shell)" == "${SDK_DEBUG_SHELL}" ]] \
     || die "sdk_debug_shell launcher binding changed."
+  digest="$(sha256sum -- "${CS_PYTHON}")"
+  [[ "${digest%% *}" == "${EXPECTED_CS_PYTHON_SHA256}" ]] \
+    || die "cs_python launcher SHA-256 changed."
+  digest="$(sha256sum -- "${CSLC}")"
+  [[ "${digest%% *}" == "${EXPECTED_CSLC_SHA256}" ]] \
+    || die "cslc launcher SHA-256 changed."
+  digest="$(sha256sum -- "${SDK_DEBUG_SHELL}")"
+  [[ "${digest%% *}" == "${EXPECTED_SDK_DEBUG_SHELL_SHA256}" ]] \
+    || die "sdk_debug_shell launcher SHA-256 changed."
   if [[ -n "${SDK_DIRECTORY_INVENTORY_PATH:-}" ]]; then
     cmp -s -- <(sdk_inventory_contents) "${SDK_DIRECTORY_INVENTORY_PATH}" \
       || die "Frozen SDK-directory inventory changed."
@@ -152,17 +178,115 @@ dataset_path="$(realpath -e -- "${dataset_candidate}")"
 [[ "${dataset_path}" == "${dataset_candidate}" ]] \
   || die "Default dataset resolved away from its frozen path."
 
-# Amendment 2 makes activation an explicit, machine-readable precondition.
-# This gate runs before a campaign directory is created, so an inactive or
-# malformed receipt cannot consume a results namespace or reach compilation.
-"${CS_PYTHON}" -B "${script_dir}/m4_activation_gate.py" \
-  --receipt "${repo_root}/${M4_AMENDMENT_2_FREEZE_RELATIVE}" \
-  --amendment "${repo_root}/${M4_AMENDMENT_2_RELATIVE}" \
-  --amendment-1-freeze "${repo_root}/${M4_AMENDMENT_1_FREEZE_RELATIVE}" \
-  >/dev/null \
-  || die "M4 Amendment 2 is not owner-authorized for compile and execution."
+verify_sdk_identity
+[[ "$(hostname)" == "${EXPECTED_HOSTNAME}" ]] \
+  || die "Authorized VM hostname differs."
+machine_id_digest="$(sha256sum -- /etc/machine-id)"
+[[ "${machine_id_digest%% *}" == "${EXPECTED_MACHINE_ID_SHA256}" ]] \
+  || die "Authorized VM machine identity differs."
 
-campaign_request="${RESULTS_DIR:-results/m4-sparse-multicast-campaign-v2}"
+# Amendment 2 makes activation an explicit, machine-readable precondition.
+# The first gate and Git-custody check happen before the machine-global claim.
+activation_gate_argv=(
+  "${CS_PYTHON}" -I -B "${script_dir}/m4_activation_gate.py"
+  --receipt "${repo_root}/${M4_AMENDMENT_2_FREEZE_RELATIVE}"
+  --amendment "${repo_root}/${M4_AMENDMENT_2_RELATIVE}"
+  --amendment-1-freeze "${repo_root}/${M4_AMENDMENT_1_FREEZE_RELATIVE}"
+  --preactivation-qualification "${repo_root}/${M4_PREACTIVATION_QUALIFICATION_RELATIVE}"
+)
+readonly -a activation_gate_argv
+
+CUSTODY_PARSE_CODE='
+import json
+from pathlib import Path
+import sys
+record = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+bindings = record["bindings"]
+print(bindings["governance_repair_commit"])
+print(bindings["activation_parent_commit"])
+'
+readonly CUSTODY_PARSE_CODE
+
+verify_git_custody() {
+  local commits=()
+  local activation_changes=()
+  local qualification_changes=()
+  local governance_commit activation_parent
+  [[ "$(git -C "${repo_root}" rev-parse --show-toplevel)" == "${repo_root}" ]] \
+    || return 1
+  [[ "$(git -C "${repo_root}" branch --show-current)" == \
+      "agent/m4-sparse-multicast-v2" ]] \
+    || return 1
+  mapfile -t commits < <(
+    "${CS_PYTHON}" -I -B -c "${CUSTODY_PARSE_CODE}" \
+      "${repo_root}/${M4_AMENDMENT_2_FREEZE_RELATIVE}"
+  )
+  [[ "${#commits[@]}" -eq 2 ]] || return 1
+  governance_commit="${commits[0]}"
+  activation_parent="${commits[1]}"
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^')" == \
+      "${activation_parent}" ]] \
+    || return 1
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^')" == \
+      "${governance_commit}" ]] \
+    || return 1
+  git -C "${repo_root}" merge-base --is-ancestor \
+    edf1b4a21982f5297d543ef503b955961afc45c3 HEAD \
+    || return 1
+  git -C "${repo_root}" merge-base --is-ancestor \
+    cb9e095478c3a28d90a6463b66e75bc9e53393af HEAD \
+    || return 1
+  mapfile -t activation_changes < <(
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r HEAD
+  )
+  [[ "${#activation_changes[@]}" -eq 1 ]] \
+    && [[ "${activation_changes[0]}" == "${M4_AMENDMENT_2_FREEZE_RELATIVE}" ]] \
+    || return 1
+  mapfile -t qualification_changes < <(
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^'
+  )
+  [[ "${#qualification_changes[@]}" -eq 1 ]] \
+    && [[ "${qualification_changes[0]}" == \
+      "${M4_PREACTIVATION_QUALIFICATION_RELATIVE}" ]] \
+    || return 1
+  git -C "${repo_root}" diff --quiet -- || return 1
+  git -C "${repo_root}" diff --cached --quiet -- || return 1
+  [[ -z "$(git -C "${repo_root}" status --porcelain=v1 --untracked-files=all)" ]] \
+    || return 1
+}
+
+INITIAL_ACTIVATION_GATE_RESULT="$("${activation_gate_argv[@]}")" \
+  || die "M4 Amendment 2 is not owner-authorized for compile and execution."
+case "${INITIAL_ACTIVATION_GATE_RESULT}" in
+  RESULT_JSON=\{*\}) ;;
+  *) die "Initial activation gate did not emit one canonical result." ;;
+esac
+INITIAL_ACTIVATION_GATE_JSON="${INITIAL_ACTIVATION_GATE_RESULT#RESULT_JSON=}"
+readonly INITIAL_ACTIVATION_GATE_RESULT INITIAL_ACTIVATION_GATE_JSON
+verify_git_custody || die "M4 Git custody chain is invalid."
+
+# This fixed host-global path is the irreversible one-shot claim. A failed or
+# completed attempt consumes it; the protocol forbids deletion, rename, or reuse.
+[[ ! -e "${ONE_SHOT_CLAIM_PATH}" && ! -L "${ONE_SHOT_CLAIM_PATH}" ]] \
+  || die "The M4 v2 run-001 one-shot claim is already consumed."
+mkdir -- "${ONE_SHOT_CLAIM_PATH}" \
+  || die "Could not atomically create the M4 v2 run-001 claim."
+printf '%s\n' "${INITIAL_ACTIVATION_GATE_JSON}" \
+  > "${ONE_SHOT_CLAIM_PATH}/activation-gate-initial.json"
+printf '%s\n' \
+  "campaign_id=m4-v2-run-001" \
+  "claimed_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  "repository_head=$(git -C "${repo_root}" rev-parse HEAD)" \
+  "receipt_sha256=$(sha256sum -- "${repo_root}/${M4_AMENDMENT_2_FREEZE_RELATIVE}" | cut -d' ' -f1)" \
+  > "${ONE_SHOT_CLAIM_PATH}/claim.txt"
+chmod a-w -- \
+  "${ONE_SHOT_CLAIM_PATH}/activation-gate-initial.json" \
+  "${ONE_SHOT_CLAIM_PATH}/claim.txt" \
+  "${ONE_SHOT_CLAIM_PATH}"
+
+[[ -z "${RESULTS_DIR+x}" ]] \
+  || die "RESULTS_DIR overrides are forbidden for the one-shot M4 campaign."
+campaign_request="results/m4-v2-run-001"
 campaign_root="$(canonical_new_path "${campaign_request}" "${repo_root}" "campaign root")"
 results_root="$(realpath -m -- "${repo_root}/results")"
 case "${campaign_root}" in
@@ -179,6 +303,13 @@ mkdir -- "${campaign_root}/pycache-prefixes"
 mkdir -- "${campaign_root}/materialization-initial"
 mkdir -- "${campaign_root}/materialization-verify"
 mkdir -- "${campaign_root}/qualification"
+cp -- "${ONE_SHOT_CLAIM_PATH}/activation-gate-initial.json" \
+  "${campaign_root}/records/activation-gate-initial.json"
+cp -- "${ONE_SHOT_CLAIM_PATH}/claim.txt" \
+  "${campaign_root}/records/one-shot-claim.txt"
+chmod a-w -- \
+  "${campaign_root}/records/activation-gate-initial.json" \
+  "${campaign_root}/records/one-shot-claim.txt"
 for slug in packed-exact packed-sparse; do
   mkdir -- "${campaign_root}/qualification/${slug}"
   mkdir -- "${campaign_root}/qualification/${slug}/runtime"
@@ -203,6 +334,7 @@ pre_run_sources=(
   "${M4_AMENDMENT_1_FREEZE_RELATIVE}"
   "${M4_AMENDMENT_2_RELATIVE}"
   "${M4_AMENDMENT_2_FREEZE_RELATIVE}"
+  "${M4_PREACTIVATION_QUALIFICATION_RELATIVE}"
   "experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_DESIGN.md"
   "experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_ABI.md"
   "experiments/006_cho105_sparse_wse/M4_IMPLEMENTATION_LEDGER.md"
@@ -386,6 +518,17 @@ run_step \
   --output "${campaign_root}/records/host-record.json"
 
 verify_pre_compile_source_manifest "before-compile"
+run_step \
+  "activation-gate-before-compile" \
+  "${campaign_root}/logs/activation-gate-before-compile.log" \
+  "${activation_gate_argv[@]}" \
+  --output "${campaign_root}/records/activation-gate-before-compile.json"
+cmp -s -- \
+  "${campaign_root}/records/activation-gate-initial.json" \
+  "${campaign_root}/records/activation-gate-before-compile.json" \
+  || die "Activation-gate inputs changed before compilation."
+verify_git_custody || die "M4 Git custody changed before compilation."
+verify_pre_compile_source_manifest "after-activation-gate"
 verify_sdk_identity
 [[ ! -e "${out_path}" && ! -L "${out_path}" ]] \
   || die "Refusing to overwrite compiled output: ${out_path}"
@@ -804,6 +947,9 @@ verify_invocation_references() {
   cmp -s -- "${repo_root}/${M4_AMENDMENT_2_FREEZE_RELATIVE}" \
     "${invocation_root}/m4_sparse_multicast_amendment_2_freeze_v1.json" \
     || die "Invocation Amendment 2 freeze copy changed."
+  cmp -s -- "${repo_root}/${M4_PREACTIVATION_QUALIFICATION_RELATIVE}" \
+    "${invocation_root}/M4_PREACTIVATION_QUALIFICATION.json" \
+    || die "Invocation preactivation-qualification copy changed."
   cmp -s -- "${campaign_root}/qualification/result.json" \
     "${invocation_root}/QUALIFICATION_RESULT.json" \
     || die "Invocation qualification-result copy changed."
@@ -841,6 +987,8 @@ prepare_invocation() {
     "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_2.md"
   cp -- "${repo_root}/${M4_AMENDMENT_2_FREEZE_RELATIVE}" \
     "${invocation_root}/m4_sparse_multicast_amendment_2_freeze_v1.json"
+  cp -- "${repo_root}/${M4_PREACTIVATION_QUALIFICATION_RELATIVE}" \
+    "${invocation_root}/M4_PREACTIVATION_QUALIFICATION.json"
   cp -- "${campaign_root}/qualification/result.json" \
     "${invocation_root}/QUALIFICATION_RESULT.json"
   cp -- "${campaign_root}/records/host-record.json" \
@@ -857,6 +1005,7 @@ prepare_invocation() {
     "${invocation_root}/m4_sparse_multicast_amendment_1_freeze_v1.json" \
     "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_2.md" \
     "${invocation_root}/m4_sparse_multicast_amendment_2_freeze_v1.json" \
+    "${invocation_root}/M4_PREACTIVATION_QUALIFICATION.json" \
     "${invocation_root}/QUALIFICATION_RESULT.json" \
     "${invocation_root}/HOST_RECORD.json" \
     "${invocation_root}/compiled-tree.root.sha256" \

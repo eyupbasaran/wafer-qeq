@@ -612,6 +612,7 @@ def test_historical_bindings_are_exactly_superseded_by_amendment_2() -> None:
         "experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_ABI.md",
         "experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast.sh",
         "experiments/006_cho105_sparse_wse/m4_sparse_schedule.py",
+        "tests/test_experiment006_m4_wrapper.py",
         "tests/test_experiment016_compiler_facts_v2.py",
     }
     base = CONTRACT["base_preregistration"]
