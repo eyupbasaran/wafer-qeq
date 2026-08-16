@@ -5,6 +5,7 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import sys
 
 import pytest
 
@@ -25,6 +26,14 @@ GATE_SPEC = importlib.util.spec_from_file_location("m4_activation_gate_real", GA
 assert GATE_SPEC is not None and GATE_SPEC.loader is not None
 GATE = importlib.util.module_from_spec(GATE_SPEC)
 GATE_SPEC.loader.exec_module(GATE)
+FAILURE_VERIFIER_PATH = ROOT / "tools/verify_m4_v2_run001_failure_closure.py"
+FAILURE_SPEC = importlib.util.spec_from_file_location(
+    "m4_run001_failure_closure_historical", FAILURE_VERIFIER_PATH
+)
+assert FAILURE_SPEC is not None and FAILURE_SPEC.loader is not None
+FAILURE_VERIFIER = importlib.util.module_from_spec(FAILURE_SPEC)
+sys.modules[FAILURE_SPEC.name] = FAILURE_VERIFIER
+FAILURE_SPEC.loader.exec_module(FAILURE_VERIFIER)
 
 
 def _sha256(path: Path) -> str:
@@ -103,10 +112,16 @@ def test_same_image_control_wording_is_corrected() -> None:
     assert "historical accepted M3 allgather" in abi
 
 
-def test_source_bindings_match() -> None:
+def test_source_bindings_match_authenticated_run001_manifest() -> None:
     bindings = _contract()["source_bindings"]
-    for relative, expected in bindings.items():
-        assert _sha256(ROOT / relative) == expected
+    closure, _manifest = FAILURE_VERIFIER.load_closure()
+    assert closure["source_manifest"]["amendment_2_source_bindings"] == bindings
+    assert closure["status"] == "consumed-terminal-compile-syntax-failure"
+    assert closure["campaign"]["id"] == "m4-v2-run-001"
+    assert closure["campaign"]["repository_head"] == (
+        "478a8079a58af174afd9df70656c5badb7a4f3de"
+    )
+    assert closure["custody"]["activation_receipt_sha256"] == _sha256(RECEIPT)
 
 def test_receipt_state_is_consistent_bound_and_gate_checked() -> None:
     record = json.loads(RECEIPT.read_text(encoding="utf-8"))

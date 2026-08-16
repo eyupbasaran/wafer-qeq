@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
+import re
 
 
 REPO = Path(__file__).resolve().parents[1]
 EXPERIMENT = REPO / "experiments" / "006_cho105_sparse_wse"
 LAYOUT = EXPERIMENT / "layout_m4_sparse_multicast_v2.csl"
 PE = EXPERIMENT / "pe_m4_sparse_multicast_v2.csl"
+OLD_PE_SHA256 = "5d862603da42841788520a76c34a5efc0755e6fdbff846ef5acb9c6feb2c2012"
+NEW_PE_SHA256 = "c1b3459769d9c957c50512870174596e82235eb233b93c0bc5c4468d4541a2b2"
 
 
 def test_v2_layout_pins_accepted_resources_and_v2_pe() -> None:
@@ -77,7 +81,10 @@ def test_horizontal_sender_receiver_bounds_are_exactly_paired() -> None:
 
 
 def test_dynamic_vertical_moves_are_nonzero_bounded_and_raw_bit_packed() -> None:
-    source = PE.read_text(encoding="utf-8")
+    source_bytes = PE.read_bytes()
+    assert len(source_bytes) == 30_800
+    assert hashlib.sha256(source_bytes).hexdigest() == NEW_PE_SHA256
+    source = source_bytes.decode("utf-8")
     assert "var packed_send = @zeros([2 * width]u32);" in source
     assert "var packed_recv = @zeros([2 * width]u32);" in source
     assert "fn valid_batch_count(mask: u32) i16" in source
@@ -92,8 +99,15 @@ def test_dynamic_vertical_moves_are_nonzero_bounded_and_raw_bit_packed() -> None
     assert "@set_dsd_length(fab_recv_north_batch, words)" in source
     assert "@set_dsd_length(fab_recv_south_batch, words)" in source
     assert "@bitcast(u32, exchange_vector[owner])" in source
-    assert "@bitcast(f32, packed_recv[packed])" in source
-
+    assert "@bitcast(f32, packed_recv[packed_index])" in source
+    assert len(re.findall(r"\bpacked_index\b", source)) == 12
+    executable = "\n".join(
+        line for line in source.splitlines() if not line.lstrip().startswith("//")
+    )
+    assert re.search(r"\bpacked\b", executable) is None
+    normalized = re.sub(r"\bpacked_index\b", "packed", source).encode("utf-8")
+    assert len(normalized) == 30_728
+    assert hashlib.sha256(normalized).hexdigest() == OLD_PE_SHA256
 
 def test_send_receive_resources_and_pending_unpack_are_disjoint() -> None:
     source = PE.read_text(encoding="utf-8")

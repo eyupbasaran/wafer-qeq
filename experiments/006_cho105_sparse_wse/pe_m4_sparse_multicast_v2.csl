@@ -398,49 +398,49 @@ fn recv_pair_east(owner: i16) void {
 }
 
 fn pack_vertical(mask: u32, owner_row: i16, count: i16) void {
-  var packed: i16 = 0;
+  var packed_index: i16 = 0;
   var owner_column: i16 = 0;
   while (owner_column < width) : (owner_column += 1) {
     const bit: u32 = @as(u32, 1) << @as(u16, owner_column);
     if ((mask & bit) != 0) {
       const owner: i16 = owner_row * width + owner_column;
-      packed_send[packed] = @bitcast(u32, exchange_vector[owner]);
-      packed += 1;
+      packed_send[packed_index] = @bitcast(u32, exchange_vector[owner]);
+      packed_index += 1;
     }
   }
-  packed = 0;
+  packed_index = 0;
   owner_column = 0;
   while (owner_column < width) : (owner_column += 1) {
     const bit: u32 = @as(u32, 1) << @as(u16, owner_column);
     if ((mask & bit) != 0) {
       const owner: i16 = owner_row * width + owner_column;
-      packed_send[count + packed] =
+      packed_send[count + packed_index] =
           @bitcast(u32, exchange_vector[N + owner]);
-      packed += 1;
+      packed_index += 1;
     }
   }
 }
 
 fn unpack_vertical(mask: u32, owner_row: i16, count: i16) void {
-  var packed: i16 = 0;
+  var packed_index: i16 = 0;
   var owner_column: i16 = 0;
   while (owner_column < width) : (owner_column += 1) {
     const bit: u32 = @as(u32, 1) << @as(u16, owner_column);
     if ((mask & bit) != 0) {
       const owner: i16 = owner_row * width + owner_column;
-      exchange_vector[owner] = @bitcast(f32, packed_recv[packed]);
-      packed += 1;
+      exchange_vector[owner] = @bitcast(f32, packed_recv[packed_index]);
+      packed_index += 1;
     }
   }
-  packed = 0;
+  packed_index = 0;
   owner_column = 0;
   while (owner_column < width) : (owner_column += 1) {
     const bit: u32 = @as(u32, 1) << @as(u16, owner_column);
     if ((mask & bit) != 0) {
       const owner: i16 = owner_row * width + owner_column;
       exchange_vector[N + owner] =
-          @bitcast(f32, packed_recv[count + packed]);
-      packed += 1;
+          @bitcast(f32, packed_recv[count + packed_index]);
+      packed_index += 1;
     }
   }
 }

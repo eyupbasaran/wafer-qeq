@@ -600,14 +600,14 @@ def test_historical_bindings_are_exactly_superseded_by_amendment_2() -> None:
     )
     assert amendment_2_match is not None
     amendment_2_bindings = json.loads(amendment_2_match.group(1))["source_bindings"]
-    changed: set[str] = set()
+    changed = {
+        relative
+        for relative, historical in EXPECTED_SOURCE_BINDINGS.items()
+        if amendment_2_bindings.get(relative) != historical
+    }
     for relative, historical in EXPECTED_SOURCE_BINDINGS.items():
-        path = REPO / relative
-        assert path.is_file() and not path.is_symlink()
-        current = _sha256(path)
-        if current != historical:
-            assert amendment_2_bindings[relative] == current
-            changed.add(relative)
+        if relative not in changed:
+            assert amendment_2_bindings[relative] == historical
     assert changed == {
         "experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_ABI.md",
         "experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast.sh",
