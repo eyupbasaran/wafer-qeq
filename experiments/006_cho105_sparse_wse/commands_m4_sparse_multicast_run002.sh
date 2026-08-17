@@ -61,7 +61,7 @@ readonly WIDTH=15
 readonly HEIGHT=7
 readonly N=105
 readonly MAX_DEGREE=66
-readonly EXPECTED_FOCUSED_TEST_COUNT="324"
+readonly EXPECTED_FOCUSED_TEST_COUNT="389"
 readonly FROZEN_SDK_ARTIFACT_PATH="/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif"
 readonly EXPECTED_SDK_ARTIFACT_SHA256="4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"
 readonly EXPECTED_CS_PYTHON_SHA256="62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6"
@@ -81,6 +81,7 @@ readonly PRIOR_RUN001_ACTIVATION_COMMIT="478a8079a58af174afd9df70656c5badb7a4f3d
 readonly RUN002_G3_COMMIT="33deff448d313e99e7e443aa8ea8cdb60d823c2a"
 readonly RUN002_G4_COMMIT="508d5e5b5cc7264e90717f93d4123779162a56e9"
 readonly RUN002_G4R_COMMIT="3d3a78f4c6442e4e9c3479360d0d942b81941041"
+readonly RUN002_G5_COMMIT="98b8805bd69ecd588287b9cb98d563383a1f245a"
 readonly RUN001_CLAIM_SHA256="6e05d336f8408dded17182d38b6287953a559347db5893e0accdbc4cd3e45346"
 readonly RUN001_GATE_SHA256="3e658c34489750a19863b3ab23cb954361eaad04b230f99f24e8e2f20a727992"
 readonly RUN001_FAILURE_CLOSURE_SHA256="881587d63b9992c04e4d7f8c51e12d78a595c1cb110cd56462556fc5eddc60c2"
@@ -96,14 +97,20 @@ readonly M4_AMENDMENT_2_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MU
 readonly M4_AMENDMENT_2_FREEZE_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_amendment_2_freeze_v1.json"
 readonly M4_AMENDMENT_3_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md"
 readonly M4_AMENDMENT_3_FREEZE_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
-readonly M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json"
+readonly M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/qualifications/m4_sparse_multicast_run002_preactivation_v3.json"
 readonly M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE="experiments/006_cho105_sparse_wse/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_2026-08-17.md"
 readonly M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_run002_q3_attempt001_failure_closure_v1.json"
 readonly M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_run002_q4_attempt002_mount_probe_failure_closure_v1.json"
-readonly M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE="tools/verify_m4_run002_q4_attempt002_mount_probe_failure_closure.py"
+readonly M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V1_RELATIVE="tools/verify_m4_run002_q4_attempt002_mount_probe_failure_closure.py"
+readonly M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V2_RELATIVE="tools/verify_m4_run002_q4_attempt002_mount_probe_failure_closure_v2.py"
+readonly M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_run002_q4_attempt003_attempt002_replay_failure_closure_v1.json"
+readonly M4_RUN002_Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE="tools/verify_m4_run002_q4_attempt003_attempt002_replay_failure_closure.py"
 readonly M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE="experiments/006_cho105_sparse_wse/M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_2026-08-17.md"
+readonly M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE="experiments/006_cho105_sparse_wse/M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_2026-08-17.md"
 readonly M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_TEST_RELATIVE="tests/test_experiment006_m4_run002_q4_attempt002_failure_closure.py"
+readonly M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_TEST_RELATIVE="tests/test_experiment006_m4_run002_q4_attempt003_failure_closure.py"
 readonly M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_TEST_RELATIVE="tests/test_experiment006_m4_run002_mount_denial_semantics_erratum.py"
+readonly M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_TEST_RELATIVE="tests/test_experiment006_m4_run002_python_isolation_semantics_erratum.py"
 readonly M4_RUN001_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_v2_run001_failure_closure_v1.json"
 readonly M4_RUN001_ARCHIVE_MANIFEST_RELATIVE="provenance/m4/run001-evidence/m4_v2_run001_failure_archive_manifest_v1.json"
 readonly M4_RUN001_FAILURE_VERIFIER_RELATIVE="tools/verify_m4_v2_run001_failure_closure.py"
@@ -349,8 +356,12 @@ activation_gate_argv=(
   --container-bind-repair-addendum "${repo_root}/${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}"
   --q3-attempt001-failure-closure "${repo_root}/${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}"
   --q4-attempt002-failure-closure "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE}"
-  --q4-attempt002-failure-verifier "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE}"
+  --q4-attempt002-failure-verifier-v1 "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V1_RELATIVE}"
+  --q4-attempt002-failure-verifier-v2 "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V2_RELATIVE}"
+  --q4-attempt003-failure-closure "${repo_root}/${M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_RELATIVE}"
+  --q4-attempt003-failure-verifier "${repo_root}/${M4_RUN002_Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE}"
   --mount-denial-semantics-erratum "${repo_root}/${M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE}"
+  --python-isolation-semantics-erratum "${repo_root}/${M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE}"
   --preactivation-qualification "${repo_root}/${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}"
   --repaired-pe "${repo_root}/experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
 )
@@ -446,6 +457,7 @@ verify_git_custody() {
   local g4_changes=()
   local g4r_changes=()
   local g5_changes=()
+  local g6_changes=()
   local qualification_changes=()
   local active_receipt_digest custody_result digest governance_commit
   local qualification_commit revision
@@ -467,17 +479,20 @@ verify_git_custody() {
   git -C "${repo_root}" merge-base --is-ancestor \
     "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" HEAD \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^')" == \
       "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^')" == \
       "${RUN002_G3_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^')" == \
       "${RUN002_G4_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
       "${RUN002_G4R_COMMIT}" ]] \
+    || return 1
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
+      "${RUN002_G5_COMMIT}" ]] \
     || return 1
   governance_commit="$(git -C "${repo_root}" rev-parse 'HEAD^^')" \
     || return 1
@@ -491,7 +506,8 @@ verify_git_custody() {
   )" || return 1
   [[ "${custody_result}" == "status=active-receipt-custody-verified" ]] \
     || return 1
-  for revision in 'HEAD^^^^^' 'HEAD^^^^' 'HEAD^^^' 'HEAD^^' 'HEAD^'; do
+  for revision in \
+    'HEAD^^^^^^' 'HEAD^^^^^' 'HEAD^^^^' 'HEAD^^^' 'HEAD^^' 'HEAD^'; do
     digest="$(
       git -C "${repo_root}" show \
         "${revision}:${M4_AMENDMENT_3_FREEZE_RELATIVE}" | sha256sum
@@ -506,7 +522,7 @@ verify_git_custody() {
       "${INACTIVE_AMENDMENT_3_RECEIPT_SHA256}" ]] \
     || return 1
   mapfile -t g4_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^' \
       | sort
   )
   [[ "${#g4_changes[@]}" -eq 7 ]] \
@@ -526,7 +542,7 @@ verify_git_custody() {
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t g4r_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^' \
       | sort
   )
   [[ "${#g4r_changes[@]}" -eq 4 ]] \
@@ -540,7 +556,7 @@ verify_git_custody() {
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t g5_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^' \
       | sort
   )
   [[ "${#g5_changes[@]}" -eq 9 ]] \
@@ -561,7 +577,35 @@ verify_git_custody() {
     && [[ "${g5_changes[7]}" == \
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     && [[ "${g5_changes[8]}" == \
-      "${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE}" ]] \
+      "${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V1_RELATIVE}" ]] \
+    || return 1
+  mapfile -t g6_changes < <(
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^' \
+      | sort
+  )
+  [[ "${#g6_changes[@]}" -eq 11 ]] \
+    && [[ "${g6_changes[0]}" == \
+      "${M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE}" ]] \
+    && [[ "${g6_changes[1]}" == \
+      "${M4_RUN002_WRAPPER_RELATIVE}" ]] \
+    && [[ "${g6_changes[2]}" == \
+      "${M4_RUN002_GATE_RELATIVE}" ]] \
+    && [[ "${g6_changes[3]}" == \
+      "${M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_RELATIVE}" ]] \
+    && [[ "${g6_changes[4]}" == \
+      "tests/test_experiment006_m4_run002_activation_gate.py" ]] \
+    && [[ "${g6_changes[5]}" == \
+      "${M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_TEST_RELATIVE}" ]] \
+    && [[ "${g6_changes[6]}" == \
+      "${M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_TEST_RELATIVE}" ]] \
+    && [[ "${g6_changes[7]}" == \
+      "${M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_TEST_RELATIVE}" ]] \
+    && [[ "${g6_changes[8]}" == \
+      "tests/test_experiment006_m4_run002_wrapper.py" ]] \
+    && [[ "${g6_changes[9]}" == \
+      "${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V2_RELATIVE}" ]] \
+    && [[ "${g6_changes[10]}" == \
+      "${M4_RUN002_Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE}" ]] \
     || return 1
   mapfile -t activation_changes < <(
     git -C "${repo_root}" diff-tree --no-commit-id --name-only -r HEAD
@@ -780,8 +824,12 @@ pre_run_sources=(
   "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}"
   "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}"
   "${M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE}"
-  "${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE}"
+  "${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V1_RELATIVE}"
+  "${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V2_RELATIVE}"
+  "${M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_RELATIVE}"
+  "${M4_RUN002_Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE}"
   "${M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE}"
+  "${M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE}"
   "${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}"
   "${M4_RUN001_FAILURE_CLOSURE_RELATIVE}"
   "${M4_RUN001_ARCHIVE_MANIFEST_RELATIVE}"
@@ -819,6 +867,8 @@ pre_run_sources=(
   "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py"
   "${M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_TEST_RELATIVE}"
   "${M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_TEST_RELATIVE}"
+  "${M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_TEST_RELATIVE}"
+  "${M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_TEST_RELATIVE}"
   "tests/test_experiment006_m4_run002_wrapper.py"
 )
 
@@ -990,6 +1040,8 @@ run_step \
   "${repo_root}/tests/test_experiment006_m4_run002_container_bind_repair_addendum.py" \
   "${repo_root}/tests/test_experiment006_m4_run002_q4_attempt002_failure_closure.py" \
   "${repo_root}/tests/test_experiment006_m4_run002_mount_denial_semantics_erratum.py" \
+  "${repo_root}/tests/test_experiment006_m4_run002_q4_attempt003_failure_closure.py" \
+  "${repo_root}/tests/test_experiment006_m4_run002_python_isolation_semantics_erratum.py" \
   "${repo_root}/tests/test_experiment006_m4_run002_wrapper.py" \
   --junitxml="${campaign_root}/records/focused-tests.junit.xml"
 
@@ -1000,7 +1052,7 @@ run_step \
   --verify-junit "${campaign_root}/records/focused-tests.junit.xml"
 [[ "$(<"${campaign_root}/logs/focused-tests-junit.log")" == \
     "RESULT_JSON={\"errors\":0,\"failures\":0,\"skipped\":0,\"tests\":${EXPECTED_FOCUSED_TEST_COUNT}}" ]] \
-  || die "Focused-test JUnit verification did not report the frozen G5 all-pass test count."
+  || die "Focused-test JUnit verification did not report the frozen G6 all-pass test count."
 
 run_step \
   "host-record" \
@@ -1469,18 +1521,36 @@ verify_invocation_references() {
   cmp -s -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE}" \
     "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_CLOSURE.json" \
     || die "Invocation Q4 attempt-002 failure-closure copy changed."
-  cmp -s -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE}" \
-    "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_VERIFIER.py" \
-    || die "Invocation Q4 attempt-002 failure-verifier copy changed."
+  cmp -s -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V1_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_VERIFIER_V1.py" \
+    || die "Invocation Q4 attempt-002 failure-verifier-v1 copy changed."
+  cmp -s -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V2_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_VERIFIER_V2.py" \
+    || die "Invocation Q4 attempt-002 failure-verifier-v2 copy changed."
+  cmp -s -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE.json" \
+    || die "Invocation Q4 attempt-003 failure-closure copy changed."
+  cmp -s -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_VERIFIER.py" \
+    || die "Invocation Q4 attempt-003 failure-closure verifier copy changed."
   cmp -s -- "${repo_root}/${M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE}" \
     "${invocation_root}/M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM.md" \
     || die "Invocation mount-denial semantics erratum copy changed."
+  cmp -s -- "${repo_root}/${M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM.md" \
+    || die "Invocation Python-isolation semantics erratum copy changed."
   cmp -s -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_TEST_RELATIVE}" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE.py" \
     || die "Invocation Q4 attempt-002 failure-closure test copy changed."
   cmp -s -- "${repo_root}/${M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_TEST_RELATIVE}" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM.py" \
     || die "Invocation mount-denial semantics erratum test copy changed."
+  cmp -s -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_TEST_RELATIVE}" \
+    "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE.py" \
+    || die "Invocation Q4 attempt-003 failure-closure test copy changed."
+  cmp -s -- "${repo_root}/${M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_TEST_RELATIVE}" \
+    "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM.py" \
+    || die "Invocation Python-isolation semantics erratum test copy changed."
   cmp -s -- "${repo_root}/${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}" \
     "${invocation_root}/M4_RUN002_PREACTIVATION_QUALIFICATION.json" \
     || die "Invocation preactivation-qualification copy changed."
@@ -1552,14 +1622,26 @@ prepare_invocation() {
     "${invocation_root}/M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json"
   cp -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE}" \
     "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_CLOSURE.json"
-  cp -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE}" \
-    "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_VERIFIER.py"
+  cp -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V1_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_VERIFIER_V1.py"
+  cp -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V2_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_VERIFIER_V2.py"
+  cp -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE.json"
+  cp -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_VERIFIER.py"
   cp -- "${repo_root}/${M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE}" \
     "${invocation_root}/M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM.md"
+  cp -- "${repo_root}/${M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM.md"
   cp -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_TEST_RELATIVE}" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE.py"
   cp -- "${repo_root}/${M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_TEST_RELATIVE}" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM.py"
+  cp -- "${repo_root}/${M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_TEST_RELATIVE}" \
+    "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE.py"
+  cp -- "${repo_root}/${M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_TEST_RELATIVE}" \
+    "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM.py"
   cp -- "${repo_root}/${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}" \
     "${invocation_root}/M4_RUN002_PREACTIVATION_QUALIFICATION.json"
   cp -- "${repo_root}/${M4_RUN001_FAILURE_CLOSURE_RELATIVE}" \
@@ -1597,10 +1679,16 @@ prepare_invocation() {
     "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md" \
     "${invocation_root}/M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json" \
     "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_CLOSURE.json" \
-    "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_VERIFIER.py" \
+    "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_VERIFIER_V1.py" \
+    "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_VERIFIER_V2.py" \
+    "${invocation_root}/M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE.json" \
+    "${invocation_root}/M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_VERIFIER.py" \
     "${invocation_root}/M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM.md" \
+    "${invocation_root}/M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM.md" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE.py" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM.py" \
+    "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE.py" \
+    "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM.py" \
     "${invocation_root}/M4_RUN002_PREACTIVATION_QUALIFICATION.json" \
     "${invocation_root}/M4_RUN001_FAILURE_CLOSURE.json" \
     "${invocation_root}/M4_RUN001_FAILURE_ARCHIVE_MANIFEST.json" \

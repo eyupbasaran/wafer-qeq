@@ -5,11 +5,12 @@ import copy
 import hashlib
 import importlib.util
 import json
-from pathlib import Path
+import os
+import subprocess
 import sys
+from pathlib import Path
 
 import pytest
-
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = (
@@ -24,6 +25,18 @@ sys.modules[SPEC.name] = VERIFIER
 SPEC.loader.exec_module(VERIFIER)
 
 CLOSURE = ROOT / VERIFIER.CLOSURE_RELATIVE
+V2_MODULE_PATH = (
+    ROOT / "tools/verify_m4_run002_q4_attempt002_mount_probe_failure_closure_v2.py"
+)
+V2_MODULE_BYTES = 6400
+V2_MODULE_SHA256 = "086d88fb328075555ad6a1d5d74eae32b52eac00ab41838e6ec574e4c172862e"
+V2_SPEC = importlib.util.spec_from_file_location(
+    "_waferqeq_m4_q4_attempt002_failure_closure_v2", V2_MODULE_PATH
+)
+assert V2_SPEC is not None and V2_SPEC.loader is not None
+VERIFIER_V2 = importlib.util.module_from_spec(V2_SPEC)
+sys.modules[V2_SPEC.name] = VERIFIER_V2
+V2_SPEC.loader.exec_module(VERIFIER_V2)
 
 
 def _live() -> dict[str, object]:
@@ -187,7 +200,7 @@ def test_downstream_and_prohibited_execution_classes_are_false() -> None:
 
 
 def test_offline_verification_result_is_exact() -> None:
-    assert VERIFIER.verify(CLOSURE) == {
+    expected = {
         "bytes": 26816,
         "failure_class": "controlled-errno-contract-mismatch",
         "governance_commit": VERIFIER.EXPECTED_GOVERNANCE_COMMIT,
@@ -200,6 +213,121 @@ def test_offline_verification_result_is_exact() -> None:
         "status": ("verified-consumed-terminal-compiler-free-mount-probe-failure"),
         "version": 1,
     }
+    assert VERIFIER.verify(CLOSURE) == expected
+    assert VERIFIER_V2.verify(CLOSURE) == expected
+    rendered = (
+        "RESULT_JSON="
+        + json.dumps(expected, separators=(",", ":"), sort_keys=True)
+        + "\n"
+    ).encode("ascii")
+    assert len(rendered) == 506
+    assert hashlib.sha256(rendered).hexdigest() == (
+        "567bda62874d488ec63e649bff3d1983788bd5dd3f2df04f020a8b4d750c8ad3"
+    )
+
+
+def _v2_cli_environment() -> dict[str, str]:
+    env = os.environ.copy()
+    for name in (
+        "PYTHONHOME",
+        "PYTHONSTARTUP",
+        "PYTHONINSPECT",
+        "PYTHONUSERBASE",
+    ):
+        env.pop(name, None)
+    return env
+
+
+def _v2_cli(
+    *flags: str,
+    environment: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[bytes]:
+    env = _v2_cli_environment() if environment is None else environment.copy()
+    return subprocess.run(
+        [
+            sys.executable,
+            *flags,
+            os.fspath(V2_MODULE_PATH),
+            "--closure",
+            os.fspath(CLOSURE),
+        ],
+        check=False,
+        capture_output=True,
+        cwd=ROOT,
+        env=env,
+    )
+
+
+def test_v2_cli_accepts_noninfluential_pythonpath_under_isolated_mode(
+    tmp_path: Path,
+) -> None:
+    injection = tmp_path / "injection"
+    injection.mkdir()
+    sentinel = tmp_path / "sentinel"
+    (injection / "json.py").write_text(
+        f"from pathlib import Path\nPath({str(sentinel)!r}).write_text('imported')\n",
+        encoding="utf-8",
+    )
+    env = _v2_cli_environment()
+    env["PYTHONPATH"] = os.fspath(injection)
+    result = _v2_cli("-I", "-B", environment=env)
+    assert result.returncode == 0
+    assert result.stderr == b""
+    assert result.stdout.startswith(b"RESULT_JSON=")
+    assert json.loads(result.stdout.removeprefix(b"RESULT_JSON=")) == (
+        VERIFIER_V2.EXPECTED_RESULT
+    )
+    assert not sentinel.exists()
+
+
+@pytest.mark.parametrize("flags", [("-B",), ("-I",)])
+def test_v2_cli_requires_both_isolated_and_no_bytecode_flags(
+    flags: tuple[str, ...],
+) -> None:
+    result = _v2_cli(*flags)
+    assert result.returncode == 1
+    assert result.stdout == b""
+    assert result.stderr.startswith(
+        b"VERIFICATION_ERROR: CLI requires the exact isolated no-bytecode interpreter"
+    )
+    assert b"Traceback" not in result.stderr
+
+
+def test_v2_cli_rejects_mutable_no_bytecode_spoof_without_dash_b() -> None:
+    program = (
+        "import runpy,sys;"
+        "sys.dont_write_bytecode=True;"
+        f"sys.argv=[{os.fspath(V2_MODULE_PATH)!r},'--closure',{os.fspath(CLOSURE)!r}];"
+        f"runpy.run_path({os.fspath(V2_MODULE_PATH)!r},run_name='__main__')"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", program],
+        check=False,
+        capture_output=True,
+        cwd=ROOT,
+        env=_v2_cli_environment(),
+    )
+    assert result.returncode == 1
+    assert result.stdout == b""
+    assert result.stderr.startswith(
+        b"VERIFICATION_ERROR: CLI requires the exact isolated no-bytecode interpreter"
+    )
+    assert b"Traceback" not in result.stderr
+
+
+@pytest.mark.parametrize(
+    "name", ["PYTHONHOME", "PYTHONSTARTUP", "PYTHONINSPECT", "PYTHONUSERBASE"]
+)
+def test_v2_cli_rejects_other_python_injection_variables_cleanly(name: str) -> None:
+    env = _v2_cli_environment()
+    env[name] = "forbidden"
+    result = _v2_cli("-I", "-B", environment=env)
+    assert result.returncode == 1
+    assert result.stdout == b""
+    assert result.stderr.splitlines() == [
+        f"VERIFICATION_ERROR: Python injection environment variable is forbidden: {name}".encode()
+    ]
+    assert b"Traceback" not in result.stderr
 
 
 @pytest.mark.parametrize(
@@ -318,6 +446,48 @@ def test_verifier_has_no_subprocess_network_or_filesystem_write_capability() -> 
     assert imported_roots.isdisjoint(
         {"http", "requests", "socket", "subprocess", "urllib"}
     )
+    assert "os.O_RDONLY" in source
+    for forbidden in (
+        "os.O_APPEND",
+        "os.O_CREAT",
+        "os.O_TRUNC",
+        "os.O_WRONLY",
+        ".mkdir(",
+        ".rename(",
+        ".replace(",
+        ".unlink(",
+        ".write_bytes(",
+        ".write_text(",
+    ):
+        assert forbidden not in source
+
+
+def test_v2_verifier_preserves_exact_v1_and_has_no_external_or_write_capability() -> (
+    None
+):
+    source = V2_MODULE_PATH.read_text(encoding="utf-8")
+    assert V2_MODULE_PATH.stat().st_size == V2_MODULE_BYTES
+    assert hashlib.sha256(V2_MODULE_PATH.read_bytes()).hexdigest() == V2_MODULE_SHA256
+    tree = ast.parse(source)
+    imported_roots: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported_roots.update(alias.name.split(".", 1)[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported_roots.add(node.module.split(".", 1)[0])
+    assert imported_roots.isdisjoint(
+        {"http", "requests", "socket", "subprocess", "urllib"}
+    )
+    assert VERIFIER_V2.EXPECTED_V1_BYTES == MODULE_PATH.stat().st_size == 33541
+    assert (
+        VERIFIER_V2.EXPECTED_V1_SHA256
+        == hashlib.sha256(MODULE_PATH.read_bytes()).hexdigest()
+    )
+    assert "PYTHONPATH" in source
+    assert 'os.environ.pop("PYTHONPATH"' not in source
+    assert "sys.flags.ignore_environment" in source
+    assert "sys.flags.no_user_site" in source
+    assert "sys.flags.dont_write_bytecode" in source
     assert "os.O_RDONLY" in source
     for forbidden in (
         "os.O_APPEND",
