@@ -43,9 +43,14 @@ Q4_ATTEMPT002_FAILURE_VERIFIER_V2 = (
 )
 Q4_ATTEMPT003_FAILURE_CLOSURE = ROOT / GATE.Q4_ATTEMPT003_FAILURE_CLOSURE_RELATIVE
 Q4_ATTEMPT003_FAILURE_VERIFIER = ROOT / GATE.Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE
+Q4_ATTEMPT004_FAILURE_CLOSURE = ROOT / GATE.Q4_ATTEMPT004_FAILURE_CLOSURE_RELATIVE
+Q4_ATTEMPT004_FAILURE_VERIFIER = ROOT / GATE.Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE
 MOUNT_DENIAL_SEMANTICS_ERRATUM = ROOT / GATE.MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE
 PYTHON_ISOLATION_SEMANTICS_ERRATUM = (
     ROOT / GATE.PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE
+)
+HOME_CONTAINMENT_SEMANTICS_ERRATUM = (
+    ROOT / GATE.HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE
 )
 
 
@@ -88,7 +93,33 @@ def _census_observation(timestamp: str) -> dict[str, object]:
     }
 
 
-def _container_bind_contract(junit_sha256: str) -> dict[str, object]:
+def _home_control(governance_commit: str) -> dict[str, object]:
+    payload = f"waferqeq-q4-unbound-control-{governance_commit[:8]}\n".encode()
+    snapshot = {
+        "present": True,
+        "symlink": False,
+        "type": "regular",
+        "mode": "0400",
+        "bytes": 37,
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "device_inode": "2049:7312",
+    }
+    return {
+        "path": (
+            "/home/ubuntu/waferqeq-q4-unbound-control-"
+            f"{governance_commit[:8]}-attempt-005.txt"
+        ),
+        "inside_visible": False,
+        "before": copy.deepcopy(snapshot),
+        "after": copy.deepcopy(snapshot),
+        "host_unchanged_after_probe": True,
+    }
+
+
+def _container_bind_contract(
+    junit_sha256: str,
+    governance_commit: str = "1" * 40,
+) -> dict[str, object]:
     result = copy.deepcopy(GATE.EXPECTED_CONTAINER_BIND_LEDGER_FIXED)
     for role in GATE.READ_ONLY_CONTAINER_BIND_ROLES:
         result[role]["write_open_rejected"] = True
@@ -96,6 +127,36 @@ def _container_bind_contract(junit_sha256: str) -> dict[str, object]:
             "name": "EACCES",
             "number": 13,
         }
+    raw_line = (
+        "124 113 0:98 / /home/ubuntu rw,nosuid,nodev - "
+        "tmpfs tmpfs rw,size=65536k,mode=700,uid=1000,gid=1000"
+    )
+    result["contained_home_mount"] = {
+        "classification": "containall-private-home",
+        "path": "/home/ubuntu",
+        "mountinfo_exact_target": True,
+        "mountinfo": {
+            "raw_line": raw_line,
+            "raw_line_sha256": hashlib.sha256(raw_line.encode()).hexdigest(),
+            "mount_id": 124,
+            "parent_id": 113,
+            "major_minor": "0:98",
+            "root": "/",
+            "mount_point": "/home/ubuntu",
+            "mount_options": ["rw", "nosuid", "nodev"],
+            "optional_fields": [],
+            "filesystem_type": "tmpfs",
+            "mount_source": "tmpfs",
+            "super_options": [
+                "rw",
+                "size=65536k",
+                "mode=700",
+                "uid=1000",
+                "gid=1000",
+            ],
+        },
+        "host_home_control": _home_control(governance_commit),
+    }
     result["repository_root_persistence"] = {
         "qualified_output": {
             "path_role": "qualified-output-probe",
@@ -133,12 +194,15 @@ def _preactivation(
     q4_attempt002_failure_verifier_v2: Path,
     q4_attempt003_failure_closure: Path,
     q4_attempt003_failure_verifier: Path,
+    q4_attempt004_failure_closure: Path,
+    q4_attempt004_failure_verifier: Path,
     mount_denial_semantics_erratum: Path,
     python_isolation_semantics_erratum: Path,
+    home_containment_semantics_erratum: Path,
 ) -> dict[str, object]:
     return {
         "schema": ("waferqeq.m4-sparse-multicast-run002-preactivation-qualification"),
-        "version": 3,
+        "version": 4,
         "recorded_date_utc": "2026-08-17T12:34:56Z",
         "status": "compiler-free-run002-preactivation-passed",
         "source": {
@@ -207,6 +271,14 @@ def _preactivation(
                 q4_attempt003_failure_verifier,
                 GATE.Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE,
             ),
+            "q4_attempt004_failure_closure": _binding(
+                q4_attempt004_failure_closure,
+                GATE.Q4_ATTEMPT004_FAILURE_CLOSURE_RELATIVE,
+            ),
+            "q4_attempt004_failure_verifier": _binding(
+                q4_attempt004_failure_verifier,
+                GATE.Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE,
+            ),
             "mount_denial_semantics_erratum": _binding(
                 mount_denial_semantics_erratum,
                 GATE.MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE,
@@ -214,6 +286,10 @@ def _preactivation(
             "python_isolation_semantics_erratum": _binding(
                 python_isolation_semantics_erratum,
                 GATE.PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE,
+            ),
+            "home_containment_semantics_erratum": _binding(
+                home_containment_semantics_erratum,
+                GATE.HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE,
             ),
             "dataset": copy.deepcopy(GATE.EXPECTED_DATASET_INPUTS),
         },
@@ -261,6 +337,18 @@ def _preactivation(
                 ),
                 "stderr_sha256": GATE.EXPECTED_EMPTY_SHA256,
                 "result": copy.deepcopy(GATE.EXPECTED_Q4_ATTEMPT003_FAILURE_REPLAY),
+            },
+            "q4_attempt004_failure_closure_replay": {
+                "passed": True,
+                "exit_status": 0,
+                "stdout_bytes": (
+                    GATE.EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY_STDOUT_BYTES
+                ),
+                "stdout_sha256": (
+                    GATE.EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY_STDOUT_SHA256
+                ),
+                "stderr_sha256": GATE.EXPECTED_EMPTY_SHA256,
+                "result": copy.deepcopy(GATE.EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY),
             },
             "external_run001_archive_verified": True,
             "gate_e_archive_verified": True,
@@ -358,8 +446,11 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
     q4_attempt002_failure_verifier_v2 = tmp_path / "q4-attempt002-verifier-v2.py"
     q4_attempt003_failure_closure = tmp_path / "q4-attempt003-closure.json"
     q4_attempt003_failure_verifier = tmp_path / "q4-attempt003-verifier.py"
+    q4_attempt004_failure_closure = tmp_path / "q4-attempt004-closure.json"
+    q4_attempt004_failure_verifier = tmp_path / "q4-attempt004-verifier.py"
     mount_denial_semantics_erratum = tmp_path / "mount-denial-erratum.md"
     python_isolation_semantics_erratum = tmp_path / "python-isolation-erratum.md"
+    home_containment_semantics_erratum = tmp_path / "home-containment-erratum.md"
     if active:
         for source, target in (
             (AMENDMENT, amendment),
@@ -380,10 +471,16 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
             ),
             (Q4_ATTEMPT003_FAILURE_CLOSURE, q4_attempt003_failure_closure),
             (Q4_ATTEMPT003_FAILURE_VERIFIER, q4_attempt003_failure_verifier),
+            (Q4_ATTEMPT004_FAILURE_CLOSURE, q4_attempt004_failure_closure),
+            (Q4_ATTEMPT004_FAILURE_VERIFIER, q4_attempt004_failure_verifier),
             (MOUNT_DENIAL_SEMANTICS_ERRATUM, mount_denial_semantics_erratum),
             (
                 PYTHON_ISOLATION_SEMANTICS_ERRATUM,
                 python_isolation_semantics_erratum,
+            ),
+            (
+                HOME_CONTAINMENT_SEMANTICS_ERRATUM,
+                home_containment_semantics_erratum,
             ),
         ):
             _copy(source, target)
@@ -402,8 +499,11 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
                 q4_attempt002_failure_verifier_v2,
                 q4_attempt003_failure_closure,
                 q4_attempt003_failure_verifier,
+                q4_attempt004_failure_closure,
+                q4_attempt004_failure_verifier,
                 mount_denial_semantics_erratum,
                 python_isolation_semantics_erratum,
+                home_containment_semantics_erratum,
             ),
         )
     receipt = tmp_path / "receipt.json"
@@ -423,8 +523,11 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
         q4_attempt002_failure_verifier_v2,
         q4_attempt003_failure_closure,
         q4_attempt003_failure_verifier,
+        q4_attempt004_failure_closure,
+        q4_attempt004_failure_verifier,
         mount_denial_semantics_erratum,
         python_isolation_semantics_erratum,
+        home_containment_semantics_erratum,
     )
 
 
@@ -454,6 +557,22 @@ def _mutate_q3(
     for component in components[:-1]:
         target = target[component]  # type: ignore[index]
     target[components[-1]] = value  # type: ignore[index]
+    _write(paths[5], record)
+    _rebind_q3(paths)
+
+
+def _replace_home_mountinfo_raw(
+    paths: tuple[Path, ...],
+    raw_line: str,
+    **updates: object,
+) -> None:
+    record = _record(paths[5])
+    mountinfo = record["qualification"]["container_bind_contract"][
+        "contained_home_mount"
+    ]["mountinfo"]
+    mountinfo["raw_line"] = raw_line
+    mountinfo["raw_line_sha256"] = hashlib.sha256(raw_line.encode()).hexdigest()
+    mountinfo.update(updates)
     _write(paths[5], record)
     _rebind_q3(paths)
 
@@ -490,7 +609,7 @@ def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
         "sha256": None,
         "bytes": None,
     }
-    assert GATE.PREACTIVATION_RELATIVE.endswith("preactivation_v3.json")
+    assert GATE.PREACTIVATION_RELATIVE.endswith("preactivation_v4.json")
     with pytest.raises(ValueError, match="activation receipt is inactive"):
         GATE.validate_activation(
             ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT,
@@ -507,8 +626,11 @@ def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
             tmp_path / "must-not-be-opened-q4-verifier-v2.py",
             tmp_path / "must-not-be-opened-q4-attempt003-closure.json",
             tmp_path / "must-not-be-opened-q4-attempt003-verifier.py",
+            tmp_path / "must-not-be-opened-q4-attempt004-closure.json",
+            tmp_path / "must-not-be-opened-q4-attempt004-verifier.py",
             tmp_path / "must-not-be-opened-mount-erratum.md",
             tmp_path / "must-not-be-opened-python-isolation-erratum.md",
+            tmp_path / "must-not-be-opened-home-containment-erratum.md",
         )
 
 
@@ -537,7 +659,7 @@ def test_active_gate_snapshots_every_input_exactly_once(
 
     monkeypatch.setattr(GATE.os, "open", counted_open)
     _validate(paths)
-    assert len(counts) == 29
+    assert len(counts) == 34
     assert set(counts.values()) == {1}
 
 
@@ -691,11 +813,14 @@ def test_repaired_pe_tamper_fails_exact_identity(tmp_path: Path) -> None:
         (11, "Q4 attempt-002 failure verifier v2 identity differs"),
         (12, "Q4 attempt-003 failure closure identity differs"),
         (13, "Q4 attempt-003 failure verifier identity differs"),
-        (14, "mount-denial semantics erratum identity differs"),
-        (15, "Python-isolation semantics erratum identity differs"),
+        (14, "Q4 attempt-004 failure closure identity differs"),
+        (15, "Q4 attempt-004 failure verifier identity differs"),
+        (16, "mount-denial semantics erratum identity differs"),
+        (17, "Python-isolation semantics erratum identity differs"),
+        (18, "home-containment semantics erratum identity differs"),
     ],
 )
-def test_g6_custody_input_tamper_fails_exact_identity(
+def test_g7_custody_input_tamper_fails_exact_identity(
     tmp_path: Path, index: int, message: str
 ) -> None:
     paths = _fixture(tmp_path)
@@ -767,7 +892,12 @@ def test_q3_source_repair_commit_must_be_exact(tmp_path: Path) -> None:
 
 def test_q3_governance_commit_must_match_receipt(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
-    _mutate_q3(paths, ("source", "governance_commit"), "3" * 40)
+    record = _record(paths[5])
+    record["source"]["governance_commit"] = "3" * 40
+    contract = record["qualification"]["container_bind_contract"]
+    contract["contained_home_mount"]["host_home_control"] = _home_control("3" * 40)
+    _write(paths[5], record)
+    _rebind_q3(paths)
     with pytest.raises(ValueError, match="governance commit binding differs"):
         _validate(paths)
 
@@ -834,6 +964,10 @@ def test_q3_failure_replay_output_is_exact(tmp_path: Path) -> None:
             "q4_attempt003_failure_closure_replay",
             "Q4 attempt-003 failure-closure replay differs",
         ),
+        (
+            "q4_attempt004_failure_closure_replay",
+            "Q4 attempt-004 failure-closure replay differs",
+        ),
     ],
 )
 def test_q4_consumed_failure_replay_outputs_are_exact(
@@ -856,6 +990,7 @@ def test_q4_consumed_failure_replay_outputs_are_exact(
     [
         "q4_attempt002_failure_closure_replay",
         "q4_attempt003_failure_closure_replay",
+        "q4_attempt004_failure_closure_replay",
     ],
 )
 def test_q4_consumed_failure_replay_ledgers_are_required(
@@ -968,7 +1103,7 @@ def test_q3_timestamp_rejects_hour_29(tmp_path: Path) -> None:
     ("components", "value", "message"),
     [
         (
-            ("broad_home_bind_present",),
+            ("host_home_exposed",),
             True,
             "container-bind qualification field differs",
         ),
@@ -976,6 +1111,90 @@ def test_q3_timestamp_rejects_hour_29(tmp_path: Path) -> None:
             ("unbound_home_control_visible",),
             True,
             "container-bind qualification field differs",
+        ),
+        (
+            ("explicit_apptainer_bindpath", "host_home_root_entry_present"),
+            True,
+            "container-bind qualification field differs",
+        ),
+        (
+            ("explicit_apptainer_bindpath", "sha256"),
+            "0" * 64,
+            "container-bind qualification field differs",
+        ),
+        (
+            ("contained_home_mount", "classification"),
+            "host-home-bind",
+            "contained-home mount classification differs",
+        ),
+        (
+            ("contained_home_mount", "mountinfo_exact_target"),
+            False,
+            "contained-home mount classification differs",
+        ),
+        (
+            ("contained_home_mount", "mountinfo", "raw_line_sha256"),
+            "0" * 64,
+            "contained-home raw mountinfo identity differs",
+        ),
+        (
+            ("contained_home_mount", "mountinfo", "mount_point"),
+            "/home/not-ubuntu",
+            "contained-home decoded mountinfo fields differ",
+        ),
+        (
+            ("contained_home_mount", "mountinfo", "filesystem_type"),
+            "proc",
+            "contained-home decoded mountinfo fields differ",
+        ),
+        (
+            ("contained_home_mount", "mountinfo", "mount_source"),
+            "host-home",
+            "contained-home decoded mountinfo fields differ",
+        ),
+        (
+            ("contained_home_mount", "mountinfo", "mount_options"),
+            ["ro", "nosuid", "nodev"],
+            "contained-home mountinfo mount options differ",
+        ),
+        (
+            ("contained_home_mount", "mountinfo", "super_options"),
+            ["rw", "mode=700", "size=65536k", "uid=1000", "gid=1000"],
+            "contained-home mountinfo super options differ",
+        ),
+        (
+            ("contained_home_mount", "host_home_control", "inside_visible"),
+            True,
+            "contained-home host control differs",
+        ),
+        (
+            ("contained_home_mount", "host_home_control", "before", "bytes"),
+            True,
+            "contained-home host control snapshot differs",
+        ),
+        (
+            ("contained_home_mount", "host_home_control", "after", "sha256"),
+            "0" * 64,
+            "contained-home host control snapshot differs",
+        ),
+        (
+            (
+                "contained_home_mount",
+                "host_home_control",
+                "after",
+                "device_inode",
+            ),
+            "2049:7313",
+            "contained-home host control changed after probe",
+        ),
+        (
+            (
+                "contained_home_mount",
+                "host_home_control",
+                "host_unchanged_after_probe",
+            ),
+            False,
+            "contained-home host control differs",
         ),
         (
             ("external_run001_archive", "inside_sha256"),
@@ -1054,6 +1273,86 @@ def test_q4_container_mount_ledger_is_required(tmp_path: Path) -> None:
     _write(paths[5], record)
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="qualification ledger differs"):
+        _validate(paths)
+
+
+def test_q4_legacy_broad_home_presence_key_is_rejected(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    record = _record(paths[5])
+    contract = record["qualification"]["container_bind_contract"]
+    contract["broad_home_bind_present"] = False
+    _write(paths[5], record)
+    _rebind_q3(paths)
+    with pytest.raises(ValueError, match="container-bind qualification ledger differs"):
+        _validate(paths)
+
+
+def test_q4_mountinfo_source_dash_is_not_mistaken_for_separator(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    raw_line = (
+        "124 113 0:98 / /home/ubuntu rw,nosuid,nodev - "
+        "tmpfs - rw,size=65536k,mode=700,uid=1000,gid=1000"
+    )
+    _replace_home_mountinfo_raw(paths, raw_line, mount_source="-")
+    assert _validate(paths)["status"] == "activation-gate-passed"
+
+
+def test_q4_mountinfo_decodes_kernel_path_escapes(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    raw_line = (
+        r"124 113 0:98 /private\040root /home/ubuntu rw,nosuid,nodev - "
+        "tmpfs tmpfs rw,size=65536k,mode=700,uid=1000,gid=1000"
+    )
+    _replace_home_mountinfo_raw(paths, raw_line, root="/private root")
+    assert _validate(paths)["status"] == "activation-gate-passed"
+
+
+@pytest.mark.parametrize(
+    "raw_line",
+    [
+        (
+            "124 113 0:98 / /home/ubuntu rw,nosuid,nodev "
+            "tmpfs tmpfs rw,size=65536k,mode=700,uid=1000,gid=1000"
+        ),
+        (
+            "124  113 0:98 / /home/ubuntu rw,nosuid,nodev - "
+            "tmpfs tmpfs rw,size=65536k,mode=700,uid=1000,gid=1000"
+        ),
+    ],
+)
+def test_q4_malformed_raw_mountinfo_structure_fails_closed(
+    tmp_path: Path,
+    raw_line: str,
+) -> None:
+    paths = _fixture(tmp_path)
+    _replace_home_mountinfo_raw(paths, raw_line)
+    with pytest.raises(ValueError, match="raw mountinfo structure differs"):
+        _validate(paths)
+
+
+def test_q4_unknown_mountinfo_escape_fails_closed(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    raw_line = (
+        r"124 113 0:98 /private\777root /home/ubuntu rw,nosuid,nodev - "
+        "tmpfs tmpfs rw,size=65536k,mode=700,uid=1000,gid=1000"
+    )
+    _replace_home_mountinfo_raw(paths, raw_line, root="/private\\777root")
+    with pytest.raises(ValueError, match="mountinfo escape differs"):
+        _validate(paths)
+
+
+def test_q4_mountinfo_cannot_report_both_ro_and_rw(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    raw_line = (
+        "124 113 0:98 / /home/ubuntu ro,rw,nosuid,nodev - "
+        "tmpfs tmpfs rw,size=65536k,mode=700,uid=1000,gid=1000"
+    )
+    _replace_home_mountinfo_raw(
+        paths,
+        raw_line,
+        mount_options=["ro", "rw", "nosuid", "nodev"],
+    )
+    with pytest.raises(ValueError, match="ro/rw classification differs"):
         _validate(paths)
 
 

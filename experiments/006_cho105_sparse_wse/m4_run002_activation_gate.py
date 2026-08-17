@@ -37,7 +37,7 @@ ARCHIVE_MANIFEST_RELATIVE = (
 )
 REPAIRED_PE_RELATIVE = "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
 PREACTIVATION_RELATIVE = (
-    "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v3.json"
+    "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v4.json"
 )
 INACTIVE_PREACTIVATION_RELATIVE = (
     "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v1.json"
@@ -64,6 +64,12 @@ Q4_ATTEMPT003_FAILURE_CLOSURE_RELATIVE = (
 Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE = (
     "tools/verify_m4_run002_q4_attempt003_attempt002_replay_failure_closure.py"
 )
+Q4_ATTEMPT004_FAILURE_CLOSURE_RELATIVE = (
+    "provenance/m4/m4_run002_q4_attempt004_contained_home_mount_failure_closure_v1.json"
+)
+Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE = (
+    "tools/verify_m4_run002_q4_attempt004_contained_home_mount_failure_closure.py"
+)
 MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE = (
     "experiments/006_cho105_sparse_wse/"
     "M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_2026-08-17.md"
@@ -71,6 +77,10 @@ MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE = (
 PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE = (
     "experiments/006_cho105_sparse_wse/"
     "M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_2026-08-17.md"
+)
+HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE = (
+    "experiments/006_cho105_sparse_wse/"
+    "M4_RUN002_HOME_CONTAINMENT_SEMANTICS_ERRATUM_2026-08-17.md"
 )
 GATE_RELATIVE = "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py"
 WRAPPER_RELATIVE = (
@@ -89,6 +99,8 @@ GOVERNANCE_TEST_RELATIVES = [
     "tests/test_experiment006_m4_run002_mount_denial_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_q4_attempt003_failure_closure.py",
     "tests/test_experiment006_m4_run002_python_isolation_semantics_erratum.py",
+    "tests/test_experiment006_m4_run002_q4_attempt004_failure_closure.py",
+    "tests/test_experiment006_m4_run002_home_containment_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_wrapper.py",
 ]
 RECEIPT_RELATIVE = (
@@ -153,6 +165,14 @@ Q4_ATTEMPT003_FAILURE_VERIFIER_BYTES = 16408
 Q4_ATTEMPT003_FAILURE_VERIFIER_SHA256 = (
     "095b3accb0349af21a92e7c1886809eee9ce433cf777656499727e37246c0cc0"
 )
+Q4_ATTEMPT004_FAILURE_CLOSURE_BYTES = 18933
+Q4_ATTEMPT004_FAILURE_CLOSURE_SHA256 = (
+    "53f01c0565a31714b21fa8fae3fd415a4940901dd62b46fe85f0e5d7e1e00e6b"
+)
+Q4_ATTEMPT004_FAILURE_VERIFIER_BYTES = 21189
+Q4_ATTEMPT004_FAILURE_VERIFIER_SHA256 = (
+    "8ebd64521cf12f3a93af8d06e1a691b1ad81453013109d17d83ab01bab0f92c9"
+)
 MOUNT_DENIAL_SEMANTICS_ERRATUM_BYTES = 7581
 MOUNT_DENIAL_SEMANTICS_ERRATUM_SHA256 = (
     "e4f5c4a33668b297fc9e6b593408b78ef159a2ce92f43380342afc148e689570"
@@ -160,6 +180,10 @@ MOUNT_DENIAL_SEMANTICS_ERRATUM_SHA256 = (
 PYTHON_ISOLATION_SEMANTICS_ERRATUM_BYTES = 7197
 PYTHON_ISOLATION_SEMANTICS_ERRATUM_SHA256 = (
     "1ef81accbdb6dfd5d3f6fc0c41b10f8fd8064583697c34edefedf7412c977b15"
+)
+HOME_CONTAINMENT_SEMANTICS_ERRATUM_BYTES = 9031
+HOME_CONTAINMENT_SEMANTICS_ERRATUM_SHA256 = (
+    "161cc0c1d641930e05c36fb0d2f063f7d2a5a48ba6e7bfe41fe28a65ac630460"
 )
 
 GATE_PATH = Path(__file__).absolute()
@@ -192,11 +216,20 @@ Q4_ATTEMPT003_FAILURE_CLOSURE_PATH = (
 Q4_ATTEMPT003_FAILURE_VERIFIER_PATH = (
     REPOSITORY_ROOT / Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE
 )
+Q4_ATTEMPT004_FAILURE_CLOSURE_PATH = (
+    REPOSITORY_ROOT / Q4_ATTEMPT004_FAILURE_CLOSURE_RELATIVE
+)
+Q4_ATTEMPT004_FAILURE_VERIFIER_PATH = (
+    REPOSITORY_ROOT / Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE
+)
 MOUNT_DENIAL_SEMANTICS_ERRATUM_PATH = (
     REPOSITORY_ROOT / MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE
 )
 PYTHON_ISOLATION_SEMANTICS_ERRATUM_PATH = (
     REPOSITORY_ROOT / PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE
+)
+HOME_CONTAINMENT_SEMANTICS_ERRATUM_PATH = (
+    REPOSITORY_ROOT / HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE
 )
 
 _AUTHORITY_KEYS = (
@@ -370,7 +403,7 @@ EXPECTED_PREACTIVATION_ENVIRONMENT = {
             {"path_role": "frozen-sdk-directory", "type": "directory", "mode": "ro"},
         ],
         "repository_root_access": "rw-via-frozen-launcher-pwd-bind",
-        "broad_home_bind": False,
+        "host_home_user_bind_requested": False,
         "normal_python_controls": {
             "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONNOUSERSITE": "1",
@@ -433,9 +466,11 @@ EXPECTED_FOCUSED_MODULES = [
     "tests/test_experiment006_m4_run002_mount_denial_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_q4_attempt003_failure_closure.py",
     "tests/test_experiment006_m4_run002_python_isolation_semantics_erratum.py",
+    "tests/test_experiment006_m4_run002_q4_attempt004_failure_closure.py",
+    "tests/test_experiment006_m4_run002_home_containment_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_wrapper.py",
 ]
-EXPECTED_FOCUSED_TEST_COUNT = 389
+EXPECTED_FOCUSED_TEST_COUNT = 463
 EXPECTED_PREACTIVATION_AUTHORITY = {
     "compile_authorized": False,
     "materialization_authorized": False,
@@ -471,6 +506,10 @@ EXPECTED_Q4_ATTEMPT002_FAILURE_REPLAY_STDOUT_SHA256 = (
 EXPECTED_Q4_ATTEMPT003_FAILURE_REPLAY_STDOUT_SHA256 = (
     "39499b22352d1ef77fd89d3e64f416cb1df830b729afdd02695368580c8aa0c1"
 )
+EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY_STDOUT_BYTES = 679
+EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY_STDOUT_SHA256 = (
+    "5071761f0082dd23ffd1d9a6c0d015c3fda75934a8e4d8be31ff2f01f7a76966"
+)
 EXPECTED_EMPTY_SHA256 = (
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 )
@@ -501,6 +540,28 @@ EXPECTED_Q4_ATTEMPT003_FAILURE_REPLAY = {
     "status": (
         "verified-consumed-terminal-compiler-free-attempt002-replay-isolation-failure"
     ),
+    "version": 1,
+}
+EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY = {
+    "bytes": Q4_ATTEMPT004_FAILURE_CLOSURE_BYTES,
+    "failure_class": "container-home-containment-semantics-mismatch",
+    "failure_stage": "mount-probe",
+    "governance_commit": "72a56bd5a3769204818ae01c756d0da516e59c04",
+    "host_home_exposure_established": False,
+    "mount_probe_exit_status": 1,
+    "physical_wse3_executed": False,
+    "run002_claim_created": False,
+    "schema": (
+        "waferqeq.m4-run002-q4-attempt004-contained-home-mount-"
+        "failure-closure-verification.v1"
+    ),
+    "sha256": Q4_ATTEMPT004_FAILURE_CLOSURE_SHA256,
+    "simulator_or_runtime_executed": False,
+    "status": (
+        "verified-consumed-terminal-compiler-free-contained-home-mount-"
+        "semantics-failure"
+    ),
+    "unbound_control_visibility_directly_recorded": False,
     "version": 1,
 }
 EXPECTED_RUN001_FAILURE_REPLAY = {
@@ -556,11 +617,52 @@ EXPECTED_RUN002_RESULTS_ABSENCE = {
     "exists": False,
     "symlink": False,
 }
+EXPECTED_APPTAINER_BINDPATH = (
+    "/home/ubuntu/wafer-qeq-m4-run-001-compile-failure-478a8079.tar:"
+    "/home/ubuntu/wafer-qeq-m4-run-001-compile-failure-478a8079.tar:ro,"
+    "/home/ubuntu/.waferqeq-m4-v2-run-001.claim:"
+    "/home/ubuntu/.waferqeq-m4-v2-run-001.claim:ro,"
+    "/home/ubuntu/software/cerebras/sdk/cs_sdk:"
+    "/home/ubuntu/software/cerebras/sdk/cs_sdk:ro"
+)
+EXPECTED_APPTAINER_BINDPATH_SHA256 = (
+    "144fccaf3c96b9b1dede03b948bd16f4c9d45229b357b723fc9b2c2ac13e1f94"
+)
+EXPECTED_APPTAINER_BINDPATH_ENTRIES = [
+    {
+        "path_role": "external-run001-archive",
+        "source": ("/home/ubuntu/wafer-qeq-m4-run-001-compile-failure-478a8079.tar"),
+        "destination": (
+            "/home/ubuntu/wafer-qeq-m4-run-001-compile-failure-478a8079.tar"
+        ),
+        "mode": "ro",
+    },
+    {
+        "path_role": "run001-claim",
+        "source": "/home/ubuntu/.waferqeq-m4-v2-run-001.claim",
+        "destination": "/home/ubuntu/.waferqeq-m4-v2-run-001.claim",
+        "mode": "ro",
+    },
+    {
+        "path_role": "frozen-sdk-directory",
+        "source": "/home/ubuntu/software/cerebras/sdk/cs_sdk",
+        "destination": "/home/ubuntu/software/cerebras/sdk/cs_sdk",
+        "mode": "ro",
+    },
+]
 EXPECTED_CONTAINER_BIND_LEDGER_FIXED = {
-    "schema": "waferqeq.m4-run002-container-bind-qualification-v2",
+    "schema": "waferqeq.m4-run002-container-bind-qualification-v3",
+    "mount_evidence_schema": "waferqeq.m4-run002-q4-mount-evidence-v3",
     "helper": "run_cs_python",
     "host_working_directory": "repository-root",
     "launcher": "/usr/bin/env -i",
+    "explicit_apptainer_bindpath": {
+        "exact_allowlist": True,
+        "host_home_root_entry_present": False,
+        "value": EXPECTED_APPTAINER_BINDPATH,
+        "sha256": EXPECTED_APPTAINER_BINDPATH_SHA256,
+        "entries": EXPECTED_APPTAINER_BINDPATH_ENTRIES,
+    },
     "external_run001_archive": {
         "path_role": "external-run001-archive",
         "type": "file",
@@ -609,7 +711,7 @@ EXPECTED_CONTAINER_BIND_LEDGER_FIXED = {
         "mountinfo_exact_target": True,
         "mountinfo_options": {"ro": False, "rw": True},
     },
-    "broad_home_bind_present": False,
+    "host_home_exposed": False,
     "unbound_home_control_visible": False,
 }
 READ_ONLY_CONTAINER_BIND_ROLES = (
@@ -1168,12 +1270,208 @@ def _validate_read_only_bind_role(
         raise ValueError(f"container write-open errno differs: {role}")
 
 
-def _validate_container_bind_contract(value: object, junit_sha256: object) -> None:
+_MOUNTINFO_ESCAPES = {
+    "040": " ",
+    "011": "\t",
+    "012": "\n",
+    "134": "\\",
+}
+
+
+def _decode_mountinfo_field(value: str) -> str:
+    for match in re.finditer(r"\\([0-9]{3})", value):
+        if match.group(1) not in _MOUNTINFO_ESCAPES:
+            raise ValueError("contained-home mountinfo escape differs")
+    return re.sub(
+        r"\\(040|011|012|134)",
+        lambda match: _MOUNTINFO_ESCAPES[match.group(1)],
+        value,
+    )
+
+
+def _validate_mountinfo_option_list(
+    value: object,
+    raw: str,
+    label: str,
+) -> list[str]:
+    expected = raw.split(",")
+    if (
+        type(value) is not list
+        or any(type(item) is not str or not item for item in value)
+        or value != expected
+        or len(set(value)) != len(value)
+    ):
+        raise ValueError(f"contained-home mountinfo {label} differ")
+    return value
+
+
+def _validate_host_home_control(value: object, governance_commit: str) -> None:
+    if type(value) is not dict or set(value) != {
+        "path",
+        "inside_visible",
+        "before",
+        "after",
+        "host_unchanged_after_probe",
+    }:
+        raise ValueError("contained-home host control differs")
+    expected_payload = f"waferqeq-q4-unbound-control-{governance_commit[:8]}\n".encode(
+        "ascii"
+    )
+    if len(expected_payload) != 37:
+        raise ValueError("contained-home host control payload length differs")
+    expected_path = (
+        "/home/ubuntu/waferqeq-q4-unbound-control-"
+        f"{governance_commit[:8]}-attempt-005.txt"
+    )
+    if (
+        value.get("path") != expected_path
+        or value.get("inside_visible") is not False
+        or value.get("host_unchanged_after_probe") is not True
+    ):
+        raise ValueError("contained-home host control differs")
+    before = value.get("before")
+    after = value.get("after")
+    snapshot_keys = {
+        "present",
+        "symlink",
+        "type",
+        "mode",
+        "bytes",
+        "sha256",
+        "device_inode",
+    }
+    expected_sha256 = hashlib.sha256(expected_payload).hexdigest()
+    for snapshot in (before, after):
+        if type(snapshot) is not dict or set(snapshot) != snapshot_keys:
+            raise ValueError("contained-home host control snapshot differs")
+        if (
+            snapshot.get("present") is not True
+            or snapshot.get("symlink") is not False
+            or snapshot.get("type") != "regular"
+            or snapshot.get("mode") != "0400"
+            or type(snapshot.get("bytes")) is not int
+            or snapshot.get("bytes") != 37
+            or snapshot.get("sha256") != expected_sha256
+            or type(snapshot.get("device_inode")) is not str
+            or re.fullmatch(r"[0-9]+:[0-9]+", snapshot["device_inode"]) is None
+        ):
+            raise ValueError("contained-home host control snapshot differs")
+    if not _typed_equal(before, after):
+        raise ValueError("contained-home host control changed after probe")
+
+
+def _validate_contained_home_mount(value: object, governance_commit: str) -> None:
+    if type(value) is not dict or set(value) != {
+        "classification",
+        "path",
+        "mountinfo_exact_target",
+        "mountinfo",
+        "host_home_control",
+    }:
+        raise ValueError("contained-home mount ledger differs")
+    if (
+        value.get("classification") != "containall-private-home"
+        or value.get("path") != "/home/ubuntu"
+        or value.get("mountinfo_exact_target") is not True
+    ):
+        raise ValueError("contained-home mount classification differs")
+    mountinfo = value.get("mountinfo")
+    if type(mountinfo) is not dict or set(mountinfo) != {
+        "raw_line",
+        "raw_line_sha256",
+        "mount_id",
+        "parent_id",
+        "major_minor",
+        "root",
+        "mount_point",
+        "mount_options",
+        "optional_fields",
+        "filesystem_type",
+        "mount_source",
+        "super_options",
+    }:
+        raise ValueError("contained-home mountinfo ledger differs")
+    raw_line = mountinfo.get("raw_line")
+    if (
+        type(raw_line) is not str
+        or not raw_line
+        or "\n" in raw_line
+        or "\r" in raw_line
+        or "\x00" in raw_line
+        or mountinfo.get("raw_line_sha256")
+        != hashlib.sha256(raw_line.encode("utf-8")).hexdigest()
+    ):
+        raise ValueError("contained-home raw mountinfo identity differs")
+    fields = raw_line.split(" ")
+    if "" in fields or "-" not in fields:
+        raise ValueError("contained-home raw mountinfo structure differs")
+    separator = fields.index("-")
+    if separator < 6 or len(fields) != separator + 4:
+        raise ValueError("contained-home raw mountinfo structure differs")
+    try:
+        mount_id = int(fields[0])
+        parent_id = int(fields[1])
+    except ValueError as exc:
+        raise ValueError("contained-home mountinfo identifiers differ") from exc
+    if (
+        mount_id <= 0
+        or parent_id < 0
+        or str(mount_id) != fields[0]
+        or str(parent_id) != fields[1]
+        or type(mountinfo.get("mount_id")) is not int
+        or mountinfo.get("mount_id") != mount_id
+        or type(mountinfo.get("parent_id")) is not int
+        or mountinfo.get("parent_id") != parent_id
+        or re.fullmatch(r"[0-9]+:[0-9]+", fields[2]) is None
+        or mountinfo.get("major_minor") != fields[2]
+    ):
+        raise ValueError("contained-home mountinfo identifiers differ")
+    root = _decode_mountinfo_field(fields[3])
+    mount_point = _decode_mountinfo_field(fields[4])
+    mount_source = _decode_mountinfo_field(fields[separator + 2])
+    if (
+        mountinfo.get("root") != root
+        or mountinfo.get("mount_point") != mount_point
+        or mount_point != value["path"]
+        or type(mountinfo.get("filesystem_type")) is not str
+        or not mountinfo["filesystem_type"]
+        or mountinfo["filesystem_type"] != fields[separator + 1]
+        or type(mountinfo.get("mount_source")) is not str
+        or not mountinfo["mount_source"]
+        or mountinfo["mount_source"] != mount_source
+    ):
+        raise ValueError("contained-home decoded mountinfo fields differ")
+    mount_options = _validate_mountinfo_option_list(
+        mountinfo.get("mount_options"), fields[5], "mount options"
+    )
+    _validate_mountinfo_option_list(
+        mountinfo.get("super_options"),
+        fields[separator + 3],
+        "super options",
+    )
+    optional_fields = mountinfo.get("optional_fields")
+    if (
+        type(optional_fields) is not list
+        or any(type(item) is not str or not item for item in optional_fields)
+        or optional_fields != fields[6:separator]
+    ):
+        raise ValueError("contained-home mountinfo optional fields differ")
+    if ("ro" in mount_options) == ("rw" in mount_options):
+        raise ValueError("contained-home mountinfo ro/rw classification differs")
+    _validate_host_home_control(value.get("host_home_control"), governance_commit)
+
+
+def _validate_container_bind_contract(
+    value: object,
+    junit_sha256: object,
+    governance_commit: str,
+) -> None:
     if type(value) is not dict:
         raise ValueError("container-bind qualification ledger differs")
     record = value
     expected_keys = set(EXPECTED_CONTAINER_BIND_LEDGER_FIXED) | {
-        "repository_root_persistence"
+        "contained_home_mount",
+        "repository_root_persistence",
     }
     if set(record) != expected_keys:
         raise ValueError("container-bind qualification ledger differs")
@@ -1182,6 +1480,9 @@ def _validate_container_bind_contract(value: object, junit_sha256: object) -> No
             _validate_read_only_bind_role(record.get(key), expected, key)
         elif not _typed_equal(record.get(key), expected):
             raise ValueError(f"container-bind qualification field differs: {key}")
+    _validate_contained_home_mount(
+        record.get("contained_home_mount"), governance_commit
+    )
     persistence = record.get("repository_root_persistence")
     if type(persistence) is not dict or set(persistence) != {
         "qualified_output",
@@ -1248,8 +1549,11 @@ def _validate_preactivation(
     q4_attempt002_failure_verifier_v2_snapshot: _Snapshot,
     q4_attempt003_failure_closure_snapshot: _Snapshot,
     q4_attempt003_failure_verifier_snapshot: _Snapshot,
+    q4_attempt004_failure_closure_snapshot: _Snapshot,
+    q4_attempt004_failure_verifier_snapshot: _Snapshot,
     mount_denial_semantics_erratum_snapshot: _Snapshot,
     python_isolation_semantics_erratum_snapshot: _Snapshot,
+    home_containment_semantics_erratum_snapshot: _Snapshot,
 ) -> str:
     if set(record) != {
         "schema",
@@ -1269,7 +1573,7 @@ def _validate_preactivation(
         record.get("schema")
         != "waferqeq.m4-sparse-multicast-run002-preactivation-qualification"
         or type(record.get("version")) is not int
-        or record["version"] != 3
+        or record["version"] != 4
         or record.get("status") != "compiler-free-run002-preactivation-passed"
     ):
         raise ValueError("preactivation qualification schema/status differs")
@@ -1373,6 +1677,14 @@ def _validate_preactivation(
             q4_attempt003_failure_verifier_snapshot,
             Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE,
         ),
+        "q4_attempt004_failure_closure": _file_binding(
+            q4_attempt004_failure_closure_snapshot,
+            Q4_ATTEMPT004_FAILURE_CLOSURE_RELATIVE,
+        ),
+        "q4_attempt004_failure_verifier": _file_binding(
+            q4_attempt004_failure_verifier_snapshot,
+            Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE,
+        ),
         "mount_denial_semantics_erratum": _file_binding(
             mount_denial_semantics_erratum_snapshot,
             MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE,
@@ -1380,6 +1692,10 @@ def _validate_preactivation(
         "python_isolation_semantics_erratum": _file_binding(
             python_isolation_semantics_erratum_snapshot,
             PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE,
+        ),
+        "home_containment_semantics_erratum": _file_binding(
+            home_containment_semantics_erratum_snapshot,
+            HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE,
         ),
         "dataset": EXPECTED_DATASET_INPUTS,
     }
@@ -1411,6 +1727,7 @@ def _validate_preactivation(
         "run001_failure_closure_replay",
         "q4_attempt002_failure_closure_replay",
         "q4_attempt003_failure_closure_replay",
+        "q4_attempt004_failure_closure_replay",
         "external_run001_archive_verified",
         "gate_e_archive_verified",
         "repaired_pe_proof",
@@ -1478,6 +1795,7 @@ def _validate_preactivation(
     _validate_container_bind_contract(
         qualification.get("container_bind_contract"),
         qualification.get("junit_sha256"),
+        governance_commit,
     )
     replay = qualification.get("run001_failure_closure_replay")
     if not _typed_equal(
@@ -1520,6 +1838,19 @@ def _validate_preactivation(
         },
     ):
         raise ValueError("Q4 attempt-003 failure-closure replay differs")
+    q4_attempt004_replay = qualification.get("q4_attempt004_failure_closure_replay")
+    if not _typed_equal(
+        q4_attempt004_replay,
+        {
+            "passed": True,
+            "exit_status": 0,
+            "stdout_bytes": EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY_STDOUT_BYTES,
+            "stdout_sha256": EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY_STDOUT_SHA256,
+            "stderr_sha256": EXPECTED_EMPTY_SHA256,
+            "result": EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY,
+        },
+    ):
+        raise ValueError("Q4 attempt-004 failure-closure replay differs")
     one_shot = qualification.get("one_shot_state")
     if type(one_shot) is not dict or set(one_shot) != {
         "observed_date_utc",
@@ -1595,8 +1926,11 @@ def validate_activation(
     q4_attempt002_failure_verifier_v2_path: Path,
     q4_attempt003_failure_closure_path: Path,
     q4_attempt003_failure_verifier_path: Path,
+    q4_attempt004_failure_closure_path: Path,
+    q4_attempt004_failure_verifier_path: Path,
     mount_denial_semantics_erratum_path: Path,
     python_isolation_semantics_erratum_path: Path,
+    home_containment_semantics_erratum_path: Path,
 ) -> dict[str, Any]:
     receipt_snapshot = _snapshot(receipt_path)
     receipt = _strict_json(receipt_snapshot, "activation receipt")
@@ -1637,11 +1971,20 @@ def validate_activation(
     q4_attempt003_failure_verifier_snapshot = _snapshot(
         q4_attempt003_failure_verifier_path
     )
+    q4_attempt004_failure_closure_snapshot = _snapshot(
+        q4_attempt004_failure_closure_path
+    )
+    q4_attempt004_failure_verifier_snapshot = _snapshot(
+        q4_attempt004_failure_verifier_path
+    )
     mount_denial_semantics_erratum_snapshot = _snapshot(
         mount_denial_semantics_erratum_path
     )
     python_isolation_semantics_erratum_snapshot = _snapshot(
         python_isolation_semantics_erratum_path
+    )
+    home_containment_semantics_erratum_snapshot = _snapshot(
+        home_containment_semantics_erratum_path
     )
     preactivation_snapshot = _snapshot(preactivation_qualification_path)
 
@@ -1741,6 +2084,24 @@ def validate_activation(
         "Q4 attempt-003 failure verifier",
     )
     _identity(
+        q4_attempt004_failure_closure_snapshot,
+        {
+            "path": Q4_ATTEMPT004_FAILURE_CLOSURE_RELATIVE,
+            "sha256": Q4_ATTEMPT004_FAILURE_CLOSURE_SHA256,
+            "bytes": Q4_ATTEMPT004_FAILURE_CLOSURE_BYTES,
+        },
+        "Q4 attempt-004 failure closure",
+    )
+    _identity(
+        q4_attempt004_failure_verifier_snapshot,
+        {
+            "path": Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE,
+            "sha256": Q4_ATTEMPT004_FAILURE_VERIFIER_SHA256,
+            "bytes": Q4_ATTEMPT004_FAILURE_VERIFIER_BYTES,
+        },
+        "Q4 attempt-004 failure verifier",
+    )
+    _identity(
         mount_denial_semantics_erratum_snapshot,
         {
             "path": MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE,
@@ -1757,6 +2118,15 @@ def validate_activation(
             "bytes": PYTHON_ISOLATION_SEMANTICS_ERRATUM_BYTES,
         },
         "Python-isolation semantics erratum",
+    )
+    _identity(
+        home_containment_semantics_erratum_snapshot,
+        {
+            "path": HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE,
+            "sha256": HOME_CONTAINMENT_SEMANTICS_ERRATUM_SHA256,
+            "bytes": HOME_CONTAINMENT_SEMANTICS_ERRATUM_BYTES,
+        },
+        "home-containment semantics erratum",
     )
 
     if not _typed_equal(
@@ -1799,11 +2169,18 @@ def validate_activation(
         q4_attempt003_failure_verifier_snapshot=(
             q4_attempt003_failure_verifier_snapshot
         ),
+        q4_attempt004_failure_closure_snapshot=(q4_attempt004_failure_closure_snapshot),
+        q4_attempt004_failure_verifier_snapshot=(
+            q4_attempt004_failure_verifier_snapshot
+        ),
         mount_denial_semantics_erratum_snapshot=(
             mount_denial_semantics_erratum_snapshot
         ),
         python_isolation_semantics_erratum_snapshot=(
             python_isolation_semantics_erratum_snapshot
+        ),
+        home_containment_semantics_erratum_snapshot=(
+            home_containment_semantics_erratum_snapshot
         ),
     )
     if bindings["governance_commit"] != governance_commit:
@@ -1851,9 +2228,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--q4-attempt002-failure-verifier-v2", type=Path, required=True)
     parser.add_argument("--q4-attempt003-failure-closure", type=Path, required=True)
     parser.add_argument("--q4-attempt003-failure-verifier", type=Path, required=True)
+    parser.add_argument("--q4-attempt004-failure-closure", type=Path, required=True)
+    parser.add_argument("--q4-attempt004-failure-verifier", type=Path, required=True)
     parser.add_argument("--mount-denial-semantics-erratum", type=Path, required=True)
     parser.add_argument(
         "--python-isolation-semantics-erratum", type=Path, required=True
+    )
+    parser.add_argument(
+        "--home-containment-semantics-erratum", type=Path, required=True
     )
     parser.add_argument("--output", type=Path)
     return parser.parse_args()
@@ -1891,8 +2273,11 @@ def main() -> None:
         args.q4_attempt002_failure_verifier_v2,
         args.q4_attempt003_failure_closure,
         args.q4_attempt003_failure_verifier,
+        args.q4_attempt004_failure_closure,
+        args.q4_attempt004_failure_verifier,
         args.mount_denial_semantics_erratum,
         args.python_isolation_semantics_erratum,
+        args.home_containment_semantics_erratum,
     )
     rendered = json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n"
     if args.output is not None:

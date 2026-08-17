@@ -1,0 +1,429 @@
+{
+  "artifact_id": "m4-run002-q4-attempt004-contained-home-mount-failure-closure-v1-72a56bd5",
+  "attempt": {
+    "governance_commit": "72a56bd5a3769204818ae01c756d0da516e59c04",
+    "identifier": "attempt-004",
+    "qualification": "Q4",
+    "source_branch": "agent/m4-sparse-multicast-v2",
+    "source_tree": "e7ac3eb1d16a63fbc6500f384fa2e69435459da1"
+  },
+  "authority": {
+    "compile_authorized": false,
+    "fabric_simulator_execution_authorized": false,
+    "materialization_authorized": false,
+    "outcome_access_authorized": false,
+    "physical_wse3_execution_authorized": false,
+    "retained_timing_authorized": false,
+    "run002_claim_creation_authorized": false,
+    "run002_wrapper_execution_authorized": false
+  },
+  "claim_boundary": "Compiler-free closure of the single consumed Q4 attempt-004 invocation. It records two successful offline failure-closure replays followed by a terminal mount-probe rejection of an exact /home/ubuntu mount. The retained logs and frozen control flow establish that an exact-target mount was present, but no mount source, filesystem, options, or raw mountinfo line was retained. This closure therefore does not establish that host home content was exposed and does not prove the contained-home hypothesis. It is not a Q4 pass, a chemistry or performance result, a compilation result, a Cerebras simulator or runtime result, a timing result, a run-002 claim, a wrapper result, or a physical WSE-3 observation.",
+  "failure": {
+    "control_flow_inference": {
+      "exact_home_target_mount_present": true,
+      "inference_basis": "The authenticated G6 builder has one broad-home diagnostic callsite. It emits the exact retained program stderr only when mount_options_optional(Path('/home/ubuntu')) returns a non-None value. Earlier checks must have returned normally before this branch was reached.",
+      "mount_filesystem_observed": false,
+      "mount_options_observed": false,
+      "mount_raw_line_observed": false,
+      "mount_source_observed": false,
+      "prior_checks_returned_normally": [
+        "unbound-control-absent-inside-container",
+        "read-only-input-validation",
+        "four-required-mount-observations",
+        "three-read-only-write-denials"
+      ],
+      "probe_records_written": false,
+      "unbound_control_visible_inside_container": false
+    },
+    "exit_status": {
+      "outer_ssh_process_status": 1,
+      "qualifier_expected_stage_value": 0,
+      "retained_stage_file": "logs/mount-probe.exit-status",
+      "retained_stage_value": 1
+    },
+    "failure_class": "container-home-containment-semantics-mismatch",
+    "interpretation_boundary": {
+      "contained_home_hypothesis": "The exact-target mount is consistent with the private or dummy home that Singularity containment mode can create for -C, but the retained attempt-004 evidence does not prove its source or contents.",
+      "host_home_exposure_established": false,
+      "misclassification": "The frozen v5 probe treated any exact /home/ubuntu mount as a broad host-home bind without retaining or classifying the mount source, filesystem, options, raw line, or host-content visibility.",
+      "observed_fact": "The mount-probe program wrote the exact 43-byte broad-home diagnostic to stderr, wrote no stdout, returned 1, and produced neither probe record."
+    },
+    "stage": "mount-probe",
+    "terminal_logs": {
+      "launcher_banner": {
+        "bytes": 175,
+        "content_utf8": "\u001b[34m[INFO]\u001b[0m === Calling container-hosted python ===\n\u001b[34m[INFO]\u001b[0m Using SIF: /home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif\n",
+        "sha256": "e0700e9cd69b2f3069cec7ca0f686233777c03cc5ce8ecbdf9c66c346b3a248e"
+      },
+      "launcher_stderr": {
+        "bytes": 218,
+        "content_equals_launcher_banner_plus_program_stderr": true,
+        "mode": "0600",
+        "path": "logs/mount-probe.launcher-stderr",
+        "sha256": "c4fa033737a8ba29be21d118c1a7ca019e7cae5db0484dfdf07f4d5af7be47cf"
+      },
+      "program_stderr": {
+        "bytes": 43,
+        "content_utf8": "ERROR: broad /home/ubuntu mount is present\n",
+        "mode": "0600",
+        "path": "logs/mount-probe.stderr",
+        "sha256": "9f839209ccfdd47cb52e94240e897dc0b65d84a52750b1292199dcbe34716ffe"
+      },
+      "program_stdout": {
+        "bytes": 0,
+        "content_utf8": "",
+        "mode": "0600",
+        "path": "logs/mount-probe.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "qualifier_terminal_message": "QUALIFICATION_ERROR: mount-probe exited 1; expected 0",
+      "status": {
+        "bytes": 2,
+        "content_utf8": "1\n",
+        "mode": "0600",
+        "path": "logs/mount-probe.exit-status",
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "value": 1
+      }
+    }
+  },
+  "frozen_inputs": {
+    "bundle": {
+      "bytes": 3561224,
+      "mode": "0400",
+      "path": "/home/ubuntu/wafer-qeq-m4-g6-72a56bd5a376.bundle",
+      "sha256": "601bd36371510355920214681945cc3816bcf4743a91ba1219d3773469212cac",
+      "sole_ref_commit": "72a56bd5a3769204818ae01c756d0da516e59c04",
+      "sole_ref_name": "refs/heads/agent/m4-sparse-multicast-v2",
+      "type": "regular"
+    },
+    "package": {
+      "directory": {
+        "mode": "0700",
+        "owner": "ubuntu",
+        "path": "/home/ubuntu/wafer-qeq-m4-q4-package-72a56bd5-attempt-004",
+        "symlink": false,
+        "type": "directory"
+      },
+      "inventory": [
+        {
+          "bytes": 67511,
+          "mode": "0400",
+          "name": "m4-run002-q4-qualify-72a56bd5-attempt-004.sh",
+          "sha256": "fea5dcd67f0c54372a0a7a0f6d9a53795d6e28389680f7b1f2161f961a16fe78",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 77740,
+          "mode": "0400",
+          "name": "m4-run002-q4-build-72a56bd5-v5.py",
+          "sha256": "41d2f830c8e7653959c7465430f0391e61d65711e324677782d7cef925e74f97",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 26816,
+          "mode": "0400",
+          "name": "m4_run002_q4_attempt002_mount_probe_failure_closure_v1.json",
+          "sha256": "133b79012db7a67cc9118337514c05444961d5c63a802bc6c1077d0502e7df48",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 6400,
+          "mode": "0400",
+          "name": "verify_m4_run002_q4_attempt002_mount_probe_failure_closure_v2.py",
+          "sha256": "086d88fb328075555ad6a1d5d74eae32b52eac00ab41838e6ec574e4c172862e",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 17802,
+          "mode": "0400",
+          "name": "m4_run002_q4_attempt003_attempt002_replay_failure_closure_v1.json",
+          "sha256": "68a662e76457df255cc0ebf2f5f761c27dbf304711c2cb37f62a0f09b97384c1",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 16408,
+          "mode": "0400",
+          "name": "verify_m4_run002_q4_attempt003_attempt002_replay_failure_closure.py",
+          "sha256": "095b3accb0349af21a92e7c1886809eee9ce433cf777656499727e37246c0cc0",
+          "symlink": false,
+          "type": "regular"
+        }
+      ],
+      "inventory_complete": true,
+      "member_count": 6
+    },
+    "repository": {
+      "ancestry_authenticated": [
+        "72a56bd5a3769204818ae01c756d0da516e59c04",
+        "98b8805bd69ecd588287b9cb98d563383a1f245a",
+        "3d3a78f4c6442e4e9c3479360d0d942b81941041",
+        "508d5e5b5cc7264e90717f93d4123779162a56e9",
+        "33deff448d313e99e7e443aa8ea8cdb60d823c2a",
+        "aac03152703fc91c3d9af7e5cb2ff291289f10a6",
+        "c24ec9955f330a81c912a9005d00d938fe83898a"
+      ],
+      "branch": "agent/m4-sparse-multicast-v2",
+      "bundle_clone_exit_status": 0,
+      "bundle_verify_exit_status": 0,
+      "head": "72a56bd5a3769204818ae01c756d0da516e59c04",
+      "origin": "https://github.com/eyupbasaran/wafer-qeq.git",
+      "package_attempt002_closure_equal_to_tracked_copy": true,
+      "package_attempt002_verifier_equal_to_tracked_copy": true,
+      "package_attempt003_closure_equal_to_tracked_copy": true,
+      "package_attempt003_verifier_equal_to_tracked_copy": true,
+      "post_failure_audit_clean_porcelain_v1": true,
+      "staged_builder_equal_to_package_copy": true,
+      "tree": "e7ac3eb1d16a63fbc6500f384fa2e69435459da1"
+    }
+  },
+  "invocation": {
+    "argv": [
+      "/usr/bin/env",
+      "-i",
+      "HOME=/home/ubuntu",
+      "USER=ubuntu",
+      "LOGNAME=ubuntu",
+      "PATH=/usr/bin:/bin",
+      "/usr/bin/bash",
+      "--noprofile",
+      "--norc",
+      "/home/ubuntu/wafer-qeq-m4-q4-package-72a56bd5-attempt-004/m4-run002-q4-qualify-72a56bd5-attempt-004.sh",
+      "/home/ubuntu/wafer-qeq-m4-q4-package-72a56bd5-attempt-004/m4-run002-q4-build-72a56bd5-v5.py",
+      "41d2f830c8e7653959c7465430f0391e61d65711e324677782d7cef925e74f97",
+      "77740"
+    ],
+    "automatic_retry_performed": false,
+    "invocation_count": 1,
+    "outer_ssh_process_status": 1,
+    "transport_host": "16.171.34.189"
+  },
+  "observation": {
+    "audit": {
+      "body_completion_marker_observed": true,
+      "read_only": true,
+      "script_bytes": 27029,
+      "script_sha256": "2c0bbd1e047016c6e45835335cc126876ed98f1730858010cb80d9d4e8b0b820",
+      "timestamps_bound": false,
+      "trailing_transport_artifact_after_completion": "A locally appended carriage-return command followed the completed audit body; it did not mutate remote state and is outside this closure's evidence claims."
+    },
+    "post_failure_process_census": {
+      "observation_scope": "Read-only point-in-time process-list observation covering the attempt-004 qualifier and builder, prior closure verifiers, run-002 and legacy wrappers, activation gate, M4 runner, cslc, cs_python, sdk_debug_shell, Cerebras SDK SIF, simulator names, Apptainer, and Singularity; not a global, historical, or future-state proof.",
+      "relevant_process_count": 0
+    },
+    "transport_hostname": "ip-172-31-47-234",
+    "transport_user": "ubuntu"
+  },
+  "replays": {
+    "attempt002": {
+      "closure_bytes": 26816,
+      "closure_sha256": "133b79012db7a67cc9118337514c05444961d5c63a802bc6c1077d0502e7df48",
+      "exit_status": {
+        "bytes": 2,
+        "content_utf8": "0\n",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "value": 0
+      },
+      "launcher_stderr": {
+        "bytes": 175,
+        "sha256": "e0700e9cd69b2f3069cec7ca0f686233777c03cc5ce8ecbdf9c66c346b3a248e"
+      },
+      "program_stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "program_stdout": {
+        "bytes": 506,
+        "sha256": "567bda62874d488ec63e649bff3d1983788bd5dd3f2df04f020a8b4d750c8ad3"
+      },
+      "verification_status": "verified-consumed-terminal-compiler-free-mount-probe-failure"
+    },
+    "attempt003": {
+      "closure_bytes": 17802,
+      "closure_sha256": "68a662e76457df255cc0ebf2f5f761c27dbf304711c2cb37f62a0f09b97384c1",
+      "exit_status": {
+        "bytes": 2,
+        "content_utf8": "0\n",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "value": 0
+      },
+      "launcher_stderr": {
+        "bytes": 175,
+        "sha256": "e0700e9cd69b2f3069cec7ca0f686233777c03cc5ce8ecbdf9c66c346b3a248e"
+      },
+      "program_stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "program_stdout": {
+        "bytes": 586,
+        "sha256": "39499b22352d1ef77fd89d3e64f416cb1df830b729afdd02695368580c8aa0c1"
+      },
+      "verification_status": "verified-consumed-terminal-compiler-free-attempt002-replay-isolation-failure"
+    },
+    "launcher_banner_shared": true
+  },
+  "retained_state": {
+    "direct_absence_observations": [
+      "/home/ubuntu/wafer-qeq-m4-g6-72a56bd5-q4-attempt-004/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json",
+      "/home/ubuntu/wafer-qeq-m4-g6-72a56bd5-q4-attempt-004/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v3.json",
+      "/home/ubuntu/wafer-qeq-m4-g6-72a56bd5-q4-attempt-004/results/m4-v2-run-002",
+      "/home/ubuntu/wafer-qeq/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json",
+      "/home/ubuntu/wafer-qeq/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v3.json",
+      "/home/ubuntu/wafer-qeq/results/m4-v2-run-002",
+      "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json",
+      "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v3.json",
+      "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4/results/m4-v2-run-002",
+      "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json",
+      "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v3.json",
+      "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-v2-run-002",
+      "/home/ubuntu/wafer-qeq-m4-g5-98b8805b-q4-attempt-003/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json",
+      "/home/ubuntu/wafer-qeq-m4-g5-98b8805b-q4-attempt-003/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v3.json",
+      "/home/ubuntu/wafer-qeq-m4-g5-98b8805b-q4-attempt-003/results/m4-v2-run-002",
+      "/home/ubuntu/.waferqeq-m4-v2-run-002.claim"
+    ],
+    "evidence": {
+      "entry_count_including_root": 32,
+      "inventory_complete": true,
+      "launch_members": [
+        "m4-run002-q4-build-72a56bd5-v5.py"
+      ],
+      "log_members": [
+        "bash-syntax.exit-status",
+        "bash-syntax.stderr",
+        "bash-syntax.stdout",
+        "mount-probe.exit-status",
+        "mount-probe.launcher-stderr",
+        "mount-probe.stderr",
+        "mount-probe.stdout",
+        "q4-attempt002-failure-replay.exit-status",
+        "q4-attempt002-failure-replay.launcher-stderr",
+        "q4-attempt002-failure-replay.stderr",
+        "q4-attempt002-failure-replay.stdout",
+        "q4-attempt003-failure-replay.exit-status",
+        "q4-attempt003-failure-replay.launcher-stderr",
+        "q4-attempt003-failure-replay.stderr",
+        "q4-attempt003-failure-replay.stdout"
+      ],
+      "mode": "0700",
+      "owner": "ubuntu",
+      "path": "/home/ubuntu/wafer-qeq-m4-g6-72a56bd5-q4-attempt-004/results/m4-run002-q4-preactivation-72a56bd5-attempt-004",
+      "record_members": [
+        "process-census-pre.json"
+      ],
+      "symlink": false,
+      "temporary_members": [
+        "g4-changes.actual",
+        "g4-changes.expected",
+        "g4r-changes.actual",
+        "g4r-changes.expected",
+        "g5-changes.actual",
+        "g5-changes.expected",
+        "g6-changes.actual",
+        "g6-changes.expected",
+        "pe-before.csl",
+        "pe-reverse-normalized.csl"
+      ],
+      "type": "directory"
+    },
+    "probe_record_absences": [
+      "records/mount-probe.json",
+      "records/qualified-output-probe.json"
+    ],
+    "root": {
+      "git_clean": true,
+      "head": "72a56bd5a3769204818ae01c756d0da516e59c04",
+      "mode": "0700",
+      "owner": "ubuntu",
+      "path": "/home/ubuntu/wafer-qeq-m4-g6-72a56bd5-q4-attempt-004",
+      "symlink": false,
+      "tree": "e7ac3eb1d16a63fbc6500f384fa2e69435459da1",
+      "type": "directory"
+    },
+    "scratch": {
+      "entry_count_including_root": 8,
+      "inventory_complete": true,
+      "members": [
+        "logs",
+        "logs/bundle-verify.exit-status",
+        "logs/bundle-verify.stderr",
+        "logs/bundle-verify.stdout",
+        "logs/clone.exit-status",
+        "logs/clone.stderr",
+        "logs/clone.stdout"
+      ],
+      "mode": "0700",
+      "owner": "ubuntu",
+      "path": "/home/ubuntu/wafer-qeq-m4-g6-72a56bd5-q4-attempt-004-scratch",
+      "symlink": false,
+      "type": "directory"
+    },
+    "unbound_control": {
+      "bytes": 37,
+      "control_flow_inference_visible_inside_container": false,
+      "direct_visibility_record_persisted": false,
+      "host_file_mode": "0600",
+      "host_file_sha256": "c42773c34277209279f94264d7517e9f3ba1dec815732e8f32faacbcef6cb112",
+      "path": "/home/ubuntu/waferqeq-q4-unbound-control-72a56bd5-attempt-004.txt"
+    }
+  },
+  "schema": "waferqeq.m4-run002-q4-attempt004-contained-home-mount-failure-closure.v1",
+  "stage_accounting": {
+    "completed_stages": [
+      "single-session-driver-preflight",
+      "no-clobber-package-and-bundle-transport",
+      "exact-package-and-bundle-authentication",
+      "fresh-root-scratch-evidence-creation",
+      "G6-bundle-clone-and-verification",
+      "exact-G6-branch-lineage-and-cleanliness-verification",
+      "attempt002-failure-closure-replay",
+      "attempt003-failure-closure-replay",
+      "builder-staging-and-G6-change-ledger-verification",
+      "bash-syntax-check",
+      "mount-probe-container-launch"
+    ],
+    "execution_classes": {
+      "attempt002_failure_closure_replay": true,
+      "attempt003_failure_closure_replay": true,
+      "bash_syntax_check": true,
+      "cerebras_runtime": false,
+      "compiler": false,
+      "fabric_simulator": false,
+      "focused_pytest": false,
+      "host_only_oracle": false,
+      "inactive_activation_gate": false,
+      "junit_verification": false,
+      "mount_probe_records_persisted": false,
+      "mount_probe_started": true,
+      "physical_wse3": false,
+      "q4_record_builder": false,
+      "retained_timing": false,
+      "run001_failure_replay": false,
+      "run002_claim_creation": false,
+      "run002_wrapper": false,
+      "sdk_container_hosted_python": true
+    },
+    "failure_stage": "mount-probe",
+    "never_reached_callsites": [
+      "mount-probe-record-persistence",
+      "qualified-output-probe-record-persistence",
+      "pytest-389-focused-tests",
+      "JUnit-verification",
+      "run001-failure-replay",
+      "host-only-oracle",
+      "inactive-activation-gate-check",
+      "host-parity-record",
+      "post-process-census-record",
+      "Q4-record-builder"
+    ],
+    "nonexecution_basis": "The frozen qualifier has set -Eeuo pipefail and requires mount-probe status 0. Its sole mount-probe returned 1, so run_cs_logged failed closed before every later callsite. The complete retained EVIDENCE inventory has only process-census-pre.json under records and has no log set for any downstream stage. The read-only audit directly observed all listed Q4 and run-002 paths absent and a relevant-process count of zero.",
+    "qualification_stages_completed": false
+  },
+  "status": "consumed-terminal-compiler-free-contained-home-mount-semantics-failure",
+  "version": 1
+}
