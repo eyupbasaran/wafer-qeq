@@ -31,6 +31,7 @@ CLOSURE = ROOT / "provenance/m4/m4_v2_run001_failure_closure_v1.json"
 ARCHIVE_MANIFEST = (
     ROOT / "provenance/m4/run001-evidence/m4_v2_run001_failure_archive_manifest_v1.json"
 )
+RUN001_FAILURE_VERIFIER_V2 = ROOT / GATE.FAILURE_VERIFIER_V2_RELATIVE
 PE = ROOT / "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
 ADDENDUM = ROOT / GATE.CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE
 Q3_ATTEMPT001_FAILURE_CLOSURE = ROOT / GATE.Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE
@@ -45,12 +46,17 @@ Q4_ATTEMPT003_FAILURE_CLOSURE = ROOT / GATE.Q4_ATTEMPT003_FAILURE_CLOSURE_RELATI
 Q4_ATTEMPT003_FAILURE_VERIFIER = ROOT / GATE.Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE
 Q4_ATTEMPT004_FAILURE_CLOSURE = ROOT / GATE.Q4_ATTEMPT004_FAILURE_CLOSURE_RELATIVE
 Q4_ATTEMPT004_FAILURE_VERIFIER = ROOT / GATE.Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE
+Q4_ATTEMPT005_FAILURE_CLOSURE = ROOT / GATE.Q4_ATTEMPT005_FAILURE_CLOSURE_RELATIVE
+Q4_ATTEMPT005_FAILURE_VERIFIER = ROOT / GATE.Q4_ATTEMPT005_FAILURE_VERIFIER_RELATIVE
 MOUNT_DENIAL_SEMANTICS_ERRATUM = ROOT / GATE.MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE
 PYTHON_ISOLATION_SEMANTICS_ERRATUM = (
     ROOT / GATE.PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE
 )
 HOME_CONTAINMENT_SEMANTICS_ERRATUM = (
     ROOT / GATE.HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE
+)
+RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM = (
+    ROOT / GATE.RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_RELATIVE
 )
 
 
@@ -107,7 +113,7 @@ def _home_control(governance_commit: str) -> dict[str, object]:
     return {
         "path": (
             "/home/ubuntu/waferqeq-q4-unbound-control-"
-            f"{governance_commit[:8]}-attempt-005.txt"
+            f"{governance_commit[:8]}-attempt-006.txt"
         ),
         "inside_visible": False,
         "before": copy.deepcopy(snapshot),
@@ -186,6 +192,7 @@ def _preactivation(
     amendment_2: Path,
     closure: Path,
     archive_manifest: Path,
+    run001_failure_verifier_v2: Path,
     repaired_pe: Path,
     addendum: Path,
     q3_attempt001_failure_closure: Path,
@@ -196,13 +203,16 @@ def _preactivation(
     q4_attempt003_failure_verifier: Path,
     q4_attempt004_failure_closure: Path,
     q4_attempt004_failure_verifier: Path,
+    q4_attempt005_failure_closure: Path,
+    q4_attempt005_failure_verifier: Path,
     mount_denial_semantics_erratum: Path,
     python_isolation_semantics_erratum: Path,
     home_containment_semantics_erratum: Path,
+    run001_replay_isolation_semantics_erratum: Path,
 ) -> dict[str, object]:
     return {
         "schema": ("waferqeq.m4-sparse-multicast-run002-preactivation-qualification"),
-        "version": 4,
+        "version": 5,
         "recorded_date_utc": "2026-08-17T12:34:56Z",
         "status": "compiler-free-run002-preactivation-passed",
         "source": {
@@ -230,8 +240,11 @@ def _preactivation(
                 GATE.KNOWN_EXTERNAL_ARCHIVE_BINDING
             ),
             "gate_e_archive": copy.deepcopy(GATE.KNOWN_GATE_E_ARCHIVE_BINDING),
-            "run001_failure_verifier": _binding(
-                GATE.FAILURE_VERIFIER_PATH, GATE.FAILURE_VERIFIER_RELATIVE
+            "run001_failure_verifier_v1": _binding(
+                GATE.FAILURE_VERIFIER_V1_PATH, GATE.FAILURE_VERIFIER_V1_RELATIVE
+            ),
+            "run001_failure_verifier_v2": _binding(
+                run001_failure_verifier_v2, GATE.FAILURE_VERIFIER_V2_RELATIVE
             ),
             "governance_tests": [
                 _binding(path, relative)
@@ -279,6 +292,14 @@ def _preactivation(
                 q4_attempt004_failure_verifier,
                 GATE.Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE,
             ),
+            "q4_attempt005_failure_closure": _binding(
+                q4_attempt005_failure_closure,
+                GATE.Q4_ATTEMPT005_FAILURE_CLOSURE_RELATIVE,
+            ),
+            "q4_attempt005_failure_verifier": _binding(
+                q4_attempt005_failure_verifier,
+                GATE.Q4_ATTEMPT005_FAILURE_VERIFIER_RELATIVE,
+            ),
             "mount_denial_semantics_erratum": _binding(
                 mount_denial_semantics_erratum,
                 GATE.MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE,
@@ -290,6 +311,10 @@ def _preactivation(
             "home_containment_semantics_erratum": _binding(
                 home_containment_semantics_erratum,
                 GATE.HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE,
+            ),
+            "run001_replay_isolation_semantics_erratum": _binding(
+                run001_replay_isolation_semantics_erratum,
+                GATE.RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_RELATIVE,
             ),
             "dataset": copy.deepcopy(GATE.EXPECTED_DATASET_INPUTS),
         },
@@ -349,6 +374,18 @@ def _preactivation(
                 ),
                 "stderr_sha256": GATE.EXPECTED_EMPTY_SHA256,
                 "result": copy.deepcopy(GATE.EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY),
+            },
+            "q4_attempt005_failure_closure_replay": {
+                "passed": True,
+                "exit_status": 0,
+                "stdout_bytes": (
+                    GATE.EXPECTED_Q4_ATTEMPT005_FAILURE_REPLAY_STDOUT_BYTES
+                ),
+                "stdout_sha256": (
+                    GATE.EXPECTED_Q4_ATTEMPT005_FAILURE_REPLAY_STDOUT_SHA256
+                ),
+                "stderr_sha256": GATE.EXPECTED_EMPTY_SHA256,
+                "result": copy.deepcopy(GATE.EXPECTED_Q4_ATTEMPT005_FAILURE_REPLAY),
             },
             "external_run001_archive_verified": True,
             "gate_e_archive_verified": True,
@@ -437,6 +474,7 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
     amendment_2 = tmp_path / "amendment-2-receipt.json"
     closure = tmp_path / "failure-closure.json"
     archive_manifest = tmp_path / "archive-manifest.json"
+    run001_failure_verifier_v2 = tmp_path / "run001-failure-verifier-v2.py"
     q3 = tmp_path / "preactivation.json"
     repaired_pe = tmp_path / "pe.csl"
     addendum = tmp_path / "container-bind-repair-addendum.md"
@@ -448,15 +486,21 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
     q4_attempt003_failure_verifier = tmp_path / "q4-attempt003-verifier.py"
     q4_attempt004_failure_closure = tmp_path / "q4-attempt004-closure.json"
     q4_attempt004_failure_verifier = tmp_path / "q4-attempt004-verifier.py"
+    q4_attempt005_failure_closure = tmp_path / "q4-attempt005-closure.json"
+    q4_attempt005_failure_verifier = tmp_path / "q4-attempt005-verifier.py"
     mount_denial_semantics_erratum = tmp_path / "mount-denial-erratum.md"
     python_isolation_semantics_erratum = tmp_path / "python-isolation-erratum.md"
     home_containment_semantics_erratum = tmp_path / "home-containment-erratum.md"
+    run001_replay_isolation_semantics_erratum = (
+        tmp_path / "run001-replay-isolation-erratum.md"
+    )
     if active:
         for source, target in (
             (AMENDMENT, amendment),
             (AMENDMENT_2_RECEIPT, amendment_2),
             (CLOSURE, closure),
             (ARCHIVE_MANIFEST, archive_manifest),
+            (RUN001_FAILURE_VERIFIER_V2, run001_failure_verifier_v2),
             (PE, repaired_pe),
             (ADDENDUM, addendum),
             (Q3_ATTEMPT001_FAILURE_CLOSURE, q3_attempt001_failure_closure),
@@ -473,6 +517,8 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
             (Q4_ATTEMPT003_FAILURE_VERIFIER, q4_attempt003_failure_verifier),
             (Q4_ATTEMPT004_FAILURE_CLOSURE, q4_attempt004_failure_closure),
             (Q4_ATTEMPT004_FAILURE_VERIFIER, q4_attempt004_failure_verifier),
+            (Q4_ATTEMPT005_FAILURE_CLOSURE, q4_attempt005_failure_closure),
+            (Q4_ATTEMPT005_FAILURE_VERIFIER, q4_attempt005_failure_verifier),
             (MOUNT_DENIAL_SEMANTICS_ERRATUM, mount_denial_semantics_erratum),
             (
                 PYTHON_ISOLATION_SEMANTICS_ERRATUM,
@@ -481,6 +527,10 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
             (
                 HOME_CONTAINMENT_SEMANTICS_ERRATUM,
                 home_containment_semantics_erratum,
+            ),
+            (
+                RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM,
+                run001_replay_isolation_semantics_erratum,
             ),
         ):
             _copy(source, target)
@@ -491,6 +541,7 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
                 amendment_2,
                 closure,
                 archive_manifest,
+                run001_failure_verifier_v2,
                 repaired_pe,
                 addendum,
                 q3_attempt001_failure_closure,
@@ -501,9 +552,12 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
                 q4_attempt003_failure_verifier,
                 q4_attempt004_failure_closure,
                 q4_attempt004_failure_verifier,
+                q4_attempt005_failure_closure,
+                q4_attempt005_failure_verifier,
                 mount_denial_semantics_erratum,
                 python_isolation_semantics_erratum,
                 home_containment_semantics_erratum,
+                run001_replay_isolation_semantics_erratum,
             ),
         )
     receipt = tmp_path / "receipt.json"
@@ -514,6 +568,7 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
         amendment_2,
         closure,
         archive_manifest,
+        run001_failure_verifier_v2,
         q3,
         repaired_pe,
         addendum,
@@ -525,9 +580,12 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
         q4_attempt003_failure_verifier,
         q4_attempt004_failure_closure,
         q4_attempt004_failure_verifier,
+        q4_attempt005_failure_closure,
+        q4_attempt005_failure_verifier,
         mount_denial_semantics_erratum,
         python_isolation_semantics_erratum,
         home_containment_semantics_erratum,
+        run001_replay_isolation_semantics_erratum,
     )
 
 
@@ -542,7 +600,7 @@ def _rebind_q3(
 ) -> None:
     receipt = _record(paths[0])
     receipt["bindings"]["preactivation_qualification"] = _binding(
-        paths[5], GATE.PREACTIVATION_RELATIVE
+        paths[6], GATE.PREACTIVATION_RELATIVE
     )
     _write(paths[0], receipt)
 
@@ -552,12 +610,12 @@ def _mutate_q3(
     components: tuple[str, ...],
     value: object,
 ) -> None:
-    record = _record(paths[5])
+    record = _record(paths[6])
     target: object = record
     for component in components[:-1]:
         target = target[component]  # type: ignore[index]
     target[components[-1]] = value  # type: ignore[index]
-    _write(paths[5], record)
+    _write(paths[6], record)
     _rebind_q3(paths)
 
 
@@ -566,14 +624,14 @@ def _replace_home_mountinfo_raw(
     raw_line: str,
     **updates: object,
 ) -> None:
-    record = _record(paths[5])
+    record = _record(paths[6])
     mountinfo = record["qualification"]["container_bind_contract"][
         "contained_home_mount"
     ]["mountinfo"]
     mountinfo["raw_line"] = raw_line
     mountinfo["raw_line_sha256"] = hashlib.sha256(raw_line.encode()).hexdigest()
     mountinfo.update(updates)
-    _write(paths[5], record)
+    _write(paths[6], record)
     _rebind_q3(paths)
 
 
@@ -609,7 +667,7 @@ def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
         "sha256": None,
         "bytes": None,
     }
-    assert GATE.PREACTIVATION_RELATIVE.endswith("preactivation_v4.json")
+    assert GATE.PREACTIVATION_RELATIVE.endswith("preactivation_v5.json")
     with pytest.raises(ValueError, match="activation receipt is inactive"):
         GATE.validate_activation(
             ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT,
@@ -617,6 +675,7 @@ def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
             tmp_path / "must-not-be-opened-amendment2.json",
             tmp_path / "must-not-be-opened-closure.json",
             tmp_path / "must-not-be-opened-manifest.json",
+            tmp_path / "must-not-be-opened-run001-verifier-v2.py",
             tmp_path / "must-not-be-opened-q4.json",
             tmp_path / "must-not-be-opened-pe.csl",
             tmp_path / "must-not-be-opened-addendum.md",
@@ -628,9 +687,12 @@ def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
             tmp_path / "must-not-be-opened-q4-attempt003-verifier.py",
             tmp_path / "must-not-be-opened-q4-attempt004-closure.json",
             tmp_path / "must-not-be-opened-q4-attempt004-verifier.py",
+            tmp_path / "must-not-be-opened-q4-attempt005-closure.json",
+            tmp_path / "must-not-be-opened-q4-attempt005-verifier.py",
             tmp_path / "must-not-be-opened-mount-erratum.md",
             tmp_path / "must-not-be-opened-python-isolation-erratum.md",
             tmp_path / "must-not-be-opened-home-containment-erratum.md",
+            tmp_path / "must-not-be-opened-run001-replay-isolation-erratum.md",
         )
 
 
@@ -659,7 +721,7 @@ def test_active_gate_snapshots_every_input_exactly_once(
 
     monkeypatch.setattr(GATE.os, "open", counted_open)
     _validate(paths)
-    assert len(counts) == 34
+    assert len(counts) == 40
     assert set(counts.values()) == {1}
 
 
@@ -689,7 +751,7 @@ def test_gate_imports_only_standard_library_modules() -> None:
 
 def test_missing_active_q3_fails_closed(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
-    paths[5].unlink()
+    paths[6].unlink()
     with pytest.raises(ValueError, match="cannot open governance file"):
         _validate(paths)
 
@@ -798,9 +860,9 @@ def test_failure_closure_tamper_fails_exact_identity(tmp_path: Path) -> None:
 
 def test_repaired_pe_tamper_fails_exact_identity(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
-    payload = bytearray(paths[6].read_bytes())
+    payload = bytearray(paths[7].read_bytes())
     payload[-1] ^= 1
-    paths[6].write_bytes(payload)
+    paths[7].write_bytes(payload)
     with pytest.raises(ValueError, match="repaired PE identity differs"):
         _validate(paths)
 
@@ -808,19 +870,23 @@ def test_repaired_pe_tamper_fails_exact_identity(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("index", "message"),
     [
-        (9, "Q4 attempt-002 failure closure identity differs"),
-        (10, "Q4 attempt-002 failure verifier v1 identity differs"),
-        (11, "Q4 attempt-002 failure verifier v2 identity differs"),
-        (12, "Q4 attempt-003 failure closure identity differs"),
-        (13, "Q4 attempt-003 failure verifier identity differs"),
-        (14, "Q4 attempt-004 failure closure identity differs"),
-        (15, "Q4 attempt-004 failure verifier identity differs"),
-        (16, "mount-denial semantics erratum identity differs"),
-        (17, "Python-isolation semantics erratum identity differs"),
-        (18, "home-containment semantics erratum identity differs"),
+        (5, "run-001 failure verifier v2 identity differs"),
+        (10, "Q4 attempt-002 failure closure identity differs"),
+        (11, "Q4 attempt-002 failure verifier v1 identity differs"),
+        (12, "Q4 attempt-002 failure verifier v2 identity differs"),
+        (13, "Q4 attempt-003 failure closure identity differs"),
+        (14, "Q4 attempt-003 failure verifier identity differs"),
+        (15, "Q4 attempt-004 failure closure identity differs"),
+        (16, "Q4 attempt-004 failure verifier identity differs"),
+        (17, "Q4 attempt-005 failure closure identity differs"),
+        (18, "Q4 attempt-005 failure verifier identity differs"),
+        (19, "mount-denial semantics erratum identity differs"),
+        (20, "Python-isolation semantics erratum identity differs"),
+        (21, "home-containment semantics erratum identity differs"),
+        (22, "run-001 replay isolation semantics erratum identity differs"),
     ],
 )
-def test_g7_custody_input_tamper_fails_exact_identity(
+def test_g8_custody_input_tamper_fails_exact_identity(
     tmp_path: Path, index: int, message: str
 ) -> None:
     paths = _fixture(tmp_path)
@@ -831,9 +897,9 @@ def test_g7_custody_input_tamper_fails_exact_identity(
 
 def test_q3_duplicate_key_fails_closed(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
-    text = paths[5].read_text(encoding="utf-8")
+    text = paths[6].read_text(encoding="utf-8")
     needle = '"status":"compiler-free-run002-preactivation-passed"'
-    paths[5].write_text(text.replace(needle, f"{needle},{needle}", 1), encoding="utf-8")
+    paths[6].write_text(text.replace(needle, f"{needle},{needle}", 1), encoding="utf-8")
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="not strict UTF-8 JSON"):
         _validate(paths)
@@ -841,8 +907,8 @@ def test_q3_duplicate_key_fails_closed(tmp_path: Path) -> None:
 
 def test_q3_nonfinite_number_fails_closed(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
-    text = paths[5].read_text(encoding="utf-8")
-    paths[5].write_text(
+    text = paths[6].read_text(encoding="utf-8")
+    paths[6].write_text(
         text.replace(
             f'"count":{GATE.EXPECTED_FOCUSED_TEST_COUNT}',
             '"count":NaN',
@@ -892,11 +958,11 @@ def test_q3_source_repair_commit_must_be_exact(tmp_path: Path) -> None:
 
 def test_q3_governance_commit_must_match_receipt(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
-    record = _record(paths[5])
+    record = _record(paths[6])
     record["source"]["governance_commit"] = "3" * 40
     contract = record["qualification"]["container_bind_contract"]
     contract["contained_home_mount"]["host_home_control"] = _home_control("3" * 40)
-    _write(paths[5], record)
+    _write(paths[6], record)
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="governance commit binding differs"):
         _validate(paths)
@@ -920,11 +986,14 @@ def test_q3_inactive_receipt_binding_is_exact(tmp_path: Path) -> None:
         _validate(paths)
 
 
-def test_q3_failure_verifier_binding_is_exact(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "binding", ["run001_failure_verifier_v1", "run001_failure_verifier_v2"]
+)
+def test_q3_failure_verifier_bindings_are_exact(tmp_path: Path, binding: str) -> None:
     paths = _fixture(tmp_path)
     _mutate_q3(
         paths,
-        ("inputs", "run001_failure_verifier", "sha256"),
+        ("inputs", binding, "sha256"),
         "0" * 64,
     )
     with pytest.raises(ValueError, match="preactivation input bindings differ"):
@@ -968,6 +1037,10 @@ def test_q3_failure_replay_output_is_exact(tmp_path: Path) -> None:
             "q4_attempt004_failure_closure_replay",
             "Q4 attempt-004 failure-closure replay differs",
         ),
+        (
+            "q4_attempt005_failure_closure_replay",
+            "Q4 attempt-005 failure-closure replay differs",
+        ),
     ],
 )
 def test_q4_consumed_failure_replay_outputs_are_exact(
@@ -991,6 +1064,7 @@ def test_q4_consumed_failure_replay_outputs_are_exact(
         "q4_attempt002_failure_closure_replay",
         "q4_attempt003_failure_closure_replay",
         "q4_attempt004_failure_closure_replay",
+        "q4_attempt005_failure_closure_replay",
     ],
 )
 def test_q4_consumed_failure_replay_ledgers_are_required(
@@ -998,9 +1072,9 @@ def test_q4_consumed_failure_replay_ledgers_are_required(
     ledger: str,
 ) -> None:
     paths = _fixture(tmp_path)
-    record = _record(paths[5])
+    record = _record(paths[6])
     del record["qualification"][ledger]
-    _write(paths[5], record)
+    _write(paths[6], record)
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="qualification ledger differs"):
         _validate(paths)
@@ -1268,9 +1342,9 @@ def test_q4_container_mount_or_persistence_mutation_fails_closed(
 
 def test_q4_container_mount_ledger_is_required(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
-    record = _record(paths[5])
+    record = _record(paths[6])
     del record["qualification"]["container_bind_contract"]
-    _write(paths[5], record)
+    _write(paths[6], record)
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="qualification ledger differs"):
         _validate(paths)
@@ -1278,10 +1352,10 @@ def test_q4_container_mount_ledger_is_required(tmp_path: Path) -> None:
 
 def test_q4_legacy_broad_home_presence_key_is_rejected(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
-    record = _record(paths[5])
+    record = _record(paths[6])
     contract = record["qualification"]["container_bind_contract"]
     contract["broad_home_bind_present"] = False
-    _write(paths[5], record)
+    _write(paths[6], record)
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="container-bind qualification ledger differs"):
         _validate(paths)
@@ -1367,14 +1441,14 @@ def test_q4_write_open_errno_allowed_pairs_pass(
     tmp_path: Path, name: str, number: int
 ) -> None:
     paths = _fixture(tmp_path)
-    record = _record(paths[5])
+    record = _record(paths[6])
     contract = record["qualification"]["container_bind_contract"]
     for role in GATE.READ_ONLY_CONTAINER_BIND_ROLES:
         contract[role]["write_open_errno"] = {
             "name": name,
             "number": number,
         }
-    _write(paths[5], record)
+    _write(paths[6], record)
     _rebind_q3(paths)
     assert _validate(paths)["status"] == "activation-gate-passed"
 
@@ -1434,11 +1508,11 @@ def test_q4_unknown_mount_ledger_key_fails_closed(
     tmp_path: Path, location: str
 ) -> None:
     paths = _fixture(tmp_path)
-    record = _record(paths[5])
+    record = _record(paths[6])
     contract = record["qualification"]["container_bind_contract"]
     target = contract if location == "container_bind_contract" else contract[location]
     target["unexpected"] = False
-    _write(paths[5], record)
+    _write(paths[6], record)
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="container-bind qualification"):
         _validate(paths)

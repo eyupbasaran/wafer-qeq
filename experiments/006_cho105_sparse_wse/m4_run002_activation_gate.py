@@ -37,7 +37,7 @@ ARCHIVE_MANIFEST_RELATIVE = (
 )
 REPAIRED_PE_RELATIVE = "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
 PREACTIVATION_RELATIVE = (
-    "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v4.json"
+    "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v5.json"
 )
 INACTIVE_PREACTIVATION_RELATIVE = (
     "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v1.json"
@@ -70,6 +70,12 @@ Q4_ATTEMPT004_FAILURE_CLOSURE_RELATIVE = (
 Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE = (
     "tools/verify_m4_run002_q4_attempt004_contained_home_mount_failure_closure.py"
 )
+Q4_ATTEMPT005_FAILURE_CLOSURE_RELATIVE = (
+    "provenance/m4/m4_run002_q4_attempt005_run001_replay_failure_closure_v1.json"
+)
+Q4_ATTEMPT005_FAILURE_VERIFIER_RELATIVE = (
+    "tools/verify_m4_run002_q4_attempt005_run001_replay_failure_closure.py"
+)
 MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE = (
     "experiments/006_cho105_sparse_wse/"
     "M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_2026-08-17.md"
@@ -82,6 +88,10 @@ HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE = (
     "experiments/006_cho105_sparse_wse/"
     "M4_RUN002_HOME_CONTAINMENT_SEMANTICS_ERRATUM_2026-08-17.md"
 )
+RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_RELATIVE = (
+    "experiments/006_cho105_sparse_wse/"
+    "M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_2026-08-18.md"
+)
 GATE_RELATIVE = "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py"
 WRAPPER_RELATIVE = (
     "experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh"
@@ -90,7 +100,8 @@ GATE_E_ARCHIVE_RELATIVE = (
     "evidence/gate-e/campaign-v4/"
     "m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz"
 )
-FAILURE_VERIFIER_RELATIVE = "tools/verify_m4_v2_run001_failure_closure.py"
+FAILURE_VERIFIER_V1_RELATIVE = "tools/verify_m4_v2_run001_failure_closure.py"
+FAILURE_VERIFIER_V2_RELATIVE = "tools/verify_m4_v2_run001_failure_closure_v2.py"
 GOVERNANCE_TEST_RELATIVES = [
     "tests/test_experiment006_m4_preregistration_amendment_3.py",
     "tests/test_experiment006_m4_run002_activation_gate.py",
@@ -101,6 +112,8 @@ GOVERNANCE_TEST_RELATIVES = [
     "tests/test_experiment006_m4_run002_python_isolation_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_q4_attempt004_failure_closure.py",
     "tests/test_experiment006_m4_run002_home_containment_semantics_erratum.py",
+    "tests/test_experiment006_m4_run002_q4_attempt005_failure_closure.py",
+    "tests/test_experiment006_m4_run002_run001_replay_isolation_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_wrapper.py",
 ]
 RECEIPT_RELATIVE = (
@@ -173,6 +186,14 @@ Q4_ATTEMPT004_FAILURE_VERIFIER_BYTES = 21189
 Q4_ATTEMPT004_FAILURE_VERIFIER_SHA256 = (
     "8ebd64521cf12f3a93af8d06e1a691b1ad81453013109d17d83ab01bab0f92c9"
 )
+Q4_ATTEMPT005_FAILURE_CLOSURE_BYTES = 29339
+Q4_ATTEMPT005_FAILURE_CLOSURE_SHA256 = (
+    "e3e0e1c3fb46c293423f1dac8377cefa0958c5b1adf49b2e403c69f42126c46a"
+)
+Q4_ATTEMPT005_FAILURE_VERIFIER_BYTES = 32906
+Q4_ATTEMPT005_FAILURE_VERIFIER_SHA256 = (
+    "04fab6f5cc03d04d902def995adaa6d5341b8f3b38e4b6ad049cd9f2f13539b3"
+)
 MOUNT_DENIAL_SEMANTICS_ERRATUM_BYTES = 7581
 MOUNT_DENIAL_SEMANTICS_ERRATUM_SHA256 = (
     "e4f5c4a33668b297fc9e6b593408b78ef159a2ce92f43380342afc148e689570"
@@ -185,13 +206,22 @@ HOME_CONTAINMENT_SEMANTICS_ERRATUM_BYTES = 9031
 HOME_CONTAINMENT_SEMANTICS_ERRATUM_SHA256 = (
     "161cc0c1d641930e05c36fb0d2f063f7d2a5a48ba6e7bfe41fe28a65ac630460"
 )
+RUN001_FAILURE_VERIFIER_V2_BYTES = 7505
+RUN001_FAILURE_VERIFIER_V2_SHA256 = (
+    "b2d675544294a602ebe46ceb8d9bdd54400b6ac7a0691945623be358da4a83e8"
+)
+RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_BYTES = 7471
+RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_SHA256 = (
+    "614d1dcc867413361fdb9141029640984ba5ce953e88b2d4c2a12721513a5da1"
+)
 
 GATE_PATH = Path(__file__).absolute()
 REPOSITORY_ROOT = GATE_PATH.parents[2]
 WRAPPER_PATH = GATE_PATH.with_name("commands_m4_sparse_multicast_run002.sh")
 EXTERNAL_ARCHIVE_PATH = REPOSITORY_ROOT.parent / EXTERNAL_ARCHIVE_NAME
 GATE_E_ARCHIVE_PATH = REPOSITORY_ROOT / GATE_E_ARCHIVE_RELATIVE
-FAILURE_VERIFIER_PATH = REPOSITORY_ROOT / FAILURE_VERIFIER_RELATIVE
+FAILURE_VERIFIER_V1_PATH = REPOSITORY_ROOT / FAILURE_VERIFIER_V1_RELATIVE
+FAILURE_VERIFIER_V2_PATH = REPOSITORY_ROOT / FAILURE_VERIFIER_V2_RELATIVE
 GOVERNANCE_TEST_PATHS = [
     REPOSITORY_ROOT / relative for relative in GOVERNANCE_TEST_RELATIVES
 ]
@@ -222,6 +252,12 @@ Q4_ATTEMPT004_FAILURE_CLOSURE_PATH = (
 Q4_ATTEMPT004_FAILURE_VERIFIER_PATH = (
     REPOSITORY_ROOT / Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE
 )
+Q4_ATTEMPT005_FAILURE_CLOSURE_PATH = (
+    REPOSITORY_ROOT / Q4_ATTEMPT005_FAILURE_CLOSURE_RELATIVE
+)
+Q4_ATTEMPT005_FAILURE_VERIFIER_PATH = (
+    REPOSITORY_ROOT / Q4_ATTEMPT005_FAILURE_VERIFIER_RELATIVE
+)
 MOUNT_DENIAL_SEMANTICS_ERRATUM_PATH = (
     REPOSITORY_ROOT / MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE
 )
@@ -230,6 +266,9 @@ PYTHON_ISOLATION_SEMANTICS_ERRATUM_PATH = (
 )
 HOME_CONTAINMENT_SEMANTICS_ERRATUM_PATH = (
     REPOSITORY_ROOT / HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE
+)
+RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_PATH = (
+    REPOSITORY_ROOT / RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_RELATIVE
 )
 
 _AUTHORITY_KEYS = (
@@ -468,9 +507,11 @@ EXPECTED_FOCUSED_MODULES = [
     "tests/test_experiment006_m4_run002_python_isolation_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_q4_attempt004_failure_closure.py",
     "tests/test_experiment006_m4_run002_home_containment_semantics_erratum.py",
+    "tests/test_experiment006_m4_run002_q4_attempt005_failure_closure.py",
+    "tests/test_experiment006_m4_run002_run001_replay_isolation_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_wrapper.py",
 ]
-EXPECTED_FOCUSED_TEST_COUNT = 463
+EXPECTED_FOCUSED_TEST_COUNT = 516
 EXPECTED_PREACTIVATION_AUTHORITY = {
     "compile_authorized": False,
     "materialization_authorized": False,
@@ -489,10 +530,15 @@ KNOWN_GATE_E_ARCHIVE_BINDING = {
     "sha256": GATE_E_ARCHIVE_SHA256,
     "bytes": GATE_E_ARCHIVE_BYTES,
 }
-KNOWN_FAILURE_VERIFIER_BINDING = {
-    "path": FAILURE_VERIFIER_RELATIVE,
+KNOWN_FAILURE_VERIFIER_V1_BINDING = {
+    "path": FAILURE_VERIFIER_V1_RELATIVE,
     "sha256": "974f9e6d096bf70f54ec023a1bc528d9bd27fbfaeb0fce788aad7c50f69976e2",
     "bytes": 37580,
+}
+KNOWN_FAILURE_VERIFIER_V2_BINDING = {
+    "path": FAILURE_VERIFIER_V2_RELATIVE,
+    "sha256": RUN001_FAILURE_VERIFIER_V2_SHA256,
+    "bytes": RUN001_FAILURE_VERIFIER_V2_BYTES,
 }
 EXPECTED_HOST_ONLY_SHA256 = (
     "aebba852a6abfe66feda7d845a207da0a217186cae2e7d3795481ddec3dabfce"
@@ -509,6 +555,10 @@ EXPECTED_Q4_ATTEMPT003_FAILURE_REPLAY_STDOUT_SHA256 = (
 EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY_STDOUT_BYTES = 679
 EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY_STDOUT_SHA256 = (
     "5071761f0082dd23ffd1d9a6c0d015c3fda75934a8e4d8be31ff2f01f7a76966"
+)
+EXPECTED_Q4_ATTEMPT005_FAILURE_REPLAY_STDOUT_BYTES = 600
+EXPECTED_Q4_ATTEMPT005_FAILURE_REPLAY_STDOUT_SHA256 = (
+    "0959124d8afbd6adfbe7225dd853e12278ae4e20ecc6b57af3bf5c25c85d0515"
 )
 EXPECTED_EMPTY_SHA256 = (
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -562,6 +612,25 @@ EXPECTED_Q4_ATTEMPT004_FAILURE_REPLAY = {
         "semantics-failure"
     ),
     "unbound_control_visibility_directly_recorded": False,
+    "version": 1,
+}
+EXPECTED_Q4_ATTEMPT005_FAILURE_REPLAY = {
+    "bytes": Q4_ATTEMPT005_FAILURE_CLOSURE_BYTES,
+    "failure_class": "container-python-environment-custody-mismatch",
+    "failure_stage": "failure-replay",
+    "governance_commit": "75a03b23d26fa5cbd401eac94be3d6c846bbe579",
+    "physical_wse3_executed": False,
+    "run001_closure_loaded": False,
+    "run002_claim_created": False,
+    "schema": (
+        "waferqeq.m4-run002-q4-attempt005-run001-replay-failure-closure-verification.v1"
+    ),
+    "sha256": Q4_ATTEMPT005_FAILURE_CLOSURE_SHA256,
+    "simulator_or_runtime_executed": False,
+    "status": (
+        "verified-consumed-terminal-compiler-free-run001-replay-isolation-failure"
+    ),
+    "tests_completed": 463,
     "version": 1,
 }
 EXPECTED_RUN001_FAILURE_REPLAY = {
@@ -1321,7 +1390,7 @@ def _validate_host_home_control(value: object, governance_commit: str) -> None:
         raise ValueError("contained-home host control payload length differs")
     expected_path = (
         "/home/ubuntu/waferqeq-q4-unbound-control-"
-        f"{governance_commit[:8]}-attempt-005.txt"
+        f"{governance_commit[:8]}-attempt-006.txt"
     )
     if (
         value.get("path") != expected_path
@@ -1537,7 +1606,8 @@ def _validate_preactivation(
     archive_manifest_snapshot: _Snapshot,
     external_archive_snapshot: _Snapshot,
     gate_e_archive_snapshot: _Snapshot,
-    failure_verifier_snapshot: _Snapshot,
+    failure_verifier_v1_snapshot: _Snapshot,
+    failure_verifier_v2_snapshot: _Snapshot,
     governance_test_snapshots: list[_Snapshot],
     repaired_pe_snapshot: _Snapshot,
     gate_snapshot: _Snapshot,
@@ -1551,9 +1621,12 @@ def _validate_preactivation(
     q4_attempt003_failure_verifier_snapshot: _Snapshot,
     q4_attempt004_failure_closure_snapshot: _Snapshot,
     q4_attempt004_failure_verifier_snapshot: _Snapshot,
+    q4_attempt005_failure_closure_snapshot: _Snapshot,
+    q4_attempt005_failure_verifier_snapshot: _Snapshot,
     mount_denial_semantics_erratum_snapshot: _Snapshot,
     python_isolation_semantics_erratum_snapshot: _Snapshot,
     home_containment_semantics_erratum_snapshot: _Snapshot,
+    run001_replay_isolation_semantics_erratum_snapshot: _Snapshot,
 ) -> str:
     if set(record) != {
         "schema",
@@ -1573,7 +1646,7 @@ def _validate_preactivation(
         record.get("schema")
         != "waferqeq.m4-sparse-multicast-run002-preactivation-qualification"
         or type(record.get("version")) is not int
-        or record["version"] != 4
+        or record["version"] != 5
         or record.get("status") != "compiler-free-run002-preactivation-passed"
     ):
         raise ValueError("preactivation qualification schema/status differs")
@@ -1635,8 +1708,11 @@ def _validate_preactivation(
         ),
         "external_run001_archive": KNOWN_EXTERNAL_ARCHIVE_BINDING,
         "gate_e_archive": KNOWN_GATE_E_ARCHIVE_BINDING,
-        "run001_failure_verifier": _file_binding(
-            failure_verifier_snapshot, FAILURE_VERIFIER_RELATIVE
+        "run001_failure_verifier_v1": _file_binding(
+            failure_verifier_v1_snapshot, FAILURE_VERIFIER_V1_RELATIVE
+        ),
+        "run001_failure_verifier_v2": _file_binding(
+            failure_verifier_v2_snapshot, FAILURE_VERIFIER_V2_RELATIVE
         ),
         "governance_tests": [
             _file_binding(snapshot, relative)
@@ -1685,6 +1761,14 @@ def _validate_preactivation(
             q4_attempt004_failure_verifier_snapshot,
             Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE,
         ),
+        "q4_attempt005_failure_closure": _file_binding(
+            q4_attempt005_failure_closure_snapshot,
+            Q4_ATTEMPT005_FAILURE_CLOSURE_RELATIVE,
+        ),
+        "q4_attempt005_failure_verifier": _file_binding(
+            q4_attempt005_failure_verifier_snapshot,
+            Q4_ATTEMPT005_FAILURE_VERIFIER_RELATIVE,
+        ),
         "mount_denial_semantics_erratum": _file_binding(
             mount_denial_semantics_erratum_snapshot,
             MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE,
@@ -1697,6 +1781,10 @@ def _validate_preactivation(
             home_containment_semantics_erratum_snapshot,
             HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE,
         ),
+        "run001_replay_isolation_semantics_erratum": _file_binding(
+            run001_replay_isolation_semantics_erratum_snapshot,
+            RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_RELATIVE,
+        ),
         "dataset": EXPECTED_DATASET_INPUTS,
     }
     if not _typed_equal(inputs, expected_inputs):
@@ -1706,8 +1794,14 @@ def _validate_preactivation(
         or external_archive_snapshot.sha256 != EXTERNAL_ARCHIVE_SHA256
         or gate_e_archive_snapshot.size != GATE_E_ARCHIVE_BYTES
         or gate_e_archive_snapshot.sha256 != GATE_E_ARCHIVE_SHA256
-        or failure_verifier_snapshot.size != KNOWN_FAILURE_VERIFIER_BINDING["bytes"]
-        or failure_verifier_snapshot.sha256 != KNOWN_FAILURE_VERIFIER_BINDING["sha256"]
+        or failure_verifier_v1_snapshot.size
+        != KNOWN_FAILURE_VERIFIER_V1_BINDING["bytes"]
+        or failure_verifier_v1_snapshot.sha256
+        != KNOWN_FAILURE_VERIFIER_V1_BINDING["sha256"]
+        or failure_verifier_v2_snapshot.size
+        != KNOWN_FAILURE_VERIFIER_V2_BINDING["bytes"]
+        or failure_verifier_v2_snapshot.sha256
+        != KNOWN_FAILURE_VERIFIER_V2_BINDING["sha256"]
         or repaired_pe_snapshot.size != REPAIRED_PE_BYTES
         or repaired_pe_snapshot.sha256 != REPAIRED_PE_SHA256
     ):
@@ -1728,6 +1822,7 @@ def _validate_preactivation(
         "q4_attempt002_failure_closure_replay",
         "q4_attempt003_failure_closure_replay",
         "q4_attempt004_failure_closure_replay",
+        "q4_attempt005_failure_closure_replay",
         "external_run001_archive_verified",
         "gate_e_archive_verified",
         "repaired_pe_proof",
@@ -1851,6 +1946,19 @@ def _validate_preactivation(
         },
     ):
         raise ValueError("Q4 attempt-004 failure-closure replay differs")
+    q4_attempt005_replay = qualification.get("q4_attempt005_failure_closure_replay")
+    if not _typed_equal(
+        q4_attempt005_replay,
+        {
+            "passed": True,
+            "exit_status": 0,
+            "stdout_bytes": EXPECTED_Q4_ATTEMPT005_FAILURE_REPLAY_STDOUT_BYTES,
+            "stdout_sha256": EXPECTED_Q4_ATTEMPT005_FAILURE_REPLAY_STDOUT_SHA256,
+            "stderr_sha256": EXPECTED_EMPTY_SHA256,
+            "result": EXPECTED_Q4_ATTEMPT005_FAILURE_REPLAY,
+        },
+    ):
+        raise ValueError("Q4 attempt-005 failure-closure replay differs")
     one_shot = qualification.get("one_shot_state")
     if type(one_shot) is not dict or set(one_shot) != {
         "observed_date_utc",
@@ -1917,6 +2025,7 @@ def validate_activation(
     amendment_2_receipt_path: Path,
     failure_closure_path: Path,
     archive_manifest_path: Path,
+    run001_failure_verifier_v2_path: Path,
     preactivation_qualification_path: Path,
     repaired_pe_path: Path,
     container_bind_repair_addendum_path: Path,
@@ -1928,9 +2037,12 @@ def validate_activation(
     q4_attempt003_failure_verifier_path: Path,
     q4_attempt004_failure_closure_path: Path,
     q4_attempt004_failure_verifier_path: Path,
+    q4_attempt005_failure_closure_path: Path,
+    q4_attempt005_failure_verifier_path: Path,
     mount_denial_semantics_erratum_path: Path,
     python_isolation_semantics_erratum_path: Path,
     home_containment_semantics_erratum_path: Path,
+    run001_replay_isolation_semantics_erratum_path: Path,
 ) -> dict[str, Any]:
     receipt_snapshot = _snapshot(receipt_path)
     receipt = _strict_json(receipt_snapshot, "activation receipt")
@@ -1945,7 +2057,8 @@ def validate_activation(
     archive_manifest_snapshot = _snapshot(archive_manifest_path)
     external_archive_snapshot = _snapshot(EXTERNAL_ARCHIVE_PATH)
     gate_e_archive_snapshot = _snapshot(GATE_E_ARCHIVE_PATH)
-    failure_verifier_snapshot = _snapshot(FAILURE_VERIFIER_PATH)
+    failure_verifier_v1_snapshot = _snapshot(FAILURE_VERIFIER_V1_PATH)
+    failure_verifier_v2_snapshot = _snapshot(run001_failure_verifier_v2_path)
     governance_test_snapshots = [_snapshot(path) for path in GOVERNANCE_TEST_PATHS]
     repaired_pe_snapshot = _snapshot(repaired_pe_path)
     gate_snapshot = _snapshot(GATE_PATH)
@@ -1977,6 +2090,12 @@ def validate_activation(
     q4_attempt004_failure_verifier_snapshot = _snapshot(
         q4_attempt004_failure_verifier_path
     )
+    q4_attempt005_failure_closure_snapshot = _snapshot(
+        q4_attempt005_failure_closure_path
+    )
+    q4_attempt005_failure_verifier_snapshot = _snapshot(
+        q4_attempt005_failure_verifier_path
+    )
     mount_denial_semantics_erratum_snapshot = _snapshot(
         mount_denial_semantics_erratum_path
     )
@@ -1985,6 +2104,9 @@ def validate_activation(
     )
     home_containment_semantics_erratum_snapshot = _snapshot(
         home_containment_semantics_erratum_path
+    )
+    run001_replay_isolation_semantics_erratum_snapshot = _snapshot(
+        run001_replay_isolation_semantics_erratum_path
     )
     preactivation_snapshot = _snapshot(preactivation_qualification_path)
 
@@ -2011,9 +2133,14 @@ def validate_activation(
     ):
         raise ValueError("Gate-E archive identity differs")
     _identity(
-        failure_verifier_snapshot,
-        KNOWN_FAILURE_VERIFIER_BINDING,
-        "run-001 failure verifier",
+        failure_verifier_v1_snapshot,
+        KNOWN_FAILURE_VERIFIER_V1_BINDING,
+        "run-001 failure verifier v1",
+    )
+    _identity(
+        failure_verifier_v2_snapshot,
+        KNOWN_FAILURE_VERIFIER_V2_BINDING,
+        "run-001 failure verifier v2",
     )
     try:
         amendment_snapshot.data.decode("utf-8", errors="strict")
@@ -2102,6 +2229,24 @@ def validate_activation(
         "Q4 attempt-004 failure verifier",
     )
     _identity(
+        q4_attempt005_failure_closure_snapshot,
+        {
+            "path": Q4_ATTEMPT005_FAILURE_CLOSURE_RELATIVE,
+            "sha256": Q4_ATTEMPT005_FAILURE_CLOSURE_SHA256,
+            "bytes": Q4_ATTEMPT005_FAILURE_CLOSURE_BYTES,
+        },
+        "Q4 attempt-005 failure closure",
+    )
+    _identity(
+        q4_attempt005_failure_verifier_snapshot,
+        {
+            "path": Q4_ATTEMPT005_FAILURE_VERIFIER_RELATIVE,
+            "sha256": Q4_ATTEMPT005_FAILURE_VERIFIER_SHA256,
+            "bytes": Q4_ATTEMPT005_FAILURE_VERIFIER_BYTES,
+        },
+        "Q4 attempt-005 failure verifier",
+    )
+    _identity(
         mount_denial_semantics_erratum_snapshot,
         {
             "path": MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE,
@@ -2128,6 +2273,15 @@ def validate_activation(
         },
         "home-containment semantics erratum",
     )
+    _identity(
+        run001_replay_isolation_semantics_erratum_snapshot,
+        {
+            "path": RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_RELATIVE,
+            "sha256": RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_SHA256,
+            "bytes": RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_BYTES,
+        },
+        "run-001 replay isolation semantics erratum",
+    )
 
     if not _typed_equal(
         bindings["preactivation_qualification"],
@@ -2149,7 +2303,8 @@ def validate_activation(
         archive_manifest_snapshot=archive_manifest_snapshot,
         external_archive_snapshot=external_archive_snapshot,
         gate_e_archive_snapshot=gate_e_archive_snapshot,
-        failure_verifier_snapshot=failure_verifier_snapshot,
+        failure_verifier_v1_snapshot=failure_verifier_v1_snapshot,
+        failure_verifier_v2_snapshot=failure_verifier_v2_snapshot,
         governance_test_snapshots=governance_test_snapshots,
         repaired_pe_snapshot=repaired_pe_snapshot,
         gate_snapshot=gate_snapshot,
@@ -2173,6 +2328,10 @@ def validate_activation(
         q4_attempt004_failure_verifier_snapshot=(
             q4_attempt004_failure_verifier_snapshot
         ),
+        q4_attempt005_failure_closure_snapshot=(q4_attempt005_failure_closure_snapshot),
+        q4_attempt005_failure_verifier_snapshot=(
+            q4_attempt005_failure_verifier_snapshot
+        ),
         mount_denial_semantics_erratum_snapshot=(
             mount_denial_semantics_erratum_snapshot
         ),
@@ -2181,6 +2340,9 @@ def validate_activation(
         ),
         home_containment_semantics_erratum_snapshot=(
             home_containment_semantics_erratum_snapshot
+        ),
+        run001_replay_isolation_semantics_erratum_snapshot=(
+            run001_replay_isolation_semantics_erratum_snapshot
         ),
     )
     if bindings["governance_commit"] != governance_commit:
@@ -2219,6 +2381,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--amendment-2-receipt", type=Path, required=True)
     parser.add_argument("--failure-closure", type=Path, required=True)
     parser.add_argument("--archive-manifest", type=Path, required=True)
+    parser.add_argument("--run001-failure-verifier-v2", type=Path, required=True)
     parser.add_argument("--preactivation-qualification", type=Path, required=True)
     parser.add_argument("--repaired-pe", type=Path, required=True)
     parser.add_argument("--container-bind-repair-addendum", type=Path, required=True)
@@ -2230,12 +2393,17 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--q4-attempt003-failure-verifier", type=Path, required=True)
     parser.add_argument("--q4-attempt004-failure-closure", type=Path, required=True)
     parser.add_argument("--q4-attempt004-failure-verifier", type=Path, required=True)
+    parser.add_argument("--q4-attempt005-failure-closure", type=Path, required=True)
+    parser.add_argument("--q4-attempt005-failure-verifier", type=Path, required=True)
     parser.add_argument("--mount-denial-semantics-erratum", type=Path, required=True)
     parser.add_argument(
         "--python-isolation-semantics-erratum", type=Path, required=True
     )
     parser.add_argument(
         "--home-containment-semantics-erratum", type=Path, required=True
+    )
+    parser.add_argument(
+        "--run001-replay-isolation-semantics-erratum", type=Path, required=True
     )
     parser.add_argument("--output", type=Path)
     return parser.parse_args()
@@ -2264,6 +2432,7 @@ def main() -> None:
         args.amendment_2_receipt,
         args.failure_closure,
         args.archive_manifest,
+        args.run001_failure_verifier_v2,
         args.preactivation_qualification,
         args.repaired_pe,
         args.container_bind_repair_addendum,
@@ -2275,9 +2444,12 @@ def main() -> None:
         args.q4_attempt003_failure_verifier,
         args.q4_attempt004_failure_closure,
         args.q4_attempt004_failure_verifier,
+        args.q4_attempt005_failure_closure,
+        args.q4_attempt005_failure_verifier,
         args.mount_denial_semantics_erratum,
         args.python_isolation_semantics_erratum,
         args.home_containment_semantics_erratum,
+        args.run001_replay_isolation_semantics_erratum,
     )
     rendered = json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n"
     if args.output is not None:
