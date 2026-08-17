@@ -47,10 +47,15 @@ def test_run002_identity_paths_and_override_boundaries_are_fixed() -> None:
     assert 'exec 9>>"${SIMULATOR_LOCK_PATH}"' in SOURCE
     assert 'exec 9>"${SIMULATOR_LOCK_PATH}"' not in SOURCE
     for injection in (
-        "PYTHONOPTIMIZE",
-        "PYTEST_ADDOPTS",
-        "PYTEST_PLUGINS",
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD",
+        "APPTAINER*",
+        "SINGULARITY*",
+        "LD_*",
+        "GIT_*",
+        "PYTHON*",
+        "PYTEST*",
+        "BASH_ENV",
+        "BASHOPTS",
+        "SHELLOPTS",
     ):
         assert injection in SOURCE
     assert "export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1" in SOURCE
@@ -64,6 +69,8 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
         "--amendment-2-receipt",
         "--failure-closure",
         "--archive-manifest",
+        "--container-bind-repair-addendum",
+        "--q3-attempt001-failure-closure",
         "--preactivation-qualification",
         "--repaired-pe",
     )
@@ -71,7 +78,7 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
         re.findall(r"^\s+(--[a-z0-9-]+)\s", gate_argv, flags=re.MULTILINE)
     )
     assert observed_flags == expected_flags
-    assert '"${CS_PYTHON}" -I -B' in gate_argv
+    assert "run_cs_python -I -B" in gate_argv
     assert '"${repo_root}/${M4_RUN002_GATE_RELATIVE}"' in gate_argv
     assert SOURCE.count('"${activation_gate_argv[@]}"') == 2
 
@@ -132,7 +139,7 @@ def test_consumed_run001_claim_failure_closure_and_archive_are_read_only_gates()
     verifier = _section(
         "verify_prior_run001_failure() {", "\n}\n\nverify_sdk_identity"
     )
-    assert '"${CS_PYTHON}" -I -B' in verifier
+    assert "run_cs_python -I -B" in verifier
     assert '--closure "${repo_root}/${M4_RUN001_FAILURE_CLOSURE_RELATIVE}"' in verifier
     assert '--manifest "${repo_root}/${M4_RUN001_ARCHIVE_MANIFEST_RELATIVE}"' in verifier
     assert '--archive "${RUN001_FAILURE_ARCHIVE_PATH}"' in verifier
@@ -244,6 +251,8 @@ def test_source_and_pre_run_manifests_bind_all_new_custody_inputs() -> None:
         "M4_AMENDMENT_3_RELATIVE",
         "M4_AMENDMENT_3_FREEZE_RELATIVE",
         "M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE",
+        "M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE",
+        "M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE",
         "M4_RUN001_FAILURE_CLOSURE_RELATIVE",
         "M4_RUN001_ARCHIVE_MANIFEST_RELATIVE",
         "M4_RUN001_FAILURE_VERIFIER_RELATIVE",
@@ -280,6 +289,8 @@ def test_each_retained_invocation_carries_new_governance_and_failure_custody() -
         "M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md",
         "m4_sparse_multicast_amendment_3_freeze_v1.json",
         "M4_RUN002_PREACTIVATION_QUALIFICATION.json",
+        "M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md",
+        "M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json",
         "M4_RUN001_FAILURE_CLOSURE.json",
         "M4_RUN001_FAILURE_ARCHIVE_MANIFEST.json",
         "M4_RUN001_FAILURE_VERIFIER.py",
@@ -344,7 +355,7 @@ def test_timer_free_qualification_precedes_conditional_pssp_retained_sequence() 
     assert verify_qualification < retained_start < aggregate < verification
 
 
-def test_focused_suite_is_the_exact_fourteen_module_contract() -> None:
+def test_focused_suite_is_the_exact_fifteen_module_contract() -> None:
     focused = _section('"focused-tests"', '--junitxml=')
     modules = re.findall(r'"\$\{repo_root\}/(tests/[^"]+\.py)"', focused)
     assert modules == [
@@ -361,15 +372,16 @@ def test_focused_suite_is_the_exact_fourteen_module_contract() -> None:
         "tests/test_experiment006_m4_run001_failure_closure.py",
         "tests/test_experiment006_m4_preregistration_amendment_3.py",
         "tests/test_experiment006_m4_run002_activation_gate.py",
+        "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
         "tests/test_experiment006_m4_run002_wrapper.py",
     ]
     assert '--verify-junit "${campaign_root}/records/focused-tests.junit.xml"' in SOURCE
-    assert "readonly EXPECTED_FOCUSED_TEST_COUNT=256" in SOURCE
+    assert "readonly EXPECTED_FOCUSED_TEST_COUNT=276" in SOURCE
     assert (
         r'RESULT_JSON={\"errors\":0,\"failures\":0,\"skipped\":0,'
         r'\"tests\":${EXPECTED_FOCUSED_TEST_COUNT}}'
     ) in SOURCE
-    assert "exactly 256 all-pass tests" in SOURCE
+    assert "exactly 276 all-pass tests" in SOURCE
 
 
 def test_git_custody_separates_inactive_qualification_from_active_receipt() -> None:
@@ -392,7 +404,7 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
     ):
         assert control in receipt_parser
     assert (
-        '"${CS_PYTHON}" -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}"'
+        'run_cs_python -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}"'
         in custody
     )
     assert "HEAD^^^" in custody
@@ -415,19 +427,21 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         custody.index("mapfile -t activation_changes")
     ]
     assert '[[ "${#governance_changes[@]}" -eq 7 ]]' in governance
-    expected_g3_checks = (
-        "${M4_AMENDMENT_3_RELATIVE}",
+    expected_g4_checks = (
+        "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}",
         "${M4_RUN002_WRAPPER_RELATIVE}",
         "${M4_RUN002_GATE_RELATIVE}",
-        "${M4_AMENDMENT_3_FREEZE_RELATIVE}",
-        "tests/test_experiment006_m4_preregistration_amendment_3.py",
+        "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}",
         "tests/test_experiment006_m4_run002_activation_gate.py",
+        "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
         "tests/test_experiment006_m4_run002_wrapper.py",
     )
-    for index, check in enumerate(expected_g3_checks):
+    for index, check in enumerate(expected_g4_checks):
         assert f'governance_changes[{index}]}}" == ' in governance
         assert check in governance
     assert governance.count("governance_changes[") == 8
+    assert "HEAD^^^^" in custody
+    assert "33deff448d313e99e7e443aa8ea8cdb60d823c2a" in SOURCE
     for path in (
         "experiments/006_cho105_sparse_wse/"
         "M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md",
@@ -451,3 +465,75 @@ def test_no_retry_overwrite_calibration_or_physical_wse_path_exists() -> None:
     assert '[[ ! -e "${out_path}" && ! -L "${out_path}" ]]' in SOURCE
     assert '[[ ! -e "${invocation_root}" && ! -L "${invocation_root}" ]]' in SOURCE
     assert "physical WSE-3" not in SOURCE
+
+
+def test_every_cs_python_execution_uses_one_fail_closed_container_helper() -> None:
+    helper = _section("run_cs_python() {", "\n}\n\nverify_prior_run001_failure() {")
+    assert len(
+        re.findall(r'^\s*run_cs_python (?:-I|-B)', SOURCE, flags=re.MULTILINE)
+    ) == 15
+    assert not re.search(
+        r'^\s*"\$\{CS_PYTHON\}"\s+(?:-I|-B)', SOURCE, flags=re.MULTILINE
+    )
+    assert helper.count('"${CS_PYTHON}" "$@"') == 1
+    assert helper.count("/usr/bin/env -i") == 1
+    assert 'cd -- "${repo_root}"' in helper
+
+
+def test_cs_python_helper_has_only_the_probe_qualified_exact_binds() -> None:
+    expected = (
+        'readonly CS_PYTHON_BINDPATH="${RUN001_FAILURE_ARCHIVE_PATH}:'
+        '${RUN001_FAILURE_ARCHIVE_PATH}:ro,${RUN001_CLAIM_PATH}:'
+        '${RUN001_CLAIM_PATH}:ro,${SDK_DIRECTORY}:${SDK_DIRECTORY}:ro"'
+    )
+    assert expected in SOURCE
+    assert "${repo_root}:${repo_root}" not in SOURCE
+    assert "/home/ubuntu:/home/ubuntu" not in SOURCE
+    helper = _section("run_cs_python() {", "\n}\n\nverify_prior_run001_failure() {")
+    assert 'APPTAINER_BINDPATH="${CS_PYTHON_BINDPATH}"' in helper
+    assert helper.count("APPTAINER_BINDPATH=") == 1
+
+
+def test_cs_python_helper_uses_a_fixed_minimal_environment() -> None:
+    helper = _section("run_cs_python() {", "\n}\n\nverify_prior_run001_failure() {")
+    for assignment in (
+        "HOME=/home/ubuntu",
+        "USER=ubuntu",
+        "LOGNAME=ubuntu",
+        'PATH="${TRUSTED_HOST_PATH}"',
+        "LC_ALL=C",
+        "LANG=C",
+        "TMPDIR=/tmp",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "PYTHONNOUSERSITE=1",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
+        "APPTAINERENV_PYTHONDONTWRITEBYTECODE=1",
+        "APPTAINERENV_PYTHONNOUSERSITE=1",
+        "APPTAINERENV_PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
+    ):
+        assert assignment in helper
+    assert 'TRUSTED_HOST_PATH="/usr/bin:/bin"' in SOURCE
+    assert 'export PATH="${TRUSTED_HOST_PATH}"' in SOURCE
+
+
+def test_outer_env_i_and_imported_function_contract_is_fail_closed() -> None:
+    guard = SOURCE[: SOURCE.index("die() {")]
+    assert 'if [[ -n "$(declare -F)" ]]; then' in guard
+    assert "builtin printf" in guard
+    assert "exit 2" in guard
+    for exact in (
+        '[[ "${HOME-}" == "/home/ubuntu" ]]',
+        '[[ "${USER-}" == "ubuntu" ]]',
+        '[[ "${LOGNAME-}" == "ubuntu" ]]',
+        '[[ "${PATH-}" == "${TRUSTED_HOST_PATH}" ]]',
+        "[[ \"${IFS}\" == $' \\t\\n' ]]",
+    ):
+        assert exact in SOURCE
+    for injection in (
+        "BASH_FUNC_*",
+        "BASH_XTRACEFD",
+        "PROMPT_COMMAND",
+        "PS4",
+        "IFS",
+    ):
+        assert injection in SOURCE

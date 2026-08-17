@@ -45,7 +45,14 @@ REPAIRED_PE_RELATIVE = (
 )
 PREACTIVATION_RELATIVE = (
     "provenance/qualifications/"
-    "m4_sparse_multicast_run002_preactivation_v1.json"
+    "m4_sparse_multicast_run002_preactivation_v2.json"
+)
+CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE = (
+    "experiments/006_cho105_sparse_wse/"
+    "M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_2026-08-17.md"
+)
+Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE = (
+    "provenance/m4/m4_run002_q3_attempt001_failure_closure_v1.json"
 )
 GATE_RELATIVE = (
     "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py"
@@ -62,6 +69,7 @@ FAILURE_VERIFIER_RELATIVE = "tools/verify_m4_v2_run001_failure_closure.py"
 GOVERNANCE_TEST_RELATIVES = [
     "tests/test_experiment006_m4_preregistration_amendment_3.py",
     "tests/test_experiment006_m4_run002_activation_gate.py",
+    "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
     "tests/test_experiment006_m4_run002_wrapper.py",
 ]
 RECEIPT_RELATIVE = (
@@ -102,6 +110,14 @@ REPAIRED_PE_BYTES = 30800
 REPAIRED_PE_SHA256 = (
     "c1b3459769d9c957c50512870174596e82235eb233b93c0bc5c4468d4541a2b2"
 )
+CONTAINER_BIND_REPAIR_ADDENDUM_BYTES = 9912
+CONTAINER_BIND_REPAIR_ADDENDUM_SHA256 = (
+    "9b4d04e98791089009b71361709f9ee55e0a463b9e885acc5f100c05e5e5eac9"
+)
+Q3_ATTEMPT001_FAILURE_CLOSURE_BYTES = 9609
+Q3_ATTEMPT001_FAILURE_CLOSURE_SHA256 = (
+    "a23a399a7a5a57428455c0ea466e6d4c0e5a023cd010d0a057c797a44837d247"
+)
 
 GATE_PATH = Path(__file__).absolute()
 REPOSITORY_ROOT = GATE_PATH.parents[2]
@@ -112,6 +128,12 @@ FAILURE_VERIFIER_PATH = REPOSITORY_ROOT / FAILURE_VERIFIER_RELATIVE
 GOVERNANCE_TEST_PATHS = [
     REPOSITORY_ROOT / relative for relative in GOVERNANCE_TEST_RELATIVES
 ]
+CONTAINER_BIND_REPAIR_ADDENDUM_PATH = (
+    REPOSITORY_ROOT / CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE
+)
+Q3_ATTEMPT001_FAILURE_CLOSURE_PATH = (
+    REPOSITORY_ROOT / Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE
+)
 
 _AUTHORITY_KEYS = (
     "owner_review_completed",
@@ -271,9 +293,36 @@ EXPECTED_PREACTIVATION_ENVIRONMENT = {
             "d6c4cf9ac6932855cd72d7ea22e343bc9e70eeca48646aaa43f5c7559e4ecfb9"
         ),
     },
-    "governance_python_launcher": "cs_python -I -B",
-    "pytest_python_launcher": "cs_python -B",
-    "host_only_python_launcher": "cs_python -B",
+    "governance_python_launcher": "run_cs_python -I -B",
+    "pytest_python_launcher": "run_cs_python -B",
+    "host_only_python_launcher": "run_cs_python -B",
+    "wrapper_outer_env_i": {
+        "HOME": "/home/ubuntu",
+        "USER": "ubuntu",
+        "LOGNAME": "ubuntu",
+        "PATH": "/usr/bin:/bin",
+    },
+    "cs_python_helper": {
+        "working_directory": "repository-root",
+        "launcher": "/usr/bin/env -i",
+        "binds": [
+            {"path_role": "external-run001-archive", "type": "file", "mode": "ro"},
+            {"path_role": "run001-claim", "type": "directory", "mode": "ro"},
+            {"path_role": "frozen-sdk-directory", "type": "directory", "mode": "ro"},
+        ],
+        "repository_root_access": "rw-via-frozen-launcher-pwd-bind",
+        "broad_home_bind": False,
+        "normal_python_controls": {
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONNOUSERSITE": "1",
+            "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        },
+        "apptainerenv_python_controls": {
+            "APPTAINERENV_PYTHONDONTWRITEBYTECODE": "1",
+            "APPTAINERENV_PYTHONNOUSERSITE": "1",
+            "APPTAINERENV_PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        },
+    },
     "python_optimize_unset": True,
     "pytest_addopts_unset": True,
     "pytest_plugins_unset": True,
@@ -320,9 +369,10 @@ EXPECTED_FOCUSED_MODULES = [
     "tests/test_experiment006_m4_run001_failure_closure.py",
     "tests/test_experiment006_m4_preregistration_amendment_3.py",
     "tests/test_experiment006_m4_run002_activation_gate.py",
+    "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
     "tests/test_experiment006_m4_run002_wrapper.py",
 ]
-EXPECTED_FOCUSED_TEST_COUNT = 256
+EXPECTED_FOCUSED_TEST_COUNT = 276
 EXPECTED_PREACTIVATION_AUTHORITY = {
     "compile_authorized": False,
     "materialization_authorized": False,
@@ -404,6 +454,61 @@ EXPECTED_RUN002_RESULTS_ABSENCE = {
     "path": "results/m4-v2-run-002",
     "exists": False,
     "symlink": False,
+}
+EXPECTED_CONTAINER_BIND_LEDGER_FIXED = {
+    "schema": "waferqeq.m4-run002-container-bind-qualification-v1",
+    "helper": "run_cs_python",
+    "host_working_directory": "repository-root",
+    "launcher": "/usr/bin/env -i",
+    "external_run001_archive": {
+        "path_role": "external-run001-archive",
+        "type": "file",
+        "mode": "ro",
+        "inside_visible": True,
+        "inside_bytes": EXTERNAL_ARCHIVE_BYTES,
+        "inside_sha256": EXTERNAL_ARCHIVE_SHA256,
+        "write_rejected_with_erofs": True,
+    },
+    "run001_claim": {
+        "path_role": "run001-claim",
+        "type": "directory",
+        "mode": "ro",
+        "inside_visible": True,
+        "inside_mode": "0500",
+        "claim_txt_sha256": (
+            "6e05d336f8408dded17182d38b6287953a559347db5893e0accdbc4cd3e45346"
+        ),
+        "activation_gate_sha256": (
+            "3e658c34489750a19863b3ab23cb954361eaad04b230f99f24e8e2f20a727992"
+        ),
+        "write_rejected_with_erofs": True,
+    },
+    "sdk_directory": {
+        "path_role": "frozen-sdk-directory",
+        "type": "directory",
+        "mode": "ro",
+        "inside_visible": True,
+        "sif_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT[
+            "sdk_artifact_sha256"
+        ],
+        "cs_python_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT[
+            "launcher_sha256"
+        ]["cs_python"],
+        "cslc_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT[
+            "launcher_sha256"
+        ]["cslc"],
+        "sdk_debug_shell_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT[
+            "launcher_sha256"
+        ]["sdk_debug_shell"],
+        "write_rejected_with_erofs": True,
+    },
+    "repository_root_pwd_bind": {
+        "type": "directory",
+        "mode": "rw",
+        "source": "frozen-launcher-pwd-bind",
+    },
+    "broad_home_bind_present": False,
+    "unbound_home_control_visible": False,
 }
 EXPECTED_PROCESS_PATTERN_CLASSES = [
     {
@@ -912,6 +1017,67 @@ def _validate_repaired_pe(snapshot: _Snapshot) -> None:
         raise ValueError("repaired PE reverse normalization differs")
 
 
+def _validate_container_bind_contract(
+    value: object, junit_sha256: object
+) -> None:
+    if type(value) is not dict:
+        raise ValueError("container-bind qualification ledger differs")
+    record = value
+    expected_keys = set(EXPECTED_CONTAINER_BIND_LEDGER_FIXED) | {
+        "repository_root_persistence"
+    }
+    if set(record) != expected_keys:
+        raise ValueError("container-bind qualification ledger differs")
+    for key, expected in EXPECTED_CONTAINER_BIND_LEDGER_FIXED.items():
+        if not _typed_equal(record.get(key), expected):
+            raise ValueError(
+                f"container-bind qualification field differs: {key}"
+            )
+    persistence = record.get("repository_root_persistence")
+    if type(persistence) is not dict or set(persistence) != {
+        "qualified_output",
+        "focused_tests_junit",
+        "both_persisted_and_host_rehashed",
+    }:
+        raise ValueError("repository-root persistence ledger differs")
+    if persistence.get("both_persisted_and_host_rehashed") is not True:
+        raise ValueError("repository-root persistence was not demonstrated")
+    for name, path_role in (
+        ("qualified_output", "qualified-output-probe"),
+        ("focused_tests_junit", "focused-tests-junit"),
+    ):
+        artifact = persistence.get(name)
+        if type(artifact) is not dict or set(artifact) != {
+            "path_role",
+            "inside_bytes",
+            "inside_sha256",
+            "host_bytes",
+            "host_sha256",
+            "persisted",
+            "host_rehashed",
+        }:
+            raise ValueError(f"repository-root artifact ledger differs: {name}")
+        inside_bytes = artifact.get("inside_bytes")
+        host_bytes = artifact.get("host_bytes")
+        inside_sha256 = artifact.get("inside_sha256")
+        host_sha256 = artifact.get("host_sha256")
+        if (
+            artifact.get("path_role") != path_role
+            or type(inside_bytes) is not int
+            or inside_bytes <= 0
+            or type(host_bytes) is not int
+            or host_bytes != inside_bytes
+            or not _digest(inside_sha256)
+            or host_sha256 != inside_sha256
+            or artifact.get("persisted") is not True
+            or artifact.get("host_rehashed") is not True
+        ):
+            raise ValueError(f"repository-root artifact evidence differs: {name}")
+    junit = persistence["focused_tests_junit"]
+    if junit["host_sha256"] != junit_sha256:
+        raise ValueError("persisted JUnit digest differs from test qualification")
+
+
 def _validate_preactivation(
     record: dict[str, Any],
     *,
@@ -926,6 +1092,8 @@ def _validate_preactivation(
     repaired_pe_snapshot: _Snapshot,
     gate_snapshot: _Snapshot,
     wrapper_snapshot: _Snapshot,
+    container_bind_repair_addendum_snapshot: _Snapshot,
+    q3_attempt001_failure_closure_snapshot: _Snapshot,
 ) -> str:
     if set(record) != {
         "schema",
@@ -945,7 +1113,7 @@ def _validate_preactivation(
         record.get("schema")
         != "waferqeq.m4-sparse-multicast-run002-preactivation-qualification"
         or type(record.get("version")) is not int
-        or record["version"] != 1
+        or record["version"] != 2
         or record.get("status") != "compiler-free-run002-preactivation-passed"
     ):
         raise ValueError("preactivation qualification schema/status differs")
@@ -1021,6 +1189,14 @@ def _validate_preactivation(
         "repaired_pe": KNOWN_REPAIRED_PE_BINDING,
         "activation_gate": _file_binding(gate_snapshot, GATE_RELATIVE),
         "wrapper": _file_binding(wrapper_snapshot, WRAPPER_RELATIVE),
+        "container_bind_repair_addendum": _file_binding(
+            container_bind_repair_addendum_snapshot,
+            CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE,
+        ),
+        "q3_attempt001_failure_closure": _file_binding(
+            q3_attempt001_failure_closure_snapshot,
+            Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE,
+        ),
         "dataset": EXPECTED_DATASET_INPUTS,
     }
     if not _typed_equal(inputs, expected_inputs):
@@ -1059,6 +1235,7 @@ def _validate_preactivation(
         "host_only_sha256",
         "one_shot_state",
         "live_process_census",
+        "container_bind_contract",
     }:
         raise ValueError("preactivation qualification ledger differs")
     for flag in (
@@ -1114,6 +1291,10 @@ def _validate_preactivation(
         raise ValueError("preactivation host oracle differs")
     if qualification.get("host_only_sha256") != EXPECTED_HOST_ONLY_SHA256:
         raise ValueError("preactivation host-only digest differs")
+    _validate_container_bind_contract(
+        qualification.get("container_bind_contract"),
+        qualification.get("junit_sha256"),
+    )
     replay = qualification.get("run001_failure_closure_replay")
     if not _typed_equal(
         replay,
@@ -1200,6 +1381,8 @@ def validate_activation(
     archive_manifest_path: Path,
     preactivation_qualification_path: Path,
     repaired_pe_path: Path,
+    container_bind_repair_addendum_path: Path,
+    q3_attempt001_failure_closure_path: Path,
 ) -> dict[str, Any]:
     receipt_snapshot = _snapshot(receipt_path)
     receipt = _strict_json(receipt_snapshot, "activation receipt")
@@ -1221,6 +1404,12 @@ def validate_activation(
     repaired_pe_snapshot = _snapshot(repaired_pe_path)
     gate_snapshot = _snapshot(GATE_PATH)
     wrapper_snapshot = _snapshot(WRAPPER_PATH)
+    container_bind_repair_addendum_snapshot = _snapshot(
+        container_bind_repair_addendum_path
+    )
+    q3_attempt001_failure_closure_snapshot = _snapshot(
+        q3_attempt001_failure_closure_path
+    )
     preactivation_snapshot = _snapshot(preactivation_qualification_path)
 
     _identity(amendment_snapshot, KNOWN_AMENDMENT_3_BINDING, "Amendment 3")
@@ -1255,6 +1444,24 @@ def validate_activation(
     except UnicodeDecodeError as exc:
         raise ValueError("Amendment 3 is not strict UTF-8") from exc
     _validate_repaired_pe(repaired_pe_snapshot)
+    _identity(
+        container_bind_repair_addendum_snapshot,
+        {
+            "path": CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE,
+            "sha256": CONTAINER_BIND_REPAIR_ADDENDUM_SHA256,
+            "bytes": CONTAINER_BIND_REPAIR_ADDENDUM_BYTES,
+        },
+        "container-bind repair addendum",
+    )
+    _identity(
+        q3_attempt001_failure_closure_snapshot,
+        {
+            "path": Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE,
+            "sha256": Q3_ATTEMPT001_FAILURE_CLOSURE_SHA256,
+            "bytes": Q3_ATTEMPT001_FAILURE_CLOSURE_BYTES,
+        },
+        "Q3 attempt-001 failure closure",
+    )
 
     if not _typed_equal(
         bindings["preactivation_qualification"],
@@ -1283,6 +1490,12 @@ def validate_activation(
         repaired_pe_snapshot=repaired_pe_snapshot,
         gate_snapshot=gate_snapshot,
         wrapper_snapshot=wrapper_snapshot,
+        container_bind_repair_addendum_snapshot=(
+            container_bind_repair_addendum_snapshot
+        ),
+        q3_attempt001_failure_closure_snapshot=(
+            q3_attempt001_failure_closure_snapshot
+        ),
     )
     if bindings["governance_commit"] != governance_commit:
         raise ValueError("governance commit binding differs")
@@ -1324,6 +1537,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--archive-manifest", type=Path, required=True)
     parser.add_argument("--preactivation-qualification", type=Path, required=True)
     parser.add_argument("--repaired-pe", type=Path, required=True)
+    parser.add_argument(
+        "--container-bind-repair-addendum", type=Path, required=True
+    )
+    parser.add_argument(
+        "--q3-attempt001-failure-closure", type=Path, required=True
+    )
     parser.add_argument("--output", type=Path)
     return parser.parse_args()
 
@@ -1353,6 +1572,8 @@ def main() -> None:
         args.archive_manifest,
         args.preactivation_qualification,
         args.repaired_pe,
+        args.container_bind_repair_addendum,
+        args.q3_attempt001_failure_closure,
     )
     rendered = json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n"
     if args.output is not None:

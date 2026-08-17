@@ -1,13 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export LC_ALL=C
-export PYTHONDONTWRITEBYTECODE=1
+if [[ -n "$(declare -F)" ]]; then
+  builtin printf '%s\n' 'ERROR: Imported shell functions are forbidden.' >&2
+  exit 2
+fi
 
 die() {
   printf 'ERROR: %s\n' "$*" >&2
   exit 2
 }
+
+readonly TRUSTED_HOST_PATH="/usr/bin:/bin"
+[[ "${HOME-}" == "/home/ubuntu" ]] \
+  || die "Initial HOME differs from the frozen env-i launch contract."
+[[ "${USER-}" == "ubuntu" ]] \
+  || die "Initial USER differs from the frozen env-i launch contract."
+[[ "${LOGNAME-}" == "ubuntu" ]] \
+  || die "Initial LOGNAME differs from the frozen env-i launch contract."
+[[ "${PATH-}" == "${TRUSTED_HOST_PATH}" ]] \
+  || die "Initial PATH differs from the frozen env-i launch contract."
+[[ "${IFS}" == $' \t\n' ]] \
+  || die "Initial IFS differs from the frozen shell contract."
+export PATH="${TRUSTED_HOST_PATH}"
+export LC_ALL=C
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 repo_root="$(cd -- "${script_dir}/../.." && pwd -P)"
@@ -31,30 +47,21 @@ for utility in realpath sha256sum find sort xargs cmp tee grep cp chmod git date
 done
 [[ "${KEEP_SIMFAB_TRACE:-0}" == "0" ]] \
   || die "M4 requires simulator instruction tracing to remain suppressed."
-for injection in \
-  PYTHONPATH \
-  PYTHONHOME \
-  PYTHONSTARTUP \
-  PYTHONINSPECT \
-  PYTHONUSERBASE \
-  PYTHONOPTIMIZE; do
-  [[ -z "${!injection+x}" ]] \
-    || die "Python startup injection variable is forbidden: ${injection}"
+for injection in $(compgen -e); do
+  case "${injection}" in
+    APPTAINER*|SINGULARITY*|LD_*|GIT_*|PYTHON*|PYTEST*|BASH_FUNC_*|BASH_ENV|BASHOPTS|SHELLOPTS|BASH_XTRACEFD|PROMPT_COMMAND|PS4|IFS|ENV|CDPATH|GLOBIGNORE)
+      die "Inherited process/container injection variable is forbidden: ${injection}"
+      ;;
+  esac
 done
-for injection in \
-  PYTEST_ADDOPTS \
-  PYTEST_PLUGINS \
-  PYTEST_DISABLE_PLUGIN_AUTOLOAD; do
-  [[ -z "${!injection+x}" ]] \
-    || die "Pytest injection variable is forbidden: ${injection}"
-done
+export PYTHONDONTWRITEBYTECODE=1
 export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
 
 readonly WIDTH=15
 readonly HEIGHT=7
 readonly N=105
 readonly MAX_DEGREE=66
-readonly EXPECTED_FOCUSED_TEST_COUNT=256
+readonly EXPECTED_FOCUSED_TEST_COUNT=276
 readonly FROZEN_SDK_ARTIFACT_PATH="/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif"
 readonly EXPECTED_SDK_ARTIFACT_SHA256="4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"
 readonly EXPECTED_CS_PYTHON_SHA256="62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6"
@@ -71,6 +78,7 @@ readonly DATASET_SOURCE_EVIDENCE_SHA256="9f11bf576310804b3456802f37249a2e504bcb2
 readonly RUN001_FAILURE_CLOSURE_COMMIT="c24ec9955f330a81c912a9005d00d938fe83898a"
 readonly REPAIRED_SCIENTIFIC_SOURCE_COMMIT="aac03152703fc91c3d9af7e5cb2ff291289f10a6"
 readonly PRIOR_RUN001_ACTIVATION_COMMIT="478a8079a58af174afd9df70656c5badb7a4f3de"
+readonly RUN002_G3_COMMIT="33deff448d313e99e7e443aa8ea8cdb60d823c2a"
 readonly RUN001_CLAIM_SHA256="6e05d336f8408dded17182d38b6287953a559347db5893e0accdbc4cd3e45346"
 readonly RUN001_GATE_SHA256="3e658c34489750a19863b3ab23cb954361eaad04b230f99f24e8e2f20a727992"
 readonly RUN001_FAILURE_CLOSURE_SHA256="881587d63b9992c04e4d7f8c51e12d78a595c1cb110cd56462556fc5eddc60c2"
@@ -86,7 +94,9 @@ readonly M4_AMENDMENT_2_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MU
 readonly M4_AMENDMENT_2_FREEZE_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_amendment_2_freeze_v1.json"
 readonly M4_AMENDMENT_3_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md"
 readonly M4_AMENDMENT_3_FREEZE_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
-readonly M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/qualifications/m4_sparse_multicast_run002_preactivation_v1.json"
+readonly M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json"
+readonly M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE="experiments/006_cho105_sparse_wse/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_2026-08-17.md"
+readonly M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_run002_q3_attempt001_failure_closure_v1.json"
 readonly M4_RUN001_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_v2_run001_failure_closure_v1.json"
 readonly M4_RUN001_ARCHIVE_MANIFEST_RELATIVE="provenance/m4/run001-evidence/m4_v2_run001_failure_archive_manifest_v1.json"
 readonly M4_RUN001_FAILURE_VERIFIER_RELATIVE="tools/verify_m4_v2_run001_failure_closure.py"
@@ -220,6 +230,29 @@ RUN001_FAILURE_ARCHIVE_PATH="$(realpath -e -- "${run001_archive_candidate}")"
 [[ "${RUN001_FAILURE_ARCHIVE_PATH}" == "${run001_archive_candidate}" ]] \
   || die "The sealed run-001 failure archive resolved away from its fixed sibling path."
 readonly RUN001_FAILURE_ARCHIVE_PATH
+readonly CS_PYTHON_BINDPATH="${RUN001_FAILURE_ARCHIVE_PATH}:${RUN001_FAILURE_ARCHIVE_PATH}:ro,${RUN001_CLAIM_PATH}:${RUN001_CLAIM_PATH}:ro,${SDK_DIRECTORY}:${SDK_DIRECTORY}:ro"
+
+run_cs_python() {
+  (
+    cd -- "${repo_root}"
+    /usr/bin/env -i \
+      HOME=/home/ubuntu \
+      USER=ubuntu \
+      LOGNAME=ubuntu \
+      PATH="${TRUSTED_HOST_PATH}" \
+      LC_ALL=C \
+      LANG=C \
+      TMPDIR=/tmp \
+      PYTHONDONTWRITEBYTECODE=1 \
+      PYTHONNOUSERSITE=1 \
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+      APPTAINER_BINDPATH="${CS_PYTHON_BINDPATH}" \
+      APPTAINERENV_PYTHONDONTWRITEBYTECODE=1 \
+      APPTAINERENV_PYTHONNOUSERSITE=1 \
+      APPTAINERENV_PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+      "${CS_PYTHON}" "$@"
+  )
+}
 
 verify_prior_run001_failure() {
   local claim_members=()
@@ -276,7 +309,7 @@ verify_prior_run001_failure() {
       || die "A run-001 failure-closure control digest differs: ${relative}"
   done
   result="$(
-    "${CS_PYTHON}" -I -B \
+    run_cs_python -I -B \
       "${repo_root}/${M4_RUN001_FAILURE_VERIFIER_RELATIVE}" \
       --closure "${repo_root}/${M4_RUN001_FAILURE_CLOSURE_RELATIVE}" \
       --manifest "${repo_root}/${M4_RUN001_ARCHIVE_MANIFEST_RELATIVE}" \
@@ -300,12 +333,14 @@ verify_prior_run001_failure
 # precondition. The first gate and Git-custody check happen before the new
 # machine-global claim; the consumed run-001 claim is only read and verified.
 activation_gate_argv=(
-  "${CS_PYTHON}" -I -B "${repo_root}/${M4_RUN002_GATE_RELATIVE}"
+  run_cs_python -I -B "${repo_root}/${M4_RUN002_GATE_RELATIVE}"
   --receipt "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}"
   --amendment "${repo_root}/${M4_AMENDMENT_3_RELATIVE}"
   --amendment-2-receipt "${repo_root}/${M4_AMENDMENT_2_FREEZE_RELATIVE}"
   --failure-closure "${repo_root}/${M4_RUN001_FAILURE_CLOSURE_RELATIVE}"
   --archive-manifest "${repo_root}/${M4_RUN001_ARCHIVE_MANIFEST_RELATIVE}"
+  --container-bind-repair-addendum "${repo_root}/${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}"
+  --q3-attempt001-failure-closure "${repo_root}/${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}"
   --preactivation-qualification "${repo_root}/${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}"
   --repaired-pe "${repo_root}/experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
 )
@@ -420,22 +455,25 @@ verify_git_custody() {
   git -C "${repo_root}" merge-base --is-ancestor \
     "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" HEAD \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
       "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" ]] \
+    || return 1
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
+      "${RUN002_G3_COMMIT}" ]] \
     || return 1
   governance_commit="$(git -C "${repo_root}" rev-parse 'HEAD^^')" \
     || return 1
   qualification_commit="$(git -C "${repo_root}" rev-parse 'HEAD^')" \
     || return 1
   custody_result="$(
-    "${CS_PYTHON}" -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}" \
+    run_cs_python -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}" \
       "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}" \
       "${governance_commit}" \
       "${qualification_commit}"
   )" || return 1
   [[ "${custody_result}" == "status=active-receipt-custody-verified" ]] \
     || return 1
-  for revision in 'HEAD^^' 'HEAD^'; do
+  for revision in 'HEAD^^^' 'HEAD^^' 'HEAD^'; do
     digest="$(
       git -C "${repo_root}" show \
         "${revision}:${M4_AMENDMENT_3_FREEZE_RELATIVE}" | sha256sum
@@ -455,17 +493,17 @@ verify_git_custody() {
   )
   [[ "${#governance_changes[@]}" -eq 7 ]] \
     && [[ "${governance_changes[0]}" == \
-      "${M4_AMENDMENT_3_RELATIVE}" ]] \
+      "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" ]] \
     && [[ "${governance_changes[1]}" == \
       "${M4_RUN002_WRAPPER_RELATIVE}" ]] \
     && [[ "${governance_changes[2]}" == \
       "${M4_RUN002_GATE_RELATIVE}" ]] \
     && [[ "${governance_changes[3]}" == \
-      "${M4_AMENDMENT_3_FREEZE_RELATIVE}" ]] \
+      "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}" ]] \
     && [[ "${governance_changes[4]}" == \
-      "tests/test_experiment006_m4_preregistration_amendment_3.py" ]] \
-    && [[ "${governance_changes[5]}" == \
       "tests/test_experiment006_m4_run002_activation_gate.py" ]] \
+    && [[ "${governance_changes[5]}" == \
+      "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py" ]] \
     && [[ "${governance_changes[6]}" == \
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
@@ -683,6 +721,8 @@ pre_run_sources=(
   "${M4_AMENDMENT_2_FREEZE_RELATIVE}"
   "${M4_AMENDMENT_3_RELATIVE}"
   "${M4_AMENDMENT_3_FREEZE_RELATIVE}"
+  "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}"
+  "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}"
   "${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}"
   "${M4_RUN001_FAILURE_CLOSURE_RELATIVE}"
   "${M4_RUN001_ARCHIVE_MANIFEST_RELATIVE}"
@@ -717,6 +757,7 @@ pre_run_sources=(
   "tests/test_experiment006_m4_run001_failure_closure.py"
   "tests/test_experiment006_m4_preregistration_amendment_3.py"
   "tests/test_experiment006_m4_run002_activation_gate.py"
+  "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py"
   "tests/test_experiment006_m4_run002_wrapper.py"
 )
 
@@ -871,7 +912,7 @@ cd -- "${repo_root}"
 run_step \
   "focused-tests" \
   "${campaign_root}/logs/focused-tests.log" \
-  "${CS_PYTHON}" -B -m pytest -q -p no:cacheprovider \
+  run_cs_python -B -m pytest -q -p no:cacheprovider \
   "${repo_root}/tests/test_experiment016_compiler_facts_v2.py" \
   "${repo_root}/tests/test_experiment006_m4_sparse_multicast.py" \
   "${repo_root}/tests/test_experiment006_m4_device_contract.py" \
@@ -885,22 +926,23 @@ run_step \
   "${repo_root}/tests/test_experiment006_m4_run001_failure_closure.py" \
   "${repo_root}/tests/test_experiment006_m4_preregistration_amendment_3.py" \
   "${repo_root}/tests/test_experiment006_m4_run002_activation_gate.py" \
+  "${repo_root}/tests/test_experiment006_m4_run002_container_bind_repair_addendum.py" \
   "${repo_root}/tests/test_experiment006_m4_run002_wrapper.py" \
   --junitxml="${campaign_root}/records/focused-tests.junit.xml"
 
 run_step \
   "focused-tests-junit" \
   "${campaign_root}/logs/focused-tests-junit.log" \
-  "${CS_PYTHON}" -B "${script_dir}/m4_compiled_v2_audit.py" \
+  run_cs_python -B "${script_dir}/m4_compiled_v2_audit.py" \
   --verify-junit "${campaign_root}/records/focused-tests.junit.xml"
 [[ "$(<"${campaign_root}/logs/focused-tests-junit.log")" == \
     "RESULT_JSON={\"errors\":0,\"failures\":0,\"skipped\":0,\"tests\":${EXPECTED_FOCUSED_TEST_COUNT}}" ]] \
-  || die "Focused-test JUnit verification did not report exactly 256 all-pass tests."
+  || die "Focused-test JUnit verification did not report exactly 276 all-pass tests."
 
 run_step \
   "host-record" \
   "${campaign_root}/logs/host-record.log" \
-  "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+  run_cs_python -B "${script_dir}/run_m4_sparse_multicast.py" \
   --host-only \
   --dataset-dir "${dataset_path}" \
   --timestep 0 \
@@ -1038,7 +1080,7 @@ fi
 run_step \
   "compile-audit" \
   "${campaign_root}/logs/compile-audit.log" \
-  "${CS_PYTHON}" -B "${script_dir}/m4_compiled_v2_audit.py" \
+  run_cs_python -B "${script_dir}/m4_compiled_v2_audit.py" \
   --compiled-tree "${out_path}" \
   --compiler "${CSLC}" \
   --sdk-artifact "${SDK_ARTIFACT_PATH}" \
@@ -1051,7 +1093,7 @@ verify_pre_compile_source_manifest "after-compile-audit"
 run_step \
   "materialize-initial" \
   "${campaign_root}/logs/materialize-initial.log" \
-  "${CS_PYTHON}" -B -c "${MATERIALIZE_CODE}" \
+  run_cs_python -B -c "${MATERIALIZE_CODE}" \
   "${out_path}" "${campaign_root}/materialization-initial"
 verify_runtime_artifacts "${campaign_root}/materialization-initial"
 reject_tree_symlinks "Materialized compiled V2 tree" "${out_path}"
@@ -1081,7 +1123,7 @@ cmp -s -- "${before_materialization_manifest}" "${stripped_initial_manifest}" \
 run_step \
   "materialize-verify" \
   "${campaign_root}/logs/materialize-verify.log" \
-  "${CS_PYTHON}" -B -c "${MATERIALIZE_CODE}" \
+  run_cs_python -B -c "${MATERIALIZE_CODE}" \
   "${out_path}" "${campaign_root}/materialization-verify"
 verify_runtime_artifacts "${campaign_root}/materialization-verify"
 reject_tree_symlinks "Verified compiled V2 tree" "${out_path}"
@@ -1127,7 +1169,7 @@ run_qualification_arm() {
   run_step \
     "qualification-${slug}" \
     "${arm_root}/child.log" \
-    "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+    run_cs_python -B "${script_dir}/run_m4_sparse_multicast.py" \
     --name "${out_path}" \
     --dataset-dir "${dataset_path}" \
     --timestep 0 \
@@ -1161,14 +1203,14 @@ qualification_common_args=(
 run_step \
   "aggregate-qualification" \
   "${campaign_root}/qualification/aggregate.log" \
-  "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+  run_cs_python -B "${script_dir}/run_m4_sparse_multicast.py" \
   --aggregate-qualification \
   "${qualification_common_args[@]}" \
   --output "${campaign_root}/qualification/result.json"
 run_step \
   "verify-qualification" \
   "${campaign_root}/qualification/verify.log" \
-  "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+  run_cs_python -B "${script_dir}/run_m4_sparse_multicast.py" \
   --verify-qualification-result "${campaign_root}/qualification/result.json" \
   "${qualification_common_args[@]}" \
   --output "${campaign_root}/qualification/verification.json"
@@ -1355,6 +1397,12 @@ verify_invocation_references() {
   cmp -s -- "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}" \
     "${invocation_root}/m4_sparse_multicast_amendment_3_freeze_v1.json" \
     || die "Invocation Amendment 3 freeze copy changed."
+  cmp -s -- "${repo_root}/${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md" \
+    || die "Invocation container-bind repair addendum copy changed."
+  cmp -s -- "${repo_root}/${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json" \
+    || die "Invocation Q3 attempt-001 failure-closure copy changed."
   cmp -s -- "${repo_root}/${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}" \
     "${invocation_root}/M4_RUN002_PREACTIVATION_QUALIFICATION.json" \
     || die "Invocation preactivation-qualification copy changed."
@@ -1420,6 +1468,10 @@ prepare_invocation() {
     "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md"
   cp -- "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}" \
     "${invocation_root}/m4_sparse_multicast_amendment_3_freeze_v1.json"
+  cp -- "${repo_root}/${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md"
+  cp -- "${repo_root}/${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json"
   cp -- "${repo_root}/${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}" \
     "${invocation_root}/M4_RUN002_PREACTIVATION_QUALIFICATION.json"
   cp -- "${repo_root}/${M4_RUN001_FAILURE_CLOSURE_RELATIVE}" \
@@ -1454,6 +1506,8 @@ prepare_invocation() {
     "${invocation_root}/m4_sparse_multicast_amendment_2_freeze_v1.json" \
     "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md" \
     "${invocation_root}/m4_sparse_multicast_amendment_3_freeze_v1.json" \
+    "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md" \
+    "${invocation_root}/M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json" \
     "${invocation_root}/M4_RUN002_PREACTIVATION_QUALIFICATION.json" \
     "${invocation_root}/M4_RUN001_FAILURE_CLOSURE.json" \
     "${invocation_root}/M4_RUN001_FAILURE_ARCHIVE_MANIFEST.json" \
@@ -1480,7 +1534,7 @@ run_retained_arm() {
   run_frozen_or_die \
     "${invocation}" \
     "${invocation_root}/child.log" \
-    "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+    run_cs_python -B "${script_dir}/run_m4_sparse_multicast.py" \
     --name "${out_path}" \
     --dataset-dir "${dataset_path}" \
     --timestep 0 \
@@ -1523,14 +1577,14 @@ retained_common_args=(
 run_frozen_or_die \
   "aggregate-retained" \
   "${campaign_root}/logs/aggregate-retained.log" \
-  "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+  run_cs_python -B "${script_dir}/run_m4_sparse_multicast.py" \
   --aggregate \
   "${retained_common_args[@]}" \
   --output "${campaign_root}/result.json"
 run_frozen_or_die \
   "verify-retained" \
   "${campaign_root}/logs/verify-retained.log" \
-  "${CS_PYTHON}" -B "${script_dir}/run_m4_sparse_multicast.py" \
+  run_cs_python -B "${script_dir}/run_m4_sparse_multicast.py" \
   --verify-result "${campaign_root}/result.json" \
   "${retained_common_args[@]}" \
   --output "${campaign_root}/verification.json"

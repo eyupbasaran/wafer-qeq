@@ -35,6 +35,10 @@ ARCHIVE_MANIFEST = (
     "m4_v2_run001_failure_archive_manifest_v1.json"
 )
 PE = ROOT / "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
+ADDENDUM = ROOT / GATE.CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE
+Q3_ATTEMPT001_FAILURE_CLOSURE = (
+    ROOT / GATE.Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE
+)
 
 
 def _sha256(path: Path) -> str:
@@ -76,19 +80,47 @@ def _census_observation(timestamp: str) -> dict[str, object]:
     }
 
 
+def _container_bind_contract(junit_sha256: str) -> dict[str, object]:
+    result = copy.deepcopy(GATE.EXPECTED_CONTAINER_BIND_LEDGER_FIXED)
+    result["repository_root_persistence"] = {
+        "qualified_output": {
+            "path_role": "qualified-output-probe",
+            "inside_bytes": 17,
+            "inside_sha256": "e" * 64,
+            "host_bytes": 17,
+            "host_sha256": "e" * 64,
+            "persisted": True,
+            "host_rehashed": True,
+        },
+        "focused_tests_junit": {
+            "path_role": "focused-tests-junit",
+            "inside_bytes": 23,
+            "inside_sha256": junit_sha256,
+            "host_bytes": 23,
+            "host_sha256": junit_sha256,
+            "persisted": True,
+            "host_rehashed": True,
+        },
+        "both_persisted_and_host_rehashed": True,
+    }
+    return result
+
+
 def _preactivation(
     amendment: Path,
     amendment_2: Path,
     closure: Path,
     archive_manifest: Path,
     repaired_pe: Path,
+    addendum: Path,
+    q3_attempt001_failure_closure: Path,
 ) -> dict[str, object]:
     return {
         "schema": (
             "waferqeq.m4-sparse-multicast-"
             "run002-preactivation-qualification"
         ),
-        "version": 1,
+        "version": 2,
         "recorded_date_utc": "2026-08-17T12:34:56Z",
         "status": "compiler-free-run002-preactivation-passed",
         "source": {
@@ -134,6 +166,13 @@ def _preactivation(
             "repaired_pe": copy.deepcopy(GATE.KNOWN_REPAIRED_PE_BINDING),
             "activation_gate": _binding(GATE.GATE_PATH, GATE.GATE_RELATIVE),
             "wrapper": _binding(GATE.WRAPPER_PATH, GATE.WRAPPER_RELATIVE),
+            "container_bind_repair_addendum": _binding(
+                addendum, GATE.CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE
+            ),
+            "q3_attempt001_failure_closure": _binding(
+                q3_attempt001_failure_closure,
+                GATE.Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE,
+            ),
             "dataset": copy.deepcopy(GATE.EXPECTED_DATASET_INPUTS),
         },
         "qualification": {
@@ -194,6 +233,7 @@ def _preactivation(
                 "post": _census_observation("2026-08-17T12:34:55Z"),
                 "both_zero_relevant_processes": True,
             },
+            "container_bind_contract": _container_bind_contract("a" * 64),
         },
         "authority": copy.deepcopy(GATE.EXPECTED_PREACTIVATION_AUTHORITY),
         "pre_activation_observations": copy.deepcopy(
@@ -257,13 +297,15 @@ def _receipt(q3: Path | None, *, active: bool) -> dict[str, object]:
 
 def _fixture(
     tmp_path: Path, *, active: bool = True
-) -> tuple[Path, Path, Path, Path, Path, Path, Path]:
+) -> tuple[Path, ...]:
     amendment = tmp_path / "amendment-3.md"
     amendment_2 = tmp_path / "amendment-2-receipt.json"
     closure = tmp_path / "failure-closure.json"
     archive_manifest = tmp_path / "archive-manifest.json"
     q3 = tmp_path / "preactivation.json"
     repaired_pe = tmp_path / "pe.csl"
+    addendum = tmp_path / "container-bind-repair-addendum.md"
+    q3_attempt001_failure_closure = tmp_path / "q3-attempt001-closure.json"
     if active:
         for source, target in (
             (AMENDMENT, amendment),
@@ -271,12 +313,20 @@ def _fixture(
             (CLOSURE, closure),
             (ARCHIVE_MANIFEST, archive_manifest),
             (PE, repaired_pe),
+            (ADDENDUM, addendum),
+            (Q3_ATTEMPT001_FAILURE_CLOSURE, q3_attempt001_failure_closure),
         ):
             _copy(source, target)
         _write(
             q3,
             _preactivation(
-                amendment, amendment_2, closure, archive_manifest, repaired_pe
+                amendment,
+                amendment_2,
+                closure,
+                archive_manifest,
+                repaired_pe,
+                addendum,
+                q3_attempt001_failure_closure,
             ),
         )
     receipt = tmp_path / "receipt.json"
@@ -289,17 +339,19 @@ def _fixture(
         archive_manifest,
         q3,
         repaired_pe,
+        addendum,
+        q3_attempt001_failure_closure,
     )
 
 
 def _validate(
-    paths: tuple[Path, Path, Path, Path, Path, Path, Path],
+    paths: tuple[Path, ...],
 ) -> dict[str, object]:
     return GATE.validate_activation(*paths)
 
 
 def _rebind_q3(
-    paths: tuple[Path, Path, Path, Path, Path, Path, Path],
+    paths: tuple[Path, ...],
 ) -> None:
     receipt = _record(paths[0])
     receipt["bindings"]["preactivation_qualification"] = _binding(
@@ -309,7 +361,7 @@ def _rebind_q3(
 
 
 def _mutate_q3(
-    paths: tuple[Path, Path, Path, Path, Path, Path, Path],
+    paths: tuple[Path, ...],
     components: tuple[str, ...],
     value: object,
 ) -> None:
@@ -370,7 +422,7 @@ def test_active_gate_snapshots_every_input_exactly_once(
 
     monkeypatch.setattr(GATE.os, "open", counted_open)
     _validate(paths)
-    assert len(counts) == 15
+    assert len(counts) == 18
     assert set(counts.values()) == {1}
 
 
@@ -534,7 +586,7 @@ def test_q3_nonfinite_number_fails_closed(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
     text = paths[5].read_text(encoding="utf-8")
     paths[5].write_text(
-        text.replace('"count":256', '"count":NaN', 1), encoding="utf-8"
+        text.replace('"count":276', '"count":NaN', 1), encoding="utf-8"
     )
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="not strict UTF-8 JSON"):
@@ -724,4 +776,87 @@ def test_q3_timestamp_rejects_hour_29(tmp_path: Path) -> None:
         "2026-08-17T29:00:00Z",
     )
     with pytest.raises(ValueError, match="census post timestamp differs"):
+        _validate(paths)
+
+
+@pytest.mark.parametrize(
+    ("components", "value", "message"),
+    [
+        (
+            ("broad_home_bind_present",),
+            True,
+            "container-bind qualification field differs",
+        ),
+        (
+            ("unbound_home_control_visible",),
+            True,
+            "container-bind qualification field differs",
+        ),
+        (
+            ("external_run001_archive", "inside_sha256"),
+            "0" * 64,
+            "container-bind qualification field differs",
+        ),
+        (
+            ("run001_claim", "write_rejected_with_erofs"),
+            False,
+            "container-bind qualification field differs",
+        ),
+        (
+            ("sdk_directory", "mode"),
+            "rw",
+            "container-bind qualification field differs",
+        ),
+        (
+            (
+                "repository_root_persistence",
+                "qualified_output",
+                "host_sha256",
+            ),
+            "0" * 64,
+            "repository-root artifact evidence differs",
+        ),
+        (
+            (
+                "repository_root_persistence",
+                "focused_tests_junit",
+                "host_sha256",
+            ),
+            "0" * 64,
+            "repository-root artifact evidence differs",
+        ),
+        (
+            (
+                "repository_root_persistence",
+                "focused_tests_junit",
+                "inside_sha256",
+            ),
+            "f" * 64,
+            "repository-root artifact evidence differs",
+        ),
+    ],
+)
+def test_q4_container_mount_or_persistence_mutation_fails_closed(
+    tmp_path: Path,
+    components: tuple[str, ...],
+    value: object,
+    message: str,
+) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        ("qualification", "container_bind_contract", *components),
+        value,
+    )
+    with pytest.raises(ValueError, match=message):
+        _validate(paths)
+
+
+def test_q4_container_mount_ledger_is_required(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    record = _record(paths[5])
+    del record["qualification"]["container_bind_contract"]
+    _write(paths[5], record)
+    _rebind_q3(paths)
+    with pytest.raises(ValueError, match="qualification ledger differs"):
         _validate(paths)
