@@ -1,0 +1,702 @@
+{
+  "artifact_id": "m4-run002-q4-attempt002-mount-probe-failure-closure-v1-3d3a78f4",
+  "attempt": {
+    "governance_commit": "3d3a78f4c6442e4e9c3479360d0d942b81941041",
+    "identifier": "attempt-002",
+    "qualification": "Q4",
+    "source_branch": "agent/m4-sparse-multicast-v2",
+    "source_tree": "f8d8171bd20cd5cce02a3b2f0a5220d91a86a4bf"
+  },
+  "authority": {
+    "compile_authorized": false,
+    "fabric_simulator_execution_authorized": false,
+    "materialization_authorized": false,
+    "outcome_access_authorized": false,
+    "physical_wse3_execution_authorized": false,
+    "retained_timing_authorized": false,
+    "run002_claim_creation_authorized": false,
+    "run002_wrapper_execution_authorized": false
+  },
+  "claim_boundary": "Compiler-free closure of the single consumed Q4 attempt-002 invocation. It records a controlled mount-probe errno-contract mismatch and retained filesystem observations. It is not a chemistry result, performance result, compilation result, simulator or Cerebras runtime result, timing result, run-002 claim, wrapper result, or physical WSE-3 observation.",
+  "failure": {
+    "errno_contract": {
+      "external_archive_write_open_succeeded": false,
+      "external_archive_write_performed": false,
+      "frozen_expected_errno_name": "EROFS",
+      "frozen_expected_errno_number": 30,
+      "observed_errno_name": "EACCES",
+      "observed_errno_number": 13,
+      "write_rejection_observed": true
+    },
+    "exit_status": {
+      "observation": "client-observed SSH command wait status",
+      "retained_as_remote_file": false,
+      "value": 1
+    },
+    "failure_class": "controlled-errno-contract-mismatch",
+    "mountinfo_contract": {
+      "assessment": "The frozen probe reaches the external-archive write-open only after its exact mountinfo checks. Reaching the retained errno diagnostic therefore establishes by frozen-control-flow inference that the external archive, run-001 claim, and SDK directory checks accepted ro and the repository-root check accepted rw.",
+      "control_flow_reached_write_open_after_mountinfo_checks": true,
+      "external_archive_mount_mode": "ro",
+      "raw_mountinfo_record_retained": false,
+      "repository_root_mount_mode": "rw",
+      "run001_claim_mount_mode": "ro",
+      "sdk_directory_mount_mode": "ro",
+      "source": "frozen builder control flow plus retained terminal stderr; not a retained raw mountinfo record"
+    },
+    "root_cause": "The external archive was correctly mounted read-only and was a mode-0400 file. Linux discretionary-access control rejected O_WRONLY with EACCES before the filesystem could return EROFS. The frozen probe admitted only EROFS, so it failed closed even though no write-open or write succeeded. The defect is the governance errno contract, not the read-only mount.",
+    "stage": "mount-probe-external-archive-write-open-errno-check",
+    "terminal_logs": {
+      "launcher_stderr": {
+        "bytes": 242,
+        "mode": "0600",
+        "path": "logs/mount-probe.launcher-stderr",
+        "sha256": "abb25153dd973ea8e145c7d03f59b8f0a922d9f32d37aa673bca5188b3799cf6"
+      },
+      "program_stderr": {
+        "bytes": 67,
+        "content_utf8": "ERROR: external archive write-open failed with errno 13, not EROFS\n",
+        "mode": "0600",
+        "path": "logs/mount-probe.stderr",
+        "sha256": "a2e9ae268cb9db3eb63088b49def02ae5c10afdaa344b0a74a089155c57468a5"
+      },
+      "program_stdout": {
+        "bytes": 0,
+        "content_utf8": "",
+        "mode": "0600",
+        "path": "logs/mount-probe.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "status": {
+        "bytes": 2,
+        "content_utf8": "1\n",
+        "mode": "0600",
+        "path": "logs/mount-probe.exit-status",
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "value": 1
+      }
+    },
+    "timestamps": {
+      "audit_utc": "2026-08-17T13:26:02Z",
+      "invocation_end_utc": null,
+      "invocation_start_utc": null
+    }
+  },
+  "frozen_inputs": {
+    "package": {
+      "attempt001_failure_closure": {
+        "bytes": 10395,
+        "group": "ubuntu",
+        "mode": "0400",
+        "owner": "ubuntu",
+        "path": "/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4-attempt-002/wafer-qeq-m4-q4-attempt001-failure-closure-v1.json",
+        "post_failure_reverified": true,
+        "sha256": "25c2a08daad3052a1874b8e96ff3b73ff38c825b040c97154894b1a36780671a",
+        "symlink": false,
+        "type": "regular"
+      },
+      "attempt001_failure_verifier": {
+        "bytes": 4208,
+        "group": "ubuntu",
+        "mode": "0400",
+        "owner": "ubuntu",
+        "path": "/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4-attempt-002/verify-wafer-qeq-m4-q4-attempt001-failure-closure-v1.py",
+        "post_failure_reverified": true,
+        "sha256": "6baedbaa351a583a2e93b6e4c779a58d262720b0ed0af3a252b1e3a10754bb5e",
+        "symlink": false,
+        "type": "regular"
+      },
+      "attempt002_qualifier": {
+        "bytes": 48012,
+        "group": "ubuntu",
+        "mode": "0400",
+        "owner": "ubuntu",
+        "path": "/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4-attempt-002/m4-run002-q4-qualify-3d3a78f4-attempt-002-v2.sh",
+        "post_failure_reverified": true,
+        "sha256": "1eb3666d8d0468901abea9aa0595e3bc7a832665847256b4df92cf08c4c19756",
+        "symlink": false,
+        "type": "regular"
+      },
+      "directory": {
+        "group": "ubuntu",
+        "mode": "0700",
+        "owner": "ubuntu",
+        "path": "/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4-attempt-002",
+        "post_failure_reverified": true,
+        "symlink": false,
+        "type": "directory"
+      },
+      "inventory_complete": true
+    },
+    "post_failure_reverified": {
+      "copied_inputs": [
+        {
+          "bytes": 1485578,
+          "mode": "0600",
+          "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/data/generated/lammps-reaxff-cho105-exact-v1/arrays.npz",
+          "sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83"
+        },
+        {
+          "bytes": 30082067,
+          "mode": "0600",
+          "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+          "sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f"
+        },
+        {
+          "bytes": 7098,
+          "mode": "0600",
+          "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/data/generated/lammps-reaxff-cho105-exact-v1/manifest.json",
+          "sha256": "2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b"
+        },
+        {
+          "bytes": 1746382,
+          "mode": "0600",
+          "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/data/generated/lammps-reaxff-cho105-exact-v1/source-evidence.npz",
+          "sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74"
+        }
+      ],
+      "staged_builder": {
+        "bytes": 61877,
+        "group": "ubuntu",
+        "mode": "0400",
+        "owner": "ubuntu",
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/launch/m4-run002-q4-build-3d3a78f4-v3.py",
+        "sha256": "c03096e53b5d5ba47fdde74793b6c98b413dff6829b3508e74c4b982f0b57665",
+        "symlink": false,
+        "type": "regular"
+      }
+    },
+    "prelaunch_authenticated_not_post_failure_reverified": {
+      "builder_source": {
+        "bytes": 61877,
+        "mode": "0400",
+        "path": "/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4/m4-run002-q4-build-3d3a78f4-v3.py",
+        "sha256": "c03096e53b5d5ba47fdde74793b6c98b413dff6829b3508e74c4b982f0b57665"
+      },
+      "bundle": {
+        "bytes": 3495520,
+        "mode": "0400",
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4c644.bundle",
+        "retained_bundle_verification_logs": true,
+        "sha256": "98ae3d3831445264eae038c09e6d8ff5546bdaa0ff1ef6a130f89fe5be85ae19"
+      },
+      "external_run001_archive": {
+        "bytes": 133120,
+        "path": "/home/ubuntu/wafer-qeq-m4-run-001-compile-failure-478a8079.tar",
+        "sha256": "e2ca2fe06d25cd78f8f3a507749c82eed14a72b4bdb7b6c34ba478dcbcc813c3"
+      },
+      "run001_claim": {
+        "directory_mode": "0500",
+        "members": [
+          {
+            "bytes": 2653,
+            "mode": "0400",
+            "name": "activation-gate-initial.json",
+            "sha256": "3e658c34489750a19863b3ab23cb954361eaad04b230f99f24e8e2f20a727992"
+          },
+          {
+            "bytes": 196,
+            "mode": "0400",
+            "name": "claim.txt",
+            "sha256": "6e05d336f8408dded17182d38b6287953a559347db5893e0accdbc4cd3e45346"
+          }
+        ],
+        "path": "/home/ubuntu/.waferqeq-m4-v2-run-001.claim"
+      },
+      "sdk": {
+        "cs_python": {
+          "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+          "sha256": "62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6"
+        },
+        "cslc": {
+          "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/cslc",
+          "sha256": "e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3"
+        },
+        "sdk_debug_shell": {
+          "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk_debug_shell",
+          "sha256": "d6c4cf9ac6932855cd72d7ea22e343bc9e70eeca48646aaa43f5c7559e4ecfb9"
+        },
+        "sif": {
+          "path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif",
+          "sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"
+        }
+      }
+    },
+    "scope_note": "The package, copied ROOT inputs, staged builder, Git state, and complete retained SCRATCH/EVIDENCE inventories were read-only reverified after failure. The top-level bundle, old-package builder, external archive, live run-001 claim, and SDK identities in the separate prelaunch object were authenticated by the frozen qualifier before the mount probe but were not re-statted by the post-failure audit."
+  },
+  "invocation": {
+    "argv": [
+      "/usr/bin/env",
+      "-i",
+      "HOME=/home/ubuntu",
+      "USER=ubuntu",
+      "LOGNAME=ubuntu",
+      "PATH=/usr/bin:/bin",
+      "/usr/bin/bash",
+      "--noprofile",
+      "--norc",
+      "/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4-attempt-002/m4-run002-q4-qualify-3d3a78f4-attempt-002-v2.sh",
+      "/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4/m4-run002-q4-build-3d3a78f4-v3.py",
+      "c03096e53b5d5ba47fdde74793b6c98b413dff6829b3508e74c4b982f0b57665",
+      "61877"
+    ],
+    "invocation_count": 1,
+    "transport_host": "16.171.34.189"
+  },
+  "observation": {
+    "date_utc": "2026-08-17",
+    "post_failure_process_census": {
+      "command": "ps -ww -eo pid=,ppid=,args=",
+      "observation_scope": "Read-only point-in-time host process observation after the failed invocation; not a persisted census and not a global, historical, or future-state proof.",
+      "observed_timestamp_utc": "2026-08-17T13:26:02Z",
+      "relevant_process_count": 0,
+      "relevant_process_scope": "Q4 qualifier, run-002 wrapper, compiler, Cerebras simulator/runtime, timing, and physical-WSE execution processes",
+      "relevant_processes": [],
+      "retained_as_remote_file": false
+    },
+    "transport_hostname": "ip-172-31-47-234"
+  },
+  "retained_state": {
+    "absence_observations": [
+      {
+        "exists": false,
+        "path": "/home/ubuntu/.waferqeq-m4-v2-run-002.claim",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/logs/failure-replay.exit-status",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/logs/host-only.exit-status",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/logs/inactive-gate.exit-status",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/logs/junit-verify.exit-status",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/logs/pytest.exit-status",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/logs/q4-builder.exit-status",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/records/focused-tests.junit.xml",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/records/host-only.json",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/records/host-parity.json",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/records/mount-probe.json",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/records/one-shot-state-host.json",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/records/process-census-post.json",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/records/qualified-output-probe.json",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4/tmp/pre-builder-utc.txt",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-v2-run-002",
+        "symlink": false
+      }
+    ],
+    "evidence": {
+      "group": "ubuntu",
+      "inventory": [
+        {
+          "group": "ubuntu",
+          "mode": "0700",
+          "name": "launch",
+          "owner": "ubuntu",
+          "symlink": false,
+          "type": "directory"
+        },
+        {
+          "bytes": 61877,
+          "group": "ubuntu",
+          "mode": "0400",
+          "name": "launch/m4-run002-q4-build-3d3a78f4-v3.py",
+          "owner": "ubuntu",
+          "sha256": "c03096e53b5d5ba47fdde74793b6c98b413dff6829b3508e74c4b982f0b57665",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "group": "ubuntu",
+          "mode": "0700",
+          "name": "logs",
+          "owner": "ubuntu",
+          "symlink": false,
+          "type": "directory"
+        },
+        {
+          "bytes": 2,
+          "content_utf8": "0\n",
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/bash-syntax.exit-status",
+          "owner": "ubuntu",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 0,
+          "content_utf8": "",
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/bash-syntax.stderr",
+          "owner": "ubuntu",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 0,
+          "content_utf8": "",
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/bash-syntax.stdout",
+          "owner": "ubuntu",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 2,
+          "content_utf8": "1\n",
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/mount-probe.exit-status",
+          "owner": "ubuntu",
+          "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 242,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/mount-probe.launcher-stderr",
+          "owner": "ubuntu",
+          "sha256": "abb25153dd973ea8e145c7d03f59b8f0a922d9f32d37aa673bca5188b3799cf6",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 67,
+          "content_utf8": "ERROR: external archive write-open failed with errno 13, not EROFS\n",
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/mount-probe.stderr",
+          "owner": "ubuntu",
+          "sha256": "a2e9ae268cb9db3eb63088b49def02ae5c10afdaa344b0a74a089155c57468a5",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 0,
+          "content_utf8": "",
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/mount-probe.stdout",
+          "owner": "ubuntu",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "group": "ubuntu",
+          "mode": "0700",
+          "name": "records",
+          "owner": "ubuntu",
+          "symlink": false,
+          "type": "directory"
+        },
+        {
+          "bytes": 267,
+          "content_utf8": "{\"observed_date_utc\":\"2026-08-17T13:24:06Z\",\"observation_scope\":\"Read-only point-in-time process-list observation on the authorized host; not a global or future-state proof.\",\"command\":\"ps -ww -eo pid=,ppid=,args=\",\"relevant_process_count\":0,\"relevant_processes\":[]}\n",
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "records/process-census-pre.json",
+          "owner": "ubuntu",
+          "sha256": "5f23553c97a064e95a53ce816897718d62b533ea16e2f9dea87465f16588108c",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "group": "ubuntu",
+          "mode": "0700",
+          "name": "tmp",
+          "owner": "ubuntu",
+          "symlink": false,
+          "type": "directory"
+        },
+        {
+          "bytes": 470,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "tmp/g4-changes.actual",
+          "owner": "ubuntu",
+          "sha256": "dbfc5b1e96bb31597380b861208eb613c76c8b2d3bd596e6e7bfcaef27277294",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 470,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "tmp/g4-changes.expected",
+          "owner": "ubuntu",
+          "sha256": "dbfc5b1e96bb31597380b861208eb613c76c8b2d3bd596e6e7bfcaef27277294",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 244,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "tmp/g4r-changes.actual",
+          "owner": "ubuntu",
+          "sha256": "4e89a27f6b316b1c269b4543ca47c770dc3e2fcccc9e42f825e2e5ec3956c1f1",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 244,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "tmp/g4r-changes.expected",
+          "owner": "ubuntu",
+          "sha256": "4e89a27f6b316b1c269b4543ca47c770dc3e2fcccc9e42f825e2e5ec3956c1f1",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 30728,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "tmp/pe-before.csl",
+          "owner": "ubuntu",
+          "sha256": "5d862603da42841788520a76c34a5efc0755e6fdbff846ef5acb9c6feb2c2012",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 30728,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "tmp/pe-reverse-normalized.csl",
+          "owner": "ubuntu",
+          "sha256": "5d862603da42841788520a76c34a5efc0755e6fdbff846ef5acb9c6feb2c2012",
+          "symlink": false,
+          "type": "regular"
+        }
+      ],
+      "inventory_complete": true,
+      "mode": "0700",
+      "owner": "ubuntu",
+      "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002/results/m4-run002-q4-preactivation-3d3a78f4",
+      "symlink": false,
+      "type": "directory"
+    },
+    "root": {
+      "git": {
+        "head": "3d3a78f4c6442e4e9c3479360d0d942b81941041",
+        "origin": "https://github.com/eyupbasaran/wafer-qeq.git",
+        "post_failure_audit_clean_porcelain_v1": true,
+        "symbolic_head": "refs/heads/agent/m4-sparse-multicast-v2",
+        "tree": "f8d8171bd20cd5cce02a3b2f0a5220d91a86a4bf"
+      },
+      "group": "ubuntu",
+      "mode": "0700",
+      "owner": "ubuntu",
+      "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002",
+      "symlink": false,
+      "type": "directory"
+    },
+    "scratch": {
+      "group": "ubuntu",
+      "inventory": [
+        {
+          "group": "ubuntu",
+          "mode": "0700",
+          "name": "logs",
+          "owner": "ubuntu",
+          "symlink": false,
+          "type": "directory"
+        },
+        {
+          "bytes": 2,
+          "content_utf8": "0\n",
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/bundle-verify.exit-status",
+          "owner": "ubuntu",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 58,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/bundle-verify.stderr",
+          "owner": "ubuntu",
+          "sha256": "31d2c4d22cee8fd8f42363b3a10d7128779ac846bd7cd9bf6c17af7f316a5de6",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 192,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/bundle-verify.stdout",
+          "owner": "ubuntu",
+          "sha256": "16342c34eeae799b786232e2c8ae221db0ce3c6a342fa37a374d84b4c0e8c4d8",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 2,
+          "content_utf8": "0\n",
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/clone.exit-status",
+          "owner": "ubuntu",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 72,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/clone.stderr",
+          "owner": "ubuntu",
+          "sha256": "180613dec7a3853e8136311bc8606e3f6c21187672c2c2a651957767faec3adb",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 0,
+          "content_utf8": "",
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/clone.stdout",
+          "owner": "ubuntu",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "symlink": false,
+          "type": "regular"
+        }
+      ],
+      "inventory_complete": true,
+      "mode": "0700",
+      "owner": "ubuntu",
+      "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002-scratch",
+      "symlink": false,
+      "type": "directory"
+    },
+    "unbound_control": {
+      "bytes": 37,
+      "group": "ubuntu",
+      "mode": "0600",
+      "owner": "ubuntu",
+      "path": "/home/ubuntu/waferqeq-q4-unbound-control-3d3a78f4.txt",
+      "sha256": "fc5caf87f2672458ec28f452cee8247ab52abd1235dc365ad22267836ddf646f",
+      "symlink": false,
+      "type": "regular"
+    }
+  },
+  "schema": "waferqeq.m4-run002-q4-attempt002-mount-probe-failure-closure-v1",
+  "stage_accounting": {
+    "completed_stages": [
+      "exact-package-authentication",
+      "attempt001-failure-closure-verification",
+      "fresh-attempt002-root-scratch-evidence-creation",
+      "G4R-bundle-verification-and-clone",
+      "exact-branch-checkout-and-lineage-verification",
+      "copied-input-authentication",
+      "pre-process-census",
+      "run002-wrapper-bash-syntax-check",
+      "mount-probe-container-launch",
+      "mount-probe-mountinfo-checks-before-write-open"
+    ],
+    "execution_classes": {
+      "apptainer_mount_probe_container": true,
+      "cerebras_runtime": false,
+      "compiler": false,
+      "cs_python_mount_probe_launcher": true,
+      "fabric_simulator": false,
+      "focused_pytest": false,
+      "host_only_oracle": false,
+      "inactive_activation_gate": false,
+      "junit_verification": false,
+      "physical_wse3": false,
+      "q4_record_builder": false,
+      "retained_timing": false,
+      "run001_failure_replay": false,
+      "run002_claim_creation": false,
+      "run002_wrapper": false
+    },
+    "failure_stage": "mount-probe-external-archive-write-open-errno-check",
+    "never_reached_callsites": [
+      "pytest-277-focused-tests",
+      "JUnit-verification",
+      "run001-failure-replay",
+      "host-only-oracle",
+      "inactive-activation-gate-check",
+      "host-parity-record",
+      "post-process-census",
+      "Q4-record-builder"
+    ],
+    "nonexecution_basis": "The frozen qualifier has set -Eeuo pipefail and requires mount-probe status 0. Its single mount-probe returned 1, so run_cs_logged caused the qualifier to stop before every later callsite. The complete retained evidence inventory and audited Q4, run-002 claim, and run-002 results absences corroborate that control flow stopped there.",
+    "qualification_stages_completed": false
+  },
+  "status": "consumed-terminal-compiler-free-mount-probe-failure",
+  "version": 1
+}

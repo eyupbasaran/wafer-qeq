@@ -10,9 +10,7 @@ EXPERIMENT = REPO / "experiments" / "006_cho105_sparse_wse"
 WRAPPER = EXPERIMENT / "commands_m4_sparse_multicast_run002.sh"
 HISTORICAL_WRAPPER = EXPERIMENT / "commands_m4_sparse_multicast.sh"
 SOURCE = WRAPPER.read_text(encoding="utf-8")
-GATE_SOURCE = (EXPERIMENT / "m4_run002_activation_gate.py").read_text(
-    encoding="utf-8"
-)
+GATE_SOURCE = (EXPERIMENT / "m4_run002_activation_gate.py").read_text(encoding="utf-8")
 
 
 def _section(start: str, end: str) -> str:
@@ -28,10 +26,7 @@ def test_historical_run001_wrapper_is_byte_immutable() -> None:
 
 
 def test_run002_identity_paths_and_override_boundaries_are_fixed() -> None:
-    assert (
-        'ONE_SHOT_CLAIM_PATH="/home/ubuntu/.waferqeq-m4-v2-run-002.claim"'
-        in SOURCE
-    )
+    assert 'ONE_SHOT_CLAIM_PATH="/home/ubuntu/.waferqeq-m4-v2-run-002.claim"' in SOURCE
     assert 'campaign_request="results/m4-v2-run-002"' in SOURCE
     assert SOURCE.count("campaign_id=m4-v2-run-002") == 2
     assert '[[ -z "${RESULTS_DIR+x}" ]]' in SOURCE
@@ -40,10 +35,7 @@ def test_run002_identity_paths_and_override_boundaries_are_fixed() -> None:
     assert '[[ -z "${WAFERQEQ_SIMULATOR_LOCK+x}" ]]' in SOURCE
     assert "WAFERQEQ_SIMULATOR_LOCK overrides are forbidden" in SOURCE
     assert "WAFERQEQ_SIMULATOR_LOCK=" not in SOURCE
-    assert (
-        'SIMULATOR_LOCK_PATH="/tmp/waferqeq-wse3-fabric-simulator.lock"'
-        in SOURCE
-    )
+    assert 'SIMULATOR_LOCK_PATH="/tmp/waferqeq-wse3-fabric-simulator.lock"' in SOURCE
     assert 'exec 9>>"${SIMULATOR_LOCK_PATH}"' in SOURCE
     assert 'exec 9>"${SIMULATOR_LOCK_PATH}"' not in SOURCE
     for injection in (
@@ -62,7 +54,9 @@ def test_run002_identity_paths_and_override_boundaries_are_fixed() -> None:
 
 
 def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
-    gate_argv = _section("activation_gate_argv=(", ")\nreadonly -a activation_gate_argv")
+    gate_argv = _section(
+        "activation_gate_argv=(", ")\nreadonly -a activation_gate_argv"
+    )
     expected_flags = (
         "--receipt",
         "--amendment",
@@ -71,6 +65,9 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
         "--archive-manifest",
         "--container-bind-repair-addendum",
         "--q3-attempt001-failure-closure",
+        "--q4-attempt002-failure-closure",
+        "--q4-attempt002-failure-verifier",
+        "--mount-denial-semantics-erratum",
         "--preactivation-qualification",
         "--repaired-pe",
     )
@@ -117,7 +114,9 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
     )
 
 
-def test_consumed_run001_claim_failure_closure_and_archive_are_read_only_gates() -> None:
+def test_consumed_run001_claim_failure_closure_and_archive_are_read_only_gates() -> (
+    None
+):
     for value in (
         "c24ec9955f330a81c912a9005d00d938fe83898a",
         "aac03152703fc91c3d9af7e5cb2ff291289f10a6",
@@ -136,16 +135,17 @@ def test_consumed_run001_claim_failure_closure_and_archive_are_read_only_gates()
     assert "regular non-symlink sibling file" in SOURCE
     assert '[[ "${mode}" == "500" ]]' in SOURCE
     assert '[[ "${mode}" == "400" ]]' in SOURCE
-    verifier = _section(
-        "verify_prior_run001_failure() {", "\n}\n\nverify_sdk_identity"
-    )
+    verifier = _section("verify_prior_run001_failure() {", "\n}\n\nverify_sdk_identity")
     assert "run_cs_python -I -B" in verifier
     assert '--closure "${repo_root}/${M4_RUN001_FAILURE_CLOSURE_RELATIVE}"' in verifier
-    assert '--manifest "${repo_root}/${M4_RUN001_ARCHIVE_MANIFEST_RELATIVE}"' in verifier
+    assert (
+        '--manifest "${repo_root}/${M4_RUN001_ARCHIVE_MANIFEST_RELATIVE}"' in verifier
+    )
     assert '--archive "${RUN001_FAILURE_ARCHIVE_PATH}"' in verifier
-    assert re.findall(
-        r"^verify_prior_run001_failure$", SOURCE, flags=re.MULTILINE
-    ) == ["verify_prior_run001_failure", "verify_prior_run001_failure"]
+    assert re.findall(r"^verify_prior_run001_failure$", SOURCE, flags=re.MULTILINE) == [
+        "verify_prior_run001_failure",
+        "verify_prior_run001_failure",
+    ]
     first_check = SOURCE.index("\nverify_prior_run001_failure\n")
     initial_gate = SOURCE.index("INITIAL_ACTIVATION_GATE_RESULT=", first_check)
     second_gate = SOURCE.index('  "activation-gate-before-compile" \\', initial_gate)
@@ -187,8 +187,9 @@ def test_live_process_guard_is_fail_closed_and_immediately_preclaim() -> None:
         "cerebras-sdk-sif;cerebras-simulator;apptainer"
     ) in guard
     gate_process_block = GATE_SOURCE[
-        GATE_SOURCE.index("EXPECTED_PROCESS_PATTERN_CLASSES = [") :
-        GATE_SOURCE.index("POINT_IN_TIME_FILESYSTEM_SCOPE")
+        GATE_SOURCE.index("EXPECTED_PROCESS_PATTERN_CLASSES = [") : GATE_SOURCE.index(
+            "POINT_IN_TIME_FILESYSTEM_SCOPE"
+        )
     ]
     assert tuple(re.findall(r'"class": "([^"]+)"', gate_process_block)) == (
         "run002-wrapper",
@@ -214,9 +215,7 @@ def test_live_process_guard_is_fail_closed_and_immediately_preclaim() -> None:
 
 
 def test_run002_claim_has_exactly_three_mode_0400_members_and_is_bound() -> None:
-    claim_verifier = _section(
-        "verify_run002_claim() {", "\n}\n\nINITIAL_ACTIVATION"
-    )
+    claim_verifier = _section("verify_run002_claim() {", "\n}\n\nINITIAL_ACTIVATION")
     assert '[[ "${#members[@]}" -eq 3 ]]' in claim_verifier
     for member in (
         "activation-gate-initial.json",
@@ -225,7 +224,7 @@ def test_run002_claim_has_exactly_three_mode_0400_members_and_is_bound() -> None
     ):
         assert member in claim_verifier
         assert f'"${{ONE_SHOT_CLAIM_PATH}}/{member}"' in SOURCE
-    assert 'chmod 0400 -- \\' in SOURCE
+    assert "chmod 0400 -- \\" in SOURCE
     assert 'chmod 0500 -- "${ONE_SHOT_CLAIM_PATH}"' in SOURCE
     assert SOURCE.count("verify_run002_claim\n") >= 2
     assert '"${campaign_root}/records/live-process-census.txt"' in SOURCE
@@ -253,6 +252,11 @@ def test_source_and_pre_run_manifests_bind_all_new_custody_inputs() -> None:
         "M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE",
         "M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE",
         "M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE",
+        "M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE",
+        "M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE",
+        "M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE",
+        "M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_TEST_RELATIVE",
+        "M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_TEST_RELATIVE",
         "M4_RUN001_FAILURE_CLOSURE_RELATIVE",
         "M4_RUN001_ARCHIVE_MANIFEST_RELATIVE",
         "M4_RUN001_FAILURE_VERIFIER_RELATIVE",
@@ -291,6 +295,11 @@ def test_each_retained_invocation_carries_new_governance_and_failure_custody() -
         "M4_RUN002_PREACTIVATION_QUALIFICATION.json",
         "M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md",
         "M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json",
+        "M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_CLOSURE.json",
+        "M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_VERIFIER.py",
+        "M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM.md",
+        "TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE.py",
+        "TEST_EXPERIMENT006_M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM.py",
         "M4_RUN001_FAILURE_CLOSURE.json",
         "M4_RUN001_FAILURE_ARCHIVE_MANIFEST.json",
         "M4_RUN001_FAILURE_VERIFIER.py",
@@ -334,9 +343,10 @@ def test_timer_free_qualification_precedes_conditional_pssp_retained_sequence() 
     assert "--qualification-arm" in qualification_function
     for forbidden in ("--arm ", "--collect-timing", "--timer"):
         assert forbidden not in qualification_function
-    assert re.findall(
-        r"^run_qualification_arm (\S+)$", SOURCE, flags=re.MULTILINE
-    ) == ["packed_exact", "packed_sparse"]
+    assert re.findall(r"^run_qualification_arm (\S+)$", SOURCE, flags=re.MULTILINE) == [
+        "packed_exact",
+        "packed_sparse",
+    ]
     retained = re.findall(
         r"^run_retained_arm (\S+) (\S+) ([1-4])$",
         SOURCE,
@@ -355,8 +365,8 @@ def test_timer_free_qualification_precedes_conditional_pssp_retained_sequence() 
     assert verify_qualification < retained_start < aggregate < verification
 
 
-def test_focused_suite_is_the_exact_fifteen_module_contract() -> None:
-    focused = _section('"focused-tests"', '--junitxml=')
+def test_focused_suite_is_the_exact_seventeen_module_contract() -> None:
+    focused = _section('"focused-tests"', "--junitxml=")
     modules = re.findall(r'"\$\{repo_root\}/(tests/[^"]+\.py)"', focused)
     assert modules == [
         "tests/test_experiment016_compiler_facts_v2.py",
@@ -373,15 +383,23 @@ def test_focused_suite_is_the_exact_fifteen_module_contract() -> None:
         "tests/test_experiment006_m4_preregistration_amendment_3.py",
         "tests/test_experiment006_m4_run002_activation_gate.py",
         "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
+        "tests/test_experiment006_m4_run002_q4_attempt002_failure_closure.py",
+        "tests/test_experiment006_m4_run002_mount_denial_semantics_erratum.py",
         "tests/test_experiment006_m4_run002_wrapper.py",
     ]
+    gate_focused = GATE_SOURCE[
+        GATE_SOURCE.index("EXPECTED_FOCUSED_MODULES = [") : GATE_SOURCE.index(
+            "EXPECTED_FOCUSED_TEST_COUNT = "
+        )
+    ]
+    assert re.findall(r'"(tests/[^"]+\.py)"', gate_focused) == modules
     assert '--verify-junit "${campaign_root}/records/focused-tests.junit.xml"' in SOURCE
-    assert "readonly EXPECTED_FOCUSED_TEST_COUNT=277" in SOURCE
+    assert 'readonly EXPECTED_FOCUSED_TEST_COUNT="324"' in SOURCE
     assert (
-        r'RESULT_JSON={\"errors\":0,\"failures\":0,\"skipped\":0,'
-        r'\"tests\":${EXPECTED_FOCUSED_TEST_COUNT}}'
+        r"RESULT_JSON={\"errors\":0,\"failures\":0,\"skipped\":0,"
+        r"\"tests\":${EXPECTED_FOCUSED_TEST_COUNT}}"
     ) in SOURCE
-    assert "exactly 277 all-pass tests" in SOURCE
+    assert "the frozen G5 all-pass test count" in SOURCE
 
 
 def test_git_custody_separates_inactive_qualification_from_active_receipt() -> None:
@@ -403,18 +421,24 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         'print("status=active-receipt-custody-verified")',
     ):
         assert control in receipt_parser
+    assert 'run_cs_python -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}"' in custody
+    for revision, binding in (
+        ("HEAD^^^^^^", "REPAIRED_SCIENTIFIC_SOURCE_COMMIT"),
+        ("HEAD^^^^^", "RUN002_G3_COMMIT"),
+        ("HEAD^^^^", "RUN002_G4_COMMIT"),
+        ("HEAD^^^", "RUN002_G4R_COMMIT"),
+    ):
+        assert f"rev-parse '{revision}'" in custody
+        assert f'"${{{binding}}}"' in custody
+    assert 'governance_commit="$(git -C' in custody
+    assert "rev-parse 'HEAD^^'" in custody
+    assert 'qualification_commit="$(git -C' in custody
+    assert "rev-parse 'HEAD^'" in custody
     assert (
-        'run_cs_python -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}"'
-        in custody
+        "for revision in 'HEAD^^^^^' 'HEAD^^^^' 'HEAD^^^' 'HEAD^^' 'HEAD^';" in custody
     )
-    assert "HEAD^^^" in custody
-    assert "HEAD^^" in custody
-    assert "HEAD^" in custody
-    assert (
-        "e01a2e59b828294a5ffd72eef956bc2831d8a171a347775df48e358f7c27eb08"
-        in SOURCE
-    )
-    assert '${revision}:${M4_AMENDMENT_3_FREEZE_RELATIVE}' in custody
+    assert "e01a2e59b828294a5ffd72eef956bc2831d8a171a347775df48e358f7c27eb08" in SOURCE
+    assert "${revision}:${M4_AMENDMENT_3_FREEZE_RELATIVE}" in custody
     assert '"${active_receipt_digest%% *}" !=' in custody
     assert 'activation_changes[0]}" == "${M4_AMENDMENT_3_FREEZE_RELATIVE}' in custody
     assert "M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE" in custody
@@ -422,11 +446,10 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
     assert 'git -C "${repo_root}" diff --cached --quiet --' in custody
     assert "--untracked-files=all" in custody
 
-    governance = custody[
-        custody.index("mapfile -t governance_changes") :
-        custody.index("mapfile -t activation_changes")
+    g4r = custody[
+        custody.index("mapfile -t g4r_changes") : custody.index("mapfile -t g5_changes")
     ]
-    assert '[[ "${#governance_changes[@]}" -eq 4 ]]' in governance
+    assert '[[ "${#g4r_changes[@]}" -eq 4 ]]' in g4r
     expected_g4r_checks = (
         "${M4_RUN002_WRAPPER_RELATIVE}",
         "${M4_RUN002_GATE_RELATIVE}",
@@ -434,13 +457,34 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         "tests/test_experiment006_m4_run002_wrapper.py",
     )
     for index, check in enumerate(expected_g4r_checks):
-        assert f'governance_changes[{index}]}}" == ' in governance
-        assert check in governance
-    assert governance.count("governance_changes[") == 5
+        assert f'g4r_changes[{index}]}}" == ' in g4r
+        assert check in g4r
+    assert g4r.count("g4r_changes[") == 5
+
+    g5 = custody[
+        custody.index("mapfile -t g5_changes") : custody.index(
+            "mapfile -t activation_changes"
+        )
+    ]
+    assert '[[ "${#g5_changes[@]}" -eq 9 ]]' in g5
+    expected_g5_checks = (
+        "${M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE}",
+        "${M4_RUN002_WRAPPER_RELATIVE}",
+        "${M4_RUN002_GATE_RELATIVE}",
+        "${M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE}",
+        "tests/test_experiment006_m4_run002_activation_gate.py",
+        "${M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_TEST_RELATIVE}",
+        "${M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_TEST_RELATIVE}",
+        "tests/test_experiment006_m4_run002_wrapper.py",
+        "${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE}",
+    )
+    for index, check in enumerate(expected_g5_checks):
+        assert f'g5_changes[{index}]}}" == ' in g5
+        assert check in g5
+    assert g5.count("g5_changes[") == 10
 
     g4 = custody[
-        custody.index("mapfile -t g4_changes") :
-        custody.index("mapfile -t governance_changes")
+        custody.index("mapfile -t g4_changes") : custody.index("mapfile -t g4r_changes")
     ]
     assert '[[ "${#g4_changes[@]}" -eq 7 ]]' in g4
     expected_g4_checks = (
@@ -456,17 +500,15 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         assert f'g4_changes[{index}]}}" == ' in g4
         assert check in g4
     assert g4.count("g4_changes[") == 8
-    assert "HEAD^^^^^" in custody
     assert "33deff448d313e99e7e443aa8ea8cdb60d823c2a" in SOURCE
     assert "508d5e5b5cc7264e90717f93d4123779162a56e9" in SOURCE
+    assert "3d3a78f4c6442e4e9c3479360d0d942b81941041" in SOURCE
     for path in (
         "experiments/006_cho105_sparse_wse/"
         "M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md",
-        "experiments/006_cho105_sparse_wse/"
-        "commands_m4_sparse_multicast_run002.sh",
+        "experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh",
         "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py",
-        "provenance/protocol_freezes/"
-        "m4_sparse_multicast_amendment_3_freeze_v1.json",
+        "provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json",
     ):
         assert path in SOURCE
 
@@ -486,9 +528,10 @@ def test_no_retry_overwrite_calibration_or_physical_wse_path_exists() -> None:
 
 def test_every_cs_python_execution_uses_one_fail_closed_container_helper() -> None:
     helper = _section("run_cs_python() {", "\n}\n\nverify_prior_run001_failure() {")
-    assert len(
-        re.findall(r'^\s*run_cs_python (?:-I|-B)', SOURCE, flags=re.MULTILINE)
-    ) == 15
+    assert (
+        len(re.findall(r"^\s*run_cs_python (?:-I|-B)", SOURCE, flags=re.MULTILINE))
+        == 15
+    )
     assert not re.search(
         r'^\s*"\$\{CS_PYTHON\}"\s+(?:-I|-B)', SOURCE, flags=re.MULTILINE
     )
@@ -500,7 +543,7 @@ def test_every_cs_python_execution_uses_one_fail_closed_container_helper() -> No
 def test_cs_python_helper_has_only_the_probe_qualified_exact_binds() -> None:
     expected = (
         'readonly CS_PYTHON_BINDPATH="${RUN001_FAILURE_ARCHIVE_PATH}:'
-        '${RUN001_FAILURE_ARCHIVE_PATH}:ro,${RUN001_CLAIM_PATH}:'
+        "${RUN001_FAILURE_ARCHIVE_PATH}:ro,${RUN001_CLAIM_PATH}:"
         '${RUN001_CLAIM_PATH}:ro,${SDK_DIRECTORY}:${SDK_DIRECTORY}:ro"'
     )
     assert expected in SOURCE

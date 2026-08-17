@@ -30,26 +30,18 @@ AMENDMENT_3_RELATIVE = (
     "M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md"
 )
 AMENDMENT_2_RECEIPT_RELATIVE = (
-    "provenance/protocol_freezes/"
-    "m4_sparse_multicast_amendment_2_freeze_v1.json"
+    "provenance/protocol_freezes/m4_sparse_multicast_amendment_2_freeze_v1.json"
 )
-FAILURE_CLOSURE_RELATIVE = (
-    "provenance/m4/m4_v2_run001_failure_closure_v1.json"
-)
+FAILURE_CLOSURE_RELATIVE = "provenance/m4/m4_v2_run001_failure_closure_v1.json"
 ARCHIVE_MANIFEST_RELATIVE = (
-    "provenance/m4/run001-evidence/"
-    "m4_v2_run001_failure_archive_manifest_v1.json"
+    "provenance/m4/run001-evidence/m4_v2_run001_failure_archive_manifest_v1.json"
 )
-REPAIRED_PE_RELATIVE = (
-    "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
-)
+REPAIRED_PE_RELATIVE = "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
 PREACTIVATION_RELATIVE = (
-    "provenance/qualifications/"
-    "m4_sparse_multicast_run002_preactivation_v2.json"
+    "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json"
 )
 INACTIVE_PREACTIVATION_RELATIVE = (
-    "provenance/qualifications/"
-    "m4_sparse_multicast_run002_preactivation_v1.json"
+    "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v1.json"
 )
 CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE = (
     "experiments/006_cho105_sparse_wse/"
@@ -58,12 +50,19 @@ CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE = (
 Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE = (
     "provenance/m4/m4_run002_q3_attempt001_failure_closure_v1.json"
 )
-GATE_RELATIVE = (
-    "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py"
+Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE = (
+    "provenance/m4/m4_run002_q4_attempt002_mount_probe_failure_closure_v1.json"
 )
-WRAPPER_RELATIVE = (
+Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE = (
+    "tools/verify_m4_run002_q4_attempt002_mount_probe_failure_closure.py"
+)
+MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE = (
     "experiments/006_cho105_sparse_wse/"
-    "commands_m4_sparse_multicast_run002.sh"
+    "M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_2026-08-17.md"
+)
+GATE_RELATIVE = "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py"
+WRAPPER_RELATIVE = (
+    "experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh"
 )
 GATE_E_ARCHIVE_RELATIVE = (
     "evidence/gate-e/campaign-v4/"
@@ -74,17 +73,16 @@ GOVERNANCE_TEST_RELATIVES = [
     "tests/test_experiment006_m4_preregistration_amendment_3.py",
     "tests/test_experiment006_m4_run002_activation_gate.py",
     "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
+    "tests/test_experiment006_m4_run002_q4_attempt002_failure_closure.py",
+    "tests/test_experiment006_m4_run002_mount_denial_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_wrapper.py",
 ]
 RECEIPT_RELATIVE = (
-    "provenance/protocol_freezes/"
-    "m4_sparse_multicast_amendment_3_freeze_v1.json"
+    "provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
 )
 
 AMENDMENT_3_BYTES = 8468
-AMENDMENT_3_SHA256 = (
-    "29b8daccb1bc9ea9883016402b51aaa0362c36a0ae909bab5bbbed79b3a3f327"
-)
+AMENDMENT_3_SHA256 = "29b8daccb1bc9ea9883016402b51aaa0362c36a0ae909bab5bbbed79b3a3f327"
 AMENDMENT_2_RECEIPT_BYTES = 3393
 AMENDMENT_2_RECEIPT_SHA256 = (
     "93e579793a39d7fb49d89ade73caf9b6029db49c75c2e48273d25c0116d2be5b"
@@ -107,13 +105,9 @@ GATE_E_ARCHIVE_SHA256 = (
     "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f"
 )
 OLD_PE_BYTES = 30728
-OLD_PE_SHA256 = (
-    "5d862603da42841788520a76c34a5efc0755e6fdbff846ef5acb9c6feb2c2012"
-)
+OLD_PE_SHA256 = "5d862603da42841788520a76c34a5efc0755e6fdbff846ef5acb9c6feb2c2012"
 REPAIRED_PE_BYTES = 30800
-REPAIRED_PE_SHA256 = (
-    "c1b3459769d9c957c50512870174596e82235eb233b93c0bc5c4468d4541a2b2"
-)
+REPAIRED_PE_SHA256 = "c1b3459769d9c957c50512870174596e82235eb233b93c0bc5c4468d4541a2b2"
 CONTAINER_BIND_REPAIR_ADDENDUM_BYTES = 9912
 CONTAINER_BIND_REPAIR_ADDENDUM_SHA256 = (
     "9b4d04e98791089009b71361709f9ee55e0a463b9e885acc5f100c05e5e5eac9"
@@ -121,6 +115,21 @@ CONTAINER_BIND_REPAIR_ADDENDUM_SHA256 = (
 Q3_ATTEMPT001_FAILURE_CLOSURE_BYTES = 9609
 Q3_ATTEMPT001_FAILURE_CLOSURE_SHA256 = (
     "a23a399a7a5a57428455c0ea466e6d4c0e5a023cd010d0a057c797a44837d247"
+)
+
+# These names stay separate from Q3 custody so a failed Q4 attempt cannot be
+# mistaken for a reusable qualification record.
+Q4_ATTEMPT002_FAILURE_CLOSURE_BYTES = 26816
+Q4_ATTEMPT002_FAILURE_CLOSURE_SHA256 = (
+    "133b79012db7a67cc9118337514c05444961d5c63a802bc6c1077d0502e7df48"
+)
+Q4_ATTEMPT002_FAILURE_VERIFIER_BYTES = 33541
+Q4_ATTEMPT002_FAILURE_VERIFIER_SHA256 = (
+    "a17b9c28e8b7d92ab1d34994d5374b28d2d444485f219a59ef76f9a9acd55e2e"
+)
+MOUNT_DENIAL_SEMANTICS_ERRATUM_BYTES = 7581
+MOUNT_DENIAL_SEMANTICS_ERRATUM_SHA256 = (
+    "e4f5c4a33668b297fc9e6b593408b78ef159a2ce92f43380342afc148e689570"
 )
 
 GATE_PATH = Path(__file__).absolute()
@@ -137,6 +146,15 @@ CONTAINER_BIND_REPAIR_ADDENDUM_PATH = (
 )
 Q3_ATTEMPT001_FAILURE_CLOSURE_PATH = (
     REPOSITORY_ROOT / Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE
+)
+Q4_ATTEMPT002_FAILURE_CLOSURE_PATH = (
+    REPOSITORY_ROOT / Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE
+)
+Q4_ATTEMPT002_FAILURE_VERIFIER_PATH = (
+    REPOSITORY_ROOT / Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE
+)
+MOUNT_DENIAL_SEMANTICS_ERRATUM_PATH = (
+    REPOSITORY_ROOT / MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE
 )
 
 _AUTHORITY_KEYS = (
@@ -176,9 +194,7 @@ _RUN001_OBSERVATIONS = {
     "performance_outcome_observed": False,
     "physical_wse3_executed": False,
 }
-_RUN002_PREACTIVATION_OBSERVATIONS = {
-    key: False for key in _RUN001_OBSERVATIONS
-}
+_RUN002_PREACTIVATION_OBSERVATIONS = {key: False for key in _RUN001_OBSERVATIONS}
 EXPECTED_PRE_ACTIVATION_OBSERVATIONS = {
     "historical_run001": _RUN001_OBSERVATIONS,
     "run002_pre_activation": _RUN002_PREACTIVATION_OBSERVATIONS,
@@ -209,8 +225,7 @@ _BASE_EXECUTION_SCOPE = {
         "cslc_invocations_exactly": 1,
         "compiled_tree_audit_invocations_exactly": 1,
         "layout": (
-            "experiments/006_cho105_sparse_wse/"
-            "layout_m4_sparse_multicast_v2.csl"
+            "experiments/006_cho105_sparse_wse/layout_m4_sparse_multicast_v2.csl"
         ),
         "arch": "wse3",
         "calibration_compile_authorized": False,
@@ -290,9 +305,7 @@ EXPECTED_PREACTIVATION_ENVIRONMENT = {
         "cs_python": (
             "62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6"
         ),
-        "cslc": (
-            "e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3"
-        ),
+        "cslc": ("e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3"),
         "sdk_debug_shell": (
             "d6c4cf9ac6932855cd72d7ea22e343bc9e70eeca48646aaa43f5c7559e4ecfb9"
         ),
@@ -374,9 +387,11 @@ EXPECTED_FOCUSED_MODULES = [
     "tests/test_experiment006_m4_preregistration_amendment_3.py",
     "tests/test_experiment006_m4_run002_activation_gate.py",
     "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
+    "tests/test_experiment006_m4_run002_q4_attempt002_failure_closure.py",
+    "tests/test_experiment006_m4_run002_mount_denial_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_wrapper.py",
 ]
-EXPECTED_FOCUSED_TEST_COUNT = 277
+EXPECTED_FOCUSED_TEST_COUNT = 324
 EXPECTED_PREACTIVATION_AUTHORITY = {
     "compile_authorized": False,
     "materialization_authorized": False,
@@ -460,7 +475,7 @@ EXPECTED_RUN002_RESULTS_ABSENCE = {
     "symlink": False,
 }
 EXPECTED_CONTAINER_BIND_LEDGER_FIXED = {
-    "schema": "waferqeq.m4-run002-container-bind-qualification-v1",
+    "schema": "waferqeq.m4-run002-container-bind-qualification-v2",
     "helper": "run_cs_python",
     "host_working_directory": "repository-root",
     "launcher": "/usr/bin/env -i",
@@ -471,7 +486,8 @@ EXPECTED_CONTAINER_BIND_LEDGER_FIXED = {
         "inside_visible": True,
         "inside_bytes": EXTERNAL_ARCHIVE_BYTES,
         "inside_sha256": EXTERNAL_ARCHIVE_SHA256,
-        "write_rejected_with_erofs": True,
+        "mountinfo_exact_target": True,
+        "mountinfo_options": {"ro": True, "rw": False},
     },
     "run001_claim": {
         "path_role": "run001-claim",
@@ -485,34 +501,43 @@ EXPECTED_CONTAINER_BIND_LEDGER_FIXED = {
         "activation_gate_sha256": (
             "3e658c34489750a19863b3ab23cb954361eaad04b230f99f24e8e2f20a727992"
         ),
-        "write_rejected_with_erofs": True,
+        "mountinfo_exact_target": True,
+        "mountinfo_options": {"ro": True, "rw": False},
     },
     "sdk_directory": {
         "path_role": "frozen-sdk-directory",
         "type": "directory",
         "mode": "ro",
         "inside_visible": True,
-        "sif_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT[
-            "sdk_artifact_sha256"
+        "sif_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT["sdk_artifact_sha256"],
+        "cs_python_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT["launcher_sha256"][
+            "cs_python"
         ],
-        "cs_python_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT[
-            "launcher_sha256"
-        ]["cs_python"],
-        "cslc_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT[
-            "launcher_sha256"
-        ]["cslc"],
-        "sdk_debug_shell_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT[
-            "launcher_sha256"
-        ]["sdk_debug_shell"],
-        "write_rejected_with_erofs": True,
+        "cslc_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT["launcher_sha256"]["cslc"],
+        "sdk_debug_shell_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT["launcher_sha256"][
+            "sdk_debug_shell"
+        ],
+        "mountinfo_exact_target": True,
+        "mountinfo_options": {"ro": True, "rw": False},
     },
     "repository_root_pwd_bind": {
         "type": "directory",
         "mode": "rw",
         "source": "frozen-launcher-pwd-bind",
+        "mountinfo_exact_target": True,
+        "mountinfo_options": {"ro": False, "rw": True},
     },
     "broad_home_bind_present": False,
     "unbound_home_control_visible": False,
+}
+READ_ONLY_CONTAINER_BIND_ROLES = (
+    "external_run001_archive",
+    "run001_claim",
+    "sdk_directory",
+)
+ALLOWED_WRITE_OPEN_ERRNO_PAIRS = {
+    ("EACCES", 13),
+    ("EROFS", 30),
 }
 EXPECTED_PROCESS_PATTERN_CLASSES = [
     {
@@ -537,10 +562,7 @@ EXPECTED_PROCESS_PATTERN_CLASSES = [
     {"class": "cerebras-sdk-sif", "pattern": "sdk-cbcore-[^[:space:]]*[.]sif"},
     {
         "class": "cerebras-simulator",
-        "pattern": (
-            "(^|[[:space:]/])(cs_sim|simfab|fabric_simulator)"
-            "([[:space:]]|$)"
-        ),
+        "pattern": ("(^|[[:space:]/])(cs_sim|simfab|fabric_simulator)([[:space:]]|$)"),
     },
     {
         "class": "apptainer",
@@ -700,8 +722,7 @@ def _typed_equal(actual: object, expected: object) -> bool:
         actual_dict = actual
         expected_dict = expected
         return actual_dict.keys() == expected_dict.keys() and all(
-            _typed_equal(actual_dict[key], expected_dict[key])
-            for key in expected_dict
+            _typed_equal(actual_dict[key], expected_dict[key]) for key in expected_dict
         )
     if type(expected) is list:
         actual_list = actual
@@ -722,11 +743,15 @@ def _commit(value: object) -> bool:
 
 
 def _qualification_timestamp(value: object) -> bool:
-    return type(value) is str and re.fullmatch(
-        r"2026-08-(?:1[7-9]|2[0-9]|3[01])T(?:[01][0-9]|2[0-3]):"
-        r"[0-5][0-9]:[0-5][0-9]Z",
-        value,
-    ) is not None
+    return (
+        type(value) is str
+        and re.fullmatch(
+            r"2026-08-(?:1[7-9]|2[0-9]|3[01])T(?:[01][0-9]|2[0-3]):"
+            r"[0-5][0-9]:[0-5][0-9]Z",
+            value,
+        )
+        is not None
+    )
 
 
 def _file_binding(snapshot: _Snapshot, relative: str) -> dict[str, object]:
@@ -834,9 +859,10 @@ def _validate_receipt(record: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("activation receipt is inactive")
 
     freeze_date = record.get("freeze_date_utc")
-    if type(freeze_date) is not str or re.fullmatch(
-        r"2026-08-(?:1[7-9]|2[0-9]|3[01])", freeze_date
-    ) is None:
+    if (
+        type(freeze_date) is not str
+        or re.fullmatch(r"2026-08-(?:1[7-9]|2[0-9]|3[01])", freeze_date) is None
+    ):
         raise ValueError("activation freeze date differs")
     if not _typed_equal(record.get("authority"), ACTIVE_AUTHORITY):
         raise ValueError("activation authority differs from the exact approved scope")
@@ -892,9 +918,10 @@ def _validate_amendment_2_receipt(record: dict[str, Any]) -> None:
     ):
         raise ValueError("Amendment 2 receipt contract differs")
     authority = record.get("authority")
-    if type(authority) is not dict or authority.get(
-        "physical_wse3_execution_authorized"
-    ) is not False:
+    if (
+        type(authority) is not dict
+        or authority.get("physical_wse3_execution_authorized") is not False
+    ):
         raise ValueError("Amendment 2 physical-WSE boundary differs")
     scope = record.get("execution_scope")
     if type(scope) is not dict or scope.get("campaign_id") != "m4-v2-run-001":
@@ -940,8 +967,7 @@ def _validate_failure_closure(record: dict[str, Any]) -> None:
     compiler = record.get("compiler_failure")
     if (
         type(compiler) is not dict
-        or type(compiler.get("controlled_campaign_cslc_invocations_exactly"))
-        is not int
+        or type(compiler.get("controlled_campaign_cslc_invocations_exactly")) is not int
         or compiler["controlled_campaign_cslc_invocations_exactly"] != 1
         or compiler.get("compiler_observed") is not True
         or compiler.get("terminal_step") != "compile"
@@ -961,7 +987,9 @@ def _validate_failure_closure(record: dict[str, Any]) -> None:
         if type(absence) is not dict or absence.get(key) is not False:
             raise ValueError(f"run-001 downstream absence differs: {key}")
     authority = record.get("authority")
-    if type(authority) is not dict or any(value is not False for value in authority.values()):
+    if type(authority) is not dict or any(
+        value is not False for value in authority.values()
+    ):
         raise ValueError("run-001 closure authority differs")
     repair = record.get("diagnosis")
     candidate = repair.get("minimal_candidate_repair") if type(repair) is dict else None
@@ -1017,13 +1045,48 @@ def _validate_repaired_pe(snapshot: _Snapshot) -> None:
     if re.search(r"\bpacked\b", executable) is not None:
         raise ValueError("repaired PE retains the rejected identifier")
     normalized = re.sub(rb"\bpacked_index\b", b"packed", snapshot.data)
-    if len(normalized) != OLD_PE_BYTES or hashlib.sha256(normalized).hexdigest() != OLD_PE_SHA256:
+    if (
+        len(normalized) != OLD_PE_BYTES
+        or hashlib.sha256(normalized).hexdigest() != OLD_PE_SHA256
+    ):
         raise ValueError("repaired PE reverse normalization differs")
 
 
-def _validate_container_bind_contract(
-    value: object, junit_sha256: object
+def _validate_read_only_bind_role(
+    value: object,
+    expected: dict[str, object],
+    role: str,
 ) -> None:
+    if type(value) is not dict:
+        raise ValueError(f"container-bind qualification field differs: {role}")
+    record = value
+    if set(record) != set(expected) | {
+        "write_open_rejected",
+        "write_open_errno",
+    }:
+        raise ValueError(f"container-bind qualification field differs: {role}")
+    fixed = {key: record.get(key) for key in expected}
+    if not _typed_equal(fixed, expected):
+        raise ValueError(f"container-bind qualification field differs: {role}")
+    if record.get("write_open_rejected") is not True:
+        raise ValueError(f"container write-open denial differs: {role}")
+    observed_errno = record.get("write_open_errno")
+    if type(observed_errno) is not dict or set(observed_errno) != {
+        "name",
+        "number",
+    }:
+        raise ValueError(f"container write-open errno differs: {role}")
+    name = observed_errno.get("name")
+    number = observed_errno.get("number")
+    if (
+        type(name) is not str
+        or type(number) is not int
+        or (name, number) not in ALLOWED_WRITE_OPEN_ERRNO_PAIRS
+    ):
+        raise ValueError(f"container write-open errno differs: {role}")
+
+
+def _validate_container_bind_contract(value: object, junit_sha256: object) -> None:
     if type(value) is not dict:
         raise ValueError("container-bind qualification ledger differs")
     record = value
@@ -1033,10 +1096,10 @@ def _validate_container_bind_contract(
     if set(record) != expected_keys:
         raise ValueError("container-bind qualification ledger differs")
     for key, expected in EXPECTED_CONTAINER_BIND_LEDGER_FIXED.items():
-        if not _typed_equal(record.get(key), expected):
-            raise ValueError(
-                f"container-bind qualification field differs: {key}"
-            )
+        if key in READ_ONLY_CONTAINER_BIND_ROLES:
+            _validate_read_only_bind_role(record.get(key), expected, key)
+        elif not _typed_equal(record.get(key), expected):
+            raise ValueError(f"container-bind qualification field differs: {key}")
     persistence = record.get("repository_root_persistence")
     if type(persistence) is not dict or set(persistence) != {
         "qualified_output",
@@ -1098,6 +1161,9 @@ def _validate_preactivation(
     wrapper_snapshot: _Snapshot,
     container_bind_repair_addendum_snapshot: _Snapshot,
     q3_attempt001_failure_closure_snapshot: _Snapshot,
+    q4_attempt002_failure_closure_snapshot: _Snapshot,
+    q4_attempt002_failure_verifier_snapshot: _Snapshot,
+    mount_denial_semantics_erratum_snapshot: _Snapshot,
 ) -> str:
     if set(record) != {
         "schema",
@@ -1201,6 +1267,18 @@ def _validate_preactivation(
             q3_attempt001_failure_closure_snapshot,
             Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE,
         ),
+        "q4_attempt002_failure_closure": _file_binding(
+            q4_attempt002_failure_closure_snapshot,
+            Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE,
+        ),
+        "q4_attempt002_failure_verifier": _file_binding(
+            q4_attempt002_failure_verifier_snapshot,
+            Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE,
+        ),
+        "mount_denial_semantics_erratum": _file_binding(
+            mount_denial_semantics_erratum_snapshot,
+            MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE,
+        ),
         "dataset": EXPECTED_DATASET_INPUTS,
     }
     if not _typed_equal(inputs, expected_inputs):
@@ -1210,10 +1288,8 @@ def _validate_preactivation(
         or external_archive_snapshot.sha256 != EXTERNAL_ARCHIVE_SHA256
         or gate_e_archive_snapshot.size != GATE_E_ARCHIVE_BYTES
         or gate_e_archive_snapshot.sha256 != GATE_E_ARCHIVE_SHA256
-        or failure_verifier_snapshot.size
-        != KNOWN_FAILURE_VERIFIER_BINDING["bytes"]
-        or failure_verifier_snapshot.sha256
-        != KNOWN_FAILURE_VERIFIER_BINDING["sha256"]
+        or failure_verifier_snapshot.size != KNOWN_FAILURE_VERIFIER_BINDING["bytes"]
+        or failure_verifier_snapshot.sha256 != KNOWN_FAILURE_VERIFIER_BINDING["sha256"]
         or repaired_pe_snapshot.size != REPAIRED_PE_BYTES
         or repaired_pe_snapshot.sha256 != REPAIRED_PE_SHA256
     ):
@@ -1308,8 +1384,7 @@ def _validate_preactivation(
             "stdout_bytes": 613,
             "stdout_sha256": EXPECTED_FAILURE_REPLAY_STDOUT_SHA256,
             "stderr_sha256": (
-                "e3b0c44298fc1c149afbf4c8996fb924"
-                "27ae41e4649b934ca495991b7852b855"
+                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             ),
             "result": EXPECTED_RUN001_FAILURE_REPLAY,
         },
@@ -1330,9 +1405,7 @@ def _validate_preactivation(
         raise ValueError("one-shot state observation scope differs")
     if not _typed_equal(one_shot.get("run001_claim"), EXPECTED_RUN001_CLAIM):
         raise ValueError("run-001 machine-global claim state differs")
-    if not _typed_equal(
-        one_shot.get("run002_claim"), EXPECTED_RUN002_CLAIM_ABSENCE
-    ):
+    if not _typed_equal(one_shot.get("run002_claim"), EXPECTED_RUN002_CLAIM_ABSENCE):
         raise ValueError("run-002 machine-global claim is not fresh")
     if not _typed_equal(
         one_shot.get("run002_results_root"), EXPECTED_RUN002_RESULTS_ABSENCE
@@ -1387,6 +1460,9 @@ def validate_activation(
     repaired_pe_path: Path,
     container_bind_repair_addendum_path: Path,
     q3_attempt001_failure_closure_path: Path,
+    q4_attempt002_failure_closure_path: Path,
+    q4_attempt002_failure_verifier_path: Path,
+    mount_denial_semantics_erratum_path: Path,
 ) -> dict[str, Any]:
     receipt_snapshot = _snapshot(receipt_path)
     receipt = _strict_json(receipt_snapshot, "activation receipt")
@@ -1402,9 +1478,7 @@ def validate_activation(
     external_archive_snapshot = _snapshot(EXTERNAL_ARCHIVE_PATH)
     gate_e_archive_snapshot = _snapshot(GATE_E_ARCHIVE_PATH)
     failure_verifier_snapshot = _snapshot(FAILURE_VERIFIER_PATH)
-    governance_test_snapshots = [
-        _snapshot(path) for path in GOVERNANCE_TEST_PATHS
-    ]
+    governance_test_snapshots = [_snapshot(path) for path in GOVERNANCE_TEST_PATHS]
     repaired_pe_snapshot = _snapshot(repaired_pe_path)
     gate_snapshot = _snapshot(GATE_PATH)
     wrapper_snapshot = _snapshot(WRAPPER_PATH)
@@ -1413,6 +1487,15 @@ def validate_activation(
     )
     q3_attempt001_failure_closure_snapshot = _snapshot(
         q3_attempt001_failure_closure_path
+    )
+    q4_attempt002_failure_closure_snapshot = _snapshot(
+        q4_attempt002_failure_closure_path
+    )
+    q4_attempt002_failure_verifier_snapshot = _snapshot(
+        q4_attempt002_failure_verifier_path
+    )
+    mount_denial_semantics_erratum_snapshot = _snapshot(
+        mount_denial_semantics_erratum_path
     )
     preactivation_snapshot = _snapshot(preactivation_qualification_path)
 
@@ -1466,6 +1549,33 @@ def validate_activation(
         },
         "Q3 attempt-001 failure closure",
     )
+    _identity(
+        q4_attempt002_failure_closure_snapshot,
+        {
+            "path": Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE,
+            "sha256": Q4_ATTEMPT002_FAILURE_CLOSURE_SHA256,
+            "bytes": Q4_ATTEMPT002_FAILURE_CLOSURE_BYTES,
+        },
+        "Q4 attempt-002 failure closure",
+    )
+    _identity(
+        q4_attempt002_failure_verifier_snapshot,
+        {
+            "path": Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE,
+            "sha256": Q4_ATTEMPT002_FAILURE_VERIFIER_SHA256,
+            "bytes": Q4_ATTEMPT002_FAILURE_VERIFIER_BYTES,
+        },
+        "Q4 attempt-002 failure verifier",
+    )
+    _identity(
+        mount_denial_semantics_erratum_snapshot,
+        {
+            "path": MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE,
+            "sha256": MOUNT_DENIAL_SEMANTICS_ERRATUM_SHA256,
+            "bytes": MOUNT_DENIAL_SEMANTICS_ERRATUM_BYTES,
+        },
+        "mount-denial semantics erratum",
+    )
 
     if not _typed_equal(
         bindings["preactivation_qualification"],
@@ -1475,9 +1585,7 @@ def validate_activation(
     _validate_amendment_2_receipt(
         _strict_json(amendment_2_snapshot, "Amendment 2 receipt")
     )
-    _validate_failure_closure(
-        _strict_json(closure_snapshot, "run-001 failure closure")
-    )
+    _validate_failure_closure(_strict_json(closure_snapshot, "run-001 failure closure"))
     _validate_archive_manifest(
         _strict_json(archive_manifest_snapshot, "run-001 archive manifest")
     )
@@ -1497,8 +1605,13 @@ def validate_activation(
         container_bind_repair_addendum_snapshot=(
             container_bind_repair_addendum_snapshot
         ),
-        q3_attempt001_failure_closure_snapshot=(
-            q3_attempt001_failure_closure_snapshot
+        q3_attempt001_failure_closure_snapshot=(q3_attempt001_failure_closure_snapshot),
+        q4_attempt002_failure_closure_snapshot=(q4_attempt002_failure_closure_snapshot),
+        q4_attempt002_failure_verifier_snapshot=(
+            q4_attempt002_failure_verifier_snapshot
+        ),
+        mount_denial_semantics_erratum_snapshot=(
+            mount_denial_semantics_erratum_snapshot
         ),
     )
     if bindings["governance_commit"] != governance_commit:
@@ -1520,9 +1633,7 @@ def validate_activation(
             "failure_closure_commit": FAILURE_CLOSURE_COMMIT,
             "source_repair_commit": SOURCE_REPAIR_COMMIT,
             "governance_commit": governance_commit,
-            "qualification_custody_commit": bindings[
-                "qualification_custody_commit"
-            ],
+            "qualification_custody_commit": bindings["qualification_custody_commit"],
             "activation_parent_commit": bindings["activation_parent_commit"],
         },
         "claim_boundary": (
@@ -1541,12 +1652,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--archive-manifest", type=Path, required=True)
     parser.add_argument("--preactivation-qualification", type=Path, required=True)
     parser.add_argument("--repaired-pe", type=Path, required=True)
-    parser.add_argument(
-        "--container-bind-repair-addendum", type=Path, required=True
-    )
-    parser.add_argument(
-        "--q3-attempt001-failure-closure", type=Path, required=True
-    )
+    parser.add_argument("--container-bind-repair-addendum", type=Path, required=True)
+    parser.add_argument("--q3-attempt001-failure-closure", type=Path, required=True)
+    parser.add_argument("--q4-attempt002-failure-closure", type=Path, required=True)
+    parser.add_argument("--q4-attempt002-failure-verifier", type=Path, required=True)
+    parser.add_argument("--mount-denial-semantics-erratum", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     return parser.parse_args()
 
@@ -1578,6 +1688,9 @@ def main() -> None:
         args.repaired_pe,
         args.container_bind_repair_addendum,
         args.q3_attempt001_failure_closure,
+        args.q4_attempt002_failure_closure,
+        args.q4_attempt002_failure_verifier,
+        args.mount_denial_semantics_erratum,
     )
     rendered = json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n"
     if args.output is not None:

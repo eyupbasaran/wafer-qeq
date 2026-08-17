@@ -19,31 +19,25 @@ GATE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(GATE)
 
 AMENDMENT = (
-    ROOT
-    / "experiments/006_cho105_sparse_wse/"
+    ROOT / "experiments/006_cho105_sparse_wse/"
     "M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md"
 )
 AMENDMENT_2_RECEIPT = (
-    ROOT
-    / "provenance/protocol_freezes/"
-    "m4_sparse_multicast_amendment_2_freeze_v1.json"
+    ROOT / "provenance/protocol_freezes/m4_sparse_multicast_amendment_2_freeze_v1.json"
 )
 ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT = (
-    ROOT
-    / "provenance/protocol_freezes/"
-    "m4_sparse_multicast_amendment_3_freeze_v1.json"
+    ROOT / "provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
 )
 CLOSURE = ROOT / "provenance/m4/m4_v2_run001_failure_closure_v1.json"
 ARCHIVE_MANIFEST = (
-    ROOT
-    / "provenance/m4/run001-evidence/"
-    "m4_v2_run001_failure_archive_manifest_v1.json"
+    ROOT / "provenance/m4/run001-evidence/m4_v2_run001_failure_archive_manifest_v1.json"
 )
 PE = ROOT / "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
 ADDENDUM = ROOT / GATE.CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE
-Q3_ATTEMPT001_FAILURE_CLOSURE = (
-    ROOT / GATE.Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE
-)
+Q3_ATTEMPT001_FAILURE_CLOSURE = ROOT / GATE.Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE
+Q4_ATTEMPT002_FAILURE_CLOSURE = ROOT / GATE.Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE
+Q4_ATTEMPT002_FAILURE_VERIFIER = ROOT / GATE.Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE
+MOUNT_DENIAL_SEMANTICS_ERRATUM = ROOT / GATE.MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE
 
 
 def _sha256(path: Path) -> str:
@@ -87,6 +81,12 @@ def _census_observation(timestamp: str) -> dict[str, object]:
 
 def _container_bind_contract(junit_sha256: str) -> dict[str, object]:
     result = copy.deepcopy(GATE.EXPECTED_CONTAINER_BIND_LEDGER_FIXED)
+    for role in GATE.READ_ONLY_CONTAINER_BIND_ROLES:
+        result[role]["write_open_rejected"] = True
+        result[role]["write_open_errno"] = {
+            "name": "EACCES",
+            "number": 13,
+        }
     result["repository_root_persistence"] = {
         "qualified_output": {
             "path_role": "qualified-output-probe",
@@ -119,12 +119,12 @@ def _preactivation(
     repaired_pe: Path,
     addendum: Path,
     q3_attempt001_failure_closure: Path,
+    q4_attempt002_failure_closure: Path,
+    q4_attempt002_failure_verifier: Path,
+    mount_denial_semantics_erratum: Path,
 ) -> dict[str, object]:
     return {
-        "schema": (
-            "waferqeq.m4-sparse-multicast-"
-            "run002-preactivation-qualification"
-        ),
+        "schema": ("waferqeq.m4-sparse-multicast-run002-preactivation-qualification"),
         "version": 2,
         "recorded_date_utc": "2026-08-17T12:34:56Z",
         "status": "compiler-free-run002-preactivation-passed",
@@ -136,9 +136,7 @@ def _preactivation(
             "source_repair_commit": GATE.SOURCE_REPAIR_COMMIT,
             "governance_commit": "1" * 40,
         },
-        "execution_environment": copy.deepcopy(
-            GATE.EXPECTED_PREACTIVATION_ENVIRONMENT
-        ),
+        "execution_environment": copy.deepcopy(GATE.EXPECTED_PREACTIVATION_ENVIRONMENT),
         "inputs": {
             "amendment_3": _binding(amendment, GATE.AMENDMENT_3_RELATIVE),
             "inactive_amendment_3_receipt": copy.deepcopy(
@@ -147,9 +145,7 @@ def _preactivation(
             "amendment_2_receipt": _binding(
                 amendment_2, GATE.AMENDMENT_2_RECEIPT_RELATIVE
             ),
-            "run001_failure_closure": _binding(
-                closure, GATE.FAILURE_CLOSURE_RELATIVE
-            ),
+            "run001_failure_closure": _binding(closure, GATE.FAILURE_CLOSURE_RELATIVE),
             "run001_archive_manifest": _binding(
                 archive_manifest, GATE.ARCHIVE_MANIFEST_RELATIVE
             ),
@@ -178,6 +174,18 @@ def _preactivation(
                 q3_attempt001_failure_closure,
                 GATE.Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE,
             ),
+            "q4_attempt002_failure_closure": _binding(
+                q4_attempt002_failure_closure,
+                GATE.Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE,
+            ),
+            "q4_attempt002_failure_verifier": _binding(
+                q4_attempt002_failure_verifier,
+                GATE.Q4_ATTEMPT002_FAILURE_VERIFIER_RELATIVE,
+            ),
+            "mount_denial_semantics_erratum": _binding(
+                mount_denial_semantics_erratum,
+                GATE.MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE,
+            ),
             "dataset": copy.deepcopy(GATE.EXPECTED_DATASET_INPUTS),
         },
         "qualification": {
@@ -201,8 +209,7 @@ def _preactivation(
                 "stdout_bytes": 613,
                 "stdout_sha256": GATE.EXPECTED_FAILURE_REPLAY_STDOUT_SHA256,
                 "stderr_sha256": (
-                    "e3b0c44298fc1c149afbf4c8996fb924"
-                    "27ae41e4649b934ca495991b7852b855"
+                    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
                 ),
                 "result": copy.deepcopy(GATE.EXPECTED_RUN001_FAILURE_REPLAY),
             },
@@ -223,17 +230,13 @@ def _preactivation(
                 "observed_date_utc": "2026-08-17T12:34:54Z",
                 "observation_scope": GATE.POINT_IN_TIME_FILESYSTEM_SCOPE,
                 "run001_claim": copy.deepcopy(GATE.EXPECTED_RUN001_CLAIM),
-                "run002_claim": copy.deepcopy(
-                    GATE.EXPECTED_RUN002_CLAIM_ABSENCE
-                ),
+                "run002_claim": copy.deepcopy(GATE.EXPECTED_RUN002_CLAIM_ABSENCE),
                 "run002_results_root": copy.deepcopy(
                     GATE.EXPECTED_RUN002_RESULTS_ABSENCE
                 ),
             },
             "live_process_census": {
-                "pattern_classes": copy.deepcopy(
-                    GATE.EXPECTED_PROCESS_PATTERN_CLASSES
-                ),
+                "pattern_classes": copy.deepcopy(GATE.EXPECTED_PROCESS_PATTERN_CLASSES),
                 "pre": _census_observation("2026-08-17T12:34:53Z"),
                 "post": _census_observation("2026-08-17T12:34:55Z"),
                 "both_zero_relevant_processes": True,
@@ -251,18 +254,10 @@ def _preactivation(
 def _receipt(q3: Path | None, *, active: bool) -> dict[str, object]:
     bindings: dict[str, object] = {
         "amendment_3": copy.deepcopy(GATE.KNOWN_AMENDMENT_3_BINDING),
-        "amendment_2_receipt": copy.deepcopy(
-            GATE.KNOWN_AMENDMENT_2_RECEIPT_BINDING
-        ),
-        "run001_failure_closure": copy.deepcopy(
-            GATE.KNOWN_FAILURE_CLOSURE_BINDING
-        ),
-        "run001_archive_manifest": copy.deepcopy(
-            GATE.KNOWN_ARCHIVE_MANIFEST_BINDING
-        ),
-        "external_run001_archive": copy.deepcopy(
-            GATE.KNOWN_EXTERNAL_ARCHIVE_BINDING
-        ),
+        "amendment_2_receipt": copy.deepcopy(GATE.KNOWN_AMENDMENT_2_RECEIPT_BINDING),
+        "run001_failure_closure": copy.deepcopy(GATE.KNOWN_FAILURE_CLOSURE_BINDING),
+        "run001_archive_manifest": copy.deepcopy(GATE.KNOWN_ARCHIVE_MANIFEST_BINDING),
+        "external_run001_archive": copy.deepcopy(GATE.KNOWN_EXTERNAL_ARCHIVE_BINDING),
         "failure_closure_commit": GATE.FAILURE_CLOSURE_COMMIT,
         "source_repair_commit": GATE.SOURCE_REPAIR_COMMIT,
         "run001_activation_commit": GATE.RUN001_ACTIVATION_COMMIT,
@@ -300,9 +295,7 @@ def _receipt(q3: Path | None, *, active: bool) -> dict[str, object]:
     }
 
 
-def _fixture(
-    tmp_path: Path, *, active: bool = True
-) -> tuple[Path, ...]:
+def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
     amendment = tmp_path / "amendment-3.md"
     amendment_2 = tmp_path / "amendment-2-receipt.json"
     closure = tmp_path / "failure-closure.json"
@@ -311,6 +304,9 @@ def _fixture(
     repaired_pe = tmp_path / "pe.csl"
     addendum = tmp_path / "container-bind-repair-addendum.md"
     q3_attempt001_failure_closure = tmp_path / "q3-attempt001-closure.json"
+    q4_attempt002_failure_closure = tmp_path / "q4-attempt002-closure.json"
+    q4_attempt002_failure_verifier = tmp_path / "q4-attempt002-verifier.py"
+    mount_denial_semantics_erratum = tmp_path / "mount-denial-erratum.md"
     if active:
         for source, target in (
             (AMENDMENT, amendment),
@@ -320,6 +316,9 @@ def _fixture(
             (PE, repaired_pe),
             (ADDENDUM, addendum),
             (Q3_ATTEMPT001_FAILURE_CLOSURE, q3_attempt001_failure_closure),
+            (Q4_ATTEMPT002_FAILURE_CLOSURE, q4_attempt002_failure_closure),
+            (Q4_ATTEMPT002_FAILURE_VERIFIER, q4_attempt002_failure_verifier),
+            (MOUNT_DENIAL_SEMANTICS_ERRATUM, mount_denial_semantics_erratum),
         ):
             _copy(source, target)
         _write(
@@ -332,6 +331,9 @@ def _fixture(
                 repaired_pe,
                 addendum,
                 q3_attempt001_failure_closure,
+                q4_attempt002_failure_closure,
+                q4_attempt002_failure_verifier,
+                mount_denial_semantics_erratum,
             ),
         )
     receipt = tmp_path / "receipt.json"
@@ -346,6 +348,9 @@ def _fixture(
         repaired_pe,
         addendum,
         q3_attempt001_failure_closure,
+        q4_attempt002_failure_closure,
+        q4_attempt002_failure_verifier,
+        mount_denial_semantics_erratum,
     )
 
 
@@ -423,6 +428,9 @@ def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
             tmp_path / "must-not-be-opened-pe.csl",
             tmp_path / "must-not-be-opened-addendum.md",
             tmp_path / "must-not-be-opened-q3-closure.json",
+            tmp_path / "must-not-be-opened-q4-closure.json",
+            tmp_path / "must-not-be-opened-q4-verifier.py",
+            tmp_path / "must-not-be-opened-mount-erratum.md",
         )
 
 
@@ -451,7 +459,7 @@ def test_active_gate_snapshots_every_input_exactly_once(
 
     monkeypatch.setattr(GATE.os, "open", counted_open)
     _validate(paths)
-    assert len(counts) == 18
+    assert len(counts) == 23
     assert set(counts.values()) == {1}
 
 
@@ -490,9 +498,7 @@ def test_receipt_duplicate_key_fails_closed(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
     text = paths[0].read_text(encoding="utf-8")
     needle = '"status":"active-owner-authorized"'
-    paths[0].write_text(
-        text.replace(needle, f"{needle},{needle}", 1), encoding="utf-8"
-    )
+    paths[0].write_text(text.replace(needle, f"{needle},{needle}", 1), encoding="utf-8")
     with pytest.raises(ValueError, match="not strict UTF-8 JSON"):
         _validate(paths)
 
@@ -599,13 +605,28 @@ def test_repaired_pe_tamper_fails_exact_identity(tmp_path: Path) -> None:
         _validate(paths)
 
 
+@pytest.mark.parametrize(
+    ("index", "message"),
+    [
+        (9, "Q4 attempt-002 failure closure identity differs"),
+        (10, "Q4 attempt-002 failure verifier identity differs"),
+        (11, "mount-denial semantics erratum identity differs"),
+    ],
+)
+def test_g5_custody_input_tamper_fails_exact_identity(
+    tmp_path: Path, index: int, message: str
+) -> None:
+    paths = _fixture(tmp_path)
+    paths[index].write_bytes(b"changed")
+    with pytest.raises(ValueError, match=message):
+        _validate(paths)
+
+
 def test_q3_duplicate_key_fails_closed(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
     text = paths[5].read_text(encoding="utf-8")
     needle = '"status":"compiler-free-run002-preactivation-passed"'
-    paths[5].write_text(
-        text.replace(needle, f"{needle},{needle}", 1), encoding="utf-8"
-    )
+    paths[5].write_text(text.replace(needle, f"{needle},{needle}", 1), encoding="utf-8")
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="not strict UTF-8 JSON"):
         _validate(paths)
@@ -615,7 +636,12 @@ def test_q3_nonfinite_number_fails_closed(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
     text = paths[5].read_text(encoding="utf-8")
     paths[5].write_text(
-        text.replace('"count":277', '"count":NaN', 1), encoding="utf-8"
+        text.replace(
+            f'"count":{GATE.EXPECTED_FOCUSED_TEST_COUNT}',
+            '"count":NaN',
+            1,
+        ),
+        encoding="utf-8",
     )
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="not strict UTF-8 JSON"):
@@ -827,8 +853,18 @@ def test_q3_timestamp_rejects_hour_29(tmp_path: Path) -> None:
             "container-bind qualification field differs",
         ),
         (
-            ("run001_claim", "write_rejected_with_erofs"),
+            ("run001_claim", "write_open_rejected"),
             False,
+            "container write-open denial differs",
+        ),
+        (
+            ("external_run001_archive", "mountinfo_exact_target"),
+            False,
+            "container-bind qualification field differs",
+        ),
+        (
+            ("sdk_directory", "mountinfo_options"),
+            {"ro": False, "rw": True},
             "container-bind qualification field differs",
         ),
         (
@@ -888,4 +924,92 @@ def test_q4_container_mount_ledger_is_required(tmp_path: Path) -> None:
     _write(paths[5], record)
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="qualification ledger differs"):
+        _validate(paths)
+
+
+@pytest.mark.parametrize(
+    ("name", "number"),
+    [
+        ("EACCES", 13),
+        ("EROFS", 30),
+    ],
+)
+def test_q4_write_open_errno_allowed_pairs_pass(
+    tmp_path: Path, name: str, number: int
+) -> None:
+    paths = _fixture(tmp_path)
+    record = _record(paths[5])
+    contract = record["qualification"]["container_bind_contract"]
+    for role in GATE.READ_ONLY_CONTAINER_BIND_ROLES:
+        contract[role]["write_open_errno"] = {
+            "name": name,
+            "number": number,
+        }
+    _write(paths[5], record)
+    _rebind_q3(paths)
+    assert _validate(paths)["status"] == "activation-gate-passed"
+
+
+@pytest.mark.parametrize(
+    "observed_errno",
+    [
+        {"name": "EACCES", "number": 30},
+        {"name": "EROFS", "number": 13},
+        {"name": "EPERM", "number": 1},
+        {"name": "EACCES", "number": True},
+        {"name": "EACCES", "number": 13, "unexpected": False},
+    ],
+)
+def test_q4_write_open_errno_mismatch_other_bool_or_unknown_fails_closed(
+    tmp_path: Path, observed_errno: dict[str, object]
+) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        (
+            "qualification",
+            "container_bind_contract",
+            "external_run001_archive",
+            "write_open_errno",
+        ),
+        observed_errno,
+    )
+    with pytest.raises(ValueError, match="container write-open errno differs"):
+        _validate(paths)
+
+
+def test_q4_numeric_write_open_rejected_fails_closed(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        (
+            "qualification",
+            "container_bind_contract",
+            "external_run001_archive",
+            "write_open_rejected",
+        ),
+        1,
+    )
+    with pytest.raises(ValueError, match="container write-open denial differs"):
+        _validate(paths)
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        "external_run001_archive",
+        "container_bind_contract",
+    ],
+)
+def test_q4_unknown_mount_ledger_key_fails_closed(
+    tmp_path: Path, location: str
+) -> None:
+    paths = _fixture(tmp_path)
+    record = _record(paths[5])
+    contract = record["qualification"]["container_bind_contract"]
+    target = contract if location == "container_bind_contract" else contract[location]
+    target["unexpected"] = False
+    _write(paths[5], record)
+    _rebind_q3(paths)
+    with pytest.raises(ValueError, match="container-bind qualification"):
         _validate(paths)
