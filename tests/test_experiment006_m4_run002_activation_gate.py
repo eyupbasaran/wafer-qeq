@@ -28,6 +28,11 @@ AMENDMENT_2_RECEIPT = (
     / "provenance/protocol_freezes/"
     "m4_sparse_multicast_amendment_2_freeze_v1.json"
 )
+ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT = (
+    ROOT
+    / "provenance/protocol_freezes/"
+    "m4_sparse_multicast_amendment_3_freeze_v1.json"
+)
 CLOSURE = ROOT / "provenance/m4/m4_v2_run001_failure_closure_v1.json"
 ARCHIVE_MANIFEST = (
     ROOT
@@ -397,6 +402,30 @@ def test_inactive_receipt_fails_without_any_future_or_dependency_file(
         _validate(paths)
 
 
+def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
+    tmp_path: Path,
+) -> None:
+    actual = _record(ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT)
+    assert actual["bindings"]["preactivation_qualification"] == {
+        "path": GATE.INACTIVE_PREACTIVATION_RELATIVE,
+        "sha256": None,
+        "bytes": None,
+    }
+    assert GATE.PREACTIVATION_RELATIVE.endswith("preactivation_v2.json")
+    with pytest.raises(ValueError, match="activation receipt is inactive"):
+        GATE.validate_activation(
+            ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT,
+            tmp_path / "must-not-be-opened-amendment.md",
+            tmp_path / "must-not-be-opened-amendment2.json",
+            tmp_path / "must-not-be-opened-closure.json",
+            tmp_path / "must-not-be-opened-manifest.json",
+            tmp_path / "must-not-be-opened-q4.json",
+            tmp_path / "must-not-be-opened-pe.csl",
+            tmp_path / "must-not-be-opened-addendum.md",
+            tmp_path / "must-not-be-opened-q3-closure.json",
+        )
+
+
 def test_inactive_receipt_still_requires_all_authority_false(
     tmp_path: Path,
 ) -> None:
@@ -586,7 +615,7 @@ def test_q3_nonfinite_number_fails_closed(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
     text = paths[5].read_text(encoding="utf-8")
     paths[5].write_text(
-        text.replace('"count":276', '"count":NaN', 1), encoding="utf-8"
+        text.replace('"count":277', '"count":NaN', 1), encoding="utf-8"
     )
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="not strict UTF-8 JSON"):

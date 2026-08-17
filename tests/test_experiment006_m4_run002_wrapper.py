@@ -376,12 +376,12 @@ def test_focused_suite_is_the_exact_fifteen_module_contract() -> None:
         "tests/test_experiment006_m4_run002_wrapper.py",
     ]
     assert '--verify-junit "${campaign_root}/records/focused-tests.junit.xml"' in SOURCE
-    assert "readonly EXPECTED_FOCUSED_TEST_COUNT=276" in SOURCE
+    assert "readonly EXPECTED_FOCUSED_TEST_COUNT=277" in SOURCE
     assert (
         r'RESULT_JSON={\"errors\":0,\"failures\":0,\"skipped\":0,'
         r'\"tests\":${EXPECTED_FOCUSED_TEST_COUNT}}'
     ) in SOURCE
-    assert "exactly 276 all-pass tests" in SOURCE
+    assert "exactly 277 all-pass tests" in SOURCE
 
 
 def test_git_custody_separates_inactive_qualification_from_active_receipt() -> None:
@@ -426,7 +426,23 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         custody.index("mapfile -t governance_changes") :
         custody.index("mapfile -t activation_changes")
     ]
-    assert '[[ "${#governance_changes[@]}" -eq 7 ]]' in governance
+    assert '[[ "${#governance_changes[@]}" -eq 4 ]]' in governance
+    expected_g4r_checks = (
+        "${M4_RUN002_WRAPPER_RELATIVE}",
+        "${M4_RUN002_GATE_RELATIVE}",
+        "tests/test_experiment006_m4_run002_activation_gate.py",
+        "tests/test_experiment006_m4_run002_wrapper.py",
+    )
+    for index, check in enumerate(expected_g4r_checks):
+        assert f'governance_changes[{index}]}}" == ' in governance
+        assert check in governance
+    assert governance.count("governance_changes[") == 5
+
+    g4 = custody[
+        custody.index("mapfile -t g4_changes") :
+        custody.index("mapfile -t governance_changes")
+    ]
+    assert '[[ "${#g4_changes[@]}" -eq 7 ]]' in g4
     expected_g4_checks = (
         "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}",
         "${M4_RUN002_WRAPPER_RELATIVE}",
@@ -437,11 +453,12 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         "tests/test_experiment006_m4_run002_wrapper.py",
     )
     for index, check in enumerate(expected_g4_checks):
-        assert f'governance_changes[{index}]}}" == ' in governance
-        assert check in governance
-    assert governance.count("governance_changes[") == 8
-    assert "HEAD^^^^" in custody
+        assert f'g4_changes[{index}]}}" == ' in g4
+        assert check in g4
+    assert g4.count("g4_changes[") == 8
+    assert "HEAD^^^^^" in custody
     assert "33deff448d313e99e7e443aa8ea8cdb60d823c2a" in SOURCE
+    assert "508d5e5b5cc7264e90717f93d4123779162a56e9" in SOURCE
     for path in (
         "experiments/006_cho105_sparse_wse/"
         "M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md",

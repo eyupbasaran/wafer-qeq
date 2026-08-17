@@ -61,7 +61,7 @@ readonly WIDTH=15
 readonly HEIGHT=7
 readonly N=105
 readonly MAX_DEGREE=66
-readonly EXPECTED_FOCUSED_TEST_COUNT=276
+readonly EXPECTED_FOCUSED_TEST_COUNT=277
 readonly FROZEN_SDK_ARTIFACT_PATH="/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif"
 readonly EXPECTED_SDK_ARTIFACT_SHA256="4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"
 readonly EXPECTED_CS_PYTHON_SHA256="62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6"
@@ -79,6 +79,7 @@ readonly RUN001_FAILURE_CLOSURE_COMMIT="c24ec9955f330a81c912a9005d00d938fe83898a
 readonly REPAIRED_SCIENTIFIC_SOURCE_COMMIT="aac03152703fc91c3d9af7e5cb2ff291289f10a6"
 readonly PRIOR_RUN001_ACTIVATION_COMMIT="478a8079a58af174afd9df70656c5badb7a4f3de"
 readonly RUN002_G3_COMMIT="33deff448d313e99e7e443aa8ea8cdb60d823c2a"
+readonly RUN002_G4_COMMIT="508d5e5b5cc7264e90717f93d4123779162a56e9"
 readonly RUN001_CLAIM_SHA256="6e05d336f8408dded17182d38b6287953a559347db5893e0accdbc4cd3e45346"
 readonly RUN001_GATE_SHA256="3e658c34489750a19863b3ab23cb954361eaad04b230f99f24e8e2f20a727992"
 readonly RUN001_FAILURE_CLOSURE_SHA256="881587d63b9992c04e4d7f8c51e12d78a595c1cb110cd56462556fc5eddc60c2"
@@ -433,6 +434,7 @@ print("status=active-receipt-custody-verified")
 
 verify_git_custody() {
   local activation_changes=()
+  local g4_changes=()
   local governance_changes=()
   local qualification_changes=()
   local active_receipt_digest custody_result digest governance_commit
@@ -455,11 +457,14 @@ verify_git_custody() {
   git -C "${repo_root}" merge-base --is-ancestor \
     "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" HEAD \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^')" == \
       "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
       "${RUN002_G3_COMMIT}" ]] \
+    || return 1
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
+      "${RUN002_G4_COMMIT}" ]] \
     || return 1
   governance_commit="$(git -C "${repo_root}" rev-parse 'HEAD^^')" \
     || return 1
@@ -473,7 +478,7 @@ verify_git_custody() {
   )" || return 1
   [[ "${custody_result}" == "status=active-receipt-custody-verified" ]] \
     || return 1
-  for revision in 'HEAD^^^' 'HEAD^^' 'HEAD^'; do
+  for revision in 'HEAD^^^^' 'HEAD^^^' 'HEAD^^' 'HEAD^'; do
     digest="$(
       git -C "${repo_root}" show \
         "${revision}:${M4_AMENDMENT_3_FREEZE_RELATIVE}" | sha256sum
@@ -487,24 +492,38 @@ verify_git_custody() {
   [[ "${active_receipt_digest%% *}" != \
       "${INACTIVE_AMENDMENT_3_RECEIPT_SHA256}" ]] \
     || return 1
+  mapfile -t g4_changes < <(
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^' \
+      | sort
+  )
+  [[ "${#g4_changes[@]}" -eq 7 ]] \
+    && [[ "${g4_changes[0]}" == \
+      "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" ]] \
+    && [[ "${g4_changes[1]}" == \
+      "${M4_RUN002_WRAPPER_RELATIVE}" ]] \
+    && [[ "${g4_changes[2]}" == \
+      "${M4_RUN002_GATE_RELATIVE}" ]] \
+    && [[ "${g4_changes[3]}" == \
+      "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}" ]] \
+    && [[ "${g4_changes[4]}" == \
+      "tests/test_experiment006_m4_run002_activation_gate.py" ]] \
+    && [[ "${g4_changes[5]}" == \
+      "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py" ]] \
+    && [[ "${g4_changes[6]}" == \
+      "tests/test_experiment006_m4_run002_wrapper.py" ]] \
+    || return 1
   mapfile -t governance_changes < <(
     git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^' \
       | sort
   )
-  [[ "${#governance_changes[@]}" -eq 7 ]] \
+  [[ "${#governance_changes[@]}" -eq 4 ]] \
     && [[ "${governance_changes[0]}" == \
-      "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" ]] \
-    && [[ "${governance_changes[1]}" == \
       "${M4_RUN002_WRAPPER_RELATIVE}" ]] \
-    && [[ "${governance_changes[2]}" == \
+    && [[ "${governance_changes[1]}" == \
       "${M4_RUN002_GATE_RELATIVE}" ]] \
-    && [[ "${governance_changes[3]}" == \
-      "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}" ]] \
-    && [[ "${governance_changes[4]}" == \
+    && [[ "${governance_changes[2]}" == \
       "tests/test_experiment006_m4_run002_activation_gate.py" ]] \
-    && [[ "${governance_changes[5]}" == \
-      "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py" ]] \
-    && [[ "${governance_changes[6]}" == \
+    && [[ "${governance_changes[3]}" == \
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t activation_changes < <(
@@ -937,7 +956,7 @@ run_step \
   --verify-junit "${campaign_root}/records/focused-tests.junit.xml"
 [[ "$(<"${campaign_root}/logs/focused-tests-junit.log")" == \
     "RESULT_JSON={\"errors\":0,\"failures\":0,\"skipped\":0,\"tests\":${EXPECTED_FOCUSED_TEST_COUNT}}" ]] \
-  || die "Focused-test JUnit verification did not report exactly 276 all-pass tests."
+  || die "Focused-test JUnit verification did not report exactly 277 all-pass tests."
 
 run_step \
   "host-record" \

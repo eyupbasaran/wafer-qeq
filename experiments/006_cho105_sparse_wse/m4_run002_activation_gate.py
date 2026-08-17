@@ -47,6 +47,10 @@ PREACTIVATION_RELATIVE = (
     "provenance/qualifications/"
     "m4_sparse_multicast_run002_preactivation_v2.json"
 )
+INACTIVE_PREACTIVATION_RELATIVE = (
+    "provenance/qualifications/"
+    "m4_sparse_multicast_run002_preactivation_v1.json"
+)
 CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE = (
     "experiments/006_cho105_sparse_wse/"
     "M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_2026-08-17.md"
@@ -372,7 +376,7 @@ EXPECTED_FOCUSED_MODULES = [
     "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
     "tests/test_experiment006_m4_run002_wrapper.py",
 ]
-EXPECTED_FOCUSED_TEST_COUNT = 276
+EXPECTED_FOCUSED_TEST_COUNT = 277
 EXPECTED_PREACTIVATION_AUTHORITY = {
     "compile_authorized": False,
     "materialization_authorized": False,
@@ -588,7 +592,7 @@ KNOWN_REPAIRED_PE_BINDING = {
     "reverse_normalization_reconstructs_before_bytes": True,
 }
 NULL_PREACTIVATION_BINDING = {
-    "path": PREACTIVATION_RELATIVE,
+    "path": INACTIVE_PREACTIVATION_RELATIVE,
     "sha256": None,
     "bytes": None,
 }
