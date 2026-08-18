@@ -48,6 +48,8 @@ Q4_ATTEMPT004_FAILURE_CLOSURE = ROOT / GATE.Q4_ATTEMPT004_FAILURE_CLOSURE_RELATI
 Q4_ATTEMPT004_FAILURE_VERIFIER = ROOT / GATE.Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE
 Q4_ATTEMPT005_FAILURE_CLOSURE = ROOT / GATE.Q4_ATTEMPT005_FAILURE_CLOSURE_RELATIVE
 Q4_ATTEMPT005_FAILURE_VERIFIER = ROOT / GATE.Q4_ATTEMPT005_FAILURE_VERIFIER_RELATIVE
+Q4_ATTEMPT006_FAILURE_CLOSURE = ROOT / GATE.Q4_ATTEMPT006_FAILURE_CLOSURE_RELATIVE
+Q4_ATTEMPT006_FAILURE_VERIFIER = ROOT / GATE.Q4_ATTEMPT006_FAILURE_VERIFIER_RELATIVE
 MOUNT_DENIAL_SEMANTICS_ERRATUM = ROOT / GATE.MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE
 PYTHON_ISOLATION_SEMANTICS_ERRATUM = (
     ROOT / GATE.PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE
@@ -57,6 +59,9 @@ HOME_CONTAINMENT_SEMANTICS_ERRATUM = (
 )
 RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM = (
     ROOT / GATE.RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_RELATIVE
+)
+CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM = (
+    ROOT / GATE.CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE
 )
 
 
@@ -96,6 +101,35 @@ def _census_observation(timestamp: str) -> dict[str, object]:
         "command": "ps -ww -eo pid=,ppid=,args=",
         "relevant_process_count": 0,
         "relevant_processes": [],
+    }
+
+
+def _host_machine_identity_evidence(
+    governance_commit: str = "1" * 40,
+) -> dict[str, object]:
+    record = {
+        "authority": copy.deepcopy(GATE.EXPECTED_PREACTIVATION_AUTHORITY),
+        "claim_boundary": GATE.HOST_MACHINE_IDENTITY_EVIDENCE_CLAIM_BOUNDARY,
+        "governance_commit": governance_commit,
+        "host_machine_identity": copy.deepcopy(GATE.EXPECTED_HOST_MACHINE_IDENTITY),
+        "observation_scope": GATE.POINT_IN_TIME_FILESYSTEM_SCOPE,
+        "observed_date_utc": "2026-08-18T12:34:52Z",
+        "schema": GATE.HOST_MACHINE_IDENTITY_EVIDENCE_SCHEMA,
+        "status": GATE.HOST_MACHINE_IDENTITY_EVIDENCE_STATUS,
+        "version": 1,
+    }
+    rendered = (
+        json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n"
+    ).encode("ascii")
+    return {
+        "path": (
+            "results/m4-run002-q4-preactivation-"
+            f"{governance_commit[:8]}-attempt-007/records/host-machine-identity.json"
+        ),
+        "bytes": len(rendered),
+        "sha256": hashlib.sha256(rendered).hexdigest(),
+        "host_rehashed": True,
+        "record": record,
     }
 
 
@@ -205,14 +239,17 @@ def _preactivation(
     q4_attempt004_failure_verifier: Path,
     q4_attempt005_failure_closure: Path,
     q4_attempt005_failure_verifier: Path,
+    q4_attempt006_failure_closure: Path,
+    q4_attempt006_failure_verifier: Path,
     mount_denial_semantics_erratum: Path,
     python_isolation_semantics_erratum: Path,
     home_containment_semantics_erratum: Path,
     run001_replay_isolation_semantics_erratum: Path,
+    container_machine_id_semantics_erratum: Path,
 ) -> dict[str, object]:
     return {
         "schema": ("waferqeq.m4-sparse-multicast-run002-preactivation-qualification"),
-        "version": 5,
+        "version": 6,
         "recorded_date_utc": "2026-08-17T12:34:56Z",
         "status": "compiler-free-run002-preactivation-passed",
         "source": {
@@ -300,6 +337,14 @@ def _preactivation(
                 q4_attempt005_failure_verifier,
                 GATE.Q4_ATTEMPT005_FAILURE_VERIFIER_RELATIVE,
             ),
+            "q4_attempt006_failure_closure": _binding(
+                q4_attempt006_failure_closure,
+                GATE.Q4_ATTEMPT006_FAILURE_CLOSURE_RELATIVE,
+            ),
+            "q4_attempt006_failure_verifier": _binding(
+                q4_attempt006_failure_verifier,
+                GATE.Q4_ATTEMPT006_FAILURE_VERIFIER_RELATIVE,
+            ),
             "mount_denial_semantics_erratum": _binding(
                 mount_denial_semantics_erratum,
                 GATE.MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE,
@@ -315,6 +360,10 @@ def _preactivation(
             "run001_replay_isolation_semantics_erratum": _binding(
                 run001_replay_isolation_semantics_erratum,
                 GATE.RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_RELATIVE,
+            ),
+            "container_machine_id_semantics_erratum": _binding(
+                container_machine_id_semantics_erratum,
+                GATE.CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE,
             ),
             "dataset": copy.deepcopy(GATE.EXPECTED_DATASET_INPUTS),
         },
@@ -387,6 +436,18 @@ def _preactivation(
                 "stderr_sha256": GATE.EXPECTED_EMPTY_SHA256,
                 "result": copy.deepcopy(GATE.EXPECTED_Q4_ATTEMPT005_FAILURE_REPLAY),
             },
+            "q4_attempt006_failure_closure_replay": {
+                "passed": True,
+                "exit_status": 0,
+                "stdout_bytes": (
+                    GATE.EXPECTED_Q4_ATTEMPT006_FAILURE_REPLAY_STDOUT_BYTES
+                ),
+                "stdout_sha256": (
+                    GATE.EXPECTED_Q4_ATTEMPT006_FAILURE_REPLAY_STDOUT_SHA256
+                ),
+                "stderr_sha256": GATE.EXPECTED_EMPTY_SHA256,
+                "result": copy.deepcopy(GATE.EXPECTED_Q4_ATTEMPT006_FAILURE_REPLAY),
+            },
             "external_run001_archive_verified": True,
             "gate_e_archive_verified": True,
             "repaired_pe_proof": copy.deepcopy(GATE.REPAIRED_PE_PROOF),
@@ -400,6 +461,7 @@ def _preactivation(
             },
             "host_oracle": copy.deepcopy(GATE.EXPECTED_HOST_ORACLE),
             "host_only_sha256": GATE.EXPECTED_HOST_ONLY_SHA256,
+            "host_machine_identity_evidence": _host_machine_identity_evidence(),
             "one_shot_state": {
                 "observed_date_utc": "2026-08-17T12:34:54Z",
                 "observation_scope": GATE.POINT_IN_TIME_FILESYSTEM_SCOPE,
@@ -488,11 +550,16 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
     q4_attempt004_failure_verifier = tmp_path / "q4-attempt004-verifier.py"
     q4_attempt005_failure_closure = tmp_path / "q4-attempt005-closure.json"
     q4_attempt005_failure_verifier = tmp_path / "q4-attempt005-verifier.py"
+    q4_attempt006_failure_closure = tmp_path / "q4-attempt006-closure.json"
+    q4_attempt006_failure_verifier = tmp_path / "q4-attempt006-verifier.py"
     mount_denial_semantics_erratum = tmp_path / "mount-denial-erratum.md"
     python_isolation_semantics_erratum = tmp_path / "python-isolation-erratum.md"
     home_containment_semantics_erratum = tmp_path / "home-containment-erratum.md"
     run001_replay_isolation_semantics_erratum = (
         tmp_path / "run001-replay-isolation-erratum.md"
+    )
+    container_machine_id_semantics_erratum = (
+        tmp_path / "container-machine-id-erratum.md"
     )
     if active:
         for source, target in (
@@ -519,6 +586,8 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
             (Q4_ATTEMPT004_FAILURE_VERIFIER, q4_attempt004_failure_verifier),
             (Q4_ATTEMPT005_FAILURE_CLOSURE, q4_attempt005_failure_closure),
             (Q4_ATTEMPT005_FAILURE_VERIFIER, q4_attempt005_failure_verifier),
+            (Q4_ATTEMPT006_FAILURE_CLOSURE, q4_attempt006_failure_closure),
+            (Q4_ATTEMPT006_FAILURE_VERIFIER, q4_attempt006_failure_verifier),
             (MOUNT_DENIAL_SEMANTICS_ERRATUM, mount_denial_semantics_erratum),
             (
                 PYTHON_ISOLATION_SEMANTICS_ERRATUM,
@@ -531,6 +600,10 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
             (
                 RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM,
                 run001_replay_isolation_semantics_erratum,
+            ),
+            (
+                CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM,
+                container_machine_id_semantics_erratum,
             ),
         ):
             _copy(source, target)
@@ -554,10 +627,13 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
                 q4_attempt004_failure_verifier,
                 q4_attempt005_failure_closure,
                 q4_attempt005_failure_verifier,
+                q4_attempt006_failure_closure,
+                q4_attempt006_failure_verifier,
                 mount_denial_semantics_erratum,
                 python_isolation_semantics_erratum,
                 home_containment_semantics_erratum,
                 run001_replay_isolation_semantics_erratum,
+                container_machine_id_semantics_erratum,
             ),
         )
     receipt = tmp_path / "receipt.json"
@@ -582,10 +658,13 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
         q4_attempt004_failure_verifier,
         q4_attempt005_failure_closure,
         q4_attempt005_failure_verifier,
+        q4_attempt006_failure_closure,
+        q4_attempt006_failure_verifier,
         mount_denial_semantics_erratum,
         python_isolation_semantics_erratum,
         home_containment_semantics_erratum,
         run001_replay_isolation_semantics_erratum,
+        container_machine_id_semantics_erratum,
     )
 
 
@@ -667,7 +746,7 @@ def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
         "sha256": None,
         "bytes": None,
     }
-    assert GATE.PREACTIVATION_RELATIVE.endswith("preactivation_v5.json")
+    assert GATE.PREACTIVATION_RELATIVE.endswith("preactivation_v6.json")
     with pytest.raises(ValueError, match="activation receipt is inactive"):
         GATE.validate_activation(
             ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT,
@@ -689,10 +768,13 @@ def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
             tmp_path / "must-not-be-opened-q4-attempt004-verifier.py",
             tmp_path / "must-not-be-opened-q4-attempt005-closure.json",
             tmp_path / "must-not-be-opened-q4-attempt005-verifier.py",
+            tmp_path / "must-not-be-opened-q4-attempt006-closure.json",
+            tmp_path / "must-not-be-opened-q4-attempt006-verifier.py",
             tmp_path / "must-not-be-opened-mount-erratum.md",
             tmp_path / "must-not-be-opened-python-isolation-erratum.md",
             tmp_path / "must-not-be-opened-home-containment-erratum.md",
             tmp_path / "must-not-be-opened-run001-replay-isolation-erratum.md",
+            tmp_path / "must-not-be-opened-container-machine-id-erratum.md",
         )
 
 
@@ -721,7 +803,7 @@ def test_active_gate_snapshots_every_input_exactly_once(
 
     monkeypatch.setattr(GATE.os, "open", counted_open)
     _validate(paths)
-    assert len(counts) == 40
+    assert len(counts) == 45
     assert set(counts.values()) == {1}
 
 
@@ -880,10 +962,13 @@ def test_repaired_pe_tamper_fails_exact_identity(tmp_path: Path) -> None:
         (16, "Q4 attempt-004 failure verifier identity differs"),
         (17, "Q4 attempt-005 failure closure identity differs"),
         (18, "Q4 attempt-005 failure verifier identity differs"),
-        (19, "mount-denial semantics erratum identity differs"),
-        (20, "Python-isolation semantics erratum identity differs"),
-        (21, "home-containment semantics erratum identity differs"),
-        (22, "run-001 replay isolation semantics erratum identity differs"),
+        (19, "Q4 attempt-006 failure closure identity differs"),
+        (20, "Q4 attempt-006 failure verifier identity differs"),
+        (21, "mount-denial semantics erratum identity differs"),
+        (22, "Python-isolation semantics erratum identity differs"),
+        (23, "home-containment semantics erratum identity differs"),
+        (24, "run-001 replay isolation semantics erratum identity differs"),
+        (25, "container machine-ID semantics erratum identity differs"),
     ],
 )
 def test_g8_custody_input_tamper_fails_exact_identity(
@@ -938,6 +1023,82 @@ def test_q3_compiler_observation_fails_closed(tmp_path: Path) -> None:
             _validate(paths)
 
 
+def test_q4_execution_environment_uses_explicit_host_identity_semantics() -> None:
+    environment = GATE.EXPECTED_PREACTIVATION_ENVIRONMENT
+    assert "machine_id_sha256" not in environment
+    assert environment["host_machine_identity"] == {
+        "bytes": 33,
+        "path": "/etc/machine-id",
+        "regular_non_symlink": True,
+        "sha256": ("b6d0813151d41a470e041e230e23b116bed3b452b88798b0fe7774c8b9acb968"),
+        "symlink": False,
+        "container_path_equivalence_assumed": False,
+    }
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "message"),
+    [
+        ("path", "results/wrong/host-machine-identity.json", "custody differs"),
+        ("host_rehashed", False, "custody differs"),
+        ("bytes", 1, "identity differs"),
+        ("sha256", "0" * 64, "identity differs"),
+    ],
+)
+def test_q4_host_machine_identity_outer_custody_fails_closed(
+    tmp_path: Path,
+    key: str,
+    value: object,
+    message: str,
+) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        ("qualification", "host_machine_identity_evidence", key),
+        value,
+    )
+    with pytest.raises(ValueError, match=message):
+        _validate(paths)
+
+
+@pytest.mark.parametrize(
+    ("components", "value"),
+    [
+        (("host_machine_identity", "container_path_equivalence_assumed"), True),
+        (("host_machine_identity", "bytes"), 0),
+        (("host_machine_identity", "regular_non_symlink"), False),
+        (("host_machine_identity", "symlink"), True),
+        (("host_machine_identity", "sha256"), "0" * 64),
+        (("authority", "compile_authorized"), True),
+        (("governance_commit",), "2" * 40),
+        (("status",), "host-machine-identity-unverified"),
+    ],
+)
+def test_q4_host_machine_identity_semantics_fail_closed(
+    tmp_path: Path,
+    components: tuple[str, ...],
+    value: object,
+) -> None:
+    paths = _fixture(tmp_path)
+    _mutate_q3(
+        paths,
+        ("qualification", "host_machine_identity_evidence", "record", *components),
+        value,
+    )
+    with pytest.raises(ValueError, match="evidence semantics differ"):
+        _validate(paths)
+
+
+def test_q4_host_machine_identity_evidence_is_required(tmp_path: Path) -> None:
+    paths = _fixture(tmp_path)
+    record = _record(paths[6])
+    del record["qualification"]["host_machine_identity_evidence"]
+    _write(paths[6], record)
+    _rebind_q3(paths)
+    with pytest.raises(ValueError, match="qualification ledger differs"):
+        _validate(paths)
+
+
 def test_q3_physical_wse_authority_fails_closed(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
     _mutate_q3(
@@ -962,6 +1123,9 @@ def test_q3_governance_commit_must_match_receipt(tmp_path: Path) -> None:
     record["source"]["governance_commit"] = "3" * 40
     contract = record["qualification"]["container_bind_contract"]
     contract["contained_home_mount"]["host_home_control"] = _home_control("3" * 40)
+    record["qualification"]["host_machine_identity_evidence"] = (
+        _host_machine_identity_evidence("3" * 40)
+    )
     _write(paths[6], record)
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="governance commit binding differs"):
@@ -1041,6 +1205,10 @@ def test_q3_failure_replay_output_is_exact(tmp_path: Path) -> None:
             "q4_attempt005_failure_closure_replay",
             "Q4 attempt-005 failure-closure replay differs",
         ),
+        (
+            "q4_attempt006_failure_closure_replay",
+            "Q4 attempt-006 failure-closure replay differs",
+        ),
     ],
 )
 def test_q4_consumed_failure_replay_outputs_are_exact(
@@ -1065,6 +1233,7 @@ def test_q4_consumed_failure_replay_outputs_are_exact(
         "q4_attempt003_failure_closure_replay",
         "q4_attempt004_failure_closure_replay",
         "q4_attempt005_failure_closure_replay",
+        "q4_attempt006_failure_closure_replay",
     ],
 )
 def test_q4_consumed_failure_replay_ledgers_are_required(

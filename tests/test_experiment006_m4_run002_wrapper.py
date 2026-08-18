@@ -74,10 +74,13 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
         "--q4-attempt004-failure-verifier",
         "--q4-attempt005-failure-closure",
         "--q4-attempt005-failure-verifier",
+        "--q4-attempt006-failure-closure",
+        "--q4-attempt006-failure-verifier",
         "--mount-denial-semantics-erratum",
         "--python-isolation-semantics-erratum",
         "--home-containment-semantics-erratum",
         "--run001-replay-isolation-semantics-erratum",
+        "--container-machine-id-semantics-erratum",
         "--preactivation-qualification",
         "--repaired-pe",
     )
@@ -88,6 +91,28 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
     assert "run_cs_python -I -B" in gate_argv
     assert '"${repo_root}/${M4_RUN002_GATE_RELATIVE}"' in gate_argv
     assert SOURCE.count('"${activation_gate_argv[@]}"') == 2
+    for exact in (
+        (
+            'M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE_RELATIVE="provenance/m4/'
+            'm4_run002_q4_attempt006_container_machine_id_failure_closure_v1.json"'
+        ),
+        (
+            'M4_RUN002_Q4_ATTEMPT006_FAILURE_VERIFIER_RELATIVE="tools/'
+            'verify_m4_run002_q4_attempt006_container_machine_id_failure_closure.py"'
+        ),
+        (
+            "M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE="
+            '"experiments/006_cho105_sparse_wse/'
+            'M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_2026-08-18.md"'
+        ),
+        (
+            "M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_TEST_RELATIVE="
+            '"tests/test_experiment006_m4_run002_'
+            'container_machine_id_semantics_erratum.py"'
+        ),
+    ):
+        assert exact in SOURCE
+    assert "contained_machine_id" not in SOURCE
 
     initial_gate = SOURCE.index("INITIAL_ACTIVATION_GATE_RESULT=")
     initial_custody = SOURCE.index(
@@ -285,18 +310,23 @@ def test_source_and_pre_run_manifests_bind_all_new_custody_inputs() -> None:
         "M4_RUN002_Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE",
         "M4_RUN002_Q4_ATTEMPT005_FAILURE_CLOSURE_RELATIVE",
         "M4_RUN002_Q4_ATTEMPT005_FAILURE_VERIFIER_RELATIVE",
+        "M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE_RELATIVE",
+        "M4_RUN002_Q4_ATTEMPT006_FAILURE_VERIFIER_RELATIVE",
         "M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_RELATIVE",
         "M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_RELATIVE",
         "M4_RUN002_HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE",
         "M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_RELATIVE",
+        "M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE",
         "M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_TEST_RELATIVE",
         "M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE_TEST_RELATIVE",
         "M4_RUN002_Q4_ATTEMPT004_FAILURE_CLOSURE_TEST_RELATIVE",
         "M4_RUN002_Q4_ATTEMPT005_FAILURE_CLOSURE_TEST_RELATIVE",
+        "M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE_TEST_RELATIVE",
         "M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM_TEST_RELATIVE",
         "M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_TEST_RELATIVE",
         "M4_RUN002_HOME_CONTAINMENT_SEMANTICS_ERRATUM_TEST_RELATIVE",
         "M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_TEST_RELATIVE",
+        "M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_TEST_RELATIVE",
         "M4_RUN001_FAILURE_CLOSURE_RELATIVE",
         "M4_RUN001_ARCHIVE_MANIFEST_RELATIVE",
         "M4_RUN001_FAILURE_VERIFIER_V1_RELATIVE",
@@ -345,18 +375,23 @@ def test_each_retained_invocation_carries_new_governance_and_failure_custody() -
         "M4_RUN002_Q4_ATTEMPT004_FAILURE_CLOSURE_VERIFIER.py",
         "M4_RUN002_Q4_ATTEMPT005_FAILURE_CLOSURE.json",
         "M4_RUN002_Q4_ATTEMPT005_FAILURE_CLOSURE_VERIFIER.py",
+        "M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE.json",
+        "M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE_VERIFIER.py",
         "M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM.md",
         "M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM.md",
         "M4_RUN002_HOME_CONTAINMENT_SEMANTICS_ERRATUM.md",
         "M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM.md",
+        "M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM.md",
         "TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE.py",
         "TEST_EXPERIMENT006_M4_RUN002_MOUNT_DENIAL_SEMANTICS_ERRATUM.py",
         "TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT003_FAILURE_CLOSURE.py",
         "TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT004_FAILURE_CLOSURE.py",
         "TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT005_FAILURE_CLOSURE.py",
+        "TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE.py",
         "TEST_EXPERIMENT006_M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM.py",
         "TEST_EXPERIMENT006_M4_RUN002_HOME_CONTAINMENT_SEMANTICS_ERRATUM.py",
         "TEST_EXPERIMENT006_M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM.py",
+        "TEST_EXPERIMENT006_M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM.py",
         "M4_RUN001_FAILURE_CLOSURE.json",
         "M4_RUN001_FAILURE_ARCHIVE_MANIFEST.json",
         "M4_RUN001_FAILURE_VERIFIER_V1.py",
@@ -423,7 +458,7 @@ def test_timer_free_qualification_precedes_conditional_pssp_retained_sequence() 
     assert verify_qualification < retained_start < aggregate < verification
 
 
-def test_focused_suite_is_the_exact_twenty_three_module_contract() -> None:
+def test_focused_suite_is_the_exact_twenty_five_module_contract() -> None:
     focused = _section('"focused-tests"', "--junitxml=")
     modules = re.findall(r'"\$\{repo_root\}/(tests/[^"]+\.py)"', focused)
     assert modules == [
@@ -449,6 +484,8 @@ def test_focused_suite_is_the_exact_twenty_three_module_contract() -> None:
         "tests/test_experiment006_m4_run002_home_containment_semantics_erratum.py",
         "tests/test_experiment006_m4_run002_q4_attempt005_failure_closure.py",
         "tests/test_experiment006_m4_run002_run001_replay_isolation_semantics_erratum.py",
+        "tests/test_experiment006_m4_run002_q4_attempt006_failure_closure.py",
+        "tests/test_experiment006_m4_run002_container_machine_id_semantics_erratum.py",
         "tests/test_experiment006_m4_run002_wrapper.py",
     ]
     gate_focused = GATE_SOURCE[
@@ -458,17 +495,17 @@ def test_focused_suite_is_the_exact_twenty_three_module_contract() -> None:
     ]
     assert re.findall(r'"(tests/[^"]+\.py)"', gate_focused) == modules
     assert '--verify-junit "${campaign_root}/records/focused-tests.junit.xml"' in SOURCE
-    assert 'readonly EXPECTED_FOCUSED_TEST_COUNT="516"' in SOURCE
+    assert 'readonly EXPECTED_FOCUSED_TEST_COUNT="578"' in SOURCE
     assert (
         r"RESULT_JSON={\"errors\":0,\"failures\":0,\"skipped\":0,"
         r"\"tests\":${EXPECTED_FOCUSED_TEST_COUNT}}"
     ) in SOURCE
-    assert "the frozen G8 all-pass test count" in SOURCE
+    assert "the frozen G9 all-pass test count" in SOURCE
     assert (
         'M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/'
-        'qualifications/m4_sparse_multicast_run002_preactivation_v5.json"'
+        'qualifications/m4_sparse_multicast_run002_preactivation_v6.json"'
     ) in SOURCE
-    assert 'or record["version"] != 5' in GATE_SOURCE
+    assert 'or record["version"] != 6' in GATE_SOURCE
 
 
 def test_git_custody_separates_inactive_qualification_from_active_receipt() -> None:
@@ -492,13 +529,14 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         assert control in receipt_parser
     assert 'run_cs_python -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}"' in custody
     for revision, binding in (
-        ("HEAD^^^^^^^^^", "REPAIRED_SCIENTIFIC_SOURCE_COMMIT"),
-        ("HEAD^^^^^^^^", "RUN002_G3_COMMIT"),
-        ("HEAD^^^^^^^", "RUN002_G4_COMMIT"),
-        ("HEAD^^^^^^", "RUN002_G4R_COMMIT"),
-        ("HEAD^^^^^", "RUN002_G5_COMMIT"),
-        ("HEAD^^^^", "RUN002_G6_COMMIT"),
-        ("HEAD^^^", "RUN002_G7_COMMIT"),
+        ("HEAD^^^^^^^^^^", "REPAIRED_SCIENTIFIC_SOURCE_COMMIT"),
+        ("HEAD^^^^^^^^^", "RUN002_G3_COMMIT"),
+        ("HEAD^^^^^^^^", "RUN002_G4_COMMIT"),
+        ("HEAD^^^^^^^", "RUN002_G4R_COMMIT"),
+        ("HEAD^^^^^^", "RUN002_G5_COMMIT"),
+        ("HEAD^^^^^", "RUN002_G6_COMMIT"),
+        ("HEAD^^^^", "RUN002_G7_COMMIT"),
+        ("HEAD^^^", "RUN002_G8_COMMIT"),
     ):
         assert f"rev-parse '{revision}'" in custody
         assert f'"${{{binding}}}"' in custody
@@ -508,6 +546,7 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
     assert "rev-parse 'HEAD^'" in custody
     assert "for revision in" in custody
     for revision in (
+        "HEAD^^^^^^^^^",
         "HEAD^^^^^^^^",
         "HEAD^^^^^^^",
         "HEAD^^^^^^",
@@ -605,9 +644,7 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
     assert g7.count("g7_changes[") == 10
 
     g8 = custody[
-        custody.index("mapfile -t g8_changes") : custody.index(
-            "mapfile -t activation_changes"
-        )
+        custody.index("mapfile -t g8_changes") : custody.index("mapfile -t g9_changes")
     ]
     assert '[[ "${#g8_changes[@]}" -eq 10 ]]' in g8
     expected_g8_checks = (
@@ -626,6 +663,28 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         assert f'g8_changes[{index}]}}" == ' in g8
         assert check in g8
     assert g8.count("g8_changes[") == 11
+
+    g9 = custody[
+        custody.index("mapfile -t g9_changes") : custody.index(
+            "mapfile -t activation_changes"
+        )
+    ]
+    assert '[[ "${#g9_changes[@]}" -eq 9 ]]' in g9
+    expected_g9_checks = (
+        "${M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE}",
+        "${M4_RUN002_WRAPPER_RELATIVE}",
+        "${M4_RUN002_GATE_RELATIVE}",
+        "${M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE_RELATIVE}",
+        "tests/test_experiment006_m4_run002_activation_gate.py",
+        "${M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_TEST_RELATIVE}",
+        "${M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE_TEST_RELATIVE}",
+        "tests/test_experiment006_m4_run002_wrapper.py",
+        "${M4_RUN002_Q4_ATTEMPT006_FAILURE_VERIFIER_RELATIVE}",
+    )
+    for index, check in enumerate(expected_g9_checks):
+        assert f'g9_changes[{index}]}}" == ' in g9
+        assert check in g9
+    assert g9.count("g9_changes[") == 10
 
     g4 = custody[
         custody.index("mapfile -t g4_changes") : custody.index("mapfile -t g4r_changes")
@@ -650,6 +709,7 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
     assert "98b8805bd69ecd588287b9cb98d563383a1f245a" in SOURCE
     assert "72a56bd5a3769204818ae01c756d0da516e59c04" in SOURCE
     assert "75a03b23d26fa5cbd401eac94be3d6c846bbe579" in SOURCE
+    assert "77131ff68d2aa59c7b2532a6c7e20fc645f5867e" in SOURCE
     for path in (
         (
             "experiments/006_cho105_sparse_wse/"
@@ -701,6 +761,19 @@ def test_cs_python_helper_has_only_the_probe_qualified_exact_binds() -> None:
     helper = _section("run_cs_python() {", "\n}\n\nverify_prior_run001_failure() {")
     assert 'APPTAINER_BINDPATH="${CS_PYTHON_BINDPATH}"' in helper
     assert helper.count("APPTAINER_BINDPATH=") == 1
+    assert "/etc/machine-id" not in helper
+    assert (
+        'EXPECTED_MACHINE_ID_SHA256="'
+        'b6d0813151d41a470e041e230e23b116bed3b452b88798b0fe7774c8b9acb968"'
+    ) in SOURCE
+    host_machine_rehash = SOURCE.index(
+        'machine_id_digest="$(sha256sum -- /etc/machine-id)"'
+    )
+    host_machine_verdict = SOURCE.index(
+        '|| die "Authorized VM machine identity differs."', host_machine_rehash
+    )
+    gate_argv = SOURCE.index("activation_gate_argv=(", host_machine_verdict)
+    assert host_machine_rehash < host_machine_verdict < gate_argv
 
 
 def test_cs_python_helper_uses_a_fixed_minimal_environment() -> None:
