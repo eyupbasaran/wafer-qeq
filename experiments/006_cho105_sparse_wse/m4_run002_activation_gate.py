@@ -1468,7 +1468,7 @@ def _validate_host_home_control(value: object, governance_commit: str) -> None:
         raise ValueError("contained-home host control payload length differs")
     expected_path = (
         "/home/ubuntu/waferqeq-q4-unbound-control-"
-        f"{governance_commit[:8]}-attempt-006.txt"
+        f"{governance_commit[:8]}-attempt-007.txt"
     )
     if (
         value.get("path") != expected_path

@@ -85,6 +85,7 @@ readonly RUN002_G5_COMMIT="98b8805bd69ecd588287b9cb98d563383a1f245a"
 readonly RUN002_G6_COMMIT="72a56bd5a3769204818ae01c756d0da516e59c04"
 readonly RUN002_G7_COMMIT="75a03b23d26fa5cbd401eac94be3d6c846bbe579"
 readonly RUN002_G8_COMMIT="77131ff68d2aa59c7b2532a6c7e20fc645f5867e"
+readonly RUN002_G9_COMMIT="dc5edbaebec3151d7119dafee37e8c8fcf335d0f"
 readonly RUN001_CLAIM_SHA256="6e05d336f8408dded17182d38b6287953a559347db5893e0accdbc4cd3e45346"
 readonly RUN001_GATE_SHA256="3e658c34489750a19863b3ab23cb954361eaad04b230f99f24e8e2f20a727992"
 readonly RUN001_FAILURE_CLOSURE_SHA256="881587d63b9992c04e4d7f8c51e12d78a595c1cb110cd56462556fc5eddc60c2"
@@ -492,6 +493,7 @@ verify_git_custody() {
   local g7_changes=()
   local g8_changes=()
   local g9_changes=()
+  local g10_changes=()
   local qualification_changes=()
   local active_receipt_digest custody_result digest governance_commit
   local qualification_commit revision
@@ -513,29 +515,32 @@ verify_git_custody() {
   git -C "${repo_root}" merge-base --is-ancestor \
     "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" HEAD \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^')" == \
       "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^')" == \
       "${RUN002_G3_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^')" == \
       "${RUN002_G4_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^')" == \
       "${RUN002_G4R_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^')" == \
       "${RUN002_G5_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^')" == \
       "${RUN002_G6_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^')" == \
       "${RUN002_G7_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
       "${RUN002_G8_COMMIT}" ]] \
+    || return 1
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
+      "${RUN002_G9_COMMIT}" ]] \
     || return 1
   governance_commit="$(git -C "${repo_root}" rev-parse 'HEAD^^')" \
     || return 1
@@ -550,8 +555,8 @@ verify_git_custody() {
   [[ "${custody_result}" == "status=active-receipt-custody-verified" ]] \
     || return 1
   for revision in \
-    'HEAD^^^^^^^^^' 'HEAD^^^^^^^^' 'HEAD^^^^^^^' 'HEAD^^^^^^' 'HEAD^^^^^' \
-    'HEAD^^^^' 'HEAD^^^' 'HEAD^^' 'HEAD^'; do
+    'HEAD^^^^^^^^^^' 'HEAD^^^^^^^^^' 'HEAD^^^^^^^^' 'HEAD^^^^^^^' \
+    'HEAD^^^^^^' 'HEAD^^^^^' 'HEAD^^^^' 'HEAD^^^' 'HEAD^^' 'HEAD^'; do
     digest="$(
       git -C "${repo_root}" show \
         "${revision}:${M4_AMENDMENT_3_FREEZE_RELATIVE}" | sha256sum
@@ -566,7 +571,7 @@ verify_git_custody() {
       "${INACTIVE_AMENDMENT_3_RECEIPT_SHA256}" ]] \
     || return 1
   mapfile -t g4_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^' \
       | sort
   )
   [[ "${#g4_changes[@]}" -eq 7 ]] \
@@ -586,7 +591,7 @@ verify_git_custody() {
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t g4r_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^' \
       | sort
   )
   [[ "${#g4r_changes[@]}" -eq 4 ]] \
@@ -600,7 +605,7 @@ verify_git_custody() {
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t g5_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^' \
       | sort
   )
   [[ "${#g5_changes[@]}" -eq 9 ]] \
@@ -624,7 +629,7 @@ verify_git_custody() {
       "${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V1_RELATIVE}" ]] \
     || return 1
   mapfile -t g6_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^' \
       | sort
   )
   [[ "${#g6_changes[@]}" -eq 11 ]] \
@@ -652,7 +657,7 @@ verify_git_custody() {
       "${M4_RUN002_Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE}" ]] \
     || return 1
   mapfile -t g7_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^' \
       | sort
   )
   [[ "${#g7_changes[@]}" -eq 9 ]] \
@@ -676,7 +681,7 @@ verify_git_custody() {
       "${M4_RUN002_Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE}" ]] \
     || return 1
   mapfile -t g8_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^' \
       | sort
   )
   [[ "${#g8_changes[@]}" -eq 10 ]] \
@@ -702,7 +707,7 @@ verify_git_custody() {
       "${M4_RUN001_FAILURE_VERIFIER_V2_RELATIVE}" ]] \
     || return 1
   mapfile -t g9_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^' \
       | sort
   )
   [[ "${#g9_changes[@]}" -eq 9 ]] \
@@ -724,6 +729,20 @@ verify_git_custody() {
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     && [[ "${g9_changes[8]}" == \
       "${M4_RUN002_Q4_ATTEMPT006_FAILURE_VERIFIER_RELATIVE}" ]] \
+    || return 1
+  mapfile -t g10_changes < <(
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^' \
+      | sort
+  )
+  [[ "${#g10_changes[@]}" -eq 4 ]] \
+    && [[ "${g10_changes[0]}" == \
+      "${M4_RUN002_WRAPPER_RELATIVE}" ]] \
+    && [[ "${g10_changes[1]}" == \
+      "${M4_RUN002_GATE_RELATIVE}" ]] \
+    && [[ "${g10_changes[2]}" == \
+      "tests/test_experiment006_m4_run002_activation_gate.py" ]] \
+    && [[ "${g10_changes[3]}" == \
+      "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t activation_changes < <(
     git -C "${repo_root}" diff-tree --no-commit-id --name-only -r HEAD

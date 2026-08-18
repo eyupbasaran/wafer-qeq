@@ -529,14 +529,15 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         assert control in receipt_parser
     assert 'run_cs_python -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}"' in custody
     for revision, binding in (
-        ("HEAD^^^^^^^^^^", "REPAIRED_SCIENTIFIC_SOURCE_COMMIT"),
-        ("HEAD^^^^^^^^^", "RUN002_G3_COMMIT"),
-        ("HEAD^^^^^^^^", "RUN002_G4_COMMIT"),
-        ("HEAD^^^^^^^", "RUN002_G4R_COMMIT"),
-        ("HEAD^^^^^^", "RUN002_G5_COMMIT"),
-        ("HEAD^^^^^", "RUN002_G6_COMMIT"),
-        ("HEAD^^^^", "RUN002_G7_COMMIT"),
-        ("HEAD^^^", "RUN002_G8_COMMIT"),
+        ("HEAD^^^^^^^^^^^", "REPAIRED_SCIENTIFIC_SOURCE_COMMIT"),
+        ("HEAD^^^^^^^^^^", "RUN002_G3_COMMIT"),
+        ("HEAD^^^^^^^^^", "RUN002_G4_COMMIT"),
+        ("HEAD^^^^^^^^", "RUN002_G4R_COMMIT"),
+        ("HEAD^^^^^^^", "RUN002_G5_COMMIT"),
+        ("HEAD^^^^^^", "RUN002_G6_COMMIT"),
+        ("HEAD^^^^^", "RUN002_G7_COMMIT"),
+        ("HEAD^^^^", "RUN002_G8_COMMIT"),
+        ("HEAD^^^", "RUN002_G9_COMMIT"),
     ):
         assert f"rev-parse '{revision}'" in custody
         assert f'"${{{binding}}}"' in custody
@@ -546,6 +547,7 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
     assert "rev-parse 'HEAD^'" in custody
     assert "for revision in" in custody
     for revision in (
+        "HEAD^^^^^^^^^^",
         "HEAD^^^^^^^^^",
         "HEAD^^^^^^^^",
         "HEAD^^^^^^^",
@@ -665,11 +667,10 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
     assert g8.count("g8_changes[") == 11
 
     g9 = custody[
-        custody.index("mapfile -t g9_changes") : custody.index(
-            "mapfile -t activation_changes"
-        )
+        custody.index("mapfile -t g9_changes") : custody.index("mapfile -t g10_changes")
     ]
     assert '[[ "${#g9_changes[@]}" -eq 9 ]]' in g9
+    assert "-r 'HEAD^^^'" in g9
     expected_g9_checks = (
         "${M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE}",
         "${M4_RUN002_WRAPPER_RELATIVE}",
@@ -685,6 +686,24 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         assert f'g9_changes[{index}]}}" == ' in g9
         assert check in g9
     assert g9.count("g9_changes[") == 10
+
+    g10 = custody[
+        custody.index("mapfile -t g10_changes") : custody.index(
+            "mapfile -t activation_changes"
+        )
+    ]
+    assert '[[ "${#g10_changes[@]}" -eq 4 ]]' in g10
+    assert "-r 'HEAD^^'" in g10
+    expected_g10_checks = (
+        "${M4_RUN002_WRAPPER_RELATIVE}",
+        "${M4_RUN002_GATE_RELATIVE}",
+        "tests/test_experiment006_m4_run002_activation_gate.py",
+        "tests/test_experiment006_m4_run002_wrapper.py",
+    )
+    for index, check in enumerate(expected_g10_checks):
+        assert f'g10_changes[{index}]}}" == ' in g10
+        assert check in g10
+    assert g10.count("g10_changes[") == 5
 
     g4 = custody[
         custody.index("mapfile -t g4_changes") : custody.index("mapfile -t g4r_changes")
@@ -710,6 +729,7 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
     assert "72a56bd5a3769204818ae01c756d0da516e59c04" in SOURCE
     assert "75a03b23d26fa5cbd401eac94be3d6c846bbe579" in SOURCE
     assert "77131ff68d2aa59c7b2532a6c7e20fc645f5867e" in SOURCE
+    assert "dc5edbaebec3151d7119dafee37e8c8fcf335d0f" in SOURCE
     for path in (
         (
             "experiments/006_cho105_sparse_wse/"

@@ -147,7 +147,7 @@ def _home_control(governance_commit: str) -> dict[str, object]:
     return {
         "path": (
             "/home/ubuntu/waferqeq-q4-unbound-control-"
-            f"{governance_commit[:8]}-attempt-006.txt"
+            f"{governance_commit[:8]}-attempt-007.txt"
         ),
         "inside_visible": False,
         "before": copy.deepcopy(snapshot),
@@ -727,6 +727,20 @@ def test_active_exact_run002_receipt_passes(tmp_path: Path) -> None:
         "activation_parent_commit": "2" * 40,
     }
     assert result["authority"]["physical_wse3_execution_authorized"] is False
+    record = _record(paths[6])
+    host_control = record["qualification"]["container_bind_contract"][
+        "contained_home_mount"
+    ]["host_home_control"]
+    assert host_control["path"] == (
+        "/home/ubuntu/waferqeq-q4-unbound-control-11111111-attempt-007.txt"
+    )
+    host_control["path"] = (
+        "/home/ubuntu/waferqeq-q4-unbound-control-11111111-attempt-006.txt"
+    )
+    _write(paths[6], record)
+    _rebind_q3(paths)
+    with pytest.raises(ValueError, match="contained-home host control differs"):
+        _validate(paths)
 
 
 def test_inactive_receipt_fails_without_any_future_or_dependency_file(
