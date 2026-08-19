@@ -24,9 +24,8 @@ AMENDMENT = (
 AMENDMENT_2_RECEIPT = (
     ROOT / "provenance/protocol_freezes/m4_sparse_multicast_amendment_2_freeze_v1.json"
 )
-ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT = (
-    ROOT / "provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
-)
+ACTUAL_INACTIVE_REPAIR_RECEIPT = ROOT / GATE.RECEIPT_RELATIVE
+PRIOR_ACTIVE_AMENDMENT_3_RECEIPT = ROOT / GATE.AMENDMENT_3_RECEIPT_RELATIVE
 CLOSURE = ROOT / "provenance/m4/m4_v2_run001_failure_closure_v1.json"
 ARCHIVE_MANIFEST = (
     ROOT / "provenance/m4/run001-evidence/m4_v2_run001_failure_archive_manifest_v1.json"
@@ -62,6 +61,9 @@ RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM = (
 )
 CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM = (
     ROOT / GATE.CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE
+)
+ACTIVATION_RECEIPT_PROVENANCE_ERRATUM = (
+    ROOT / GATE.ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE
 )
 
 
@@ -246,10 +248,12 @@ def _preactivation(
     home_containment_semantics_erratum: Path,
     run001_replay_isolation_semantics_erratum: Path,
     container_machine_id_semantics_erratum: Path,
+    prior_active_amendment_3_receipt: Path,
+    activation_receipt_provenance_erratum: Path,
 ) -> dict[str, object]:
     return {
         "schema": ("waferqeq.m4-sparse-multicast-run002-preactivation-qualification"),
-        "version": 6,
+        "version": 7,
         "recorded_date_utc": "2026-08-17T12:34:56Z",
         "status": "compiler-free-run002-preactivation-passed",
         "source": {
@@ -263,8 +267,19 @@ def _preactivation(
         "execution_environment": copy.deepcopy(GATE.EXPECTED_PREACTIVATION_ENVIRONMENT),
         "inputs": {
             "amendment_3": _binding(amendment, GATE.AMENDMENT_3_RELATIVE),
-            "inactive_amendment_3_receipt": copy.deepcopy(
-                GATE.INACTIVE_RECEIPT_BINDING
+            "historical_inactive_amendment3": copy.deepcopy(
+                GATE.EXPECTED_HISTORICAL_INACTIVE_AMENDMENT3_PROVENANCE
+            ),
+            "inactive_activation_repair_receipt": copy.deepcopy(
+                GATE.KNOWN_INACTIVE_REPAIR_RECEIPT_BINDING
+            ),
+            "prior_active_amendment_3_receipt": _binding(
+                prior_active_amendment_3_receipt,
+                GATE.AMENDMENT_3_RECEIPT_RELATIVE,
+            ),
+            "activation_receipt_provenance_erratum": _binding(
+                activation_receipt_provenance_erratum,
+                GATE.ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE,
             ),
             "amendment_2_receipt": _binding(
                 amendment_2, GATE.AMENDMENT_2_RECEIPT_RELATIVE
@@ -454,7 +469,7 @@ def _preactivation(
             "inactive_activation_gate": {
                 "rejected": True,
                 "exit_status": 1,
-                "error_contains": "ValueError: activation receipt is inactive",
+                "error_contains": ("ValueError: activation repair receipt is inactive"),
                 "stdout_sha256": "b" * 64,
                 "stderr_sha256": "c" * 64,
                 "exit_status_sha256": "d" * 64,
@@ -488,47 +503,31 @@ def _preactivation(
 
 
 def _receipt(q3: Path | None, *, active: bool) -> dict[str, object]:
-    bindings: dict[str, object] = {
-        "amendment_3": copy.deepcopy(GATE.KNOWN_AMENDMENT_3_BINDING),
-        "amendment_2_receipt": copy.deepcopy(GATE.KNOWN_AMENDMENT_2_RECEIPT_BINDING),
-        "run001_failure_closure": copy.deepcopy(GATE.KNOWN_FAILURE_CLOSURE_BINDING),
-        "run001_archive_manifest": copy.deepcopy(GATE.KNOWN_ARCHIVE_MANIFEST_BINDING),
-        "external_run001_archive": copy.deepcopy(GATE.KNOWN_EXTERNAL_ARCHIVE_BINDING),
-        "failure_closure_commit": GATE.FAILURE_CLOSURE_COMMIT,
-        "source_repair_commit": GATE.SOURCE_REPAIR_COMMIT,
-        "run001_activation_commit": GATE.RUN001_ACTIVATION_COMMIT,
-        "repaired_pe": copy.deepcopy(GATE.KNOWN_REPAIRED_PE_BINDING),
-        "preactivation_qualification": (
-            _binding(q3, GATE.PREACTIVATION_RELATIVE)
-            if q3 is not None
-            else copy.deepcopy(GATE.NULL_PREACTIVATION_BINDING)
-        ),
-        "governance_commit": "1" * 40 if active else None,
-        "qualification_custody_commit": "2" * 40 if active else None,
-        "activation_parent_commit": "2" * 40 if active else None,
-    }
-    return {
-        "schema": GATE.SCHEMA,
-        "version": 1,
-        "status": GATE.ACTIVE_STATUS if active else GATE.INACTIVE_STATUS,
-        "freeze_date_utc": "2026-08-17" if active else None,
-        "authority": copy.deepcopy(
-            GATE.ACTIVE_AUTHORITY if active else GATE.INACTIVE_AUTHORITY
-        ),
-        "owner_approval": (
-            copy.deepcopy(GATE.EXPECTED_OWNER_APPROVAL) if active else None
-        ),
-        "execution_scope": copy.deepcopy(
-            GATE.ACTIVE_EXECUTION_SCOPE if active else GATE.INACTIVE_EXECUTION_SCOPE
-        ),
-        "pre_activation_observations": copy.deepcopy(
-            GATE.EXPECTED_PRE_ACTIVATION_OBSERVATIONS
-        ),
-        "bindings": bindings,
-        "claim_boundary": (
-            GATE.ACTIVE_CLAIM_BOUNDARY if active else GATE.INACTIVE_CLAIM_BOUNDARY
-        ),
-    }
+    receipt = copy.deepcopy(_record(ACTUAL_INACTIVE_REPAIR_RECEIPT))
+    if not active:
+        return receipt
+    assert q3 is not None
+    receipt.update(
+        {
+            "status": GATE.ACTIVE_STATUS,
+            "freeze_date_utc": "2026-08-19",
+            "authority": copy.deepcopy(GATE.ACTIVE_AUTHORITY),
+            "owner_approval": copy.deepcopy(GATE.EXPECTED_OWNER_APPROVAL),
+            "execution_scope": copy.deepcopy(GATE.ACTIVE_EXECUTION_SCOPE),
+            "claim_boundary": GATE.ACTIVE_REPAIR_CLAIM_BOUNDARY,
+        }
+    )
+    bindings = receipt["bindings"]
+    assert isinstance(bindings, dict)
+    bindings.update(
+        {
+            "preactivation_qualification": _binding(q3, GATE.PREACTIVATION_RELATIVE),
+            "governance_commit": "1" * 40,
+            "qualification_custody_commit": "2" * 40,
+            "activation_parent_commit": "2" * 40,
+        }
+    )
+    return receipt
 
 
 def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
@@ -560,6 +559,10 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
     )
     container_machine_id_semantics_erratum = (
         tmp_path / "container-machine-id-erratum.md"
+    )
+    prior_active_amendment_3_receipt = tmp_path / "prior-active-amendment3.json"
+    activation_receipt_provenance_erratum = (
+        tmp_path / "activation-receipt-provenance-erratum.md"
     )
     if active:
         for source, target in (
@@ -605,6 +608,14 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
                 CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM,
                 container_machine_id_semantics_erratum,
             ),
+            (
+                PRIOR_ACTIVE_AMENDMENT_3_RECEIPT,
+                prior_active_amendment_3_receipt,
+            ),
+            (
+                ACTIVATION_RECEIPT_PROVENANCE_ERRATUM,
+                activation_receipt_provenance_erratum,
+            ),
         ):
             _copy(source, target)
         _write(
@@ -634,6 +645,8 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
                 home_containment_semantics_erratum,
                 run001_replay_isolation_semantics_erratum,
                 container_machine_id_semantics_erratum,
+                prior_active_amendment_3_receipt,
+                activation_receipt_provenance_erratum,
             ),
         )
     receipt = tmp_path / "receipt.json"
@@ -665,6 +678,8 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
         home_containment_semantics_erratum,
         run001_replay_isolation_semantics_erratum,
         container_machine_id_semantics_erratum,
+        prior_active_amendment_3_receipt,
+        activation_receipt_provenance_erratum,
     )
 
 
@@ -747,23 +762,26 @@ def test_inactive_receipt_fails_without_any_future_or_dependency_file(
     tmp_path: Path,
 ) -> None:
     paths = _fixture(tmp_path, active=False)
-    with pytest.raises(ValueError, match="activation receipt is inactive"):
+    with pytest.raises(ValueError, match="activation repair receipt is inactive"):
         _validate(paths)
 
 
 def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
     tmp_path: Path,
 ) -> None:
-    actual = _record(ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT)
+    actual = _record(ACTUAL_INACTIVE_REPAIR_RECEIPT)
     assert actual["bindings"]["preactivation_qualification"] == {
-        "path": GATE.INACTIVE_PREACTIVATION_RELATIVE,
+        "path": GATE.PREACTIVATION_RELATIVE,
         "sha256": None,
         "bytes": None,
     }
-    assert GATE.PREACTIVATION_RELATIVE.endswith("preactivation_v6.json")
-    with pytest.raises(ValueError, match="activation receipt is inactive"):
+    assert actual["historical_inactive_amendment3"]["sha256"] == (
+        GATE.HISTORICAL_INACTIVE_AMENDMENT_3_SHA256
+    )
+    assert GATE.PREACTIVATION_RELATIVE.endswith("preactivation_v7.json")
+    with pytest.raises(ValueError, match="activation repair receipt is inactive"):
         GATE.validate_activation(
-            ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT,
+            ACTUAL_INACTIVE_REPAIR_RECEIPT,
             tmp_path / "must-not-be-opened-amendment.md",
             tmp_path / "must-not-be-opened-amendment2.json",
             tmp_path / "must-not-be-opened-closure.json",
@@ -789,6 +807,8 @@ def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
             tmp_path / "must-not-be-opened-home-containment-erratum.md",
             tmp_path / "must-not-be-opened-run001-replay-isolation-erratum.md",
             tmp_path / "must-not-be-opened-container-machine-id-erratum.md",
+            tmp_path / "must-not-be-opened-prior-active-amendment3.json",
+            tmp_path / "must-not-be-opened-activation-receipt-erratum.md",
         )
 
 
@@ -799,7 +819,9 @@ def test_inactive_receipt_still_requires_all_authority_false(
     receipt = _record(paths[0])
     receipt["authority"]["compile_authorized"] = True
     _write(paths[0], receipt)
-    with pytest.raises(ValueError, match="inactive activation authority differs"):
+    with pytest.raises(
+        ValueError, match="inactive activation-repair authority differs"
+    ):
         _validate(paths)
 
 
@@ -817,7 +839,7 @@ def test_active_gate_snapshots_every_input_exactly_once(
 
     monkeypatch.setattr(GATE.os, "open", counted_open)
     _validate(paths)
-    assert len(counts) == 45
+    assert len(counts) == 48
     assert set(counts.values()) == {1}
 
 
@@ -877,7 +899,7 @@ def test_numeric_boolean_authority_fails_closed(tmp_path: Path) -> None:
     receipt = _record(paths[0])
     receipt["authority"]["compile_authorized"] = 1
     _write(paths[0], receipt)
-    with pytest.raises(ValueError, match="activation authority differs"):
+    with pytest.raises(ValueError, match="activation-repair authority differs"):
         _validate(paths)
 
 
@@ -886,7 +908,7 @@ def test_physical_wse_authority_fails_closed(tmp_path: Path) -> None:
     receipt = _record(paths[0])
     receipt["authority"]["physical_wse3_execution_authorized"] = True
     _write(paths[0], receipt)
-    with pytest.raises(ValueError, match="activation authority differs"):
+    with pytest.raises(ValueError, match="activation-repair authority differs"):
         _validate(paths)
 
 
@@ -1153,11 +1175,11 @@ def test_q3_gate_e_archive_binding_is_exact(tmp_path: Path) -> None:
         _validate(paths)
 
 
-def test_q3_inactive_receipt_binding_is_exact(tmp_path: Path) -> None:
+def test_q7_historical_inactive_receipt_provenance_is_exact(tmp_path: Path) -> None:
     paths = _fixture(tmp_path)
     _mutate_q3(
         paths,
-        ("inputs", "inactive_amendment_3_receipt", "sha256"),
+        ("inputs", "historical_inactive_amendment3", "sha256"),
         "0" * 64,
     )
     with pytest.raises(ValueError, match="preactivation input bindings differ"):

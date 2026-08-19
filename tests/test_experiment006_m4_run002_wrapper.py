@@ -58,6 +58,7 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
     )
     expected_flags = (
         "--receipt",
+        "--prior-active-amendment-3-receipt",
         "--amendment",
         "--amendment-2-receipt",
         "--failure-closure",
@@ -81,6 +82,7 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
         "--home-containment-semantics-erratum",
         "--run001-replay-isolation-semantics-erratum",
         "--container-machine-id-semantics-erratum",
+        "--activation-receipt-provenance-erratum",
         "--preactivation-qualification",
         "--repaired-pe",
     )
@@ -90,7 +92,7 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
     assert observed_flags == expected_flags
     assert "run_cs_python -I -B" in gate_argv
     assert '"${repo_root}/${M4_RUN002_GATE_RELATIVE}"' in gate_argv
-    assert SOURCE.count('"${activation_gate_argv[@]}"') == 2
+    assert SOURCE.count('"${activation_gate_argv[@]}"') == 3
     for exact in (
         (
             'M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE_RELATIVE="provenance/m4/'
@@ -118,7 +120,12 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
     initial_custody = SOURCE.index(
         'verify_git_custody || die "M4 Git custody chain is invalid."', initial_gate
     )
-    claim = SOURCE.index('mkdir -- "${ONE_SHOT_CLAIM_PATH}"', initial_custody)
+    preclaim_suite = SOURCE.index("run_preclaim_focused_suite", initial_custody)
+    preclaim_recheck = SOURCE.index(
+        'PRECLAIM_ACTIVATION_GATE_RESULT="$("${activation_gate_argv[@]}")"',
+        preclaim_suite,
+    )
+    claim = SOURCE.index('mkdir -- "${ONE_SHOT_CLAIM_PATH}"', preclaim_recheck)
     second_gate = SOURCE.index('  "activation-gate-before-compile" \\', claim)
     byte_bridge = SOURCE.index(
         '|| die "Activation-gate inputs changed before compilation."', second_gate
@@ -131,6 +138,8 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
     assert [
         initial_gate,
         initial_custody,
+        preclaim_suite,
+        preclaim_recheck,
         claim,
         second_gate,
         byte_bridge,
@@ -140,6 +149,8 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
         [
             initial_gate,
             initial_custody,
+            preclaim_suite,
+            preclaim_recheck,
             claim,
             second_gate,
             byte_bridge,
@@ -257,14 +268,29 @@ def test_live_process_guard_is_fail_closed_and_immediately_preclaim() -> None:
     active_custody = SOURCE.index(
         'verify_git_custody || die "M4 Git custody chain is invalid."'
     )
-    recheck = SOURCE.index("\nverify_no_relevant_live_processes\n", active_custody)
-    fresh_check = SOURCE.index('[[ ! -e "${ONE_SHOT_CLAIM_PATH}"', recheck)
+    metadata = SOURCE.index('RUN002_REPOSITORY_HEAD="$(git -C', active_custody)
+    recheck = SOURCE.index("\nverify_no_relevant_live_processes\n", metadata)
+    fresh_check = SOURCE.index("\nverify_fresh_run002_namespaces\n", recheck)
     claim = SOURCE.index('mkdir -- "${ONE_SHOT_CLAIM_PATH}"', fresh_check)
-    assert active_custody < recheck < fresh_check < claim
+    assert active_custody < metadata < recheck < fresh_check < claim
+    final_tail = SOURCE[recheck:claim]
+    assert "run_cs_python" not in final_tail
+    assert "git " not in final_tail
+    assert "sha256sum" not in final_tail
+    assert "$(" not in final_tail
+    fresh_guard = _section(
+        "verify_fresh_run002_namespaces() {",
+        "\n}\n\nverify_preclaim_static_inputs",
+    )
+    assert fresh_guard.count("[[") == 2
+    assert not re.search(
+        r"\b(?:git|sha256sum|find|stat|ps|python|mkdir|cp|mv|rm)\b",
+        fresh_guard,
+    )
 
 
 def test_run002_claim_has_exactly_three_mode_0400_members_and_is_bound() -> None:
-    claim_verifier = _section("verify_run002_claim() {", "\n}\n\nINITIAL_ACTIVATION")
+    claim_verifier = _section("verify_run002_claim() {", "\n}\n\npre_run_sources=(")
     assert '[[ "${#members[@]}" -eq 3 ]]' in claim_verifier
     for member in (
         "activation-gate-initial.json",
@@ -278,6 +304,12 @@ def test_run002_claim_has_exactly_three_mode_0400_members_and_is_bound() -> None
     assert SOURCE.count("verify_run002_claim\n") >= 2
     assert '"${campaign_root}/records/live-process-census.txt"' in SOURCE
     assert "point-in-time-immediately-before-atomic-run002-claim" in SOURCE
+    claim = SOURCE.index('mkdir -- "${ONE_SHOT_CLAIM_PATH}"')
+    assert (
+        'sha256sum -- \\\n    "${repo_root}/'
+        '${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}"'
+    ) in SOURCE[:claim]
+    assert "GATE_RECEIPT_SHA256=" in SOURCE[:claim]
 
 
 def test_source_and_pre_run_manifests_bind_all_new_custody_inputs() -> None:
@@ -298,7 +330,10 @@ def test_source_and_pre_run_manifests_bind_all_new_custody_inputs() -> None:
     for relative in (
         "M4_AMENDMENT_3_RELATIVE",
         "M4_AMENDMENT_3_FREEZE_RELATIVE",
+        "M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE",
+        "M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION_RELATIVE",
         "M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE",
+        "M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE",
         "M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE",
         "M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE",
         "M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE",
@@ -327,6 +362,7 @@ def test_source_and_pre_run_manifests_bind_all_new_custody_inputs() -> None:
         "M4_RUN002_HOME_CONTAINMENT_SEMANTICS_ERRATUM_TEST_RELATIVE",
         "M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_TEST_RELATIVE",
         "M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_TEST_RELATIVE",
+        "M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE",
         "M4_RUN001_FAILURE_CLOSURE_RELATIVE",
         "M4_RUN001_ARCHIVE_MANIFEST_RELATIVE",
         "M4_RUN001_FAILURE_VERIFIER_V1_RELATIVE",
@@ -363,6 +399,9 @@ def test_each_retained_invocation_carries_new_governance_and_failure_custody() -
     expected_copies = (
         "M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md",
         "m4_sparse_multicast_amendment_3_freeze_v1.json",
+        "M4_RUN002_ACTIVATION_REPAIR_RECEIPT.json",
+        "M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.md",
+        "M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION.json",
         "M4_RUN002_PREACTIVATION_QUALIFICATION.json",
         "M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md",
         "M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json",
@@ -392,6 +431,7 @@ def test_each_retained_invocation_carries_new_governance_and_failure_custody() -
         "TEST_EXPERIMENT006_M4_RUN002_HOME_CONTAINMENT_SEMANTICS_ERRATUM.py",
         "TEST_EXPERIMENT006_M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM.py",
         "TEST_EXPERIMENT006_M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM.py",
+        "TEST_EXPERIMENT006_M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.py",
         "M4_RUN001_FAILURE_CLOSURE.json",
         "M4_RUN001_FAILURE_ARCHIVE_MANIFEST.json",
         "M4_RUN001_FAILURE_VERIFIER_V1.py",
@@ -458,9 +498,17 @@ def test_timer_free_qualification_precedes_conditional_pssp_retained_sequence() 
     assert verify_qualification < retained_start < aggregate < verification
 
 
-def test_focused_suite_is_the_exact_twenty_five_module_contract() -> None:
-    focused = _section('"focused-tests"', "--junitxml=")
+def test_focused_suite_is_the_exact_twenty_six_module_preclaim_contract() -> None:
+    focused = _section("focused_test_paths=(", ")\nreadonly -a focused_test_paths")
     modules = re.findall(r'"\$\{repo_root\}/(tests/[^"]+\.py)"', focused)
+    assert (
+        '"${repo_root}/'
+        '${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE}"'
+    ) in focused
+    modules.insert(
+        -1,
+        "tests/test_experiment006_m4_run002_activation_receipt_provenance_erratum.py",
+    )
     assert modules == [
         "tests/test_experiment016_compiler_facts_v2.py",
         "tests/test_experiment006_m4_sparse_multicast.py",
@@ -486,6 +534,7 @@ def test_focused_suite_is_the_exact_twenty_five_module_contract() -> None:
         "tests/test_experiment006_m4_run002_run001_replay_isolation_semantics_erratum.py",
         "tests/test_experiment006_m4_run002_q4_attempt006_failure_closure.py",
         "tests/test_experiment006_m4_run002_container_machine_id_semantics_erratum.py",
+        "tests/test_experiment006_m4_run002_activation_receipt_provenance_erratum.py",
         "tests/test_experiment006_m4_run002_wrapper.py",
     ]
     gate_focused = GATE_SOURCE[
@@ -494,18 +543,19 @@ def test_focused_suite_is_the_exact_twenty_five_module_contract() -> None:
         )
     ]
     assert re.findall(r'"(tests/[^"]+\.py)"', gate_focused) == modules
-    assert '--verify-junit "${campaign_root}/records/focused-tests.junit.xml"' in SOURCE
-    assert 'readonly EXPECTED_FOCUSED_TEST_COUNT="578"' in SOURCE
-    assert (
-        r"RESULT_JSON={\"errors\":0,\"failures\":0,\"skipped\":0,"
-        r"\"tests\":${EXPECTED_FOCUSED_TEST_COUNT}}"
-    ) in SOURCE
-    assert "the frozen G9 all-pass test count" in SOURCE
+    assert 'readonly EXPECTED_FOCUSED_TEST_COUNT="583"' in SOURCE
+    assert '[[ "${#focused_test_paths[@]}" -eq 26 ]]' in SOURCE
+    assert "-q -p no:cacheprovider" in SOURCE
+    assert "Preclaim focused suite did not report the exact all-pass count." in SOURCE
+    claim = SOURCE.index('mkdir -- "${ONE_SHOT_CLAIM_PATH}"')
+    assert SOURCE.index("run_preclaim_focused_suite") < claim
+    assert "pytest" not in SOURCE[claim:]
+    assert "--junitxml" not in SOURCE
     assert (
         'M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/'
-        'qualifications/m4_sparse_multicast_run002_preactivation_v6.json"'
+        'qualifications/m4_sparse_multicast_run002_preactivation_v7.json"'
     ) in SOURCE
-    assert 'or record["version"] != 6' in GATE_SOURCE
+    assert 'or record["version"] != 7' in GATE_SOURCE
 
 
 def test_git_custody_separates_inactive_qualification_from_active_receipt() -> None:
@@ -520,24 +570,31 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         "object_pairs_hook=reject_duplicates",
         'if hasattr(os, "O_NOFOLLOW"):',
         "flags |= os.O_NOFOLLOW",
-        '"governance_commit": sys.argv[2]',
-        '"qualification_custody_commit": sys.argv[3]',
-        '"activation_parent_commit": sys.argv[3]',
-        "if observed != expected:",
-        'print("status=active-receipt-custody-verified")',
+        '"prior_governance_commit": sys.argv[3]',
+        '"prior_qualification_custody_commit": sys.argv[4]',
+        '"prior_activation_commit": sys.argv[5]',
+        '"governance_commit": sys.argv[6]',
+        '"qualification_custody_commit": sys.argv[7]',
+        '"activation_parent_commit": sys.argv[7]',
+        "historical_record = strict_json(historical_raw)",
+        'typed_equal(historical.get("record"), historical_record)',
+        'print("status=active-repair-receipt-custody-verified")',
     ):
         assert control in receipt_parser
     assert 'run_cs_python -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}"' in custody
     for revision, binding in (
-        ("HEAD^^^^^^^^^^^", "REPAIRED_SCIENTIFIC_SOURCE_COMMIT"),
-        ("HEAD^^^^^^^^^^", "RUN002_G3_COMMIT"),
-        ("HEAD^^^^^^^^^", "RUN002_G4_COMMIT"),
-        ("HEAD^^^^^^^^", "RUN002_G4R_COMMIT"),
-        ("HEAD^^^^^^^", "RUN002_G5_COMMIT"),
-        ("HEAD^^^^^^", "RUN002_G6_COMMIT"),
-        ("HEAD^^^^^", "RUN002_G7_COMMIT"),
-        ("HEAD^^^^", "RUN002_G8_COMMIT"),
-        ("HEAD^^^", "RUN002_G9_COMMIT"),
+        ("HEAD^^^^^^^^^^^^^^", "REPAIRED_SCIENTIFIC_SOURCE_COMMIT"),
+        ("HEAD^^^^^^^^^^^^^", "RUN002_G3_COMMIT"),
+        ("HEAD^^^^^^^^^^^^", "RUN002_G4_COMMIT"),
+        ("HEAD^^^^^^^^^^^", "RUN002_G4R_COMMIT"),
+        ("HEAD^^^^^^^^^^", "RUN002_G5_COMMIT"),
+        ("HEAD^^^^^^^^^", "RUN002_G6_COMMIT"),
+        ("HEAD^^^^^^^^", "RUN002_G7_COMMIT"),
+        ("HEAD^^^^^^^", "RUN002_G8_COMMIT"),
+        ("HEAD^^^^^^", "RUN002_G9_COMMIT"),
+        ("HEAD^^^^^", "RUN002_G10_COMMIT"),
+        ("HEAD^^^^", "PRIOR_RUN002_QUALIFICATION_COMMIT"),
+        ("HEAD^^^", "PRIOR_RUN002_ACTIVATION_COMMIT"),
     ):
         assert f"rev-parse '{revision}'" in custody
         assert f'"${{{binding}}}"' in custody
@@ -545,24 +602,24 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
     assert "rev-parse 'HEAD^^'" in custody
     assert 'qualification_commit="$(git -C' in custody
     assert "rev-parse 'HEAD^'" in custody
-    assert "for revision in" in custody
-    for revision in (
-        "HEAD^^^^^^^^^^",
-        "HEAD^^^^^^^^^",
-        "HEAD^^^^^^^^",
-        "HEAD^^^^^^^",
-        "HEAD^^^^^^",
-        "HEAD^^^^^",
-        "HEAD^^^^",
-        "HEAD^^^",
-        "HEAD^^",
-        "HEAD^",
-    ):
-        assert f"'{revision}'" in custody
+    assert (
+        '"${RUN002_G10_COMMIT}" "${PRIOR_RUN002_QUALIFICATION_COMMIT}"; do'
+    ) in custody
+    assert 'cat-file -s "${blob}"' in custody
+    assert 'cat-file blob "${blob}" | sha256sum' in custody
+    assert "INACTIVE_AMENDMENT_3_RECEIPT_GIT_BLOB" in custody
+    assert "INACTIVE_AMENDMENT_3_RECEIPT_BYTES" in custody
+    assert ('"${PRIOR_RUN002_ACTIVATION_COMMIT}" "${governance_commit}"') in custody
+    assert '"${qualification_commit}" HEAD; do' in custody
+    assert "ACTIVE_AMENDMENT_3_RECEIPT_BYTES" in custody
+    assert "ACTIVE_AMENDMENT_3_RECEIPT_SHA256" in custody
     assert "e01a2e59b828294a5ffd72eef956bc2831d8a171a347775df48e358f7c27eb08" in SOURCE
     assert "${revision}:${M4_AMENDMENT_3_FREEZE_RELATIVE}" in custody
-    assert '"${active_receipt_digest%% *}" !=' in custody
-    assert 'activation_changes[0]}" == "${M4_AMENDMENT_3_FREEZE_RELATIVE}' in custody
+    assert '"${active_receipt_digest%% *}" ==' in custody
+    assert (
+        'activation_changes[0]}" == \\\n'
+        '      "${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}"'
+    ) in custody
     assert "M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE" in custody
     assert 'git -C "${repo_root}" diff --quiet --' in custody
     assert 'git -C "${repo_root}" diff --cached --quiet --' in custody
@@ -670,7 +727,7 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         custody.index("mapfile -t g9_changes") : custody.index("mapfile -t g10_changes")
     ]
     assert '[[ "${#g9_changes[@]}" -eq 9 ]]' in g9
-    assert "-r 'HEAD^^^'" in g9
+    assert "-r 'HEAD^^^^^^'" in g9
     expected_g9_checks = (
         "${M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE}",
         "${M4_RUN002_WRAPPER_RELATIVE}",
@@ -693,7 +750,7 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         )
     ]
     assert '[[ "${#g10_changes[@]}" -eq 4 ]]' in g10
-    assert "-r 'HEAD^^'" in g10
+    assert "-r 'HEAD^^^^^'" in g10
     expected_g10_checks = (
         "${M4_RUN002_WRAPPER_RELATIVE}",
         "${M4_RUN002_GATE_RELATIVE}",
@@ -704,6 +761,53 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         assert f'g10_changes[{index}]}}" == ' in g10
         assert check in g10
     assert g10.count("g10_changes[") == 5
+
+    prior_q = custody[
+        custody.index("mapfile -t prior_qualification_changes") : custody.index(
+            "mapfile -t prior_activation_changes"
+        )
+    ]
+    assert "-r 'HEAD^^^^'" in prior_q
+    assert "M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION_RELATIVE" in prior_q
+    prior_a = custody[
+        custody.index("mapfile -t prior_activation_changes") : custody.index(
+            "mapfile -t g11_changes"
+        )
+    ]
+    assert "-r 'HEAD^^^'" in prior_a
+    assert "M4_AMENDMENT_3_FREEZE_RELATIVE" in prior_a
+    g11 = custody[
+        custody.index("mapfile -t g11_changes") : custody.index(
+            "mapfile -t qualification_changes"
+        )
+    ]
+    assert "-r 'HEAD^^'" in g11
+    assert '[[ "${#g11_changes[@]}" -eq 9 ]]' in g11
+    expected_g11_checks = (
+        "${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE}",
+        "${M4_RUN002_WRAPPER_RELATIVE}",
+        "${M4_RUN002_GATE_RELATIVE}",
+        "${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}",
+        "tests/test_experiment006_m4_preregistration_amendment_3.py",
+        "tests/test_experiment006_m4_run002_activation_gate.py",
+        "${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE}",
+        "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
+        "tests/test_experiment006_m4_run002_wrapper.py",
+    )
+    for index, check in enumerate(expected_g11_checks):
+        assert f'g11_changes[{index}]}}" == ' in g11
+        assert check in g11
+    assert g11.count("g11_changes[") == 10
+    q7 = custody[
+        custody.index("mapfile -t qualification_changes") : custody.index(
+            "mapfile -t activation_changes"
+        )
+    ]
+    assert "-r 'HEAD^'" in q7
+    assert "M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE" in q7
+    a2 = custody[custody.index("mapfile -t activation_changes") :]
+    assert "-r HEAD" in a2
+    assert "M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE" in a2
 
     g4 = custody[
         custody.index("mapfile -t g4_changes") : custody.index("mapfile -t g4r_changes")
@@ -759,7 +863,7 @@ def test_every_cs_python_execution_uses_one_fail_closed_container_helper() -> No
     helper = _section("run_cs_python() {", "\n}\n\nverify_prior_run001_failure() {")
     assert (
         len(re.findall(r"^\s*run_cs_python (?:-I|-B)", SOURCE, flags=re.MULTILINE))
-        == 15
+        == 14
     )
     assert not re.search(
         r'^\s*"\$\{CS_PYTHON\}"\s+(?:-I|-B)', SOURCE, flags=re.MULTILINE

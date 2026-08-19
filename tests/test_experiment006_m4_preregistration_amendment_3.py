@@ -14,6 +14,10 @@ RECEIPT = (
     / "provenance/protocol_freezes/"
     "m4_sparse_multicast_amendment_3_freeze_v1.json"
 )
+ACTIVATION_REPAIR_RECEIPT = (
+    ROOT / "provenance/protocol_freezes/"
+    "m4_sparse_multicast_run002_activation_repair_v1.json"
+)
 CLOSURE = ROOT / "provenance/m4/m4_v2_run001_failure_closure_v1.json"
 ARCHIVE_MANIFEST = (
     ROOT
@@ -32,6 +36,17 @@ R_COMMIT = "aac03152703fc91c3d9af7e5cb2ff291289f10a6"
 RUN001_ACTIVATION = "478a8079a58af174afd9df70656c5badb7a4f3de"
 OLD_PE_SHA256 = "5d862603da42841788520a76c34a5efc0755e6fdbff846ef5acb9c6feb2c2012"
 NEW_PE_SHA256 = "c1b3459769d9c957c50512870174596e82235eb233b93c0bc5c4468d4541a2b2"
+G10_COMMIT = "9c9208687b6f377d855f7837e2ad085b07461769"
+Q6_COMMIT = "94c00328a26a76a4ec13343b7e7492a39ca18208"
+HISTORICAL_RECEIPT_BLOB = "53fbf5b72ed2a59c083010937c8f1f99844d4b5b"
+HISTORICAL_RECEIPT_BYTES = 5986
+HISTORICAL_RECEIPT_SHA256 = (
+    "e01a2e59b828294a5ffd72eef956bc2831d8a171a347775df48e358f7c27eb08"
+)
+ACTIVE_RECEIPT_BYTES = 5329
+ACTIVE_RECEIPT_SHA256 = (
+    "6df08c80c370e9320520ad2fa257e1c1862c4da4a068501788e12c81d60d9e2e"
+)
 
 
 def _sha256(path: Path) -> str:
@@ -40,6 +55,62 @@ def _sha256(path: Path) -> str:
 
 def _json(path: Path) -> dict[str, object]:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _reject_duplicate_keys(
+    pairs: list[tuple[str, object]],
+) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _reject_constant(value: str) -> None:
+    raise ValueError(f"non-finite JSON constant: {value}")
+
+
+def _strict_json(path: Path) -> dict[str, object]:
+    payload = path.read_bytes()
+    text = payload.decode("utf-8")
+    assert text.encode("utf-8") == payload
+    value = json.loads(
+        text,
+        object_pairs_hook=_reject_duplicate_keys,
+        parse_constant=_reject_constant,
+    )
+    assert isinstance(value, dict)
+    return value
+
+
+def _activation_repair() -> dict[str, object]:
+    repair = _strict_json(ACTIVATION_REPAIR_RECEIPT)
+    assert repair["schema"] == (
+        "waferqeq.m4-sparse-multicast-run002-activation-repair-freeze"
+    )
+    assert repair["version"] == 1
+    return repair
+
+
+def _historical_inactive_amendment3() -> dict[str, object]:
+    historical = _activation_repair()["historical_inactive_amendment3"]
+    assert isinstance(historical, dict)
+    record = historical.get("record")
+    assert isinstance(record, dict)
+    assert historical == {
+        "source_commit": G10_COMMIT,
+        "qualification_custody_commit": Q6_COMMIT,
+        "git_blob_oid": HISTORICAL_RECEIPT_BLOB,
+        "path": (
+            "provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
+        ),
+        "bytes": HISTORICAL_RECEIPT_BYTES,
+        "sha256": HISTORICAL_RECEIPT_SHA256,
+        "record": record,
+    }
+    return record
 
 
 def _contract() -> dict[str, object]:
@@ -61,15 +132,16 @@ def _executable_csl(text: str) -> str:
 def test_document_and_receipt_grant_no_authority() -> None:
     text = DOCUMENT.read_text(encoding="utf-8")
     contract = _contract()
-    receipt = _json(RECEIPT)
+    receipt = _historical_inactive_amendment3()
+    live_receipt = _json(RECEIPT)
+    repair = _activation_repair()
     assert "grants no compile or execution authority" in text
     assert contract["document_authority"] == {
         "compile_authorized": False,
         "execution_authorized": False,
         "observations_recorded_for_run002": False,
         "current_authority_source": (
-            "provenance/protocol_freezes/"
-            "m4_sparse_multicast_amendment_3_freeze_v1.json"
+            "provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
         ),
     }
     assert receipt["status"] == "owner-review-pending-inactive"
@@ -87,6 +159,16 @@ def test_document_and_receipt_grant_no_authority() -> None:
         "pre_activation_observations",
         "bindings",
         "claim_boundary",
+    }
+    assert RECEIPT.stat().st_size == ACTIVE_RECEIPT_BYTES
+    assert _sha256(RECEIPT) == ACTIVE_RECEIPT_SHA256
+    assert live_receipt["status"] == "active-owner-authorized"
+    assert repair["bindings"]["prior_active_amendment_3_receipt"] == {
+        "path": (
+            "provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
+        ),
+        "bytes": ACTIVE_RECEIPT_BYTES,
+        "sha256": ACTIVE_RECEIPT_SHA256,
     }
 
 
@@ -187,9 +269,7 @@ def test_scientific_contract_and_run002_process_order_are_unchanged() -> None:
         "fixed_process_order": ["P", "S", "S", "P"],
         "primary_difference": "D_r = C_S,r - C_P,r",
         "primary_statistic": "median_r(D_r)",
-        "directional_support": (
-            "median_r(D_r) < 0 and every retained D_r < 0"
-        ),
+        "directional_support": ("median_r(D_r) < 0 and every retained D_r < 0"),
         "correctness_mandatory": True,
         "strong_effect_threshold_percent": 5,
     }
@@ -209,7 +289,7 @@ def test_scientific_contract_and_run002_process_order_are_unchanged() -> None:
     assert run002["automatic_retry_authorized"] is False
     assert run002["physical_wse3_execution_authorized"] is False
 
-    scope = _json(RECEIPT)["execution_scope"]
+    scope = _historical_inactive_amendment3()["execution_scope"]
     assert scope["campaign_id"] == "m4-v2-run-002"
     assert scope["campaigns_maximum"] == 1
     assert scope["machine_global_claim"] == (
@@ -218,9 +298,7 @@ def test_scientific_contract_and_run002_process_order_are_unchanged() -> None:
     assert scope["results_root"] == "results/m4-v2-run-002"
     assert scope["prior_campaign"] == {
         "campaign_id": "m4-v2-run-001",
-        "machine_global_claim": (
-            "/home/ubuntu/.waferqeq-m4-v2-run-001.claim"
-        ),
+        "machine_global_claim": ("/home/ubuntu/.waferqeq-m4-v2-run-001.claim"),
         "consumed": True,
         "deletion_rename_or_reuse_authorized": False,
     }
@@ -228,8 +306,7 @@ def test_scientific_contract_and_run002_process_order_are_unchanged() -> None:
         "cslc_invocations_exactly": 1,
         "compiled_tree_audit_invocations_exactly": 1,
         "layout": (
-            "experiments/006_cho105_sparse_wse/"
-            "layout_m4_sparse_multicast_v2.csl"
+            "experiments/006_cho105_sparse_wse/layout_m4_sparse_multicast_v2.csl"
         ),
         "arch": "wse3",
         "calibration_compile_authorized": False,
@@ -271,7 +348,7 @@ def test_future_hashes_are_deferred_without_circular_binding() -> None:
 
 
 def test_inactive_receipt_binds_only_stable_predecessor_bytes() -> None:
-    receipt = _json(RECEIPT)
+    receipt = _historical_inactive_amendment3()
     bindings = receipt["bindings"]
     assert receipt["schema"] == "waferqeq.m4-sparse-multicast-amendment-3-freeze"
     assert receipt["version"] == 1
@@ -287,13 +364,9 @@ def test_inactive_receipt_binds_only_stable_predecessor_bytes() -> None:
         assert bindings[key]["sha256"] == _sha256(path)
         assert bindings[key]["bytes"] == path.stat().st_size
     assert bindings["external_run001_archive"] == {
-        "sibling_filename": (
-            "wafer-qeq-m4-run-001-compile-failure-478a8079.tar"
-        ),
+        "sibling_filename": ("wafer-qeq-m4-run-001-compile-failure-478a8079.tar"),
         "location_policy": "sibling-of-repository-root",
-        "sha256": (
-            "e2ca2fe06d25cd78f8f3a507749c82eed14a72b4bdb7b6c34ba478dcbcc813c3"
-        ),
+        "sha256": ("e2ca2fe06d25cd78f8f3a507749c82eed14a72b4bdb7b6c34ba478dcbcc813c3"),
         "bytes": 133120,
     }
     assert bindings["repaired_pe"]["after_sha256"] == NEW_PE_SHA256
@@ -301,21 +374,16 @@ def test_inactive_receipt_binds_only_stable_predecessor_bytes() -> None:
     assert bindings["repaired_pe"]["before_sha256"] == OLD_PE_SHA256
     assert bindings["repaired_pe"]["before_bytes"] == 30728
     assert (
-        bindings["repaired_pe"][
-            "executable_identifier_token_replacements_exactly"
-        ]
+        bindings["repaired_pe"]["executable_identifier_token_replacements_exactly"]
         == 12
     )
     assert (
-        bindings["repaired_pe"][
-            "reverse_normalization_reconstructs_before_bytes"
-        ]
+        bindings["repaired_pe"]["reverse_normalization_reconstructs_before_bytes"]
         is True
     )
     assert bindings["preactivation_qualification"] == {
         "path": (
-            "provenance/qualifications/"
-            "m4_sparse_multicast_run002_preactivation_v1.json"
+            "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v1.json"
         ),
         "sha256": None,
         "bytes": None,

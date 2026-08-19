@@ -16,9 +16,19 @@ import stat
 from pathlib import Path
 from typing import Any
 
-SCHEMA = "waferqeq.m4-sparse-multicast-amendment-3-freeze"
+SCHEMA = "waferqeq.m4-sparse-multicast-run002-activation-repair-freeze"
+AMENDMENT_3_SCHEMA = "waferqeq.m4-sparse-multicast-amendment-3-freeze"
 ACTIVE_STATUS = "active-owner-authorized"
 INACTIVE_STATUS = "owner-review-pending-inactive"
+
+PRIOR_ACTIVATION_COMMIT = "128bb33412f4cc786632f992ce5e0edcda8d742d"
+PRIOR_QUALIFICATION_COMMIT = "94c00328a26a76a4ec13343b7e7492a39ca18208"
+PRIOR_GOVERNANCE_COMMIT = "9c9208687b6f377d855f7837e2ad085b07461769"
+HISTORICAL_INACTIVE_AMENDMENT_3_GIT_BLOB = "53fbf5b72ed2a59c083010937c8f1f99844d4b5b"
+HISTORICAL_INACTIVE_AMENDMENT_3_BYTES = 5986
+HISTORICAL_INACTIVE_AMENDMENT_3_SHA256 = (
+    "e01a2e59b828294a5ffd72eef956bc2831d8a171a347775df48e358f7c27eb08"
+)
 
 FAILURE_CLOSURE_COMMIT = "c24ec9955f330a81c912a9005d00d938fe83898a"
 SOURCE_REPAIR_COMMIT = "aac03152703fc91c3d9af7e5cb2ff291289f10a6"
@@ -37,6 +47,9 @@ ARCHIVE_MANIFEST_RELATIVE = (
 )
 REPAIRED_PE_RELATIVE = "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
 PREACTIVATION_RELATIVE = (
+    "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v7.json"
+)
+PRIOR_PREACTIVATION_RELATIVE = (
     "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v6.json"
 )
 INACTIVE_PREACTIVATION_RELATIVE = (
@@ -102,6 +115,10 @@ CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE = (
     "experiments/006_cho105_sparse_wse/"
     "M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_2026-08-18.md"
 )
+ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE = (
+    "experiments/006_cho105_sparse_wse/"
+    "M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_2026-08-19.md"
+)
 GATE_RELATIVE = "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py"
 WRAPPER_RELATIVE = (
     "experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh"
@@ -126,9 +143,13 @@ GOVERNANCE_TEST_RELATIVES = [
     "tests/test_experiment006_m4_run002_run001_replay_isolation_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_q4_attempt006_failure_closure.py",
     "tests/test_experiment006_m4_run002_container_machine_id_semantics_erratum.py",
+    "tests/test_experiment006_m4_run002_activation_receipt_provenance_erratum.py",
     "tests/test_experiment006_m4_run002_wrapper.py",
 ]
 RECEIPT_RELATIVE = (
+    "provenance/protocol_freezes/m4_sparse_multicast_run002_activation_repair_v1.json"
+)
+AMENDMENT_3_RECEIPT_RELATIVE = (
     "provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
 )
 
@@ -238,6 +259,22 @@ CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_BYTES = 8042
 CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_SHA256 = (
     "3f69d17845bbec040a561284f2e62c0096c613e70751a61eaf63241a4d1ec40b"
 )
+ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_BYTES = 4102
+ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_SHA256 = (
+    "2fb1f90fb6d6aa1430a6a56991933ca74ad871643a6aee5e556908a07e13328e"
+)
+INACTIVE_REPAIR_RECEIPT_BYTES = 9511
+INACTIVE_REPAIR_RECEIPT_SHA256 = (
+    "2c219412acb02d5e8e2bb155e773fd930ae828c6891427f06d4b2ad19f0045ec"
+)
+PRIOR_ACTIVE_AMENDMENT_3_RECEIPT_BYTES = 5329
+PRIOR_ACTIVE_AMENDMENT_3_RECEIPT_SHA256 = (
+    "6df08c80c370e9320520ad2fa257e1c1862c4da4a068501788e12c81d60d9e2e"
+)
+PRIOR_PREACTIVATION_BYTES = 29374
+PRIOR_PREACTIVATION_SHA256 = (
+    "9816e7c4901a176e05d6ea680e4728f02c31f0136a7fedd58135c7f734b51212"
+)
 
 GATE_PATH = Path(__file__).absolute()
 REPOSITORY_ROOT = GATE_PATH.parents[2]
@@ -302,6 +339,9 @@ RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_PATH = (
 )
 CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_PATH = (
     REPOSITORY_ROOT / CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE
+)
+ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_PATH = (
+    REPOSITORY_ROOT / ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE
 )
 
 _AUTHORITY_KEYS = (
@@ -428,6 +468,17 @@ INACTIVE_CLAIM_BOUNDARY = (
 ACTIVE_CLAIM_BOUNDARY = (
     "Authorizes only the exact one-shot Fabric Simulator run-002 sequence; "
     "physical WSE-3 execution remains unauthorized."
+)
+INACTIVE_REPAIR_CLAIM_BOUNDARY = (
+    "Inactive forward-only activation-repair receipt only; grants no "
+    "compiler, materialization, simulator/runtime, timing, outcome-access, "
+    "retry, overwrite, scope-expansion, or physical WSE-3 authority."
+)
+ACTIVE_REPAIR_CLAIM_BOUNDARY = (
+    "Authorizes only the exact one-shot Fabric Simulator run-002 sequence "
+    "after forward-only activation-receipt provenance repair; supersedes the "
+    "Amendment 3 activation receipt as current authority; physical WSE-3 "
+    "execution remains unauthorized."
 )
 PREACTIVATION_CLAIM_BOUNDARY = (
     "Compiler-free qualification of repaired run-002 governance only; no CSL "
@@ -560,9 +611,10 @@ EXPECTED_FOCUSED_MODULES = [
     "tests/test_experiment006_m4_run002_run001_replay_isolation_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_q4_attempt006_failure_closure.py",
     "tests/test_experiment006_m4_run002_container_machine_id_semantics_erratum.py",
+    "tests/test_experiment006_m4_run002_activation_receipt_provenance_erratum.py",
     "tests/test_experiment006_m4_run002_wrapper.py",
 ]
-EXPECTED_FOCUSED_TEST_COUNT = 578
+EXPECTED_FOCUSED_TEST_COUNT = 583
 EXPECTED_PREACTIVATION_AUTHORITY = {
     "compile_authorized": False,
     "materialization_authorized": False,
@@ -571,10 +623,13 @@ EXPECTED_PREACTIVATION_AUTHORITY = {
     "outcome_access_authorized": False,
     "physical_wse3_execution_authorized": False,
 }
-INACTIVE_RECEIPT_BINDING = {
-    "path": RECEIPT_RELATIVE,
-    "sha256": "e01a2e59b828294a5ffd72eef956bc2831d8a171a347775df48e358f7c27eb08",
-    "bytes": 5986,
+EXPECTED_HISTORICAL_INACTIVE_AMENDMENT3_PROVENANCE = {
+    "bytes": HISTORICAL_INACTIVE_AMENDMENT_3_BYTES,
+    "git_blob_oid": HISTORICAL_INACTIVE_AMENDMENT_3_GIT_BLOB,
+    "path": AMENDMENT_3_RECEIPT_RELATIVE,
+    "qualification_custody_commit": PRIOR_QUALIFICATION_COMMIT,
+    "sha256": HISTORICAL_INACTIVE_AMENDMENT_3_SHA256,
+    "source_commit": PRIOR_GOVERNANCE_COMMIT,
 }
 KNOWN_GATE_E_ARCHIVE_BINDING = {
     "path": GATE_E_ARCHIVE_RELATIVE,
@@ -944,10 +999,35 @@ KNOWN_REPAIRED_PE_BINDING = {
     "executable_identifier_token_replacements_exactly": 12,
     "reverse_normalization_reconstructs_before_bytes": True,
 }
-NULL_PREACTIVATION_BINDING = {
+HISTORICAL_NULL_PREACTIVATION_BINDING = {
     "path": INACTIVE_PREACTIVATION_RELATIVE,
     "sha256": None,
     "bytes": None,
+}
+NULL_PREACTIVATION_BINDING = {
+    "path": PREACTIVATION_RELATIVE,
+    "sha256": None,
+    "bytes": None,
+}
+KNOWN_PRIOR_ACTIVE_AMENDMENT_3_RECEIPT_BINDING = {
+    "path": AMENDMENT_3_RECEIPT_RELATIVE,
+    "sha256": PRIOR_ACTIVE_AMENDMENT_3_RECEIPT_SHA256,
+    "bytes": PRIOR_ACTIVE_AMENDMENT_3_RECEIPT_BYTES,
+}
+KNOWN_PRIOR_PREACTIVATION_BINDING = {
+    "path": PRIOR_PREACTIVATION_RELATIVE,
+    "sha256": PRIOR_PREACTIVATION_SHA256,
+    "bytes": PRIOR_PREACTIVATION_BYTES,
+}
+KNOWN_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_BINDING = {
+    "path": ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE,
+    "sha256": ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_SHA256,
+    "bytes": ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_BYTES,
+}
+KNOWN_INACTIVE_REPAIR_RECEIPT_BINDING = {
+    "path": RECEIPT_RELATIVE,
+    "sha256": INACTIVE_REPAIR_RECEIPT_SHA256,
+    "bytes": INACTIVE_REPAIR_RECEIPT_BYTES,
 }
 REPAIRED_PE_PROOF = {
     "rename": "packed -> packed_index",
@@ -1099,7 +1179,9 @@ def _identity(snapshot: _Snapshot, expected: dict[str, object], label: str) -> N
         raise ValueError(f"{label} identity differs")
 
 
-def _validate_receipt_shape(record: dict[str, Any]) -> dict[str, Any]:
+def _validate_amendment_3_receipt_shape(
+    record: dict[str, Any],
+) -> dict[str, Any]:
     expected_top_level = {
         "schema",
         "version",
@@ -1115,13 +1197,13 @@ def _validate_receipt_shape(record: dict[str, Any]) -> dict[str, Any]:
     if set(record) != expected_top_level:
         raise ValueError("activation receipt top-level keys differ")
     if (
-        record.get("schema") != SCHEMA
+        record.get("schema") != AMENDMENT_3_SCHEMA
         or type(record.get("version")) is not int
         or record["version"] != 1
     ):
-        raise ValueError("activation receipt schema/version differs")
+        raise ValueError("Amendment 3 receipt schema/version differs")
     if record.get("status") not in {INACTIVE_STATUS, ACTIVE_STATUS}:
-        raise ValueError("activation receipt status differs")
+        raise ValueError("Amendment 3 receipt status differs")
     if not _typed_equal(
         record.get("pre_activation_observations"),
         EXPECTED_PRE_ACTIVATION_OBSERVATIONS,
@@ -1144,7 +1226,7 @@ def _validate_receipt_shape(record: dict[str, Any]) -> dict[str, Any]:
         "activation_parent_commit",
     }
     if type(bindings) is not dict or set(bindings) != expected_binding_keys:
-        raise ValueError("activation bindings differ")
+        raise ValueError("Amendment 3 receipt bindings differ")
     expected_stable = {
         "amendment_3": KNOWN_AMENDMENT_3_BINDING,
         "amendment_2_receipt": KNOWN_AMENDMENT_2_RECEIPT_BINDING,
@@ -1158,51 +1240,205 @@ def _validate_receipt_shape(record: dict[str, Any]) -> dict[str, Any]:
     }
     for key, expected in expected_stable.items():
         if not _typed_equal(bindings.get(key), expected):
-            raise ValueError(f"activation binding differs: {key}")
+            raise ValueError(f"Amendment 3 receipt binding differs: {key}")
     return bindings
 
 
-def _validate_receipt(record: dict[str, Any]) -> dict[str, Any]:
-    bindings = _validate_receipt_shape(record)
-    if record["status"] == INACTIVE_STATUS:
-        if record.get("freeze_date_utc") is not None:
-            raise ValueError("inactive activation freeze date differs")
-        if not _typed_equal(record.get("authority"), INACTIVE_AUTHORITY):
-            raise ValueError("inactive activation authority differs")
-        if record.get("owner_approval") is not None:
-            raise ValueError("inactive owner approval must be null")
-        if not _typed_equal(record.get("execution_scope"), INACTIVE_EXECUTION_SCOPE):
-            raise ValueError("inactive execution scope differs")
-        if record.get("claim_boundary") != INACTIVE_CLAIM_BOUNDARY:
-            raise ValueError("inactive claim boundary differs")
-        if not _typed_equal(
-            bindings.get("preactivation_qualification"),
-            NULL_PREACTIVATION_BINDING,
-        ):
-            raise ValueError("inactive preactivation binding differs")
-        for key in (
-            "governance_commit",
-            "qualification_custody_commit",
-            "activation_parent_commit",
-        ):
-            if bindings.get(key) is not None:
-                raise ValueError(f"inactive commit binding must be null: {key}")
-        raise ValueError("activation receipt is inactive")
+def _validate_historical_inactive_amendment_3(
+    record: dict[str, Any],
+) -> None:
+    bindings = _validate_amendment_3_receipt_shape(record)
+    if record["status"] != INACTIVE_STATUS:
+        raise ValueError("historical Amendment 3 receipt is not inactive")
+    if record.get("freeze_date_utc") is not None:
+        raise ValueError("historical inactive freeze date differs")
+    if not _typed_equal(record.get("authority"), INACTIVE_AUTHORITY):
+        raise ValueError("historical inactive authority differs")
+    if record.get("owner_approval") is not None:
+        raise ValueError("historical inactive owner approval must be null")
+    if not _typed_equal(record.get("execution_scope"), INACTIVE_EXECUTION_SCOPE):
+        raise ValueError("historical inactive execution scope differs")
+    if record.get("claim_boundary") != INACTIVE_CLAIM_BOUNDARY:
+        raise ValueError("historical inactive claim boundary differs")
+    if not _typed_equal(
+        bindings.get("preactivation_qualification"),
+        HISTORICAL_NULL_PREACTIVATION_BINDING,
+    ):
+        raise ValueError("historical inactive preactivation binding differs")
+    for key in (
+        "governance_commit",
+        "qualification_custody_commit",
+        "activation_parent_commit",
+    ):
+        if bindings.get(key) is not None:
+            raise ValueError(f"historical inactive commit binding is not null: {key}")
+
+
+def _validate_prior_active_amendment_3(
+    record: dict[str, Any],
+) -> dict[str, Any]:
+    bindings = _validate_amendment_3_receipt_shape(record)
+    if record["status"] != ACTIVE_STATUS:
+        raise ValueError("prior Amendment 3 receipt is not active")
 
     freeze_date = record.get("freeze_date_utc")
     if (
         type(freeze_date) is not str
         or re.fullmatch(r"2026-08-(?:1[7-9]|2[0-9]|3[01])", freeze_date) is None
     ):
-        raise ValueError("activation freeze date differs")
+        raise ValueError("prior Amendment 3 activation freeze date differs")
     if not _typed_equal(record.get("authority"), ACTIVE_AUTHORITY):
-        raise ValueError("activation authority differs from the exact approved scope")
+        raise ValueError("prior Amendment 3 authority differs")
     if not _typed_equal(record.get("owner_approval"), EXPECTED_OWNER_APPROVAL):
-        raise ValueError("owner approval differs from the exact approved scope")
+        raise ValueError("prior Amendment 3 owner approval differs")
     if not _typed_equal(record.get("execution_scope"), ACTIVE_EXECUTION_SCOPE):
-        raise ValueError("execution scope differs from the exact one-shot protocol")
+        raise ValueError("prior Amendment 3 execution scope differs")
     if record.get("claim_boundary") != ACTIVE_CLAIM_BOUNDARY:
-        raise ValueError("activation claim boundary differs")
+        raise ValueError("prior Amendment 3 claim boundary differs")
+    preactivation = bindings.get("preactivation_qualification")
+    if not _typed_equal(preactivation, KNOWN_PRIOR_PREACTIVATION_BINDING):
+        raise ValueError("prior Amendment 3 preactivation binding differs")
+    expected_commits = {
+        "governance_commit": PRIOR_GOVERNANCE_COMMIT,
+        "qualification_custody_commit": PRIOR_QUALIFICATION_COMMIT,
+        "activation_parent_commit": PRIOR_QUALIFICATION_COMMIT,
+    }
+    for key, expected in expected_commits.items():
+        if bindings.get(key) != expected:
+            raise ValueError(f"prior Amendment 3 commit binding differs: {key}")
+    return bindings
+
+
+def _validate_receipt(record: dict[str, Any]) -> dict[str, Any]:
+    if set(record) != {
+        "schema",
+        "version",
+        "status",
+        "freeze_date_utc",
+        "authority",
+        "owner_approval",
+        "execution_scope",
+        "pre_activation_observations",
+        "historical_inactive_amendment3",
+        "bindings",
+        "claim_boundary",
+    }:
+        raise ValueError("activation-repair receipt top-level keys differ")
+    if (
+        record.get("schema") != SCHEMA
+        or type(record.get("version")) is not int
+        or record["version"] != 1
+    ):
+        raise ValueError("activation-repair receipt schema/version differs")
+    if record.get("status") not in {INACTIVE_STATUS, ACTIVE_STATUS}:
+        raise ValueError("activation-repair receipt status differs")
+    if not _typed_equal(
+        record.get("pre_activation_observations"),
+        EXPECTED_PRE_ACTIVATION_OBSERVATIONS,
+    ):
+        raise ValueError("activation-repair pre-activation observations differ")
+
+    historical = record.get("historical_inactive_amendment3")
+    if type(historical) is not dict or set(historical) != {
+        "bytes",
+        "git_blob_oid",
+        "path",
+        "qualification_custody_commit",
+        "record",
+        "sha256",
+        "source_commit",
+    }:
+        raise ValueError("historical Amendment 3 snapshot keys differ")
+    expected_historical_metadata = {
+        "bytes": HISTORICAL_INACTIVE_AMENDMENT_3_BYTES,
+        "git_blob_oid": HISTORICAL_INACTIVE_AMENDMENT_3_GIT_BLOB,
+        "path": AMENDMENT_3_RECEIPT_RELATIVE,
+        "qualification_custody_commit": PRIOR_QUALIFICATION_COMMIT,
+        "sha256": HISTORICAL_INACTIVE_AMENDMENT_3_SHA256,
+        "source_commit": PRIOR_GOVERNANCE_COMMIT,
+    }
+    if not _typed_equal(
+        {key: historical.get(key) for key in expected_historical_metadata},
+        expected_historical_metadata,
+    ):
+        raise ValueError("historical Amendment 3 snapshot metadata differs")
+    historical_record = historical.get("record")
+    if type(historical_record) is not dict:
+        raise ValueError("historical Amendment 3 semantic record differs")
+    _validate_historical_inactive_amendment_3(historical_record)
+
+    bindings = record.get("bindings")
+    expected_binding_keys = {
+        "activation_parent_commit",
+        "activation_receipt_provenance_erratum",
+        "governance_commit",
+        "preactivation_qualification",
+        "prior_activation_commit",
+        "prior_active_amendment_3_receipt",
+        "prior_governance_commit",
+        "prior_preactivation_qualification",
+        "prior_qualification_custody_commit",
+        "qualification_custody_commit",
+    }
+    if type(bindings) is not dict or set(bindings) != expected_binding_keys:
+        raise ValueError("activation-repair bindings differ")
+    expected_stable = {
+        "activation_receipt_provenance_erratum": (
+            KNOWN_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_BINDING
+        ),
+        "prior_activation_commit": PRIOR_ACTIVATION_COMMIT,
+        "prior_active_amendment_3_receipt": (
+            KNOWN_PRIOR_ACTIVE_AMENDMENT_3_RECEIPT_BINDING
+        ),
+        "prior_governance_commit": PRIOR_GOVERNANCE_COMMIT,
+        "prior_preactivation_qualification": KNOWN_PRIOR_PREACTIVATION_BINDING,
+        "prior_qualification_custody_commit": PRIOR_QUALIFICATION_COMMIT,
+    }
+    for key, expected in expected_stable.items():
+        if not _typed_equal(bindings.get(key), expected):
+            raise ValueError(f"activation-repair binding differs: {key}")
+
+    if record["status"] == INACTIVE_STATUS:
+        if record.get("freeze_date_utc") is not None:
+            raise ValueError("inactive activation-repair freeze date differs")
+        if not _typed_equal(record.get("authority"), INACTIVE_AUTHORITY):
+            raise ValueError("inactive activation-repair authority differs")
+        if record.get("owner_approval") is not None:
+            raise ValueError("inactive activation-repair owner approval must be null")
+        if not _typed_equal(record.get("execution_scope"), INACTIVE_EXECUTION_SCOPE):
+            raise ValueError("inactive activation-repair execution scope differs")
+        if record.get("claim_boundary") != INACTIVE_REPAIR_CLAIM_BOUNDARY:
+            raise ValueError("inactive activation-repair claim boundary differs")
+        if not _typed_equal(
+            bindings.get("preactivation_qualification"),
+            NULL_PREACTIVATION_BINDING,
+        ):
+            raise ValueError("inactive activation-repair preactivation differs")
+        for key in (
+            "governance_commit",
+            "qualification_custody_commit",
+            "activation_parent_commit",
+        ):
+            if bindings.get(key) is not None:
+                raise ValueError(
+                    f"inactive activation-repair commit binding is not null: {key}"
+                )
+        raise ValueError("activation repair receipt is inactive")
+
+    freeze_date = record.get("freeze_date_utc")
+    if (
+        type(freeze_date) is not str
+        or re.fullmatch(r"2026-08-(?:19|2[0-9]|3[01])", freeze_date) is None
+    ):
+        raise ValueError("activation-repair freeze date differs")
+    if not _typed_equal(record.get("authority"), ACTIVE_AUTHORITY):
+        raise ValueError("activation-repair authority differs")
+    if not _typed_equal(record.get("owner_approval"), EXPECTED_OWNER_APPROVAL):
+        raise ValueError("activation-repair owner approval differs")
+    if not _typed_equal(record.get("execution_scope"), ACTIVE_EXECUTION_SCOPE):
+        raise ValueError("activation-repair execution scope differs")
+    if record.get("claim_boundary") != ACTIVE_REPAIR_CLAIM_BOUNDARY:
+        raise ValueError("activation-repair claim boundary differs")
     preactivation = bindings.get("preactivation_qualification")
     if (
         type(preactivation) is not dict
@@ -1212,18 +1448,24 @@ def _validate_receipt(record: dict[str, Any]) -> dict[str, Any]:
         or type(preactivation.get("bytes")) is not int
         or preactivation["bytes"] <= 0
     ):
-        raise ValueError("active preactivation binding is invalid")
+        raise ValueError("active activation-repair preactivation is invalid")
     for key in (
         "governance_commit",
         "qualification_custody_commit",
         "activation_parent_commit",
     ):
         if not _commit(bindings.get(key)):
-            raise ValueError(f"active commit binding is invalid: {key}")
+            raise ValueError(f"active activation-repair commit is invalid: {key}")
     if bindings["qualification_custody_commit"] != bindings["activation_parent_commit"]:
-        raise ValueError("activation parent must be the qualification custody commit")
-    if bindings["governance_commit"] == bindings["qualification_custody_commit"]:
-        raise ValueError("qualification receipt must be a child of governance")
+        raise ValueError(
+            "activation-repair activation parent must equal qualification custody"
+        )
+    if bindings["governance_commit"] in {
+        PRIOR_GOVERNANCE_COMMIT,
+        PRIOR_ACTIVATION_COMMIT,
+        bindings["qualification_custody_commit"],
+    }:
+        raise ValueError("activation-repair qualification must be child of governance")
     return bindings
 
 
@@ -1770,6 +2012,8 @@ def _validate_preactivation(
     home_containment_semantics_erratum_snapshot: _Snapshot,
     run001_replay_isolation_semantics_erratum_snapshot: _Snapshot,
     container_machine_id_semantics_erratum_snapshot: _Snapshot,
+    prior_active_amendment_3_receipt_snapshot: _Snapshot,
+    activation_receipt_provenance_erratum_snapshot: _Snapshot,
 ) -> str:
     if set(record) != {
         "schema",
@@ -1789,7 +2033,7 @@ def _validate_preactivation(
         record.get("schema")
         != "waferqeq.m4-sparse-multicast-run002-preactivation-qualification"
         or type(record.get("version")) is not int
-        or record["version"] != 6
+        or record["version"] != 7
         or record.get("status") != "compiler-free-run002-preactivation-passed"
     ):
         raise ValueError("preactivation qualification schema/status differs")
@@ -1839,7 +2083,18 @@ def _validate_preactivation(
     inputs = record.get("inputs")
     expected_inputs = {
         "amendment_3": _file_binding(amendment_snapshot, AMENDMENT_3_RELATIVE),
-        "inactive_amendment_3_receipt": INACTIVE_RECEIPT_BINDING,
+        "historical_inactive_amendment3": (
+            EXPECTED_HISTORICAL_INACTIVE_AMENDMENT3_PROVENANCE
+        ),
+        "inactive_activation_repair_receipt": (KNOWN_INACTIVE_REPAIR_RECEIPT_BINDING),
+        "prior_active_amendment_3_receipt": _file_binding(
+            prior_active_amendment_3_receipt_snapshot,
+            AMENDMENT_3_RECEIPT_RELATIVE,
+        ),
+        "activation_receipt_provenance_erratum": _file_binding(
+            activation_receipt_provenance_erratum_snapshot,
+            ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE,
+        ),
         "amendment_2_receipt": _file_binding(
             amendment_2_snapshot, AMENDMENT_2_RECEIPT_RELATIVE
         ),
@@ -2037,7 +2292,10 @@ def _validate_preactivation(
         type(inactive.get("exit_status")) is not int or inactive["exit_status"] != 1
     ):
         raise ValueError("inactive activation gate was not demonstrated")
-    if inactive.get("error_contains") != "ValueError: activation receipt is inactive":
+    if (
+        inactive.get("error_contains")
+        != "ValueError: activation repair receipt is inactive"
+    ):
         raise ValueError("inactive activation-gate reason differs")
     for key in ("stdout_sha256", "stderr_sha256", "exit_status_sha256"):
         if not _digest(inactive.get(key)):
@@ -2221,6 +2479,8 @@ def validate_activation(
     home_containment_semantics_erratum_path: Path,
     run001_replay_isolation_semantics_erratum_path: Path,
     container_machine_id_semantics_erratum_path: Path,
+    prior_active_amendment_3_receipt_path: Path,
+    activation_receipt_provenance_erratum_path: Path,
 ) -> dict[str, Any]:
     receipt_snapshot = _snapshot(receipt_path)
     receipt = _strict_json(receipt_snapshot, "activation receipt")
@@ -2229,6 +2489,28 @@ def validate_activation(
     # Every active dependency is opened and read exactly once into a stable
     # descriptor snapshot. The inactive path above intentionally reaches none
     # of these future or executable dependencies.
+    prior_active_amendment_3_receipt_snapshot = _snapshot(
+        prior_active_amendment_3_receipt_path
+    )
+    _identity(
+        prior_active_amendment_3_receipt_snapshot,
+        KNOWN_PRIOR_ACTIVE_AMENDMENT_3_RECEIPT_BINDING,
+        "prior active Amendment 3 receipt",
+    )
+    _validate_prior_active_amendment_3(
+        _strict_json(
+            prior_active_amendment_3_receipt_snapshot,
+            "prior active Amendment 3 receipt",
+        )
+    )
+    if not _typed_equal(
+        bindings["prior_active_amendment_3_receipt"],
+        _file_binding(
+            prior_active_amendment_3_receipt_snapshot,
+            AMENDMENT_3_RECEIPT_RELATIVE,
+        ),
+    ):
+        raise ValueError("prior active Amendment 3 receipt binding differs")
     amendment_snapshot = _snapshot(amendment_path)
     amendment_2_snapshot = _snapshot(amendment_2_receipt_path)
     closure_snapshot = _snapshot(failure_closure_path)
@@ -2294,6 +2576,9 @@ def validate_activation(
     )
     container_machine_id_semantics_erratum_snapshot = _snapshot(
         container_machine_id_semantics_erratum_path
+    )
+    activation_receipt_provenance_erratum_snapshot = _snapshot(
+        activation_receipt_provenance_erratum_path
     )
     preactivation_snapshot = _snapshot(preactivation_qualification_path)
 
@@ -2496,6 +2781,19 @@ def validate_activation(
         },
         "container machine-ID semantics erratum",
     )
+    _identity(
+        activation_receipt_provenance_erratum_snapshot,
+        KNOWN_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_BINDING,
+        "activation-receipt provenance erratum",
+    )
+    if not _typed_equal(
+        bindings["activation_receipt_provenance_erratum"],
+        _file_binding(
+            activation_receipt_provenance_erratum_snapshot,
+            ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE,
+        ),
+    ):
+        raise ValueError("activation-receipt provenance erratum binding differs")
 
     if not _typed_equal(
         bindings["preactivation_qualification"],
@@ -2565,6 +2863,12 @@ def validate_activation(
         container_machine_id_semantics_erratum_snapshot=(
             container_machine_id_semantics_erratum_snapshot
         ),
+        prior_active_amendment_3_receipt_snapshot=(
+            prior_active_amendment_3_receipt_snapshot
+        ),
+        activation_receipt_provenance_erratum_snapshot=(
+            activation_receipt_provenance_erratum_snapshot
+        ),
     )
     if bindings["governance_commit"] != governance_commit:
         raise ValueError("governance commit binding differs")
@@ -2575,6 +2879,12 @@ def validate_activation(
         "status": "activation-gate-passed",
         "campaign_id": "m4-v2-run-002",
         "receipt_sha256": receipt_snapshot.sha256,
+        "prior_active_amendment_3_receipt_sha256": (
+            prior_active_amendment_3_receipt_snapshot.sha256
+        ),
+        "activation_receipt_provenance_erratum_sha256": (
+            activation_receipt_provenance_erratum_snapshot.sha256
+        ),
         "preactivation_qualification_sha256": preactivation_snapshot.sha256,
         "run001_failure_closure_sha256": closure_snapshot.sha256,
         "run001_external_archive_sha256": external_archive_snapshot.sha256,
@@ -2598,6 +2908,7 @@ def validate_activation(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--receipt", type=Path, required=True)
+    parser.add_argument("--prior-active-amendment-3-receipt", type=Path, required=True)
     parser.add_argument("--amendment", type=Path, required=True)
     parser.add_argument("--amendment-2-receipt", type=Path, required=True)
     parser.add_argument("--failure-closure", type=Path, required=True)
@@ -2630,6 +2941,9 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--container-machine-id-semantics-erratum", type=Path, required=True
+    )
+    parser.add_argument(
+        "--activation-receipt-provenance-erratum", type=Path, required=True
     )
     parser.add_argument("--output", type=Path)
     return parser.parse_args()
@@ -2679,6 +2993,8 @@ def main() -> None:
         args.home_containment_semantics_erratum,
         args.run001_replay_isolation_semantics_erratum,
         args.container_machine_id_semantics_erratum,
+        args.prior_active_amendment_3_receipt,
+        args.activation_receipt_provenance_erratum,
     )
     rendered = json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n"
     if args.output is not None:

@@ -61,7 +61,7 @@ readonly WIDTH=15
 readonly HEIGHT=7
 readonly N=105
 readonly MAX_DEGREE=66
-readonly EXPECTED_FOCUSED_TEST_COUNT="578"
+readonly EXPECTED_FOCUSED_TEST_COUNT="583"
 readonly FROZEN_SDK_ARTIFACT_PATH="/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif"
 readonly EXPECTED_SDK_ARTIFACT_SHA256="4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"
 readonly EXPECTED_CS_PYTHON_SHA256="62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6"
@@ -86,6 +86,9 @@ readonly RUN002_G6_COMMIT="72a56bd5a3769204818ae01c756d0da516e59c04"
 readonly RUN002_G7_COMMIT="75a03b23d26fa5cbd401eac94be3d6c846bbe579"
 readonly RUN002_G8_COMMIT="77131ff68d2aa59c7b2532a6c7e20fc645f5867e"
 readonly RUN002_G9_COMMIT="dc5edbaebec3151d7119dafee37e8c8fcf335d0f"
+readonly RUN002_G10_COMMIT="9c9208687b6f377d855f7837e2ad085b07461769"
+readonly PRIOR_RUN002_QUALIFICATION_COMMIT="94c00328a26a76a4ec13343b7e7492a39ca18208"
+readonly PRIOR_RUN002_ACTIVATION_COMMIT="128bb33412f4cc786632f992ce5e0edcda8d742d"
 readonly RUN001_CLAIM_SHA256="6e05d336f8408dded17182d38b6287953a559347db5893e0accdbc4cd3e45346"
 readonly RUN001_GATE_SHA256="3e658c34489750a19863b3ab23cb954361eaad04b230f99f24e8e2f20a727992"
 readonly RUN001_FAILURE_CLOSURE_SHA256="881587d63b9992c04e4d7f8c51e12d78a595c1cb110cd56462556fc5eddc60c2"
@@ -96,13 +99,22 @@ readonly RUN001_FAILURE_ARCHIVE_NAME="wafer-qeq-m4-run-001-compile-failure-478a8
 readonly RUN001_FAILURE_ARCHIVE_BYTES=133120
 readonly RUN001_FAILURE_ARCHIVE_SHA256="e2ca2fe06d25cd78f8f3a507749c82eed14a72b4bdb7b6c34ba478dcbcc813c3"
 readonly INACTIVE_AMENDMENT_3_RECEIPT_SHA256="e01a2e59b828294a5ffd72eef956bc2831d8a171a347775df48e358f7c27eb08"
+readonly INACTIVE_AMENDMENT_3_RECEIPT_BYTES=5986
+readonly INACTIVE_AMENDMENT_3_RECEIPT_GIT_BLOB="53fbf5b72ed2a59c083010937c8f1f99844d4b5b"
+readonly ACTIVE_AMENDMENT_3_RECEIPT_SHA256="6df08c80c370e9320520ad2fa257e1c1862c4da4a068501788e12c81d60d9e2e"
+readonly ACTIVE_AMENDMENT_3_RECEIPT_BYTES=5329
+readonly INACTIVE_ACTIVATION_REPAIR_RECEIPT_SHA256="2c219412acb02d5e8e2bb155e773fd930ae828c6891427f06d4b2ad19f0045ec"
+readonly INACTIVE_ACTIVATION_REPAIR_RECEIPT_BYTES=9511
 readonly M4_AMENDMENT_1_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_1.md"
 readonly M4_AMENDMENT_1_FREEZE_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_amendment_1_freeze_v1.json"
 readonly M4_AMENDMENT_2_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_2.md"
 readonly M4_AMENDMENT_2_FREEZE_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_amendment_2_freeze_v1.json"
 readonly M4_AMENDMENT_3_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md"
 readonly M4_AMENDMENT_3_FREEZE_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
-readonly M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/qualifications/m4_sparse_multicast_run002_preactivation_v6.json"
+readonly M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_run002_activation_repair_v1.json"
+readonly M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/qualifications/m4_sparse_multicast_run002_preactivation_v6.json"
+readonly M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/qualifications/m4_sparse_multicast_run002_preactivation_v7.json"
+readonly M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE="experiments/006_cho105_sparse_wse/M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_2026-08-19.md"
 readonly M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE="experiments/006_cho105_sparse_wse/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_2026-08-17.md"
 readonly M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_run002_q3_attempt001_failure_closure_v1.json"
 readonly M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_run002_q4_attempt002_mount_probe_failure_closure_v1.json"
@@ -131,6 +143,7 @@ readonly M4_RUN002_PYTHON_ISOLATION_SEMANTICS_ERRATUM_TEST_RELATIVE="tests/test_
 readonly M4_RUN002_HOME_CONTAINMENT_SEMANTICS_ERRATUM_TEST_RELATIVE="tests/test_experiment006_m4_run002_home_containment_semantics_erratum.py"
 readonly M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_TEST_RELATIVE="tests/test_experiment006_m4_run002_run001_replay_isolation_semantics_erratum.py"
 readonly M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_TEST_RELATIVE="tests/test_experiment006_m4_run002_container_machine_id_semantics_erratum.py"
+readonly M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE="tests/test_experiment006_m4_run002_activation_receipt_provenance_erratum.py"
 readonly M4_RUN001_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_v2_run001_failure_closure_v1.json"
 readonly M4_RUN001_ARCHIVE_MANIFEST_RELATIVE="provenance/m4/run001-evidence/m4_v2_run001_failure_archive_manifest_v1.json"
 readonly M4_RUN001_FAILURE_VERIFIER_V1_RELATIVE="tools/verify_m4_v2_run001_failure_closure.py"
@@ -365,12 +378,13 @@ machine_id_digest="$(sha256sum -- /etc/machine-id)"
   || die "Authorized VM machine identity differs."
 verify_prior_run001_failure
 
-# Amendment 3 makes fresh run-002 activation an explicit, machine-readable
-# precondition. The first gate and Git-custody check happen before the new
-# machine-global claim; the consumed run-001 claim is only read and verified.
+# The forward-only repair receipt is the sole current activation authority.
+# Amendment 3 remains a separately authenticated predecessor. The complete
+# compiler-free gate runs before the new machine-global claim.
 activation_gate_argv=(
   run_cs_python -I -B "${repo_root}/${M4_RUN002_GATE_RELATIVE}"
-  --receipt "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}"
+  --receipt "${repo_root}/${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}"
+  --prior-active-amendment-3-receipt "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}"
   --amendment "${repo_root}/${M4_AMENDMENT_3_RELATIVE}"
   --amendment-2-receipt "${repo_root}/${M4_AMENDMENT_2_FREEZE_RELATIVE}"
   --failure-closure "${repo_root}/${M4_RUN001_FAILURE_CLOSURE_RELATIVE}"
@@ -394,15 +408,63 @@ activation_gate_argv=(
   --home-containment-semantics-erratum "${repo_root}/${M4_RUN002_HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE}"
   --run001-replay-isolation-semantics-erratum "${repo_root}/${M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_RELATIVE}"
   --container-machine-id-semantics-erratum "${repo_root}/${M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE}"
+  --activation-receipt-provenance-erratum "${repo_root}/${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE}"
   --preactivation-qualification "${repo_root}/${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}"
   --repaired-pe "${repo_root}/experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
 )
 readonly -a activation_gate_argv
 
+focused_test_paths=(
+  "${repo_root}/tests/test_experiment016_compiler_facts_v2.py"
+  "${repo_root}/tests/test_experiment006_m4_sparse_multicast.py"
+  "${repo_root}/tests/test_experiment006_m4_device_contract.py"
+  "${repo_root}/tests/test_experiment006_m4_csl_source.py"
+  "${repo_root}/tests/test_experiment006_m4_runner.py"
+  "${repo_root}/tests/test_experiment006_m4_wrapper.py"
+  "${repo_root}/tests/test_experiment006_m4_compile_audit.py"
+  "${repo_root}/tests/test_experiment006_m4_preregistration_amendment_1.py"
+  "${repo_root}/tests/test_experiment006_m4_preregistration_amendment_2.py"
+  "${repo_root}/tests/test_experiment006_m4_activation_gate.py"
+  "${repo_root}/tests/test_experiment006_m4_run001_failure_closure.py"
+  "${repo_root}/tests/test_experiment006_m4_preregistration_amendment_3.py"
+  "${repo_root}/tests/test_experiment006_m4_run002_activation_gate.py"
+  "${repo_root}/tests/test_experiment006_m4_run002_container_bind_repair_addendum.py"
+  "${repo_root}/tests/test_experiment006_m4_run002_q4_attempt002_failure_closure.py"
+  "${repo_root}/tests/test_experiment006_m4_run002_mount_denial_semantics_erratum.py"
+  "${repo_root}/tests/test_experiment006_m4_run002_q4_attempt003_failure_closure.py"
+  "${repo_root}/tests/test_experiment006_m4_run002_python_isolation_semantics_erratum.py"
+  "${repo_root}/tests/test_experiment006_m4_run002_q4_attempt004_failure_closure.py"
+  "${repo_root}/tests/test_experiment006_m4_run002_home_containment_semantics_erratum.py"
+  "${repo_root}/tests/test_experiment006_m4_run002_q4_attempt005_failure_closure.py"
+  "${repo_root}/tests/test_experiment006_m4_run002_run001_replay_isolation_semantics_erratum.py"
+  "${repo_root}/tests/test_experiment006_m4_run002_q4_attempt006_failure_closure.py"
+  "${repo_root}/tests/test_experiment006_m4_run002_container_machine_id_semantics_erratum.py"
+  "${repo_root}/${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE}"
+  "${repo_root}/tests/test_experiment006_m4_run002_wrapper.py"
+)
+readonly -a focused_test_paths
+
+run_preclaim_focused_suite() {
+  local focused_output focused_summary
+  [[ "${#focused_test_paths[@]}" -eq 26 ]] \
+    || die "Preclaim focused-suite module ledger differs."
+  if ! focused_output="$(
+    cd -- "${repo_root}"
+    run_cs_python -B -m pytest -q -p no:cacheprovider \
+      "${focused_test_paths[@]}" 2>&1
+  )"; then
+    die "Preclaim compiler-free focused suite failed."
+  fi
+  focused_summary="${focused_output##*$'\n'}"
+  [[ "${focused_summary}" =~ \
+    ^${EXPECTED_FOCUSED_TEST_COUNT}[[:space:]]passed[[:space:]]in[[:space:]][0-9]+([.][0-9]+)?s$ ]] \
+    || die "Preclaim focused suite did not report the exact all-pass count."
+}
+
 readonly ACTIVE_RECEIPT_CUSTODY_CODE='
+import hashlib
 import json
 import os
-from pathlib import Path
 import stat
 import sys
 
@@ -434,54 +496,130 @@ def stable_identity(value):
     )
 
 
-path = Path(sys.argv[1])
-flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
-if hasattr(os, "O_NOFOLLOW"):
-    flags |= os.O_NOFOLLOW
-fd = os.open(path, flags)
-try:
-    before = os.fstat(fd)
-    payload = b""
-    while True:
-        chunk = os.read(fd, 65536)
-        if not chunk:
-            break
-        payload += chunk
-    after = os.fstat(fd)
-finally:
-    os.close(fd)
-if (
-    not stat.S_ISREG(before.st_mode)
-    or stable_identity(before) != stable_identity(after)
-    or len(payload) != before.st_size
-    or not payload
+def stable_read(path):
+    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    fd = os.open(path, flags)
+    try:
+        before = os.fstat(fd)
+        payload = b""
+        while True:
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                break
+            payload += chunk
+        after = os.fstat(fd)
+    finally:
+        os.close(fd)
+    if (
+        not stat.S_ISREG(before.st_mode)
+        or stable_identity(before) != stable_identity(after)
+        or len(payload) != before.st_size
+        or not payload
+    ):
+        raise ValueError("receipt snapshot was unstable or empty")
+    return payload
+
+
+def strict_json(payload):
+    return json.loads(
+        payload.decode("utf-8"),
+        object_pairs_hook=reject_duplicates,
+        parse_constant=reject_constant,
+    )
+
+
+def typed_equal(left, right):
+    if type(left) is not type(right):
+        return False
+    if type(left) is dict:
+        return set(left) == set(right) and all(
+            typed_equal(left[key], right[key]) for key in left
+        )
+    if type(left) is list:
+        return len(left) == len(right) and all(
+            typed_equal(a, b) for a, b in zip(left, right, strict=True)
+        )
+    return left == right
+
+
+repair_raw = stable_read(sys.argv[1])
+prior_active_raw = stable_read(sys.argv[2])
+historical_raw = sys.stdin.buffer.read()
+if not historical_raw:
+    raise ValueError("historical Amendment 3 Git object is empty")
+repair = strict_json(repair_raw)
+prior_active = strict_json(prior_active_raw)
+historical_record = strict_json(historical_raw)
+if repair_raw != (
+    json.dumps(repair, sort_keys=True, separators=(",", ":")).encode("ascii")
+    + b"\n"
 ):
-    raise ValueError("active receipt snapshot was unstable or empty")
-record = json.loads(
-    payload.decode("utf-8"),
-    object_pairs_hook=reject_duplicates,
-    parse_constant=reject_constant,
-)
-if type(record) is not dict or type(record.get("bindings")) is not dict:
-    raise ValueError("active receipt bindings are not a JSON object")
-bindings = record["bindings"]
-observed = {
-    "governance_commit": bindings.get("governance_commit"),
-    "qualification_custody_commit": bindings.get(
-        "qualification_custody_commit"
-    ),
-    "activation_parent_commit": bindings.get("activation_parent_commit"),
+    raise ValueError("active repair receipt is not canonical")
+if prior_active_raw != (
+    json.dumps(prior_active, sort_keys=True, separators=(",", ":")).encode("ascii")
+    + b"\n"
+):
+    raise ValueError("prior active Amendment 3 receipt is not canonical")
+if (
+    type(repair) is not dict
+    or repair.get("schema")
+    != "waferqeq.m4-sparse-multicast-run002-activation-repair-freeze"
+    or repair.get("status") != "active-owner-authorized"
+    or type(repair.get("bindings")) is not dict
+):
+    raise ValueError("active repair receipt shape differs")
+historical = repair.get("historical_inactive_amendment3")
+expected_historical = {
+    "bytes": len(historical_raw),
+    "git_blob_oid": sys.argv[8],
+    "path": sys.argv[9],
+    "qualification_custody_commit": sys.argv[4],
+    "sha256": hashlib.sha256(historical_raw).hexdigest(),
+    "source_commit": sys.argv[3],
 }
-expected = {
-    "governance_commit": sys.argv[2],
-    "qualification_custody_commit": sys.argv[3],
-    "activation_parent_commit": sys.argv[3],
+if (
+    type(historical) is not dict
+    or set(historical) != set(expected_historical) | {"record"}
+    or not typed_equal(
+        {key: historical.get(key) for key in expected_historical},
+        expected_historical,
+    )
+    or not typed_equal(historical.get("record"), historical_record)
+):
+    raise ValueError("embedded historical Amendment 3 custody differs")
+bindings = repair["bindings"]
+expected_commits = {
+    "prior_governance_commit": sys.argv[3],
+    "prior_qualification_custody_commit": sys.argv[4],
+    "prior_activation_commit": sys.argv[5],
+    "governance_commit": sys.argv[6],
+    "qualification_custody_commit": sys.argv[7],
+    "activation_parent_commit": sys.argv[7],
 }
-if any(type(value) is not str for value in observed.values()):
-    raise ValueError("active receipt commit binding type differs")
-if observed != expected:
-    raise ValueError("active receipt commit bindings differ")
-print("status=active-receipt-custody-verified")
+if any(bindings.get(key) != value for key, value in expected_commits.items()):
+    raise ValueError("active repair receipt commit bindings differ")
+expected_prior_active = {
+    "path": sys.argv[9],
+    "bytes": len(prior_active_raw),
+    "sha256": hashlib.sha256(prior_active_raw).hexdigest(),
+}
+if not typed_equal(
+    bindings.get("prior_active_amendment_3_receipt"),
+    expected_prior_active,
+):
+    raise ValueError("prior active Amendment 3 binding differs")
+if (
+    prior_active.get("status") != "active-owner-authorized"
+    or prior_active.get("bindings", {}).get("governance_commit") != sys.argv[3]
+    or prior_active.get("bindings", {}).get("qualification_custody_commit")
+    != sys.argv[4]
+    or prior_active.get("bindings", {}).get("activation_parent_commit")
+    != sys.argv[4]
+):
+    raise ValueError("prior active Amendment 3 semantic custody differs")
+print("status=active-repair-receipt-custody-verified")
 '
 
 verify_git_custody() {
@@ -494,9 +632,13 @@ verify_git_custody() {
   local g8_changes=()
   local g9_changes=()
   local g10_changes=()
+  local prior_activation_changes=()
+  local prior_qualification_changes=()
+  local g11_changes=()
   local qualification_changes=()
-  local active_receipt_digest custody_result digest governance_commit
-  local qualification_commit revision
+  local active_receipt_digest active_receipt_size blob custody_result digest
+  local governance_commit historical_blob historical_size qualification_commit
+  local repair_receipt_digest repair_receipt_size revision
   [[ "$(git -C "${repo_root}" rev-parse --show-toplevel)" == "${repo_root}" ]] \
     || return 1
   [[ "$(git -C "${repo_root}" branch --show-current)" == \
@@ -515,63 +657,132 @@ verify_git_custody() {
   git -C "${repo_root}" merge-base --is-ancestor \
     "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" HEAD \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^^^')" == \
       "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^^')" == \
       "${RUN002_G3_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^')" == \
       "${RUN002_G4_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^')" == \
       "${RUN002_G4R_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^')" == \
       "${RUN002_G5_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^')" == \
       "${RUN002_G6_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^')" == \
       "${RUN002_G7_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^')" == \
       "${RUN002_G8_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^')" == \
       "${RUN002_G9_COMMIT}" ]] \
+    || return 1
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^')" == \
+      "${RUN002_G10_COMMIT}" ]] \
+    || return 1
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
+      "${PRIOR_RUN002_QUALIFICATION_COMMIT}" ]] \
+    || return 1
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
+      "${PRIOR_RUN002_ACTIVATION_COMMIT}" ]] \
     || return 1
   governance_commit="$(git -C "${repo_root}" rev-parse 'HEAD^^')" \
     || return 1
   qualification_commit="$(git -C "${repo_root}" rev-parse 'HEAD^')" \
     || return 1
-  custody_result="$(
-    run_cs_python -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}" \
-      "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}" \
-      "${governance_commit}" \
-      "${qualification_commit}"
+  historical_blob="$(
+    git -C "${repo_root}" rev-parse \
+      "${RUN002_G10_COMMIT}:${M4_AMENDMENT_3_FREEZE_RELATIVE}"
   )" || return 1
-  [[ "${custody_result}" == "status=active-receipt-custody-verified" ]] \
+  [[ "${historical_blob}" == "${INACTIVE_AMENDMENT_3_RECEIPT_GIT_BLOB}" ]] \
     || return 1
   for revision in \
-    'HEAD^^^^^^^^^^' 'HEAD^^^^^^^^^' 'HEAD^^^^^^^^' 'HEAD^^^^^^^' \
-    'HEAD^^^^^^' 'HEAD^^^^^' 'HEAD^^^^' 'HEAD^^^' 'HEAD^^' 'HEAD^'; do
-    digest="$(
-      git -C "${repo_root}" show \
-        "${revision}:${M4_AMENDMENT_3_FREEZE_RELATIVE}" | sha256sum
+    "${RUN002_G10_COMMIT}" "${PRIOR_RUN002_QUALIFICATION_COMMIT}"; do
+    blob="$(
+      git -C "${repo_root}" rev-parse \
+        "${revision}:${M4_AMENDMENT_3_FREEZE_RELATIVE}"
     )" || return 1
+    [[ "${blob}" == "${INACTIVE_AMENDMENT_3_RECEIPT_GIT_BLOB}" ]] \
+      || return 1
+    historical_size="$(git -C "${repo_root}" cat-file -s "${blob}")" \
+      || return 1
+    [[ "${historical_size}" == "${INACTIVE_AMENDMENT_3_RECEIPT_BYTES}" ]] \
+      || return 1
+    digest="$(git -C "${repo_root}" cat-file blob "${blob}" | sha256sum)" \
+      || return 1
     [[ "${digest%% *}" == "${INACTIVE_AMENDMENT_3_RECEIPT_SHA256}" ]] \
+      || return 1
+  done
+  for revision in \
+    "${PRIOR_RUN002_ACTIVATION_COMMIT}" "${governance_commit}" \
+    "${qualification_commit}" HEAD; do
+    blob="$(
+      git -C "${repo_root}" rev-parse \
+        "${revision}:${M4_AMENDMENT_3_FREEZE_RELATIVE}"
+    )" || return 1
+    active_receipt_size="$(git -C "${repo_root}" cat-file -s "${blob}")" \
+      || return 1
+    [[ "${active_receipt_size}" == "${ACTIVE_AMENDMENT_3_RECEIPT_BYTES}" ]] \
+      || return 1
+    digest="$(git -C "${repo_root}" cat-file blob "${blob}" | sha256sum)" \
+      || return 1
+    [[ "${digest%% *}" == "${ACTIVE_AMENDMENT_3_RECEIPT_SHA256}" ]] \
+      || return 1
+  done
+  for revision in "${governance_commit}" "${qualification_commit}"; do
+    blob="$(
+      git -C "${repo_root}" rev-parse \
+        "${revision}:${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}"
+    )" || return 1
+    repair_receipt_size="$(git -C "${repo_root}" cat-file -s "${blob}")" \
+      || return 1
+    [[ "${repair_receipt_size}" == \
+      "${INACTIVE_ACTIVATION_REPAIR_RECEIPT_BYTES}" ]] \
+      || return 1
+    digest="$(git -C "${repo_root}" cat-file blob "${blob}" | sha256sum)" \
+      || return 1
+    [[ "${digest%% *}" == \
+      "${INACTIVE_ACTIVATION_REPAIR_RECEIPT_SHA256}" ]] \
       || return 1
   done
   active_receipt_digest="$(
     sha256sum -- "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}"
   )" || return 1
-  [[ "${active_receipt_digest%% *}" != \
-      "${INACTIVE_AMENDMENT_3_RECEIPT_SHA256}" ]] \
+  [[ "${active_receipt_digest%% *}" == \
+      "${ACTIVE_AMENDMENT_3_RECEIPT_SHA256}" ]] \
+    || return 1
+  repair_receipt_digest="$(
+    sha256sum -- \
+      "${repo_root}/${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}"
+  )" || return 1
+  [[ "${repair_receipt_digest%% *}" != \
+      "${INACTIVE_ACTIVATION_REPAIR_RECEIPT_SHA256}" ]] \
+    || return 1
+  custody_result="$(
+    git -C "${repo_root}" cat-file blob "${historical_blob}" \
+      | run_cs_python -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}" \
+        "${repo_root}/${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}" \
+        "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}" \
+        "${RUN002_G10_COMMIT}" \
+        "${PRIOR_RUN002_QUALIFICATION_COMMIT}" \
+        "${PRIOR_RUN002_ACTIVATION_COMMIT}" \
+        "${governance_commit}" \
+        "${qualification_commit}" \
+        "${INACTIVE_AMENDMENT_3_RECEIPT_GIT_BLOB}" \
+        "${M4_AMENDMENT_3_FREEZE_RELATIVE}"
+  )" || return 1
+  [[ "${custody_result}" == \
+      "status=active-repair-receipt-custody-verified" ]] \
     || return 1
   mapfile -t g4_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^^^' \
       | sort
   )
   [[ "${#g4_changes[@]}" -eq 7 ]] \
@@ -591,7 +802,7 @@ verify_git_custody() {
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t g4r_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^^' \
       | sort
   )
   [[ "${#g4r_changes[@]}" -eq 4 ]] \
@@ -605,7 +816,7 @@ verify_git_custody() {
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t g5_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^' \
       | sort
   )
   [[ "${#g5_changes[@]}" -eq 9 ]] \
@@ -629,7 +840,7 @@ verify_git_custody() {
       "${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V1_RELATIVE}" ]] \
     || return 1
   mapfile -t g6_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^' \
       | sort
   )
   [[ "${#g6_changes[@]}" -eq 11 ]] \
@@ -657,7 +868,7 @@ verify_git_custody() {
       "${M4_RUN002_Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE}" ]] \
     || return 1
   mapfile -t g7_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^' \
       | sort
   )
   [[ "${#g7_changes[@]}" -eq 9 ]] \
@@ -681,7 +892,7 @@ verify_git_custody() {
       "${M4_RUN002_Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE}" ]] \
     || return 1
   mapfile -t g8_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^' \
       | sort
   )
   [[ "${#g8_changes[@]}" -eq 10 ]] \
@@ -707,7 +918,7 @@ verify_git_custody() {
       "${M4_RUN001_FAILURE_VERIFIER_V2_RELATIVE}" ]] \
     || return 1
   mapfile -t g9_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^' \
       | sort
   )
   [[ "${#g9_changes[@]}" -eq 9 ]] \
@@ -731,7 +942,7 @@ verify_git_custody() {
       "${M4_RUN002_Q4_ATTEMPT006_FAILURE_VERIFIER_RELATIVE}" ]] \
     || return 1
   mapfile -t g10_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^' \
       | sort
   )
   [[ "${#g10_changes[@]}" -eq 4 ]] \
@@ -744,11 +955,43 @@ verify_git_custody() {
     && [[ "${g10_changes[3]}" == \
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
-  mapfile -t activation_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r HEAD
+  mapfile -t prior_qualification_changes < <(
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^'
   )
-  [[ "${#activation_changes[@]}" -eq 1 ]] \
-    && [[ "${activation_changes[0]}" == "${M4_AMENDMENT_3_FREEZE_RELATIVE}" ]] \
+  [[ "${#prior_qualification_changes[@]}" -eq 1 ]] \
+    && [[ "${prior_qualification_changes[0]}" == \
+      "${M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION_RELATIVE}" ]] \
+    || return 1
+  mapfile -t prior_activation_changes < <(
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^'
+  )
+  [[ "${#prior_activation_changes[@]}" -eq 1 ]] \
+    && [[ "${prior_activation_changes[0]}" == \
+      "${M4_AMENDMENT_3_FREEZE_RELATIVE}" ]] \
+    || return 1
+  mapfile -t g11_changes < <(
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^' \
+      | sort
+  )
+  [[ "${#g11_changes[@]}" -eq 9 ]] \
+    && [[ "${g11_changes[0]}" == \
+      "${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE}" ]] \
+    && [[ "${g11_changes[1]}" == \
+      "${M4_RUN002_WRAPPER_RELATIVE}" ]] \
+    && [[ "${g11_changes[2]}" == \
+      "${M4_RUN002_GATE_RELATIVE}" ]] \
+    && [[ "${g11_changes[3]}" == \
+      "${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}" ]] \
+    && [[ "${g11_changes[4]}" == \
+      "tests/test_experiment006_m4_preregistration_amendment_3.py" ]] \
+    && [[ "${g11_changes[5]}" == \
+      "tests/test_experiment006_m4_run002_activation_gate.py" ]] \
+    && [[ "${g11_changes[6]}" == \
+      "${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE}" ]] \
+    && [[ "${g11_changes[7]}" == \
+      "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py" ]] \
+    && [[ "${g11_changes[8]}" == \
+      "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t qualification_changes < <(
     git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^'
@@ -756,6 +999,13 @@ verify_git_custody() {
   [[ "${#qualification_changes[@]}" -eq 1 ]] \
     && [[ "${qualification_changes[0]}" == \
       "${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}" ]] \
+    || return 1
+  mapfile -t activation_changes < <(
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r HEAD
+  )
+  [[ "${#activation_changes[@]}" -eq 1 ]] \
+    && [[ "${activation_changes[0]}" == \
+      "${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}" ]] \
     || return 1
   git -C "${repo_root}" diff --quiet -- || return 1
   git -C "${repo_root}" diff --cached --quiet -- || return 1
@@ -862,93 +1112,6 @@ verify_run002_claim() {
     || die "The run-002 point-in-time process-census record differs."
 }
 
-INITIAL_ACTIVATION_GATE_RESULT="$("${activation_gate_argv[@]}")" \
-  || die "M4 Amendment 3 is not owner-authorized for run-002 compile and execution."
-case "${INITIAL_ACTIVATION_GATE_RESULT}" in
-  RESULT_JSON=\{*\}) ;;
-  *) die "Initial activation gate did not emit one canonical result." ;;
-esac
-INITIAL_ACTIVATION_GATE_JSON="${INITIAL_ACTIVATION_GATE_RESULT#RESULT_JSON=}"
-readonly INITIAL_ACTIVATION_GATE_RESULT INITIAL_ACTIVATION_GATE_JSON
-verify_git_custody || die "M4 Git custody chain is invalid."
-verify_no_relevant_live_processes
-readonly LIVE_PROCESS_CENSUS_UTC LIVE_PROCESS_CENSUS_RECORD
-
-# This fixed host-global path is the irreversible one-shot claim. A failed or
-# completed attempt consumes it; the protocol forbids deletion, rename, or reuse.
-[[ ! -e "${ONE_SHOT_CLAIM_PATH}" && ! -L "${ONE_SHOT_CLAIM_PATH}" ]] \
-  || die "The M4 v2 run-002 one-shot claim is already consumed."
-mkdir -- "${ONE_SHOT_CLAIM_PATH}" \
-  || die "Could not atomically create the M4 v2 run-002 claim."
-RUN002_CLAIMED_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-RUN002_REPOSITORY_HEAD="$(git -C "${repo_root}" rev-parse HEAD)"
-RUN002_RECEIPT_SHA256="$(
-  sha256sum -- "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}" | cut -d' ' -f1
-)"
-readonly RUN002_CLAIMED_UTC RUN002_REPOSITORY_HEAD RUN002_RECEIPT_SHA256
-printf '%s\n' "${INITIAL_ACTIVATION_GATE_JSON}" \
-  > "${ONE_SHOT_CLAIM_PATH}/activation-gate-initial.json"
-printf '%s\n' \
-  "campaign_id=m4-v2-run-002" \
-  "claimed_utc=${RUN002_CLAIMED_UTC}" \
-  "repository_head=${RUN002_REPOSITORY_HEAD}" \
-  "receipt_sha256=${RUN002_RECEIPT_SHA256}" \
-  > "${ONE_SHOT_CLAIM_PATH}/claim.txt"
-printf '%s\n' "${LIVE_PROCESS_CENSUS_RECORD}" \
-  > "${ONE_SHOT_CLAIM_PATH}/live-process-census.txt"
-chmod 0400 -- \
-  "${ONE_SHOT_CLAIM_PATH}/activation-gate-initial.json" \
-  "${ONE_SHOT_CLAIM_PATH}/claim.txt" \
-  "${ONE_SHOT_CLAIM_PATH}/live-process-census.txt"
-chmod 0500 -- "${ONE_SHOT_CLAIM_PATH}"
-verify_run002_claim
-
-[[ -z "${RESULTS_DIR+x}" ]] \
-  || die "RESULTS_DIR overrides are forbidden for the one-shot M4 campaign."
-campaign_request="results/m4-v2-run-002"
-campaign_root="$(canonical_new_path "${campaign_request}" "${repo_root}" "campaign root")"
-results_root="$(realpath -m -- "${repo_root}/results")"
-case "${campaign_root}" in
-  "${results_root}/"*) ;;
-  *) die "Campaign root must be a new child of ${results_root}." ;;
-esac
-reject_overlap "dataset" "${dataset_path}" "campaign" "${campaign_root}"
-
-mkdir -p -- "$(dirname -- "${campaign_root}")"
-mkdir -- "${campaign_root}"
-mkdir -- "${campaign_root}/logs"
-mkdir -- "${campaign_root}/records"
-mkdir -- "${campaign_root}/pycache-prefixes"
-mkdir -- "${campaign_root}/materialization-initial"
-mkdir -- "${campaign_root}/materialization-verify"
-mkdir -- "${campaign_root}/qualification"
-cp -- "${ONE_SHOT_CLAIM_PATH}/activation-gate-initial.json" \
-  "${campaign_root}/records/activation-gate-initial.json"
-cp -- "${ONE_SHOT_CLAIM_PATH}/claim.txt" \
-  "${campaign_root}/records/one-shot-claim.txt"
-cp -- "${ONE_SHOT_CLAIM_PATH}/live-process-census.txt" \
-  "${campaign_root}/records/live-process-census.txt"
-chmod a-w -- \
-  "${campaign_root}/records/activation-gate-initial.json" \
-  "${campaign_root}/records/one-shot-claim.txt" \
-  "${campaign_root}/records/live-process-census.txt"
-for slug in packed-exact packed-sparse; do
-  mkdir -- "${campaign_root}/qualification/${slug}"
-  mkdir -- "${campaign_root}/qualification/${slug}/runtime"
-done
-
-out_path="${campaign_root}/compiled-v2"
-readonly campaign_root dataset_path out_path
-
-SDK_DIRECTORY_INVENTORY_PATH="${campaign_root}/logs/sdk-directory.inventory"
-readonly SDK_DIRECTORY_INVENTORY_PATH
-sdk_inventory_contents > "${SDK_DIRECTORY_INVENTORY_PATH}"
-verify_sdk_identity
-sdk_hash_line="$(sha256sum -- "${SDK_ARTIFACT_PATH}")"
-SDK_ARTIFACT_SHA256="${sdk_hash_line%% *}"
-readonly SDK_ARTIFACT_SHA256
-printf '%s\n' "${sdk_hash_line}" > "${campaign_root}/logs/sdk-artifact.sha256"
-
 pre_run_sources=(
   "pyproject.toml"
   "experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION.md"
@@ -958,7 +1121,9 @@ pre_run_sources=(
   "${M4_AMENDMENT_2_FREEZE_RELATIVE}"
   "${M4_AMENDMENT_3_RELATIVE}"
   "${M4_AMENDMENT_3_FREEZE_RELATIVE}"
+  "${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}"
   "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}"
+  "${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE}"
   "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}"
   "${M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE}"
   "${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V1_RELATIVE}"
@@ -976,6 +1141,7 @@ pre_run_sources=(
   "${M4_RUN002_HOME_CONTAINMENT_SEMANTICS_ERRATUM_RELATIVE}"
   "${M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_RELATIVE}"
   "${M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE}"
+  "${M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION_RELATIVE}"
   "${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}"
   "${M4_RUN001_FAILURE_CLOSURE_RELATIVE}"
   "${M4_RUN001_ARCHIVE_MANIFEST_RELATIVE}"
@@ -1022,8 +1188,170 @@ pre_run_sources=(
   "${M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_TEST_RELATIVE}"
   "${M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE_TEST_RELATIVE}"
   "${M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_TEST_RELATIVE}"
+  "${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE}"
   "tests/test_experiment006_m4_run002_wrapper.py"
 )
+readonly -a pre_run_sources
+
+verify_preclaim_static_inputs() {
+  local expected first_bytecode first_link index name observed relative source
+  local labels=("Third-party source" "WaferQEq source" "Tests" "Dataset")
+  local trees=(
+    "${script_dir}/third_party"
+    "${repo_root}/src/waferqeq"
+    "${repo_root}/tests"
+    "${dataset_path}"
+  )
+  for relative in "${pre_run_sources[@]}"; do
+    source="${repo_root}/${relative}"
+    [[ -f "${source}" && ! -L "${source}" ]] \
+      || die "Frozen source is not a regular non-symlink file: ${source}"
+  done
+  for index in "${!trees[@]}"; do
+    [[ -d "${trees[index]}" && ! -L "${trees[index]}" ]] \
+      || die "${labels[index]} root is not a non-symlink directory."
+    first_link="$(find "${trees[index]}" -type l -print -quit)"
+    [[ -z "${first_link}" ]] \
+      || die "${labels[index]} contains a symlink: ${first_link}"
+  done
+  for name in manifest.json arrays.npz source-evidence.npz; do
+    [[ -f "${dataset_path}/${name}" && ! -L "${dataset_path}/${name}" ]] \
+      || die "Required dataset payload is missing: ${dataset_path}/${name}"
+    case "${name}" in
+      manifest.json) expected="${DATASET_MANIFEST_SHA256}" ;;
+      arrays.npz) expected="${DATASET_ARRAYS_SHA256}" ;;
+      source-evidence.npz) expected="${DATASET_SOURCE_EVIDENCE_SHA256}" ;;
+      *) die "Internal dataset member ledger differs: ${name}" ;;
+    esac
+    observed="$(sha256sum -- "${dataset_path}/${name}")"
+    [[ "${observed%% *}" == "${expected}" ]] \
+      || die "Dataset payload SHA-256 differs: ${name}"
+  done
+  first_bytecode="$(find \
+    "${script_dir}" \
+    "${repo_root}/src/waferqeq" \
+    "${repo_root}/tests" \
+    -type f \( -name '*.pyc' -o -name '*.pyo' \) -print -quit)"
+  [[ -z "${first_bytecode}" ]] \
+    || die "Python bytecode is forbidden in frozen source trees: ${first_bytecode}"
+}
+
+[[ -z "${RESULTS_DIR+x}" ]] \
+  || die "RESULTS_DIR overrides are forbidden for the one-shot M4 campaign."
+campaign_request="results/m4-v2-run-002"
+campaign_root="$(canonical_new_path "${campaign_request}" "${repo_root}" "campaign root")"
+results_root="$(realpath -m -- "${repo_root}/results")"
+case "${campaign_root}" in
+  "${results_root}/"*) ;;
+  *) die "Campaign root must be a new child of ${results_root}." ;;
+esac
+reject_overlap "dataset" "${dataset_path}" "campaign" "${campaign_root}"
+readonly campaign_request campaign_root results_root
+
+verify_fresh_run002_namespaces() {
+  [[ ! -e "${ONE_SHOT_CLAIM_PATH}" && ! -L "${ONE_SHOT_CLAIM_PATH}" ]] \
+    || die "The M4 v2 run-002 one-shot claim is already consumed."
+  [[ ! -e "${campaign_root}" && ! -L "${campaign_root}" ]] \
+    || die "The M4 v2 run-002 results namespace is already consumed."
+}
+
+verify_preclaim_static_inputs
+verify_fresh_run002_namespaces
+
+INITIAL_ACTIVATION_GATE_RESULT="$("${activation_gate_argv[@]}")" \
+  || die "M4 activation repair receipt is not owner-authorized for run-002."
+case "${INITIAL_ACTIVATION_GATE_RESULT}" in
+  RESULT_JSON=\{*\}) ;;
+  *) die "Initial activation gate did not emit one canonical result." ;;
+esac
+INITIAL_ACTIVATION_GATE_JSON="${INITIAL_ACTIVATION_GATE_RESULT#RESULT_JSON=}"
+readonly INITIAL_ACTIVATION_GATE_RESULT INITIAL_ACTIVATION_GATE_JSON
+verify_git_custody || die "M4 Git custody chain is invalid."
+run_preclaim_focused_suite
+verify_preclaim_static_inputs
+PRECLAIM_ACTIVATION_GATE_RESULT="$("${activation_gate_argv[@]}")" \
+  || die "M4 activation gate failed after the preclaim focused suite."
+[[ "${PRECLAIM_ACTIVATION_GATE_RESULT}" == \
+  "${INITIAL_ACTIVATION_GATE_RESULT}" ]] \
+  || die "Activation-gate result changed after the preclaim focused suite."
+readonly PRECLAIM_ACTIVATION_GATE_RESULT
+verify_git_custody \
+  || die "M4 Git custody changed after the preclaim focused suite."
+RUN002_REPOSITORY_HEAD="$(git -C "${repo_root}" rev-parse HEAD)"
+RUN002_RECEIPT_SHA256="$(
+  sha256sum -- \
+    "${repo_root}/${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}" \
+    | cut -d' ' -f1
+)"
+GATE_RECEIPT_SHA256="$(
+  run_cs_python -I -B -c \
+    'import json,sys; value=json.loads(sys.argv[1]); print(value["receipt_sha256"])' \
+    "${INITIAL_ACTIVATION_GATE_JSON}"
+)" || die "Could not parse the activation-gate receipt binding."
+[[ "${GATE_RECEIPT_SHA256}" == "${RUN002_RECEIPT_SHA256}" ]] \
+  || die "Activation-gate and claim receipt bindings differ."
+readonly RUN002_REPOSITORY_HEAD RUN002_RECEIPT_SHA256 GATE_RECEIPT_SHA256
+
+# This process census is the final external observation before the irreversible
+# machine-global claim. Only shell-builtin namespace guards may follow it.
+verify_no_relevant_live_processes
+readonly LIVE_PROCESS_CENSUS_UTC LIVE_PROCESS_CENSUS_RECORD
+verify_fresh_run002_namespaces
+mkdir -- "${ONE_SHOT_CLAIM_PATH}" \
+  || die "Could not atomically create the M4 v2 run-002 claim."
+RUN002_CLAIMED_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+readonly RUN002_CLAIMED_UTC
+printf '%s\n' "${INITIAL_ACTIVATION_GATE_JSON}" \
+  > "${ONE_SHOT_CLAIM_PATH}/activation-gate-initial.json"
+printf '%s\n' \
+  "campaign_id=m4-v2-run-002" \
+  "claimed_utc=${RUN002_CLAIMED_UTC}" \
+  "repository_head=${RUN002_REPOSITORY_HEAD}" \
+  "receipt_sha256=${RUN002_RECEIPT_SHA256}" \
+  > "${ONE_SHOT_CLAIM_PATH}/claim.txt"
+printf '%s\n' "${LIVE_PROCESS_CENSUS_RECORD}" \
+  > "${ONE_SHOT_CLAIM_PATH}/live-process-census.txt"
+chmod 0400 -- \
+  "${ONE_SHOT_CLAIM_PATH}/activation-gate-initial.json" \
+  "${ONE_SHOT_CLAIM_PATH}/claim.txt" \
+  "${ONE_SHOT_CLAIM_PATH}/live-process-census.txt"
+chmod 0500 -- "${ONE_SHOT_CLAIM_PATH}"
+verify_run002_claim
+
+mkdir -p -- "$(dirname -- "${campaign_root}")"
+mkdir -- "${campaign_root}"
+mkdir -- "${campaign_root}/logs"
+mkdir -- "${campaign_root}/records"
+mkdir -- "${campaign_root}/pycache-prefixes"
+mkdir -- "${campaign_root}/materialization-initial"
+mkdir -- "${campaign_root}/materialization-verify"
+mkdir -- "${campaign_root}/qualification"
+cp -- "${ONE_SHOT_CLAIM_PATH}/activation-gate-initial.json" \
+  "${campaign_root}/records/activation-gate-initial.json"
+cp -- "${ONE_SHOT_CLAIM_PATH}/claim.txt" \
+  "${campaign_root}/records/one-shot-claim.txt"
+cp -- "${ONE_SHOT_CLAIM_PATH}/live-process-census.txt" \
+  "${campaign_root}/records/live-process-census.txt"
+chmod a-w -- \
+  "${campaign_root}/records/activation-gate-initial.json" \
+  "${campaign_root}/records/one-shot-claim.txt" \
+  "${campaign_root}/records/live-process-census.txt"
+for slug in packed-exact packed-sparse; do
+  mkdir -- "${campaign_root}/qualification/${slug}"
+  mkdir -- "${campaign_root}/qualification/${slug}/runtime"
+done
+
+out_path="${campaign_root}/compiled-v2"
+readonly dataset_path out_path
+
+SDK_DIRECTORY_INVENTORY_PATH="${campaign_root}/logs/sdk-directory.inventory"
+readonly SDK_DIRECTORY_INVENTORY_PATH
+sdk_inventory_contents > "${SDK_DIRECTORY_INVENTORY_PATH}"
+verify_sdk_identity
+sdk_hash_line="$(sha256sum -- "${SDK_ARTIFACT_PATH}")"
+SDK_ARTIFACT_SHA256="${sdk_hash_line%% *}"
+readonly SDK_ARTIFACT_SHA256
+printf '%s\n' "${sdk_hash_line}" > "${campaign_root}/logs/sdk-artifact.sha256"
 
 reject_tree_symlinks() {
   local label="$1"
@@ -1172,46 +1500,6 @@ SOURCE_MANIFEST_PATH="${campaign_root}/logs/PRE_COMPILE_SOURCE_INPUTS.sha256"
 readonly SOURCE_MANIFEST_PATH
 emit_pre_compile_source_manifest > "${SOURCE_MANIFEST_PATH}"
 verify_pre_compile_source_manifest "initial"
-cd -- "${repo_root}"
-run_step \
-  "focused-tests" \
-  "${campaign_root}/logs/focused-tests.log" \
-  run_cs_python -B -m pytest -q -p no:cacheprovider \
-  "${repo_root}/tests/test_experiment016_compiler_facts_v2.py" \
-  "${repo_root}/tests/test_experiment006_m4_sparse_multicast.py" \
-  "${repo_root}/tests/test_experiment006_m4_device_contract.py" \
-  "${repo_root}/tests/test_experiment006_m4_csl_source.py" \
-  "${repo_root}/tests/test_experiment006_m4_runner.py" \
-  "${repo_root}/tests/test_experiment006_m4_wrapper.py" \
-  "${repo_root}/tests/test_experiment006_m4_compile_audit.py" \
-  "${repo_root}/tests/test_experiment006_m4_preregistration_amendment_1.py" \
-  "${repo_root}/tests/test_experiment006_m4_preregistration_amendment_2.py" \
-  "${repo_root}/tests/test_experiment006_m4_activation_gate.py" \
-  "${repo_root}/tests/test_experiment006_m4_run001_failure_closure.py" \
-  "${repo_root}/tests/test_experiment006_m4_preregistration_amendment_3.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_activation_gate.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_container_bind_repair_addendum.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_q4_attempt002_failure_closure.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_mount_denial_semantics_erratum.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_q4_attempt003_failure_closure.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_python_isolation_semantics_erratum.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_q4_attempt004_failure_closure.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_home_containment_semantics_erratum.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_q4_attempt005_failure_closure.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_run001_replay_isolation_semantics_erratum.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_q4_attempt006_failure_closure.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_container_machine_id_semantics_erratum.py" \
-  "${repo_root}/tests/test_experiment006_m4_run002_wrapper.py" \
-  --junitxml="${campaign_root}/records/focused-tests.junit.xml"
-
-run_step \
-  "focused-tests-junit" \
-  "${campaign_root}/logs/focused-tests-junit.log" \
-  run_cs_python -B "${script_dir}/m4_compiled_v2_audit.py" \
-  --verify-junit "${campaign_root}/records/focused-tests.junit.xml"
-[[ "$(<"${campaign_root}/logs/focused-tests-junit.log")" == \
-    "RESULT_JSON={\"errors\":0,\"failures\":0,\"skipped\":0,\"tests\":${EXPECTED_FOCUSED_TEST_COUNT}}" ]] \
-  || die "Focused-test JUnit verification did not report the frozen G9 all-pass test count."
 
 run_step \
   "host-record" \
@@ -1671,6 +1959,13 @@ verify_invocation_references() {
   cmp -s -- "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}" \
     "${invocation_root}/m4_sparse_multicast_amendment_3_freeze_v1.json" \
     || die "Invocation Amendment 3 freeze copy changed."
+  cmp -s -- "${repo_root}/${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_ACTIVATION_REPAIR_RECEIPT.json" \
+    || die "Invocation activation-repair receipt copy changed."
+  cmp -s -- \
+    "${repo_root}/${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.md" \
+    || die "Invocation activation-receipt provenance erratum copy changed."
   cmp -s -- "${repo_root}/${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" \
     "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md" \
     || die "Invocation container-bind repair addendum copy changed."
@@ -1755,6 +2050,14 @@ verify_invocation_references() {
   cmp -s -- "${repo_root}/${M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_TEST_RELATIVE}" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM.py" \
     || die "Invocation container machine-ID semantics erratum test copy changed."
+  cmp -s -- \
+    "${repo_root}/${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE}" \
+    "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.py" \
+    || die "Invocation activation-receipt provenance erratum test copy changed."
+  cmp -s -- \
+    "${repo_root}/${M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION.json" \
+    || die "Invocation prior preactivation-qualification copy changed."
   cmp -s -- "${repo_root}/${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}" \
     "${invocation_root}/M4_RUN002_PREACTIVATION_QUALIFICATION.json" \
     || die "Invocation preactivation-qualification copy changed."
@@ -1823,6 +2126,11 @@ prepare_invocation() {
     "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md"
   cp -- "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}" \
     "${invocation_root}/m4_sparse_multicast_amendment_3_freeze_v1.json"
+  cp -- "${repo_root}/${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_ACTIVATION_REPAIR_RECEIPT.json"
+  cp -- \
+    "${repo_root}/${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.md"
   cp -- "${repo_root}/${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" \
     "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md"
   cp -- "${repo_root}/${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}" \
@@ -1879,6 +2187,11 @@ prepare_invocation() {
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE.py"
   cp -- "${repo_root}/${M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_TEST_RELATIVE}" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM.py"
+  cp -- \
+    "${repo_root}/${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE}" \
+    "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.py"
+  cp -- "${repo_root}/${M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION.json"
   cp -- "${repo_root}/${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}" \
     "${invocation_root}/M4_RUN002_PREACTIVATION_QUALIFICATION.json"
   cp -- "${repo_root}/${M4_RUN001_FAILURE_CLOSURE_RELATIVE}" \
@@ -1915,6 +2228,8 @@ prepare_invocation() {
     "${invocation_root}/m4_sparse_multicast_amendment_2_freeze_v1.json" \
     "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md" \
     "${invocation_root}/m4_sparse_multicast_amendment_3_freeze_v1.json" \
+    "${invocation_root}/M4_RUN002_ACTIVATION_REPAIR_RECEIPT.json" \
+    "${invocation_root}/M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.md" \
     "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md" \
     "${invocation_root}/M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json" \
     "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_CLOSURE.json" \
@@ -1943,6 +2258,8 @@ prepare_invocation() {
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM.py" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE.py" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM.py" \
+    "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.py" \
+    "${invocation_root}/M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION.json" \
     "${invocation_root}/M4_RUN002_PREACTIVATION_QUALIFICATION.json" \
     "${invocation_root}/M4_RUN001_FAILURE_CLOSURE.json" \
     "${invocation_root}/M4_RUN001_FAILURE_ARCHIVE_MANIFEST.json" \

@@ -18,6 +18,10 @@ AMENDMENT_3_RECEIPT = (
     / "provenance/protocol_freezes/"
     "m4_sparse_multicast_amendment_3_freeze_v1.json"
 )
+ACTIVATION_REPAIR_RECEIPT = (
+    ROOT / "provenance/protocol_freezes/"
+    "m4_sparse_multicast_run002_activation_repair_v1.json"
+)
 Q3_CLOSURE = (
     ROOT / "provenance/m4/m4_run002_q3_attempt001_failure_closure_v1.json"
 )
@@ -31,6 +35,13 @@ AMENDMENT_3_RECEIPT_BYTES = 5986
 AMENDMENT_3_RECEIPT_SHA256 = (
     "e01a2e59b828294a5ffd72eef956bc2831d8a171a347775df48e358f7c27eb08"
 )
+ACTIVE_AMENDMENT_3_RECEIPT_BYTES = 5329
+ACTIVE_AMENDMENT_3_RECEIPT_SHA256 = (
+    "6df08c80c370e9320520ad2fa257e1c1862c4da4a068501788e12c81d60d9e2e"
+)
+G10_COMMIT = "9c9208687b6f377d855f7837e2ad085b07461769"
+Q6_COMMIT = "94c00328a26a76a4ec13343b7e7492a39ca18208"
+HISTORICAL_RECEIPT_BLOB = "53fbf5b72ed2a59c083010937c8f1f99844d4b5b"
 Q3_CLOSURE_BYTES = 9609
 Q3_CLOSURE_SHA256 = (
     "a23a399a7a5a57428455c0ea466e6d4c0e5a023cd010d0a057c797a44837d247"
@@ -74,6 +85,37 @@ def _strict_json(payload: str) -> dict[str, Any]:
     return value
 
 
+def _activation_repair() -> dict[str, Any]:
+    payload = ACTIVATION_REPAIR_RECEIPT.read_bytes()
+    text = payload.decode("utf-8")
+    assert text.encode("utf-8") == payload
+    repair = _strict_json(text)
+    assert repair["schema"] == (
+        "waferqeq.m4-sparse-multicast-run002-activation-repair-freeze"
+    )
+    assert repair["version"] == 1
+    return repair
+
+
+def _historical_inactive_amendment3() -> dict[str, Any]:
+    historical = _activation_repair()["historical_inactive_amendment3"]
+    assert isinstance(historical, dict)
+    record = historical.get("record")
+    assert isinstance(record, dict)
+    assert historical == {
+        "source_commit": G10_COMMIT,
+        "qualification_custody_commit": Q6_COMMIT,
+        "git_blob_oid": HISTORICAL_RECEIPT_BLOB,
+        "path": (
+            "provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
+        ),
+        "bytes": AMENDMENT_3_RECEIPT_BYTES,
+        "sha256": AMENDMENT_3_RECEIPT_SHA256,
+        "record": record,
+    }
+    return record
+
+
 def _contract() -> dict[str, Any]:
     text = ADDENDUM.read_text(encoding="utf-8")
     match = re.search(
@@ -95,8 +137,22 @@ def _closure() -> dict[str, Any]:
 def test_predecessor_amendment_and_inactive_receipt_bytes_are_preserved() -> None:
     assert AMENDMENT_3.stat().st_size == AMENDMENT_3_BYTES
     assert _sha256(AMENDMENT_3) == AMENDMENT_3_SHA256
-    assert AMENDMENT_3_RECEIPT.stat().st_size == AMENDMENT_3_RECEIPT_BYTES
-    assert _sha256(AMENDMENT_3_RECEIPT) == AMENDMENT_3_RECEIPT_SHA256
+    historical_receipt = _historical_inactive_amendment3()
+    assert historical_receipt["status"] == "owner-review-pending-inactive"
+    assert historical_receipt["authority"]
+    assert not any(historical_receipt["authority"].values())
+
+    assert AMENDMENT_3_RECEIPT.stat().st_size == ACTIVE_AMENDMENT_3_RECEIPT_BYTES
+    assert _sha256(AMENDMENT_3_RECEIPT) == ACTIVE_AMENDMENT_3_RECEIPT_SHA256
+    live_receipt = _strict_json(AMENDMENT_3_RECEIPT.read_text(encoding="utf-8"))
+    assert live_receipt["status"] == "active-owner-authorized"
+    assert _activation_repair()["bindings"]["prior_active_amendment_3_receipt"] == {
+        "path": (
+            "provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
+        ),
+        "bytes": ACTIVE_AMENDMENT_3_RECEIPT_BYTES,
+        "sha256": ACTIVE_AMENDMENT_3_RECEIPT_SHA256,
+    }
 
     preserved = _contract()["preserved_predecessors"]
     assert preserved["g3_commit"] == G3_COMMIT
@@ -109,8 +165,7 @@ def test_predecessor_amendment_and_inactive_receipt_bytes_are_preserved() -> Non
         "sha256": AMENDMENT_3_SHA256,
     }
     assert preserved["amendment_3_inactive_receipt_path"] == (
-        "provenance/protocol_freezes/"
-        "m4_sparse_multicast_amendment_3_freeze_v1.json"
+        "provenance/protocol_freezes/m4_sparse_multicast_amendment_3_freeze_v1.json"
     )
     assert preserved["amendment_3_and_receipt_modified_by_addendum"] is False
 
