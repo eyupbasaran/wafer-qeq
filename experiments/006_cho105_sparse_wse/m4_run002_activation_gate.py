@@ -20,6 +20,10 @@ SCHEMA = "waferqeq.m4-sparse-multicast-run002-activation-repair-freeze"
 AMENDMENT_3_SCHEMA = "waferqeq.m4-sparse-multicast-amendment-3-freeze"
 ACTIVE_STATUS = "active-owner-authorized"
 INACTIVE_STATUS = "owner-review-pending-inactive"
+Q7_QUALIFICATION_NAMESPACE_SERIES = "q7"
+Q7_QUALIFICATION_ATTEMPT_MINIMUM = 8
+Q7_QUALIFICATION_ATTEMPT_MAXIMUM = 999
+QUALIFICATION_GOVERNANCE_PREFIX_LENGTH = 12
 
 PRIOR_ACTIVATION_COMMIT = "128bb33412f4cc786632f992ce5e0edcda8d742d"
 PRIOR_QUALIFICATION_COMMIT = "94c00328a26a76a4ec13343b7e7492a39ca18208"
@@ -118,6 +122,10 @@ CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE = (
 ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE = (
     "experiments/006_cho105_sparse_wse/"
     "M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_2026-08-19.md"
+)
+Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE = (
+    "experiments/006_cho105_sparse_wse/"
+    "M4_RUN002_Q7_QUALIFICATION_NAMESPACE_ERRATUM_2026-08-19.md"
 )
 GATE_RELATIVE = "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py"
 WRAPPER_RELATIVE = (
@@ -262,6 +270,10 @@ CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_SHA256 = (
 ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_BYTES = 4102
 ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_SHA256 = (
     "2fb1f90fb6d6aa1430a6a56991933ca74ad871643a6aee5e556908a07e13328e"
+)
+Q7_QUALIFICATION_NAMESPACE_ERRATUM_BYTES = 3121
+Q7_QUALIFICATION_NAMESPACE_ERRATUM_SHA256 = (
+    "216acf3aaead3c99449568d254628d13d58ffb49ec49b7390ad914f46d6a1a37"
 )
 INACTIVE_REPAIR_RECEIPT_BYTES = 9511
 INACTIVE_REPAIR_RECEIPT_SHA256 = (
@@ -1024,6 +1036,11 @@ KNOWN_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_BINDING = {
     "sha256": ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_SHA256,
     "bytes": ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_BYTES,
 }
+KNOWN_Q7_QUALIFICATION_NAMESPACE_ERRATUM_BINDING = {
+    "path": Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE,
+    "sha256": Q7_QUALIFICATION_NAMESPACE_ERRATUM_SHA256,
+    "bytes": Q7_QUALIFICATION_NAMESPACE_ERRATUM_BYTES,
+}
 KNOWN_INACTIVE_REPAIR_RECEIPT_BINDING = {
     "path": RECEIPT_RELATIVE,
     "sha256": INACTIVE_REPAIR_RECEIPT_SHA256,
@@ -1694,7 +1711,45 @@ def _validate_mountinfo_option_list(
     return value
 
 
-def _validate_host_home_control(value: object, governance_commit: str) -> None:
+def _validate_qualification_namespace(
+    value: object,
+    governance_commit: str,
+) -> tuple[str, str, bytes]:
+    if type(value) is not dict or set(value) != {"series", "attempt"}:
+        raise ValueError("preactivation qualification namespace differs")
+    attempt = value.get("attempt")
+    if (
+        value.get("series") != Q7_QUALIFICATION_NAMESPACE_SERIES
+        or type(attempt) is not int
+        or not Q7_QUALIFICATION_ATTEMPT_MINIMUM
+        <= attempt
+        <= Q7_QUALIFICATION_ATTEMPT_MAXIMUM
+    ):
+        raise ValueError("preactivation qualification namespace differs")
+    governance_prefix = governance_commit[:QUALIFICATION_GOVERNANCE_PREFIX_LENGTH]
+    if len(governance_prefix) != QUALIFICATION_GOVERNANCE_PREFIX_LENGTH:
+        raise ValueError("preactivation qualification namespace differs")
+    attempt_component = f"attempt-{attempt:03d}"
+    evidence_relative = (
+        f"results/m4-run002-q7-preactivation-{governance_prefix}-{attempt_component}"
+    )
+    control_path = (
+        "/home/ubuntu/waferqeq-q7-unbound-control-"
+        f"{governance_prefix}-{attempt_component}.txt"
+    )
+    control_payload = f"waferqeq-q7-unbound-control-{governance_prefix}\n".encode(
+        "ascii"
+    )
+    if len(control_payload) != 41:
+        raise ValueError("contained-home host control payload length differs")
+    return evidence_relative, control_path, control_payload
+
+
+def _validate_host_home_control(
+    value: object,
+    expected_path: str,
+    expected_payload: bytes,
+) -> None:
     if type(value) is not dict or set(value) != {
         "path",
         "inside_visible",
@@ -1703,15 +1758,6 @@ def _validate_host_home_control(value: object, governance_commit: str) -> None:
         "host_unchanged_after_probe",
     }:
         raise ValueError("contained-home host control differs")
-    expected_payload = f"waferqeq-q4-unbound-control-{governance_commit[:8]}\n".encode(
-        "ascii"
-    )
-    if len(expected_payload) != 37:
-        raise ValueError("contained-home host control payload length differs")
-    expected_path = (
-        "/home/ubuntu/waferqeq-q4-unbound-control-"
-        f"{governance_commit[:8]}-attempt-007.txt"
-    )
     if (
         value.get("path") != expected_path
         or value.get("inside_visible") is not False
@@ -1739,7 +1785,7 @@ def _validate_host_home_control(value: object, governance_commit: str) -> None:
             or snapshot.get("type") != "regular"
             or snapshot.get("mode") != "0400"
             or type(snapshot.get("bytes")) is not int
-            or snapshot.get("bytes") != 37
+            or snapshot.get("bytes") != len(expected_payload)
             or snapshot.get("sha256") != expected_sha256
             or type(snapshot.get("device_inode")) is not str
             or re.fullmatch(r"[0-9]+:[0-9]+", snapshot["device_inode"]) is None
@@ -1749,7 +1795,11 @@ def _validate_host_home_control(value: object, governance_commit: str) -> None:
         raise ValueError("contained-home host control changed after probe")
 
 
-def _validate_contained_home_mount(value: object, governance_commit: str) -> None:
+def _validate_contained_home_mount(
+    value: object,
+    expected_control_path: str,
+    expected_control_payload: bytes,
+) -> None:
     if type(value) is not dict or set(value) != {
         "classification",
         "path",
@@ -1847,13 +1897,18 @@ def _validate_contained_home_mount(value: object, governance_commit: str) -> Non
         raise ValueError("contained-home mountinfo optional fields differ")
     if ("ro" in mount_options) == ("rw" in mount_options):
         raise ValueError("contained-home mountinfo ro/rw classification differs")
-    _validate_host_home_control(value.get("host_home_control"), governance_commit)
+    _validate_host_home_control(
+        value.get("host_home_control"),
+        expected_control_path,
+        expected_control_payload,
+    )
 
 
 def _validate_container_bind_contract(
     value: object,
     junit_sha256: object,
-    governance_commit: str,
+    expected_control_path: str,
+    expected_control_payload: bytes,
 ) -> None:
     if type(value) is not dict:
         raise ValueError("container-bind qualification ledger differs")
@@ -1870,7 +1925,9 @@ def _validate_container_bind_contract(
         elif not _typed_equal(record.get(key), expected):
             raise ValueError(f"container-bind qualification field differs: {key}")
     _validate_contained_home_mount(
-        record.get("contained_home_mount"), governance_commit
+        record.get("contained_home_mount"),
+        expected_control_path,
+        expected_control_payload,
     )
     persistence = record.get("repository_root_persistence")
     if type(persistence) is not dict or set(persistence) != {
@@ -1920,6 +1977,7 @@ def _validate_container_bind_contract(
 def _validate_host_machine_identity_evidence(
     value: object,
     governance_commit: str,
+    evidence_relative: str,
 ) -> None:
     if type(value) is not dict or set(value) != {
         "path",
@@ -1929,10 +1987,7 @@ def _validate_host_machine_identity_evidence(
         "record",
     }:
         raise ValueError("host machine-identity evidence binding differs")
-    expected_path = (
-        "results/m4-run002-q4-preactivation-"
-        f"{governance_commit[:8]}-attempt-007/records/host-machine-identity.json"
-    )
+    expected_path = f"{evidence_relative}/records/host-machine-identity.json"
     if value.get("path") != expected_path or value.get("host_rehashed") is not True:
         raise ValueError("host machine-identity evidence custody differs")
     record = value.get("record")
@@ -2014,6 +2069,7 @@ def _validate_preactivation(
     container_machine_id_semantics_erratum_snapshot: _Snapshot,
     prior_active_amendment_3_receipt_snapshot: _Snapshot,
     activation_receipt_provenance_erratum_snapshot: _Snapshot,
+    q7_qualification_namespace_erratum_snapshot: _Snapshot,
 ) -> str:
     if set(record) != {
         "schema",
@@ -2094,6 +2150,10 @@ def _validate_preactivation(
         "activation_receipt_provenance_erratum": _file_binding(
             activation_receipt_provenance_erratum_snapshot,
             ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE,
+        ),
+        "q7_qualification_namespace_erratum": _file_binding(
+            q7_qualification_namespace_erratum_snapshot,
+            Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE,
         ),
         "amendment_2_receipt": _file_binding(
             amendment_2_snapshot, AMENDMENT_2_RECEIPT_RELATIVE
@@ -2240,12 +2300,21 @@ def _validate_preactivation(
         "inactive_activation_gate",
         "host_oracle",
         "host_only_sha256",
+        "qualification_namespace",
         "host_machine_identity_evidence",
         "one_shot_state",
         "live_process_census",
         "container_bind_contract",
     }:
         raise ValueError("preactivation qualification ledger differs")
+    (
+        evidence_relative,
+        expected_control_path,
+        expected_control_payload,
+    ) = _validate_qualification_namespace(
+        qualification.get("qualification_namespace"),
+        governance_commit,
+    )
     for flag in (
         "bash_syntax_passed",
         "source_bindings_verified",
@@ -2305,12 +2374,15 @@ def _validate_preactivation(
     if qualification.get("host_only_sha256") != EXPECTED_HOST_ONLY_SHA256:
         raise ValueError("preactivation host-only digest differs")
     _validate_host_machine_identity_evidence(
-        qualification.get("host_machine_identity_evidence"), governance_commit
+        qualification.get("host_machine_identity_evidence"),
+        governance_commit,
+        evidence_relative,
     )
     _validate_container_bind_contract(
         qualification.get("container_bind_contract"),
         qualification.get("junit_sha256"),
-        governance_commit,
+        expected_control_path,
+        expected_control_payload,
     )
     replay = qualification.get("run001_failure_closure_replay")
     if not _typed_equal(
@@ -2481,6 +2553,7 @@ def validate_activation(
     container_machine_id_semantics_erratum_path: Path,
     prior_active_amendment_3_receipt_path: Path,
     activation_receipt_provenance_erratum_path: Path,
+    q7_qualification_namespace_erratum_path: Path,
 ) -> dict[str, Any]:
     receipt_snapshot = _snapshot(receipt_path)
     receipt = _strict_json(receipt_snapshot, "activation receipt")
@@ -2579,6 +2652,9 @@ def validate_activation(
     )
     activation_receipt_provenance_erratum_snapshot = _snapshot(
         activation_receipt_provenance_erratum_path
+    )
+    q7_qualification_namespace_erratum_snapshot = _snapshot(
+        q7_qualification_namespace_erratum_path
     )
     preactivation_snapshot = _snapshot(preactivation_qualification_path)
 
@@ -2786,6 +2862,11 @@ def validate_activation(
         KNOWN_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_BINDING,
         "activation-receipt provenance erratum",
     )
+    _identity(
+        q7_qualification_namespace_erratum_snapshot,
+        KNOWN_Q7_QUALIFICATION_NAMESPACE_ERRATUM_BINDING,
+        "Q7 qualification-namespace erratum",
+    )
     if not _typed_equal(
         bindings["activation_receipt_provenance_erratum"],
         _file_binding(
@@ -2869,6 +2950,9 @@ def validate_activation(
         activation_receipt_provenance_erratum_snapshot=(
             activation_receipt_provenance_erratum_snapshot
         ),
+        q7_qualification_namespace_erratum_snapshot=(
+            q7_qualification_namespace_erratum_snapshot
+        ),
     )
     if bindings["governance_commit"] != governance_commit:
         raise ValueError("governance commit binding differs")
@@ -2884,6 +2968,9 @@ def validate_activation(
         ),
         "activation_receipt_provenance_erratum_sha256": (
             activation_receipt_provenance_erratum_snapshot.sha256
+        ),
+        "q7_qualification_namespace_erratum_sha256": (
+            q7_qualification_namespace_erratum_snapshot.sha256
         ),
         "preactivation_qualification_sha256": preactivation_snapshot.sha256,
         "run001_failure_closure_sha256": closure_snapshot.sha256,
@@ -2945,6 +3032,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--activation-receipt-provenance-erratum", type=Path, required=True
     )
+    parser.add_argument(
+        "--q7-qualification-namespace-erratum", type=Path, required=True
+    )
     parser.add_argument("--output", type=Path)
     return parser.parse_args()
 
@@ -2995,6 +3085,7 @@ def main() -> None:
         args.container_machine_id_semantics_erratum,
         args.prior_active_amendment_3_receipt,
         args.activation_receipt_provenance_erratum,
+        args.q7_qualification_namespace_erratum,
     )
     rendered = json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n"
     if args.output is not None:

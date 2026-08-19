@@ -65,6 +65,9 @@ CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM = (
 ACTIVATION_RECEIPT_PROVENANCE_ERRATUM = (
     ROOT / GATE.ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE
 )
+Q7_QUALIFICATION_NAMESPACE_ERRATUM = (
+    ROOT / GATE.Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE
+)
 
 
 def _sha256(path: Path) -> str:
@@ -108,6 +111,7 @@ def _census_observation(timestamp: str) -> dict[str, object]:
 
 def _host_machine_identity_evidence(
     governance_commit: str = "1" * 40,
+    attempt: int = 8,
 ) -> dict[str, object]:
     record = {
         "authority": copy.deepcopy(GATE.EXPECTED_PREACTIVATION_AUTHORITY),
@@ -125,8 +129,9 @@ def _host_machine_identity_evidence(
     ).encode("ascii")
     return {
         "path": (
-            "results/m4-run002-q4-preactivation-"
-            f"{governance_commit[:8]}-attempt-007/records/host-machine-identity.json"
+            "results/m4-run002-q7-preactivation-"
+            f"{governance_commit[:12]}-attempt-{attempt:03d}/"
+            "records/host-machine-identity.json"
         ),
         "bytes": len(rendered),
         "sha256": hashlib.sha256(rendered).hexdigest(),
@@ -135,21 +140,24 @@ def _host_machine_identity_evidence(
     }
 
 
-def _home_control(governance_commit: str) -> dict[str, object]:
-    payload = f"waferqeq-q4-unbound-control-{governance_commit[:8]}\n".encode()
+def _home_control(
+    governance_commit: str,
+    attempt: int = 8,
+) -> dict[str, object]:
+    payload = f"waferqeq-q7-unbound-control-{governance_commit[:12]}\n".encode()
     snapshot = {
         "present": True,
         "symlink": False,
         "type": "regular",
         "mode": "0400",
-        "bytes": 37,
+        "bytes": 41,
         "sha256": hashlib.sha256(payload).hexdigest(),
         "device_inode": "2049:7312",
     }
     return {
         "path": (
-            "/home/ubuntu/waferqeq-q4-unbound-control-"
-            f"{governance_commit[:8]}-attempt-007.txt"
+            "/home/ubuntu/waferqeq-q7-unbound-control-"
+            f"{governance_commit[:12]}-attempt-{attempt:03d}.txt"
         ),
         "inside_visible": False,
         "before": copy.deepcopy(snapshot),
@@ -161,6 +169,7 @@ def _home_control(governance_commit: str) -> dict[str, object]:
 def _container_bind_contract(
     junit_sha256: str,
     governance_commit: str = "1" * 40,
+    attempt: int = 8,
 ) -> dict[str, object]:
     result = copy.deepcopy(GATE.EXPECTED_CONTAINER_BIND_LEDGER_FIXED)
     for role in GATE.READ_ONLY_CONTAINER_BIND_ROLES:
@@ -197,7 +206,7 @@ def _container_bind_contract(
                 "gid=1000",
             ],
         },
-        "host_home_control": _home_control(governance_commit),
+        "host_home_control": _home_control(governance_commit, attempt),
     }
     result["repository_root_persistence"] = {
         "qualified_output": {
@@ -250,6 +259,7 @@ def _preactivation(
     container_machine_id_semantics_erratum: Path,
     prior_active_amendment_3_receipt: Path,
     activation_receipt_provenance_erratum: Path,
+    q7_qualification_namespace_erratum: Path,
 ) -> dict[str, object]:
     return {
         "schema": ("waferqeq.m4-sparse-multicast-run002-preactivation-qualification"),
@@ -280,6 +290,10 @@ def _preactivation(
             "activation_receipt_provenance_erratum": _binding(
                 activation_receipt_provenance_erratum,
                 GATE.ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE,
+            ),
+            "q7_qualification_namespace_erratum": _binding(
+                q7_qualification_namespace_erratum,
+                GATE.Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE,
             ),
             "amendment_2_receipt": _binding(
                 amendment_2, GATE.AMENDMENT_2_RECEIPT_RELATIVE
@@ -476,6 +490,7 @@ def _preactivation(
             },
             "host_oracle": copy.deepcopy(GATE.EXPECTED_HOST_ORACLE),
             "host_only_sha256": GATE.EXPECTED_HOST_ONLY_SHA256,
+            "qualification_namespace": {"series": "q7", "attempt": 8},
             "host_machine_identity_evidence": _host_machine_identity_evidence(),
             "one_shot_state": {
                 "observed_date_utc": "2026-08-17T12:34:54Z",
@@ -564,6 +579,9 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
     activation_receipt_provenance_erratum = (
         tmp_path / "activation-receipt-provenance-erratum.md"
     )
+    q7_qualification_namespace_erratum = (
+        tmp_path / "q7-qualification-namespace-erratum.md"
+    )
     if active:
         for source, target in (
             (AMENDMENT, amendment),
@@ -616,6 +634,10 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
                 ACTIVATION_RECEIPT_PROVENANCE_ERRATUM,
                 activation_receipt_provenance_erratum,
             ),
+            (
+                Q7_QUALIFICATION_NAMESPACE_ERRATUM,
+                q7_qualification_namespace_erratum,
+            ),
         ):
             _copy(source, target)
         _write(
@@ -647,6 +669,7 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
                 container_machine_id_semantics_erratum,
                 prior_active_amendment_3_receipt,
                 activation_receipt_provenance_erratum,
+                q7_qualification_namespace_erratum,
             ),
         )
     receipt = tmp_path / "receipt.json"
@@ -680,6 +703,7 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
         container_machine_id_semantics_erratum,
         prior_active_amendment_3_receipt,
         activation_receipt_provenance_erratum,
+        q7_qualification_namespace_erratum,
     )
 
 
@@ -742,19 +766,100 @@ def test_active_exact_run002_receipt_passes(tmp_path: Path) -> None:
         "activation_parent_commit": "2" * 40,
     }
     assert result["authority"]["physical_wse3_execution_authorized"] is False
+    assert result["q7_qualification_namespace_erratum_sha256"] == (
+        GATE.Q7_QUALIFICATION_NAMESPACE_ERRATUM_SHA256
+    )
     record = _record(paths[6])
+    assert record["qualification"]["qualification_namespace"] == {
+        "series": "q7",
+        "attempt": 8,
+    }
+    assert record["qualification"]["host_machine_identity_evidence"]["path"] == (
+        "results/m4-run002-q7-preactivation-111111111111-attempt-008/"
+        "records/host-machine-identity.json"
+    )
     host_control = record["qualification"]["container_bind_contract"][
         "contained_home_mount"
     ]["host_home_control"]
     assert host_control["path"] == (
-        "/home/ubuntu/waferqeq-q4-unbound-control-11111111-attempt-007.txt"
+        "/home/ubuntu/waferqeq-q7-unbound-control-111111111111-attempt-008.txt"
     )
-    host_control["path"] = (
-        "/home/ubuntu/waferqeq-q4-unbound-control-11111111-attempt-006.txt"
+    assert host_control["before"]["bytes"] == 41
+
+    later = copy.deepcopy(record)
+    later["qualification"]["qualification_namespace"] = {
+        "series": "q7",
+        "attempt": 9,
+    }
+    later["qualification"]["host_machine_identity_evidence"] = (
+        _host_machine_identity_evidence(attempt=9)
     )
-    _write(paths[6], record)
+    later["qualification"]["container_bind_contract"]["contained_home_mount"][
+        "host_home_control"
+    ] = _home_control("1" * 40, attempt=9)
+    _write(paths[6], later)
+    _rebind_q3(paths)
+    assert _validate(paths)["status"] == "activation-gate-passed"
+
+    later["qualification"]["host_machine_identity_evidence"]["path"] = (
+        "results/m4-run002-q7-preactivation-111111111111-attempt-008/"
+        "records/host-machine-identity.json"
+    )
+    _write(paths[6], later)
+    _rebind_q3(paths)
+    with pytest.raises(
+        ValueError, match="host machine-identity evidence custody differs"
+    ):
+        _validate(paths)
+
+    later["qualification"]["host_machine_identity_evidence"] = (
+        _host_machine_identity_evidence(attempt=9)
+    )
+    later["qualification"]["host_machine_identity_evidence"]["path"] = (
+        "results/m4-run002-q7-preactivation-222222222222-attempt-009/"
+        "records/host-machine-identity.json"
+    )
+    _write(paths[6], later)
+    _rebind_q3(paths)
+    with pytest.raises(
+        ValueError, match="host machine-identity evidence custody differs"
+    ):
+        _validate(paths)
+
+    later["qualification"]["host_machine_identity_evidence"] = (
+        _host_machine_identity_evidence(attempt=9)
+    )
+    later["qualification"]["container_bind_contract"]["contained_home_mount"][
+        "host_home_control"
+    ]["path"] = "/home/ubuntu/waferqeq-q7-unbound-control-111111111111-attempt-008.txt"
+    _write(paths[6], later)
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="contained-home host control differs"):
+        _validate(paths)
+
+    later["qualification"]["container_bind_contract"]["contained_home_mount"][
+        "host_home_control"
+    ]["path"] = "/home/ubuntu/waferqeq-q7-unbound-control-222222222222-attempt-009.txt"
+    _write(paths[6], later)
+    _rebind_q3(paths)
+    with pytest.raises(ValueError, match="contained-home host control differs"):
+        _validate(paths)
+
+    later["qualification"]["container_bind_contract"]["contained_home_mount"][
+        "host_home_control"
+    ]["path"] = "/home/ubuntu/waferqeq-q4-unbound-control-11111111-attempt-007.txt"
+    _write(paths[6], later)
+    _rebind_q3(paths)
+    with pytest.raises(ValueError, match="contained-home host control differs"):
+        _validate(paths)
+
+    _write(paths[6], record)
+    _rebind_q3(paths)
+    paths[28].write_bytes(b"changed")
+    with pytest.raises(
+        ValueError,
+        match="Q7 qualification-namespace erratum identity differs",
+    ):
         _validate(paths)
 
 
@@ -809,6 +914,7 @@ def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
             tmp_path / "must-not-be-opened-container-machine-id-erratum.md",
             tmp_path / "must-not-be-opened-prior-active-amendment3.json",
             tmp_path / "must-not-be-opened-activation-receipt-erratum.md",
+            tmp_path / "must-not-be-opened-q7-namespace-erratum.md",
         )
 
 
@@ -839,7 +945,7 @@ def test_active_gate_snapshots_every_input_exactly_once(
 
     monkeypatch.setattr(GATE.os, "open", counted_open)
     _validate(paths)
-    assert len(counts) == 48
+    assert len(counts) == 49
     assert set(counts.values()) == {1}
 
 
@@ -1075,7 +1181,14 @@ def test_q4_execution_environment_uses_explicit_host_identity_semantics() -> Non
 @pytest.mark.parametrize(
     ("key", "value", "message"),
     [
-        ("path", "results/wrong/host-machine-identity.json", "custody differs"),
+        (
+            "path",
+            (
+                "results/m4-run002-q4-preactivation-"
+                "11111111-attempt-007/records/host-machine-identity.json"
+            ),
+            "custody differs",
+        ),
         ("host_rehashed", False, "custody differs"),
         ("bytes", 1, "identity differs"),
         ("sha256", "0" * 64, "identity differs"),
@@ -1125,14 +1238,45 @@ def test_q4_host_machine_identity_semantics_fail_closed(
         _validate(paths)
 
 
-def test_q4_host_machine_identity_evidence_is_required(tmp_path: Path) -> None:
+def test_q7_namespace_and_host_machine_identity_evidence_are_required(
+    tmp_path: Path,
+) -> None:
     paths = _fixture(tmp_path)
-    record = _record(paths[6])
+    baseline = _record(paths[6])
+    record = copy.deepcopy(baseline)
     del record["qualification"]["host_machine_identity_evidence"]
     _write(paths[6], record)
     _rebind_q3(paths)
     with pytest.raises(ValueError, match="qualification ledger differs"):
         _validate(paths)
+
+    record = copy.deepcopy(baseline)
+    del record["qualification"]["qualification_namespace"]
+    _write(paths[6], record)
+    _rebind_q3(paths)
+    with pytest.raises(ValueError, match="qualification ledger differs"):
+        _validate(paths)
+
+    invalid_namespaces: tuple[object, ...] = (
+        {"attempt": 8},
+        {"series": "q7"},
+        {"attempt": 8, "series": "q7", "extra": False},
+        {"attempt": 8, "series": "q4"},
+        {"attempt": True, "series": "q7"},
+        {"attempt": "8", "series": "q7"},
+        {"attempt": 7, "series": "q7"},
+        {"attempt": 1000, "series": "q7"},
+    )
+    for namespace in invalid_namespaces:
+        record = copy.deepcopy(baseline)
+        record["qualification"]["qualification_namespace"] = namespace
+        _write(paths[6], record)
+        _rebind_q3(paths)
+        with pytest.raises(
+            ValueError,
+            match="preactivation qualification namespace differs",
+        ):
+            _validate(paths)
 
 
 def test_q3_physical_wse_authority_fails_closed(tmp_path: Path) -> None:
