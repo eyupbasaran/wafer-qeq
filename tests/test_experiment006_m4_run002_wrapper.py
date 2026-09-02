@@ -84,6 +84,7 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
         "--container-machine-id-semantics-erratum",
         "--activation-receipt-provenance-erratum",
         "--q7-qualification-namespace-erratum",
+        "--endpoint-and-q7-window-erratum",
         "--preactivation-qualification",
         "--repaired-pe",
     )
@@ -117,6 +118,11 @@ def test_gate_is_identical_at_initial_and_precompile_boundaries() -> None:
             "M4_RUN002_Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE="
             '"experiments/006_cho105_sparse_wse/'
             'M4_RUN002_Q7_QUALIFICATION_NAMESPACE_ERRATUM_2026-08-19.md"'
+        ),
+        (
+            "M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE="
+            '"experiments/006_cho105_sparse_wse/'
+            'M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM_2026-09-02.md"'
         ),
     ):
         assert exact in SOURCE
@@ -341,6 +347,7 @@ def test_source_and_pre_run_manifests_bind_all_new_custody_inputs() -> None:
         "M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE",
         "M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE",
         "M4_RUN002_Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE",
+        "M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE",
         "M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE",
         "M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE",
         "M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE",
@@ -409,6 +416,7 @@ def test_each_retained_invocation_carries_new_governance_and_failure_custody() -
         "M4_RUN002_ACTIVATION_REPAIR_RECEIPT.json",
         "M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.md",
         "M4_RUN002_Q7_QUALIFICATION_NAMESPACE_ERRATUM.md",
+        "M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM.md",
         "M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION.json",
         "M4_RUN002_PREACTIVATION_QUALIFICATION.json",
         "M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md",
@@ -578,6 +586,11 @@ def test_focused_suite_is_the_exact_twenty_six_module_preclaim_contract() -> Non
     assert "attempt-007" not in GATE_SOURCE
     assert "Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE" in GATE_SOURCE
     assert "KNOWN_Q7_QUALIFICATION_NAMESPACE_ERRATUM_BINDING" in GATE_SOURCE
+    assert "ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE" in GATE_SOURCE
+    assert "KNOWN_ENDPOINT_AND_Q7_WINDOW_ERRATUM_BINDING" in GATE_SOURCE
+    assert '"host": "ubuntu@13.60.31.131"' in GATE_SOURCE
+    assert '"ssh_target": "ubuntu@16.171.34.189"' in GATE_SOURCE
+    assert '"ssh_target": "ubuntu@13.60.31.131"' in GATE_SOURCE
 
 
 def test_git_custody_separates_inactive_qualification_from_active_receipt() -> None:
@@ -605,19 +618,20 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         assert control in receipt_parser
     assert 'run_cs_python -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}"' in custody
     for revision, binding in (
-        ("HEAD^^^^^^^^^^^^^^^", "REPAIRED_SCIENTIFIC_SOURCE_COMMIT"),
-        ("HEAD^^^^^^^^^^^^^^", "RUN002_G3_COMMIT"),
-        ("HEAD^^^^^^^^^^^^^", "RUN002_G4_COMMIT"),
-        ("HEAD^^^^^^^^^^^^", "RUN002_G4R_COMMIT"),
-        ("HEAD^^^^^^^^^^^", "RUN002_G5_COMMIT"),
-        ("HEAD^^^^^^^^^^", "RUN002_G6_COMMIT"),
-        ("HEAD^^^^^^^^^", "RUN002_G7_COMMIT"),
-        ("HEAD^^^^^^^^", "RUN002_G8_COMMIT"),
-        ("HEAD^^^^^^^", "RUN002_G9_COMMIT"),
-        ("HEAD^^^^^^", "RUN002_G10_COMMIT"),
-        ("HEAD^^^^^", "PRIOR_RUN002_QUALIFICATION_COMMIT"),
-        ("HEAD^^^^", "PRIOR_RUN002_ACTIVATION_COMMIT"),
-        ("HEAD^^^", "RUN002_G11_COMMIT"),
+        ("HEAD^^^^^^^^^^^^^^^^", "REPAIRED_SCIENTIFIC_SOURCE_COMMIT"),
+        ("HEAD^^^^^^^^^^^^^^^", "RUN002_G3_COMMIT"),
+        ("HEAD^^^^^^^^^^^^^^", "RUN002_G4_COMMIT"),
+        ("HEAD^^^^^^^^^^^^^", "RUN002_G4R_COMMIT"),
+        ("HEAD^^^^^^^^^^^^", "RUN002_G5_COMMIT"),
+        ("HEAD^^^^^^^^^^^", "RUN002_G6_COMMIT"),
+        ("HEAD^^^^^^^^^^", "RUN002_G7_COMMIT"),
+        ("HEAD^^^^^^^^^", "RUN002_G8_COMMIT"),
+        ("HEAD^^^^^^^^", "RUN002_G9_COMMIT"),
+        ("HEAD^^^^^^^", "RUN002_G10_COMMIT"),
+        ("HEAD^^^^^^", "PRIOR_RUN002_QUALIFICATION_COMMIT"),
+        ("HEAD^^^^^", "PRIOR_RUN002_ACTIVATION_COMMIT"),
+        ("HEAD^^^^", "RUN002_G11_COMMIT"),
+        ("HEAD^^^", "RUN002_G12_COMMIT"),
     ):
         assert f"rev-parse '{revision}'" in custody
         assert f'"${{{binding}}}"' in custody
@@ -633,9 +647,10 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
     assert "INACTIVE_AMENDMENT_3_RECEIPT_GIT_BLOB" in custody
     assert "INACTIVE_AMENDMENT_3_RECEIPT_BYTES" in custody
     assert ('"${PRIOR_RUN002_ACTIVATION_COMMIT}" "${RUN002_G11_COMMIT}"') in custody
-    assert '"${RUN002_G11_COMMIT}" "${governance_commit}"' in custody
+    assert '"${RUN002_G12_COMMIT}" \\' in custody
+    assert '"${RUN002_G11_COMMIT}" "${RUN002_G12_COMMIT}" "${governance_commit}"' in custody
     assert '"${qualification_commit}" HEAD; do' in custody
-    assert ('"${RUN002_G11_COMMIT}" "${governance_commit}" \\') in custody
+    assert ('"${RUN002_G12_COMMIT}" "${governance_commit}" \\') in custody
     assert '"${qualification_commit}"; do' in custody
     assert "ACTIVE_AMENDMENT_3_RECEIPT_BYTES" in custody
     assert "ACTIVE_AMENDMENT_3_RECEIPT_SHA256" in custody
@@ -753,7 +768,7 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         custody.index("mapfile -t g9_changes") : custody.index("mapfile -t g10_changes")
     ]
     assert '[[ "${#g9_changes[@]}" -eq 9 ]]' in g9
-    assert "-r 'HEAD^^^^^^^'" in g9
+    assert "-r 'HEAD^^^^^^^^'" in g9
     expected_g9_checks = (
         "${M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_RELATIVE}",
         "${M4_RUN002_WRAPPER_RELATIVE}",
@@ -776,7 +791,7 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         )
     ]
     assert '[[ "${#g10_changes[@]}" -eq 4 ]]' in g10
-    assert "-r 'HEAD^^^^^^'" in g10
+    assert "-r 'HEAD^^^^^^^'" in g10
     expected_g10_checks = (
         "${M4_RUN002_WRAPPER_RELATIVE}",
         "${M4_RUN002_GATE_RELATIVE}",
@@ -793,21 +808,21 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
             "mapfile -t prior_activation_changes"
         )
     ]
-    assert "-r 'HEAD^^^^^'" in prior_q
+    assert "-r 'HEAD^^^^^^'" in prior_q
     assert "M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION_RELATIVE" in prior_q
     prior_a = custody[
         custody.index("mapfile -t prior_activation_changes") : custody.index(
             "mapfile -t g11_changes"
         )
     ]
-    assert "-r 'HEAD^^^^'" in prior_a
+    assert "-r 'HEAD^^^^^'" in prior_a
     assert "M4_AMENDMENT_3_FREEZE_RELATIVE" in prior_a
     g11 = custody[
         custody.index("mapfile -t g11_changes") : custody.index(
             "mapfile -t g12_changes"
         )
     ]
-    assert "-r 'HEAD^^^'" in g11
+    assert "-r 'HEAD^^^^'" in g11
     assert '[[ "${#g11_changes[@]}" -eq 9 ]]' in g11
     expected_g11_checks = (
         "${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE}",
@@ -826,10 +841,10 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
     assert g11.count("g11_changes[") == 10
     g12 = custody[
         custody.index("mapfile -t g12_changes") : custody.index(
-            "mapfile -t qualification_changes"
+            "mapfile -t g13_changes"
         )
     ]
-    assert "-r 'HEAD^^'" in g12
+    assert "-r 'HEAD^^^'" in g12
     assert '[[ "${#g12_changes[@]}" -eq 5 ]]' in g12
     expected_g12_checks = (
         "${M4_RUN002_Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE}",
@@ -842,6 +857,24 @@ def test_git_custody_separates_inactive_qualification_from_active_receipt() -> N
         assert f'g12_changes[{index}]}}" == ' in g12
         assert check in g12
     assert g12.count("g12_changes[") == 6
+    g13 = custody[
+        custody.index("mapfile -t g13_changes") : custody.index(
+            "mapfile -t qualification_changes"
+        )
+    ]
+    assert "-r 'HEAD^^'" in g13
+    assert '[[ "${#g13_changes[@]}" -eq 5 ]]' in g13
+    expected_g13_checks = (
+        "${M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE}",
+        "${M4_RUN002_WRAPPER_RELATIVE}",
+        "${M4_RUN002_GATE_RELATIVE}",
+        "tests/test_experiment006_m4_run002_activation_gate.py",
+        "tests/test_experiment006_m4_run002_wrapper.py",
+    )
+    for index, check in enumerate(expected_g13_checks):
+        assert f'g13_changes[{index}]}}" == ' in g13
+        assert check in g13
+    assert g13.count("g13_changes[") == 6
     q7 = custody[
         custody.index("mapfile -t qualification_changes") : custody.index(
             "mapfile -t activation_changes"

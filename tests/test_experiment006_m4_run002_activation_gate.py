@@ -68,6 +68,7 @@ ACTIVATION_RECEIPT_PROVENANCE_ERRATUM = (
 Q7_QUALIFICATION_NAMESPACE_ERRATUM = (
     ROOT / GATE.Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE
 )
+ENDPOINT_AND_Q7_WINDOW_ERRATUM = ROOT / GATE.ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE
 
 
 def _sha256(path: Path) -> str:
@@ -119,7 +120,7 @@ def _host_machine_identity_evidence(
         "governance_commit": governance_commit,
         "host_machine_identity": copy.deepcopy(GATE.EXPECTED_HOST_MACHINE_IDENTITY),
         "observation_scope": GATE.POINT_IN_TIME_FILESYSTEM_SCOPE,
-        "observed_date_utc": "2026-08-18T12:34:52Z",
+        "observed_date_utc": "2026-09-02T12:34:52Z",
         "schema": GATE.HOST_MACHINE_IDENTITY_EVIDENCE_SCHEMA,
         "status": GATE.HOST_MACHINE_IDENTITY_EVIDENCE_STATUS,
         "version": 1,
@@ -260,11 +261,12 @@ def _preactivation(
     prior_active_amendment_3_receipt: Path,
     activation_receipt_provenance_erratum: Path,
     q7_qualification_namespace_erratum: Path,
+    endpoint_and_q7_window_erratum: Path,
 ) -> dict[str, object]:
     return {
         "schema": ("waferqeq.m4-sparse-multicast-run002-preactivation-qualification"),
         "version": 7,
-        "recorded_date_utc": "2026-08-17T12:34:56Z",
+        "recorded_date_utc": "2026-09-02T12:34:56Z",
         "status": "compiler-free-run002-preactivation-passed",
         "source": {
             "branch": "agent/m4-sparse-multicast-v2",
@@ -294,6 +296,10 @@ def _preactivation(
             "q7_qualification_namespace_erratum": _binding(
                 q7_qualification_namespace_erratum,
                 GATE.Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE,
+            ),
+            "endpoint_and_q7_window_erratum": _binding(
+                endpoint_and_q7_window_erratum,
+                GATE.ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE,
             ),
             "amendment_2_receipt": _binding(
                 amendment_2, GATE.AMENDMENT_2_RECEIPT_RELATIVE
@@ -493,7 +499,7 @@ def _preactivation(
             "qualification_namespace": {"series": "q7", "attempt": 8},
             "host_machine_identity_evidence": _host_machine_identity_evidence(),
             "one_shot_state": {
-                "observed_date_utc": "2026-08-17T12:34:54Z",
+                "observed_date_utc": "2026-09-02T12:34:54Z",
                 "observation_scope": GATE.POINT_IN_TIME_FILESYSTEM_SCOPE,
                 "run001_claim": copy.deepcopy(GATE.EXPECTED_RUN001_CLAIM),
                 "run002_claim": copy.deepcopy(GATE.EXPECTED_RUN002_CLAIM_ABSENCE),
@@ -503,8 +509,8 @@ def _preactivation(
             },
             "live_process_census": {
                 "pattern_classes": copy.deepcopy(GATE.EXPECTED_PROCESS_PATTERN_CLASSES),
-                "pre": _census_observation("2026-08-17T12:34:53Z"),
-                "post": _census_observation("2026-08-17T12:34:55Z"),
+                "pre": _census_observation("2026-09-02T12:34:53Z"),
+                "post": _census_observation("2026-09-02T12:34:55Z"),
                 "both_zero_relevant_processes": True,
             },
             "container_bind_contract": _container_bind_contract("a" * 64),
@@ -525,7 +531,7 @@ def _receipt(q3: Path | None, *, active: bool) -> dict[str, object]:
     receipt.update(
         {
             "status": GATE.ACTIVE_STATUS,
-            "freeze_date_utc": "2026-08-19",
+            "freeze_date_utc": "2026-09-02",
             "authority": copy.deepcopy(GATE.ACTIVE_AUTHORITY),
             "owner_approval": copy.deepcopy(GATE.EXPECTED_OWNER_APPROVAL),
             "execution_scope": copy.deepcopy(GATE.ACTIVE_EXECUTION_SCOPE),
@@ -582,6 +588,7 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
     q7_qualification_namespace_erratum = (
         tmp_path / "q7-qualification-namespace-erratum.md"
     )
+    endpoint_and_q7_window_erratum = tmp_path / "endpoint-and-q7-window-erratum.md"
     if active:
         for source, target in (
             (AMENDMENT, amendment),
@@ -638,6 +645,10 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
                 Q7_QUALIFICATION_NAMESPACE_ERRATUM,
                 q7_qualification_namespace_erratum,
             ),
+            (
+                ENDPOINT_AND_Q7_WINDOW_ERRATUM,
+                endpoint_and_q7_window_erratum,
+            ),
         ):
             _copy(source, target)
         _write(
@@ -670,6 +681,7 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
                 prior_active_amendment_3_receipt,
                 activation_receipt_provenance_erratum,
                 q7_qualification_namespace_erratum,
+                endpoint_and_q7_window_erratum,
             ),
         )
     receipt = tmp_path / "receipt.json"
@@ -704,6 +716,7 @@ def _fixture(tmp_path: Path, *, active: bool = True) -> tuple[Path, ...]:
         prior_active_amendment_3_receipt,
         activation_receipt_provenance_erratum,
         q7_qualification_namespace_erratum,
+        endpoint_and_q7_window_erratum,
     )
 
 
@@ -768,6 +781,12 @@ def test_active_exact_run002_receipt_passes(tmp_path: Path) -> None:
     assert result["authority"]["physical_wse3_execution_authorized"] is False
     assert result["q7_qualification_namespace_erratum_sha256"] == (
         GATE.Q7_QUALIFICATION_NAMESPACE_ERRATUM_SHA256
+    )
+    assert result["endpoint_and_q7_window_erratum_sha256"] == (
+        GATE.ENDPOINT_AND_Q7_WINDOW_ERRATUM_SHA256
+    )
+    assert result["execution_scope"]["authorized_host"]["ssh_target"] == (
+        "ubuntu@13.60.31.131"
     )
     record = _record(paths[6])
     assert record["qualification"]["qualification_namespace"] == {
@@ -861,6 +880,13 @@ def test_active_exact_run002_receipt_passes(tmp_path: Path) -> None:
         match="Q7 qualification-namespace erratum identity differs",
     ):
         _validate(paths)
+    _copy(Q7_QUALIFICATION_NAMESPACE_ERRATUM, paths[28])
+    paths[29].write_bytes(b"changed")
+    with pytest.raises(
+        ValueError,
+        match="endpoint and Q7-window erratum identity differs",
+    ):
+        _validate(paths)
 
 
 def test_inactive_receipt_fails_without_any_future_or_dependency_file(
@@ -915,6 +941,7 @@ def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
             tmp_path / "must-not-be-opened-prior-active-amendment3.json",
             tmp_path / "must-not-be-opened-activation-receipt-erratum.md",
             tmp_path / "must-not-be-opened-q7-namespace-erratum.md",
+            tmp_path / "must-not-be-opened-endpoint-window-erratum.md",
         )
 
 
@@ -945,7 +972,7 @@ def test_active_gate_snapshots_every_input_exactly_once(
 
     monkeypatch.setattr(GATE.os, "open", counted_open)
     _validate(paths)
-    assert len(counts) == 49
+    assert len(counts) == 50
     assert set(counts.values()) == {1}
 
 
@@ -1167,6 +1194,16 @@ def test_q3_compiler_observation_fails_closed(tmp_path: Path) -> None:
 
 def test_q4_execution_environment_uses_explicit_host_identity_semantics() -> None:
     environment = GATE.EXPECTED_PREACTIVATION_ENVIRONMENT
+    assert environment["host"] == "ubuntu@13.60.31.131"
+    assert GATE.ACTIVE_EXECUTION_SCOPE["authorized_host"]["ssh_target"] == (
+        "ubuntu@13.60.31.131"
+    )
+    assert GATE.PRIOR_ACTIVE_EXECUTION_SCOPE["authorized_host"]["ssh_target"] == (
+        "ubuntu@16.171.34.189"
+    )
+    assert GATE.INACTIVE_EXECUTION_SCOPE["authorized_host"]["ssh_target"] == (
+        "ubuntu@16.171.34.189"
+    )
     assert "machine_id_sha256" not in environment
     assert environment["host_machine_identity"] == {
         "bytes": 33,
@@ -1512,11 +1549,15 @@ def test_q3_census_uses_exact_wide_process_command(tmp_path: Path) -> None:
 
 
 def test_q3_timestamp_rejects_hour_29(tmp_path: Path) -> None:
+    assert GATE._qualification_timestamp("2026-09-02T00:00:00Z")
+    assert GATE._qualification_timestamp("2026-09-04T23:59:59Z")
+    assert not GATE._qualification_timestamp("2026-09-01T23:59:59Z")
+    assert not GATE._qualification_timestamp("2026-09-05T00:00:00Z")
     paths = _fixture(tmp_path)
     _mutate_q3(
         paths,
         ("qualification", "live_process_census", "post", "observed_date_utc"),
-        "2026-08-17T29:00:00Z",
+        "2026-09-02T29:00:00Z",
     )
     with pytest.raises(ValueError, match="census post timestamp differs"):
         _validate(paths)

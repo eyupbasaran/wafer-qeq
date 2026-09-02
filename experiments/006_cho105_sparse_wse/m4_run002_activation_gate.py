@@ -127,6 +127,10 @@ Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE = (
     "experiments/006_cho105_sparse_wse/"
     "M4_RUN002_Q7_QUALIFICATION_NAMESPACE_ERRATUM_2026-08-19.md"
 )
+ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE = (
+    "experiments/006_cho105_sparse_wse/"
+    "M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM_2026-09-02.md"
+)
 GATE_RELATIVE = "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py"
 WRAPPER_RELATIVE = (
     "experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh"
@@ -275,6 +279,10 @@ Q7_QUALIFICATION_NAMESPACE_ERRATUM_BYTES = 3121
 Q7_QUALIFICATION_NAMESPACE_ERRATUM_SHA256 = (
     "216acf3aaead3c99449568d254628d13d58ffb49ec49b7390ad914f46d6a1a37"
 )
+ENDPOINT_AND_Q7_WINDOW_ERRATUM_BYTES = 2256
+ENDPOINT_AND_Q7_WINDOW_ERRATUM_SHA256 = (
+    "4bacbb1585064d4a59d57b0d83cad26e7554ab855f0bb5a69fd633bfab1c3b33"
+)
 INACTIVE_REPAIR_RECEIPT_BYTES = 9511
 INACTIVE_REPAIR_RECEIPT_SHA256 = (
     "2c219412acb02d5e8e2bb155e773fd930ae828c6891427f06d4b2ad19f0045ec"
@@ -399,6 +407,18 @@ EXPECTED_PRE_ACTIVATION_OBSERVATIONS = {
     "run002_pre_activation": _RUN002_PREACTIVATION_OBSERVATIONS,
 }
 
+_HISTORICAL_AUTHORIZED_HOST = {
+    "ssh_target": "ubuntu@16.171.34.189",
+    "hostname": "ip-172-31-47-234",
+    "machine_id_sha256": (
+        "b6d0813151d41a470e041e230e23b116bed3b452b88798b0fe7774c8b9acb968"
+    ),
+}
+_CURRENT_AUTHORIZED_HOST = {
+    **_HISTORICAL_AUTHORIZED_HOST,
+    "ssh_target": "ubuntu@13.60.31.131",
+}
+
 _BASE_EXECUTION_SCOPE = {
     "campaigns_maximum": 1,
     "campaign_id": "m4-v2-run-002",
@@ -413,13 +433,7 @@ _BASE_EXECUTION_SCOPE = {
     "fresh_campaign_root_required": True,
     "machine_global_claim_required": True,
     "overwrite_allowed": False,
-    "authorized_host": {
-        "ssh_target": "ubuntu@16.171.34.189",
-        "hostname": "ip-172-31-47-234",
-        "machine_id_sha256": (
-            "b6d0813151d41a470e041e230e23b116bed3b452b88798b0fe7774c8b9acb968"
-        ),
-    },
+    "authorized_host": _HISTORICAL_AUTHORIZED_HOST,
     "compile": {
         "cslc_invocations_exactly": 1,
         "compiled_tree_audit_invocations_exactly": 1,
@@ -464,12 +478,16 @@ _BASE_EXECUTION_SCOPE = {
     },
 }
 INACTIVE_EXECUTION_SCOPE = _BASE_EXECUTION_SCOPE
-ACTIVE_EXECUTION_SCOPE = {
+PRIOR_ACTIVE_EXECUTION_SCOPE = {
     **_BASE_EXECUTION_SCOPE,
     "retained": {
         **_BASE_EXECUTION_SCOPE["retained"],
         "conditionally_authorized": True,
     },
+}
+ACTIVE_EXECUTION_SCOPE = {
+    **PRIOR_ACTIVE_EXECUTION_SCOPE,
+    "authorized_host": _CURRENT_AUTHORIZED_HOST,
 }
 
 INACTIVE_CLAIM_BOUNDARY = (
@@ -517,7 +535,7 @@ EXPECTED_HOST_MACHINE_IDENTITY = {
 }
 
 EXPECTED_PREACTIVATION_ENVIRONMENT = {
-    "host": "ubuntu@16.171.34.189",
+    "host": "ubuntu@13.60.31.131",
     "hostname": "ip-172-31-47-234",
     "host_machine_identity": EXPECTED_HOST_MACHINE_IDENTITY,
     "sdk_artifact_path": (
@@ -1041,6 +1059,11 @@ KNOWN_Q7_QUALIFICATION_NAMESPACE_ERRATUM_BINDING = {
     "sha256": Q7_QUALIFICATION_NAMESPACE_ERRATUM_SHA256,
     "bytes": Q7_QUALIFICATION_NAMESPACE_ERRATUM_BYTES,
 }
+KNOWN_ENDPOINT_AND_Q7_WINDOW_ERRATUM_BINDING = {
+    "path": ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE,
+    "sha256": ENDPOINT_AND_Q7_WINDOW_ERRATUM_SHA256,
+    "bytes": ENDPOINT_AND_Q7_WINDOW_ERRATUM_BYTES,
+}
 KNOWN_INACTIVE_REPAIR_RECEIPT_BINDING = {
     "path": RECEIPT_RELATIVE,
     "sha256": INACTIVE_REPAIR_RECEIPT_SHA256,
@@ -1174,7 +1197,7 @@ def _qualification_timestamp(value: object) -> bool:
     return (
         type(value) is str
         and re.fullmatch(
-            r"2026-08-(?:1[7-9]|2[0-9]|3[01])T(?:[01][0-9]|2[0-3]):"
+            r"2026-09-(?:0[2-4])T(?:[01][0-9]|2[0-3]):"
             r"[0-5][0-9]:[0-5][0-9]Z",
             value,
         )
@@ -1308,7 +1331,7 @@ def _validate_prior_active_amendment_3(
         raise ValueError("prior Amendment 3 authority differs")
     if not _typed_equal(record.get("owner_approval"), EXPECTED_OWNER_APPROVAL):
         raise ValueError("prior Amendment 3 owner approval differs")
-    if not _typed_equal(record.get("execution_scope"), ACTIVE_EXECUTION_SCOPE):
+    if not _typed_equal(record.get("execution_scope"), PRIOR_ACTIVE_EXECUTION_SCOPE):
         raise ValueError("prior Amendment 3 execution scope differs")
     if record.get("claim_boundary") != ACTIVE_CLAIM_BOUNDARY:
         raise ValueError("prior Amendment 3 claim boundary differs")
@@ -1445,7 +1468,7 @@ def _validate_receipt(record: dict[str, Any]) -> dict[str, Any]:
     freeze_date = record.get("freeze_date_utc")
     if (
         type(freeze_date) is not str
-        or re.fullmatch(r"2026-08-(?:19|2[0-9]|3[01])", freeze_date) is None
+        or re.fullmatch(r"2026-09-(?:0[2-4])", freeze_date) is None
     ):
         raise ValueError("activation-repair freeze date differs")
     if not _typed_equal(record.get("authority"), ACTIVE_AUTHORITY):
@@ -2070,6 +2093,7 @@ def _validate_preactivation(
     prior_active_amendment_3_receipt_snapshot: _Snapshot,
     activation_receipt_provenance_erratum_snapshot: _Snapshot,
     q7_qualification_namespace_erratum_snapshot: _Snapshot,
+    endpoint_and_q7_window_erratum_snapshot: _Snapshot,
 ) -> str:
     if set(record) != {
         "schema",
@@ -2154,6 +2178,10 @@ def _validate_preactivation(
         "q7_qualification_namespace_erratum": _file_binding(
             q7_qualification_namespace_erratum_snapshot,
             Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE,
+        ),
+        "endpoint_and_q7_window_erratum": _file_binding(
+            endpoint_and_q7_window_erratum_snapshot,
+            ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE,
         ),
         "amendment_2_receipt": _file_binding(
             amendment_2_snapshot, AMENDMENT_2_RECEIPT_RELATIVE
@@ -2554,6 +2582,7 @@ def validate_activation(
     prior_active_amendment_3_receipt_path: Path,
     activation_receipt_provenance_erratum_path: Path,
     q7_qualification_namespace_erratum_path: Path,
+    endpoint_and_q7_window_erratum_path: Path,
 ) -> dict[str, Any]:
     receipt_snapshot = _snapshot(receipt_path)
     receipt = _strict_json(receipt_snapshot, "activation receipt")
@@ -2655,6 +2684,9 @@ def validate_activation(
     )
     q7_qualification_namespace_erratum_snapshot = _snapshot(
         q7_qualification_namespace_erratum_path
+    )
+    endpoint_and_q7_window_erratum_snapshot = _snapshot(
+        endpoint_and_q7_window_erratum_path
     )
     preactivation_snapshot = _snapshot(preactivation_qualification_path)
 
@@ -2867,6 +2899,11 @@ def validate_activation(
         KNOWN_Q7_QUALIFICATION_NAMESPACE_ERRATUM_BINDING,
         "Q7 qualification-namespace erratum",
     )
+    _identity(
+        endpoint_and_q7_window_erratum_snapshot,
+        KNOWN_ENDPOINT_AND_Q7_WINDOW_ERRATUM_BINDING,
+        "endpoint and Q7-window erratum",
+    )
     if not _typed_equal(
         bindings["activation_receipt_provenance_erratum"],
         _file_binding(
@@ -2953,6 +2990,9 @@ def validate_activation(
         q7_qualification_namespace_erratum_snapshot=(
             q7_qualification_namespace_erratum_snapshot
         ),
+        endpoint_and_q7_window_erratum_snapshot=(
+            endpoint_and_q7_window_erratum_snapshot
+        ),
     )
     if bindings["governance_commit"] != governance_commit:
         raise ValueError("governance commit binding differs")
@@ -2971,6 +3011,9 @@ def validate_activation(
         ),
         "q7_qualification_namespace_erratum_sha256": (
             q7_qualification_namespace_erratum_snapshot.sha256
+        ),
+        "endpoint_and_q7_window_erratum_sha256": (
+            endpoint_and_q7_window_erratum_snapshot.sha256
         ),
         "preactivation_qualification_sha256": preactivation_snapshot.sha256,
         "run001_failure_closure_sha256": closure_snapshot.sha256,
@@ -3035,6 +3078,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--q7-qualification-namespace-erratum", type=Path, required=True
     )
+    parser.add_argument(
+        "--endpoint-and-q7-window-erratum", type=Path, required=True
+    )
     parser.add_argument("--output", type=Path)
     return parser.parse_args()
 
@@ -3086,6 +3132,7 @@ def main() -> None:
         args.prior_active_amendment_3_receipt,
         args.activation_receipt_provenance_erratum,
         args.q7_qualification_namespace_erratum,
+        args.endpoint_and_q7_window_erratum,
     )
     rendered = json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n"
     if args.output is not None:
