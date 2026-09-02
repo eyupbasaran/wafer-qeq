@@ -89,6 +89,7 @@ readonly RUN002_G9_COMMIT="dc5edbaebec3151d7119dafee37e8c8fcf335d0f"
 readonly RUN002_G10_COMMIT="9c9208687b6f377d855f7837e2ad085b07461769"
 readonly RUN002_G11_COMMIT="46a24df40d176eef849b004d0426399073ddb784"
 readonly RUN002_G12_COMMIT="4082134d8c6b6a0137ae0dfb898d2bf026eb7d5e"
+readonly RUN002_G13_COMMIT="63b7b66052e047fbe867e852560dc030b9d99f19"
 readonly PRIOR_RUN002_QUALIFICATION_COMMIT="94c00328a26a76a4ec13343b7e7492a39ca18208"
 readonly PRIOR_RUN002_ACTIVATION_COMMIT="128bb33412f4cc786632f992ce5e0edcda8d742d"
 readonly RUN001_CLAIM_SHA256="6e05d336f8408dded17182d38b6287953a559347db5893e0accdbc4cd3e45346"
@@ -107,6 +108,11 @@ readonly ACTIVE_AMENDMENT_3_RECEIPT_SHA256="6df08c80c370e9320520ad2fa257e1c1862c
 readonly ACTIVE_AMENDMENT_3_RECEIPT_BYTES=5329
 readonly INACTIVE_ACTIVATION_REPAIR_RECEIPT_SHA256="2c219412acb02d5e8e2bb155e773fd930ae828c6891427f06d4b2ad19f0045ec"
 readonly INACTIVE_ACTIVATION_REPAIR_RECEIPT_BYTES=9511
+readonly HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_SHA256="2c219412acb02d5e8e2bb155e773fd930ae828c6891427f06d4b2ad19f0045ec"
+readonly HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_BYTES=9511
+readonly HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_GIT_BLOB="a8b15ccbbdf506056cc1272c63871691b71b6053"
+readonly POST_ACTIVATION_TEST_FIXTURE_ERRATUM_SHA256="e2866465e926a731e2bc620fc3003053d519fe3b82e35117724e8804ea6d045d"
+readonly POST_ACTIVATION_TEST_FIXTURE_ERRATUM_BYTES=3877
 readonly M4_AMENDMENT_1_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_1.md"
 readonly M4_AMENDMENT_1_FREEZE_RELATIVE="provenance/protocol_freezes/m4_sparse_multicast_amendment_1_freeze_v1.json"
 readonly M4_AMENDMENT_2_RELATIVE="experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_2.md"
@@ -119,6 +125,8 @@ readonly M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/qualificatio
 readonly M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE="experiments/006_cho105_sparse_wse/M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_2026-08-19.md"
 readonly M4_RUN002_Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE="experiments/006_cho105_sparse_wse/M4_RUN002_Q7_QUALIFICATION_NAMESPACE_ERRATUM_2026-08-19.md"
 readonly M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE="experiments/006_cho105_sparse_wse/M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM_2026-09-02.md"
+readonly M4_RUN002_POST_ACTIVATION_TEST_FIXTURE_ERRATUM_RELATIVE="experiments/006_cho105_sparse_wse/M4_RUN002_POST_ACTIVATION_TEST_FIXTURE_ERRATUM_2026-09-02.md"
+readonly M4_RUN002_HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE="tests/fixtures/m4_run002_activation_repair_g13_63b7b66052e0_inactive_v1.json"
 readonly M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE="experiments/006_cho105_sparse_wse/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_2026-08-17.md"
 readonly M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_run002_q3_attempt001_failure_closure_v1.json"
 readonly M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_run002_q4_attempt002_mount_probe_failure_closure_v1.json"
@@ -148,6 +156,7 @@ readonly M4_RUN002_HOME_CONTAINMENT_SEMANTICS_ERRATUM_TEST_RELATIVE="tests/test_
 readonly M4_RUN002_RUN001_REPLAY_ISOLATION_SEMANTICS_ERRATUM_TEST_RELATIVE="tests/test_experiment006_m4_run002_run001_replay_isolation_semantics_erratum.py"
 readonly M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_TEST_RELATIVE="tests/test_experiment006_m4_run002_container_machine_id_semantics_erratum.py"
 readonly M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE="tests/test_experiment006_m4_run002_activation_receipt_provenance_erratum.py"
+readonly M4_RUN002_POST_ACTIVATION_FOCUSED_SUITE_TEST_RELATIVE="tests/test_experiment006_m4_run002_post_activation_focused_suite.py"
 readonly M4_RUN001_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_v2_run001_failure_closure_v1.json"
 readonly M4_RUN001_ARCHIVE_MANIFEST_RELATIVE="provenance/m4/run001-evidence/m4_v2_run001_failure_archive_manifest_v1.json"
 readonly M4_RUN001_FAILURE_VERIFIER_V1_RELATIVE="tools/verify_m4_v2_run001_failure_closure.py"
@@ -643,9 +652,12 @@ verify_git_custody() {
   local g11_changes=()
   local g12_changes=()
   local g13_changes=()
+  local g14_changes=()
   local qualification_changes=()
   local active_receipt_digest active_receipt_size blob custody_result digest
+  local historical_fixture_digest historical_fixture_size
   local governance_commit historical_blob historical_size qualification_commit
+  local post_activation_erratum_digest post_activation_erratum_size
   local repair_receipt_digest repair_receipt_size revision
   [[ "$(git -C "${repo_root}" rev-parse --show-toplevel)" == "${repo_root}" ]] \
     || return 1
@@ -665,47 +677,50 @@ verify_git_custody() {
   git -C "${repo_root}" merge-base --is-ancestor \
     "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" HEAD \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^^^^^^')" == \
       "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^^^^^')" == \
       "${RUN002_G3_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^^^^')" == \
       "${RUN002_G4_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^^^')" == \
       "${RUN002_G4R_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^^')" == \
       "${RUN002_G5_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^^')" == \
       "${RUN002_G6_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^^')" == \
       "${RUN002_G7_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^^')" == \
       "${RUN002_G8_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^^')" == \
       "${RUN002_G9_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^^')" == \
       "${RUN002_G10_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^^')" == \
       "${PRIOR_RUN002_QUALIFICATION_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^^')" == \
       "${PRIOR_RUN002_ACTIVATION_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^')" == \
       "${RUN002_G11_COMMIT}" ]] \
     || return 1
-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
       "${RUN002_G12_COMMIT}" ]] \
+    || return 1
+  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
+      "${RUN002_G13_COMMIT}" ]] \
     || return 1
   governance_commit="$(git -C "${repo_root}" rev-parse 'HEAD^^')" \
     || return 1
@@ -736,7 +751,7 @@ verify_git_custody() {
   done
   for revision in \
     "${PRIOR_RUN002_ACTIVATION_COMMIT}" "${RUN002_G11_COMMIT}" \
-    "${RUN002_G12_COMMIT}" \
+    "${RUN002_G12_COMMIT}" "${RUN002_G13_COMMIT}" \
     "${governance_commit}" \
     "${qualification_commit}" HEAD; do
     blob="$(
@@ -753,8 +768,8 @@ verify_git_custody() {
       || return 1
   done
   for revision in \
-    "${RUN002_G11_COMMIT}" "${RUN002_G12_COMMIT}" "${governance_commit}" \
-    "${qualification_commit}"; do
+    "${RUN002_G11_COMMIT}" "${RUN002_G12_COMMIT}" "${RUN002_G13_COMMIT}" \
+    "${governance_commit}" "${qualification_commit}"; do
     blob="$(
       git -C "${repo_root}" rev-parse \
         "${revision}:${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}"
@@ -770,6 +785,46 @@ verify_git_custody() {
       "${INACTIVE_ACTIVATION_REPAIR_RECEIPT_SHA256}" ]] \
       || return 1
   done
+  blob="$(
+    git -C "${repo_root}" rev-parse \
+      "${RUN002_G13_COMMIT}:${M4_RUN002_ACTIVATION_REPAIR_RECEIPT_RELATIVE}"
+  )" || return 1
+  [[ "${blob}" == "${HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_GIT_BLOB}" ]] \
+    || return 1
+  historical_size="$(git -C "${repo_root}" cat-file -s "${blob}")" \
+    || return 1
+  [[ "${historical_size}" == \
+      "${HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_BYTES}" ]] \
+    || return 1
+  digest="$(git -C "${repo_root}" cat-file blob "${blob}" | sha256sum)" \
+    || return 1
+  [[ "${digest%% *}" == \
+      "${HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_SHA256}" ]] \
+    || return 1
+  historical_fixture_size="$(stat -c '%s' -- \
+    "${repo_root}/${M4_RUN002_HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE}")" \
+    || return 1
+  [[ "${historical_fixture_size}" == \
+      "${HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_BYTES}" ]] \
+    || return 1
+  historical_fixture_digest="$(sha256sum -- \
+    "${repo_root}/${M4_RUN002_HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE}")" \
+    || return 1
+  [[ "${historical_fixture_digest%% *}" == \
+      "${HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_SHA256}" ]] \
+    || return 1
+  post_activation_erratum_size="$(stat -c '%s' -- \
+    "${repo_root}/${M4_RUN002_POST_ACTIVATION_TEST_FIXTURE_ERRATUM_RELATIVE}")" \
+    || return 1
+  [[ "${post_activation_erratum_size}" == \
+      "${POST_ACTIVATION_TEST_FIXTURE_ERRATUM_BYTES}" ]] \
+    || return 1
+  post_activation_erratum_digest="$(sha256sum -- \
+    "${repo_root}/${M4_RUN002_POST_ACTIVATION_TEST_FIXTURE_ERRATUM_RELATIVE}")" \
+    || return 1
+  [[ "${post_activation_erratum_digest%% *}" == \
+      "${POST_ACTIVATION_TEST_FIXTURE_ERRATUM_SHA256}" ]] \
+    || return 1
   active_receipt_digest="$(
     sha256sum -- "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}"
   )" || return 1
@@ -800,7 +855,7 @@ verify_git_custody() {
       "status=active-repair-receipt-custody-verified" ]] \
     || return 1
   mapfile -t g4_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^^^^^^' \
       | sort
   )
   [[ "${#g4_changes[@]}" -eq 7 ]] \
@@ -820,7 +875,7 @@ verify_git_custody() {
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t g4r_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^^^^^' \
       | sort
   )
   [[ "${#g4r_changes[@]}" -eq 4 ]] \
@@ -834,7 +889,7 @@ verify_git_custody() {
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t g5_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^^^^' \
       | sort
   )
   [[ "${#g5_changes[@]}" -eq 9 ]] \
@@ -858,7 +913,7 @@ verify_git_custody() {
       "${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V1_RELATIVE}" ]] \
     || return 1
   mapfile -t g6_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^^^' \
       | sort
   )
   [[ "${#g6_changes[@]}" -eq 11 ]] \
@@ -886,7 +941,7 @@ verify_git_custody() {
       "${M4_RUN002_Q4_ATTEMPT003_FAILURE_VERIFIER_RELATIVE}" ]] \
     || return 1
   mapfile -t g7_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^^' \
       | sort
   )
   [[ "${#g7_changes[@]}" -eq 9 ]] \
@@ -910,7 +965,7 @@ verify_git_custody() {
       "${M4_RUN002_Q4_ATTEMPT004_FAILURE_VERIFIER_RELATIVE}" ]] \
     || return 1
   mapfile -t g8_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^^' \
       | sort
   )
   [[ "${#g8_changes[@]}" -eq 10 ]] \
@@ -936,7 +991,7 @@ verify_git_custody() {
       "${M4_RUN001_FAILURE_VERIFIER_V2_RELATIVE}" ]] \
     || return 1
   mapfile -t g9_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^^' \
       | sort
   )
   [[ "${#g9_changes[@]}" -eq 9 ]] \
@@ -960,7 +1015,7 @@ verify_git_custody() {
       "${M4_RUN002_Q4_ATTEMPT006_FAILURE_VERIFIER_RELATIVE}" ]] \
     || return 1
   mapfile -t g10_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^^' \
       | sort
   )
   [[ "${#g10_changes[@]}" -eq 4 ]] \
@@ -974,21 +1029,21 @@ verify_git_custody() {
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t prior_qualification_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^'
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^^'
   )
   [[ "${#prior_qualification_changes[@]}" -eq 1 ]] \
     && [[ "${prior_qualification_changes[0]}" == \
       "${M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION_RELATIVE}" ]] \
     || return 1
   mapfile -t prior_activation_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^'
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^^'
   )
   [[ "${#prior_activation_changes[@]}" -eq 1 ]] \
     && [[ "${prior_activation_changes[0]}" == \
       "${M4_AMENDMENT_3_FREEZE_RELATIVE}" ]] \
     || return 1
   mapfile -t g11_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^^' \
       | sort
   )
   [[ "${#g11_changes[@]}" -eq 9 ]] \
@@ -1012,7 +1067,7 @@ verify_git_custody() {
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t g12_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^^' \
       | sort
   )
   [[ "${#g12_changes[@]}" -eq 5 ]] \
@@ -1028,7 +1083,7 @@ verify_git_custody() {
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t g13_changes < <(
-    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^' \
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^' \
       | sort
   )
   [[ "${#g13_changes[@]}" -eq 5 ]] \
@@ -1041,6 +1096,28 @@ verify_git_custody() {
     && [[ "${g13_changes[3]}" == \
       "tests/test_experiment006_m4_run002_activation_gate.py" ]] \
     && [[ "${g13_changes[4]}" == \
+      "tests/test_experiment006_m4_run002_wrapper.py" ]] \
+    || return 1
+  mapfile -t g14_changes < <(
+    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^' \
+      | sort
+  )
+  [[ "${#g14_changes[@]}" -eq 8 ]] \
+    && [[ "${g14_changes[0]}" == \
+      "${M4_RUN002_POST_ACTIVATION_TEST_FIXTURE_ERRATUM_RELATIVE}" ]] \
+    && [[ "${g14_changes[1]}" == \
+      "${M4_RUN002_WRAPPER_RELATIVE}" ]] \
+    && [[ "${g14_changes[2]}" == \
+      "${M4_RUN002_GATE_RELATIVE}" ]] \
+    && [[ "${g14_changes[3]}" == \
+      "${M4_RUN002_HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE}" ]] \
+    && [[ "${g14_changes[4]}" == \
+      "tests/test_experiment006_m4_run002_activation_gate.py" ]] \
+    && [[ "${g14_changes[5]}" == \
+      "${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE}" ]] \
+    && [[ "${g14_changes[6]}" == \
+      "${M4_RUN002_POST_ACTIVATION_FOCUSED_SUITE_TEST_RELATIVE}" ]] \
+    && [[ "${g14_changes[7]}" == \
       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
     || return 1
   mapfile -t qualification_changes < <(
@@ -1176,6 +1253,8 @@ pre_run_sources=(
   "${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE}"
   "${M4_RUN002_Q7_QUALIFICATION_NAMESPACE_ERRATUM_RELATIVE}"
   "${M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE}"
+  "${M4_RUN002_POST_ACTIVATION_TEST_FIXTURE_ERRATUM_RELATIVE}"
+  "${M4_RUN002_HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE}"
   "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}"
   "${M4_RUN002_Q4_ATTEMPT002_FAILURE_CLOSURE_RELATIVE}"
   "${M4_RUN002_Q4_ATTEMPT002_FAILURE_VERIFIER_V1_RELATIVE}"
@@ -1241,6 +1320,7 @@ pre_run_sources=(
   "${M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE_TEST_RELATIVE}"
   "${M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_TEST_RELATIVE}"
   "${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE}"
+  "${M4_RUN002_POST_ACTIVATION_FOCUSED_SUITE_TEST_RELATIVE}"
   "tests/test_experiment006_m4_run002_wrapper.py"
 )
 readonly -a pre_run_sources
@@ -2026,6 +2106,14 @@ verify_invocation_references() {
     "${repo_root}/${M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE}" \
     "${invocation_root}/M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM.md" \
     || die "Invocation endpoint and Q7-window erratum copy changed."
+  cmp -s -- \
+    "${repo_root}/${M4_RUN002_POST_ACTIVATION_TEST_FIXTURE_ERRATUM_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_POST_ACTIVATION_TEST_FIXTURE_ERRATUM.md" \
+    || die "Invocation post-activation test-fixture erratum copy changed."
+  cmp -s -- \
+    "${repo_root}/${M4_RUN002_HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE.json" \
+    || die "Invocation historical G13 inactive-repair fixture copy changed."
   cmp -s -- "${repo_root}/${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" \
     "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md" \
     || die "Invocation container-bind repair addendum copy changed."
@@ -2115,6 +2203,10 @@ verify_invocation_references() {
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.py" \
     || die "Invocation activation-receipt provenance erratum test copy changed."
   cmp -s -- \
+    "${repo_root}/${M4_RUN002_POST_ACTIVATION_FOCUSED_SUITE_TEST_RELATIVE}" \
+    "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_POST_ACTIVATION_FOCUSED_SUITE.py" \
+    || die "Invocation post-activation focused-suite regression copy changed."
+  cmp -s -- \
     "${repo_root}/${M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION_RELATIVE}" \
     "${invocation_root}/M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION.json" \
     || die "Invocation prior preactivation-qualification copy changed."
@@ -2197,6 +2289,12 @@ prepare_invocation() {
   cp -- \
     "${repo_root}/${M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE}" \
     "${invocation_root}/M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM.md"
+  cp -- \
+    "${repo_root}/${M4_RUN002_POST_ACTIVATION_TEST_FIXTURE_ERRATUM_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_POST_ACTIVATION_TEST_FIXTURE_ERRATUM.md"
+  cp -- \
+    "${repo_root}/${M4_RUN002_HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE}" \
+    "${invocation_root}/M4_RUN002_HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE.json"
   cp -- "${repo_root}/${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" \
     "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md"
   cp -- "${repo_root}/${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}" \
@@ -2256,6 +2354,9 @@ prepare_invocation() {
   cp -- \
     "${repo_root}/${M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_TEST_RELATIVE}" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.py"
+  cp -- \
+    "${repo_root}/${M4_RUN002_POST_ACTIVATION_FOCUSED_SUITE_TEST_RELATIVE}" \
+    "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_POST_ACTIVATION_FOCUSED_SUITE.py"
   cp -- "${repo_root}/${M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION_RELATIVE}" \
     "${invocation_root}/M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION.json"
   cp -- "${repo_root}/${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}" \
@@ -2298,6 +2399,8 @@ prepare_invocation() {
     "${invocation_root}/M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.md" \
     "${invocation_root}/M4_RUN002_Q7_QUALIFICATION_NAMESPACE_ERRATUM.md" \
     "${invocation_root}/M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM.md" \
+    "${invocation_root}/M4_RUN002_POST_ACTIVATION_TEST_FIXTURE_ERRATUM.md" \
+    "${invocation_root}/M4_RUN002_HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE.json" \
     "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md" \
     "${invocation_root}/M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json" \
     "${invocation_root}/M4_RUN002_Q4_ATTEMPT002_MOUNT_PROBE_FAILURE_CLOSURE.json" \
@@ -2327,6 +2430,7 @@ prepare_invocation() {
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_Q4_ATTEMPT006_FAILURE_CLOSURE.py" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM.py" \
     "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM.py" \
+    "${invocation_root}/TEST_EXPERIMENT006_M4_RUN002_POST_ACTIVATION_FOCUSED_SUITE.py" \
     "${invocation_root}/M4_RUN002_PRIOR_PREACTIVATION_QUALIFICATION.json" \
     "${invocation_root}/M4_RUN002_PREACTIVATION_QUALIFICATION.json" \
     "${invocation_root}/M4_RUN001_FAILURE_CLOSURE.json" \

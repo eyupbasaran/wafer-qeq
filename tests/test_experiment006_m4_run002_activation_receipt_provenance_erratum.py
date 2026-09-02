@@ -11,8 +11,8 @@ ERRATUM = (
     "M4_RUN002_ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_2026-08-19.md"
 )
 REPAIR_RECEIPT = (
-    ROOT / "provenance/protocol_freezes/"
-    "m4_sparse_multicast_run002_activation_repair_v1.json"
+    ROOT / "tests/fixtures/"
+    "m4_run002_activation_repair_g13_63b7b66052e0_inactive_v1.json"
 )
 
 ERRATUM_BYTES = 4102

@@ -131,6 +131,14 @@ ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE = (
     "experiments/006_cho105_sparse_wse/"
     "M4_RUN002_ENDPOINT_AND_Q7_WINDOW_ERRATUM_2026-09-02.md"
 )
+POST_ACTIVATION_TEST_FIXTURE_ERRATUM_RELATIVE = (
+    "experiments/006_cho105_sparse_wse/"
+    "M4_RUN002_POST_ACTIVATION_TEST_FIXTURE_ERRATUM_2026-09-02.md"
+)
+HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE = (
+    "tests/fixtures/"
+    "m4_run002_activation_repair_g13_63b7b66052e0_inactive_v1.json"
+)
 GATE_RELATIVE = "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py"
 WRAPPER_RELATIVE = (
     "experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh"
@@ -156,6 +164,7 @@ GOVERNANCE_TEST_RELATIVES = [
     "tests/test_experiment006_m4_run002_q4_attempt006_failure_closure.py",
     "tests/test_experiment006_m4_run002_container_machine_id_semantics_erratum.py",
     "tests/test_experiment006_m4_run002_activation_receipt_provenance_erratum.py",
+    "tests/test_experiment006_m4_run002_post_activation_focused_suite.py",
     "tests/test_experiment006_m4_run002_wrapper.py",
 ]
 RECEIPT_RELATIVE = (
@@ -283,6 +292,20 @@ ENDPOINT_AND_Q7_WINDOW_ERRATUM_BYTES = 2256
 ENDPOINT_AND_Q7_WINDOW_ERRATUM_SHA256 = (
     "4bacbb1585064d4a59d57b0d83cad26e7554ab855f0bb5a69fd633bfab1c3b33"
 )
+POST_ACTIVATION_TEST_FIXTURE_ERRATUM_BYTES = 3877
+POST_ACTIVATION_TEST_FIXTURE_ERRATUM_SHA256 = (
+    "e2866465e926a731e2bc620fc3003053d519fe3b82e35117724e8804ea6d045d"
+)
+HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_BYTES = 9511
+HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_SHA256 = (
+    "2c219412acb02d5e8e2bb155e773fd930ae828c6891427f06d4b2ad19f0045ec"
+)
+HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_GIT_BLOB = (
+    "a8b15ccbbdf506056cc1272c63871691b71b6053"
+)
+HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_SOURCE_COMMIT = (
+    "63b7b66052e047fbe867e852560dc030b9d99f19"
+)
 INACTIVE_REPAIR_RECEIPT_BYTES = 9511
 INACTIVE_REPAIR_RECEIPT_SHA256 = (
     "2c219412acb02d5e8e2bb155e773fd930ae828c6891427f06d4b2ad19f0045ec"
@@ -362,6 +385,12 @@ CONTAINER_MACHINE_ID_SEMANTICS_ERRATUM_PATH = (
 )
 ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_PATH = (
     REPOSITORY_ROOT / ACTIVATION_RECEIPT_PROVENANCE_ERRATUM_RELATIVE
+)
+POST_ACTIVATION_TEST_FIXTURE_ERRATUM_PATH = (
+    REPOSITORY_ROOT / POST_ACTIVATION_TEST_FIXTURE_ERRATUM_RELATIVE
+)
+HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_PATH = (
+    REPOSITORY_ROOT / HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE
 )
 
 _AUTHORITY_KEYS = (
@@ -1063,6 +1092,16 @@ KNOWN_ENDPOINT_AND_Q7_WINDOW_ERRATUM_BINDING = {
     "path": ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE,
     "sha256": ENDPOINT_AND_Q7_WINDOW_ERRATUM_SHA256,
     "bytes": ENDPOINT_AND_Q7_WINDOW_ERRATUM_BYTES,
+}
+KNOWN_POST_ACTIVATION_TEST_FIXTURE_ERRATUM_BINDING = {
+    "path": POST_ACTIVATION_TEST_FIXTURE_ERRATUM_RELATIVE,
+    "sha256": POST_ACTIVATION_TEST_FIXTURE_ERRATUM_SHA256,
+    "bytes": POST_ACTIVATION_TEST_FIXTURE_ERRATUM_BYTES,
+}
+KNOWN_HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_BINDING = {
+    "path": HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE,
+    "sha256": HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_SHA256,
+    "bytes": HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_BYTES,
 }
 KNOWN_INACTIVE_REPAIR_RECEIPT_BINDING = {
     "path": RECEIPT_RELATIVE,
@@ -2094,6 +2133,8 @@ def _validate_preactivation(
     activation_receipt_provenance_erratum_snapshot: _Snapshot,
     q7_qualification_namespace_erratum_snapshot: _Snapshot,
     endpoint_and_q7_window_erratum_snapshot: _Snapshot,
+    post_activation_test_fixture_erratum_snapshot: _Snapshot,
+    historical_g13_inactive_repair_fixture_snapshot: _Snapshot,
 ) -> str:
     if set(record) != {
         "schema",
@@ -2182,6 +2223,14 @@ def _validate_preactivation(
         "endpoint_and_q7_window_erratum": _file_binding(
             endpoint_and_q7_window_erratum_snapshot,
             ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE,
+        ),
+        "post_activation_test_fixture_erratum": _file_binding(
+            post_activation_test_fixture_erratum_snapshot,
+            POST_ACTIVATION_TEST_FIXTURE_ERRATUM_RELATIVE,
+        ),
+        "historical_g13_inactive_activation_repair_fixture": _file_binding(
+            historical_g13_inactive_repair_fixture_snapshot,
+            HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE,
         ),
         "amendment_2_receipt": _file_binding(
             amendment_2_snapshot, AMENDMENT_2_RECEIPT_RELATIVE
@@ -2688,6 +2737,12 @@ def validate_activation(
     endpoint_and_q7_window_erratum_snapshot = _snapshot(
         endpoint_and_q7_window_erratum_path
     )
+    post_activation_test_fixture_erratum_snapshot = _snapshot(
+        POST_ACTIVATION_TEST_FIXTURE_ERRATUM_PATH
+    )
+    historical_g13_inactive_repair_fixture_snapshot = _snapshot(
+        HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_PATH
+    )
     preactivation_snapshot = _snapshot(preactivation_qualification_path)
 
     _identity(amendment_snapshot, KNOWN_AMENDMENT_3_BINDING, "Amendment 3")
@@ -2904,6 +2959,16 @@ def validate_activation(
         KNOWN_ENDPOINT_AND_Q7_WINDOW_ERRATUM_BINDING,
         "endpoint and Q7-window erratum",
     )
+    _identity(
+        post_activation_test_fixture_erratum_snapshot,
+        KNOWN_POST_ACTIVATION_TEST_FIXTURE_ERRATUM_BINDING,
+        "post-activation test-fixture erratum",
+    )
+    _identity(
+        historical_g13_inactive_repair_fixture_snapshot,
+        KNOWN_HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_BINDING,
+        "historical G13 inactive activation-repair fixture",
+    )
     if not _typed_equal(
         bindings["activation_receipt_provenance_erratum"],
         _file_binding(
@@ -2993,6 +3058,12 @@ def validate_activation(
         endpoint_and_q7_window_erratum_snapshot=(
             endpoint_and_q7_window_erratum_snapshot
         ),
+        post_activation_test_fixture_erratum_snapshot=(
+            post_activation_test_fixture_erratum_snapshot
+        ),
+        historical_g13_inactive_repair_fixture_snapshot=(
+            historical_g13_inactive_repair_fixture_snapshot
+        ),
     )
     if bindings["governance_commit"] != governance_commit:
         raise ValueError("governance commit binding differs")
@@ -3003,6 +3074,7 @@ def validate_activation(
         "status": "activation-gate-passed",
         "campaign_id": "m4-v2-run-002",
         "receipt_sha256": receipt_snapshot.sha256,
+        "current_active_activation_receipt_sha256": receipt_snapshot.sha256,
         "prior_active_amendment_3_receipt_sha256": (
             prior_active_amendment_3_receipt_snapshot.sha256
         ),
@@ -3014,6 +3086,12 @@ def validate_activation(
         ),
         "endpoint_and_q7_window_erratum_sha256": (
             endpoint_and_q7_window_erratum_snapshot.sha256
+        ),
+        "post_activation_test_fixture_erratum_sha256": (
+            post_activation_test_fixture_erratum_snapshot.sha256
+        ),
+        "historical_g13_inactive_activation_repair_fixture_sha256": (
+            historical_g13_inactive_repair_fixture_snapshot.sha256
         ),
         "preactivation_qualification_sha256": preactivation_snapshot.sha256,
         "run001_failure_closure_sha256": closure_snapshot.sha256,

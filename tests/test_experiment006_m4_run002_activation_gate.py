@@ -24,7 +24,9 @@ AMENDMENT = (
 AMENDMENT_2_RECEIPT = (
     ROOT / "provenance/protocol_freezes/m4_sparse_multicast_amendment_2_freeze_v1.json"
 )
-ACTUAL_INACTIVE_REPAIR_RECEIPT = ROOT / GATE.RECEIPT_RELATIVE
+HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE = (
+    ROOT / GATE.HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE
+)
 PRIOR_ACTIVE_AMENDMENT_3_RECEIPT = ROOT / GATE.AMENDMENT_3_RECEIPT_RELATIVE
 CLOSURE = ROOT / "provenance/m4/m4_v2_run001_failure_closure_v1.json"
 ARCHIVE_MANIFEST = (
@@ -301,6 +303,14 @@ def _preactivation(
                 endpoint_and_q7_window_erratum,
                 GATE.ENDPOINT_AND_Q7_WINDOW_ERRATUM_RELATIVE,
             ),
+            "post_activation_test_fixture_erratum": _binding(
+                GATE.POST_ACTIVATION_TEST_FIXTURE_ERRATUM_PATH,
+                GATE.POST_ACTIVATION_TEST_FIXTURE_ERRATUM_RELATIVE,
+            ),
+            "historical_g13_inactive_activation_repair_fixture": _binding(
+                GATE.HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_PATH,
+                GATE.HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_RELATIVE,
+            ),
             "amendment_2_receipt": _binding(
                 amendment_2, GATE.AMENDMENT_2_RECEIPT_RELATIVE
             ),
@@ -524,7 +534,7 @@ def _preactivation(
 
 
 def _receipt(q3: Path | None, *, active: bool) -> dict[str, object]:
-    receipt = copy.deepcopy(_record(ACTUAL_INACTIVE_REPAIR_RECEIPT))
+    receipt = copy.deepcopy(_record(HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE))
     if not active:
         return receipt
     assert q3 is not None
@@ -785,6 +795,15 @@ def test_active_exact_run002_receipt_passes(tmp_path: Path) -> None:
     assert result["endpoint_and_q7_window_erratum_sha256"] == (
         GATE.ENDPOINT_AND_Q7_WINDOW_ERRATUM_SHA256
     )
+    assert result["current_active_activation_receipt_sha256"] == result[
+        "receipt_sha256"
+    ]
+    assert result["post_activation_test_fixture_erratum_sha256"] == (
+        GATE.POST_ACTIVATION_TEST_FIXTURE_ERRATUM_SHA256
+    )
+    assert result["historical_g13_inactive_activation_repair_fixture_sha256"] == (
+        GATE.HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE_SHA256
+    )
     assert result["execution_scope"]["authorized_host"]["ssh_target"] == (
         "ubuntu@13.60.31.131"
     )
@@ -897,10 +916,10 @@ def test_inactive_receipt_fails_without_any_future_or_dependency_file(
         _validate(paths)
 
 
-def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
+def test_historical_g13_inactive_fixture_reaches_semantic_inactive_reason(
     tmp_path: Path,
 ) -> None:
-    actual = _record(ACTUAL_INACTIVE_REPAIR_RECEIPT)
+    actual = _record(HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE)
     assert actual["bindings"]["preactivation_qualification"] == {
         "path": GATE.PREACTIVATION_RELATIVE,
         "sha256": None,
@@ -912,7 +931,7 @@ def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
     assert GATE.PREACTIVATION_RELATIVE.endswith("preactivation_v7.json")
     with pytest.raises(ValueError, match="activation repair receipt is inactive"):
         GATE.validate_activation(
-            ACTUAL_INACTIVE_REPAIR_RECEIPT,
+            HISTORICAL_G13_INACTIVE_REPAIR_FIXTURE,
             tmp_path / "must-not-be-opened-amendment.md",
             tmp_path / "must-not-be-opened-amendment2.json",
             tmp_path / "must-not-be-opened-closure.json",
@@ -972,7 +991,7 @@ def test_active_gate_snapshots_every_input_exactly_once(
 
     monkeypatch.setattr(GATE.os, "open", counted_open)
     _validate(paths)
-    assert len(counts) == 50
+    assert len(counts) == 53
     assert set(counts.values()) == {1}
 
 
