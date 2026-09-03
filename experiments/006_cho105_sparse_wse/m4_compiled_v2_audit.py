@@ -57,10 +57,10 @@ EXPECTED_TASKS = (
     ("trampoline.exchange_send_task", 14),
     ("trampoline.exchange_recv_task", 15),
     ("trampoline.exchange_stage_task", 16),
-    ("reduce_mod.f_send_ctrl", 17),
-    ("reduce_mod.f_send_data", 18),
-    ("reduce_mod.f_state_entry", 19),
-    ("reduce_mod.f_lock", 20),
+    ("trampoline.reduce_mod.f_send_ctrl", 17),
+    ("trampoline.reduce_mod.f_send_data", 18),
+    ("trampoline.reduce_mod.f_state_entry", 19),
+    ("trampoline.reduce_mod.f_lock", 20),
 )
 EXPECTED_COLOR_IDS = frozenset(range(9)) | frozenset({21, 22, 23})
 

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import sys
+import tarfile
 
 import pytest
 
@@ -17,6 +18,23 @@ assert SPEC is not None and SPEC.loader is not None
 AUDIT = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = AUDIT
 SPEC.loader.exec_module(AUDIT)
+
+TASK_SYMBOL_FIXTURE = (
+    REPO / "tests/fixtures/m4_compiled_task_symbols_gate_e_r2_rank0_v1.json"
+)
+TASK_SYMBOL_FIXTURE_BYTES = 2810
+TASK_SYMBOL_FIXTURE_SHA256 = (
+    "c17cdf17df99beb9af7b1ed4cc0e373daf75257a5415acf2aa6d60301005ccab"
+)
+CANONICAL_TASKS = (
+    ("trampoline.exchange_send_task", 14),
+    ("trampoline.exchange_recv_task", 15),
+    ("trampoline.exchange_stage_task", 16),
+    ("trampoline.reduce_mod.f_send_ctrl", 17),
+    ("trampoline.reduce_mod.f_send_data", 18),
+    ("trampoline.reduce_mod.f_state_entry", 19),
+    ("trampoline.reduce_mod.f_lock", 20),
+)
 
 
 def _json_bytes(value: object) -> bytes:
@@ -47,6 +65,81 @@ def _rpc_payload() -> bytes:
     return _json_bytes({"rpc_symbols": records})
 
 
+def _task_symbol_fixture() -> dict[str, object]:
+    payload = TASK_SYMBOL_FIXTURE.read_bytes()
+    assert len(payload) == TASK_SYMBOL_FIXTURE_BYTES
+    assert hashlib.sha256(payload).hexdigest() == TASK_SYMBOL_FIXTURE_SHA256
+    result = json.loads(payload)
+    assert result["schema"] == "wafer-qeq.m4-compiled-task-symbol-fixture.v1"
+    assert result["claim_boundary"] == {
+        "gate_e_compiler_schema_evidence": True,
+        "m4_run002_evidence": False,
+        "execution_authorized": False,
+        "scientific_outcome_evidence": False,
+    }
+    assert result["source"] == {
+        "archive_path": (
+            "evidence/gate-e/campaign-v4/"
+            "m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz"
+        ),
+        "archive_sha256": (
+            "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f"
+        ),
+        "elf_member": (
+            "m3-geometry-batching-campaign-v4/compiled/r2/bin/out_0_0.elf"
+        ),
+        "elf_sha256": (
+            "20d770de3e3871843cb90592a8b34d68af77e9d220f18304117dd1fbe32653ef"
+        ),
+        "elf_size_bytes": 86080,
+        "sdk_sha256": (
+            "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a"
+        ),
+    }
+    return result
+
+
+def _authenticate_task_symbol_fixture_source(fixture: dict[str, object]) -> None:
+    source = fixture["source"]
+    archive = REPO / source["archive_path"]
+    if not archive.is_file():
+        return
+    archive_payload = archive.read_bytes()
+    assert len(archive_payload) == 30_082_067
+    assert hashlib.sha256(archive_payload).hexdigest() == source["archive_sha256"]
+    with tarfile.open(archive, mode="r:gz") as bundle:
+        member = bundle.extractfile(source["elf_member"])
+        assert member is not None
+        elf_payload = member.read()
+    assert len(elf_payload) == source["elf_size_bytes"]
+    assert hashlib.sha256(elf_payload).hexdigest() == source["elf_sha256"]
+    parsed = AUDIT.ELF._parse_elf(
+        elf_payload,
+        label="authenticated Gate-E r2 rank 0 fixture source",
+        expected_fabric_dimensions=None,
+    )
+    table = parsed.sections_by_name[".task_table"]
+    assert {
+        field: getattr(table, field)
+        for field in ("section_type", "flags", "size_bytes", "address", "index")
+    } == fixture["task_table"]
+    parsed_symbols = AUDIT.ELF._parse_symbols(parsed)
+    for expected in fixture["symbols"]:
+        matches = [symbol for symbol in parsed_symbols if symbol.name == expected["name"]]
+        assert len(matches) == 1
+        assert {
+            field: getattr(matches[0], field)
+            for field in (
+                "name",
+                "binding",
+                "symbol_type",
+                "section_index",
+                "value",
+                "size_bytes",
+            )
+        } == expected
+
+
 def test_exact_parameters_rpc_tasks_and_argv_are_fail_closed(tmp_path: Path) -> None:
     parameters = _json_bytes({"colors": {}, "params": dict(AUDIT.EXPECTED_PARAMETERS)})
     assert AUDIT._parse_parameters(parameters) == {
@@ -63,15 +156,9 @@ def test_exact_parameters_rpc_tasks_and_argv_are_fail_closed(tmp_path: Path) -> 
     argv_file = tmp_path / "compile-command.argv0"
     argv_file.write_bytes(b"\0".join(item.encode() for item in expected) + b"\0")
     assert AUDIT._read_argv(argv_file) == expected
-    assert AUDIT.EXPECTED_TASKS == (
-        ("trampoline.exchange_send_task", 14),
-        ("trampoline.exchange_recv_task", 15),
-        ("trampoline.exchange_stage_task", 16),
-        ("reduce_mod.f_send_ctrl", 17),
-        ("reduce_mod.f_send_data", 18),
-        ("reduce_mod.f_state_entry", 19),
-        ("reduce_mod.f_lock", 20),
-    )
+    assert AUDIT.EXPECTED_TASKS == CANONICAL_TASKS
+    fixture = _task_symbol_fixture()
+    _authenticate_task_symbol_fixture_source(fixture)
 
     with pytest.raises(AUDIT.M4CompileAuditError, match="parameters"):
         AUDIT._parse_parameters(parameters.replace(b'"105"', b'"104"'))
@@ -126,13 +213,8 @@ def _fake_compiler_facts(
 ) -> tuple[object, tuple[object, ...], tuple[object, ...], object]:
     px = rank % AUDIT.WIDTH
     py = rank // AUDIT.WIDTH
-    task_table = SimpleNamespace(
-        section_type=1,
-        flags=0x6,
-        size_bytes=64 * 16,
-        address=20_000,
-        index=9,
-    )
+    fixture = _task_symbol_fixture()
+    task_table = SimpleNamespace(**fixture["task_table"])
     structure = SimpleNamespace(
         label=f"M4 PE rank {rank}",
         physical_coordinate=(4 + px, 1 + py),
@@ -144,17 +226,7 @@ def _fake_compiler_facts(
         structure=structure,
         sections_by_name={".task_table": task_table},
     )
-    symbols = tuple(
-        SimpleNamespace(
-            name=name,
-            binding=0,
-            symbol_type=2,
-            section_index=task_table.index,
-            value=task_table.address + task_id * 16,
-            size_bytes=16,
-        )
-        for name, task_id in AUDIT.EXPECTED_TASKS
-    ) + tuple(
+    symbols = tuple(SimpleNamespace(**symbol) for symbol in fixture["symbols"]) + tuple(
         SimpleNamespace(name=f"__dsr_lowmeminit__{dsr_id}") for dsr_id in (1, 2, 3)
     )
     contract = AUDIT._exchange_color_contract(px, py)
@@ -217,9 +289,60 @@ def test_program_elf_checks_compiler_facts_not_csl_text(
     monkeypatch.setattr(AUDIT.ELF, "_section_payload", lambda _parsed, _name: b"\0" * 4)
     result = AUDIT._validate_program_elf(0, path)
     assert [item["task_id"] for item in result["tasks"]] == list(range(14, 21))
+    assert [item["symbol"] for item in result["tasks"]] == [
+        name for name, _task_id in CANONICAL_TASKS
+    ]
     assert result["required_ut_2_unblocked"] is True
     assert result["dsr_lowmeminit_symbol_ids"] == [1, 2, 3]
     assert result["local_memory_policy"]["headroom_ppm"] >= 300_000
+
+    # Every task slot is independently fail-closed on every structural predicate.
+    task_table = parsed.sections_by_name[".task_table"]
+    bad_values = {
+        "binding": 1,
+        "symbol_type": 1,
+        "section_index": task_table.index - 1,
+        "size_bytes": 15,
+    }
+    for task_name, task_id in CANONICAL_TASKS:
+        symbol_index = next(
+            index for index, symbol in enumerate(symbols) if symbol.name == task_name
+        )
+        for field, bad_value in (
+            *bad_values.items(),
+            ("value", task_table.address + task_id * 16 + 16),
+        ):
+            mutated = list(symbols)
+            fields = vars(mutated[symbol_index]).copy()
+            fields[field] = bad_value
+            mutated[symbol_index] = SimpleNamespace(**fields)
+            with pytest.raises(AUDIT.M4CompileAuditError, match="exact slot"):
+                AUDIT._validate_tasks(parsed, tuple(mutated))
+
+    reduce_name, reduce_task_id = CANONICAL_TASKS[3]
+    canonical = next(symbol for symbol in symbols if symbol.name == reduce_name)
+    without_canonical = tuple(symbol for symbol in symbols if symbol is not canonical)
+    with pytest.raises(AUDIT.M4CompileAuditError, match="is not unique"):
+        AUDIT._validate_tasks(parsed, without_canonical)
+    with pytest.raises(AUDIT.M4CompileAuditError, match="is not unique"):
+        AUDIT._validate_tasks(parsed, symbols + (canonical,))
+
+    # A perfectly shaped implementation symbol cannot impersonate its namespaced
+    # task-table trampoline; matching remains exact, with no alias or fallback.
+    perfect_decoy = SimpleNamespace(
+        name="reduce_mod.f_send_ctrl",
+        binding=0,
+        symbol_type=2,
+        section_index=task_table.index,
+        value=task_table.address + reduce_task_id * 16,
+        size_bytes=16,
+    )
+    decoy_only = tuple(
+        perfect_decoy if symbol.name == perfect_decoy.name else symbol
+        for symbol in without_canonical
+    )
+    with pytest.raises(AUDIT.M4CompileAuditError, match="is not unique"):
+        AUDIT._validate_tasks(parsed, decoy_only)
 
     wrong_queues = AUDIT.ELF.CommandEngineQueueFacts(
         tuple([0] * 14), queues.output_words
