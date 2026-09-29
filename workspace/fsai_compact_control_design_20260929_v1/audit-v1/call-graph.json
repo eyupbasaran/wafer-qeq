@@ -1,0 +1,154 @@
+{
+  "scope": "Source callsites only; NOT emitted bytes or runtime counts",
+  "before": {
+    "fsai_error": {},
+    "fsai_regular": {},
+    "fsai_multiply": {
+      "fsai_error": 1,
+      "fsai_regular": 1
+    },
+    "fsai_add": {
+      "fsai_error": 1,
+      "fsai_regular": 1
+    },
+    "fsai_mark": {
+      "fsai_error": 1
+    },
+    "fsai_check_coverage": {
+      "fsai_error": 1
+    },
+    "fsai_finish": {
+      "fsai_error": 1
+    },
+    "fsai_phase_join": {
+      "fsai_check_coverage": 1,
+      "fsai_error": 1
+    },
+    "fsai_begin_phase": {
+      "fsai_phase_join": 1
+    },
+    "fsai_external_completion": {
+      "fsai_error": 2,
+      "fsai_mark": 1,
+      "fsai_phase_join": 1,
+      "fsai_regular": 1
+    },
+    "fsai_begin_product": {
+      "fsai_error": 2,
+      "fsai_mark": 1,
+      "fsai_regular": 1
+    },
+    "fsai_evaluate": {
+      "fsai_add": 2,
+      "fsai_multiply": 2
+    },
+    "fsai_barrier_done": {
+      "fsai_begin_phase": 2,
+      "fsai_begin_product": 1,
+      "fsai_error": 5,
+      "fsai_evaluate": 1,
+      "fsai_finish": 4
+    },
+    "fsai_enter": {
+      "fsai_begin_product": 1,
+      "fsai_error": 5
+    },
+    "factor_packet": {
+      "fsai_enter": 1
+    },
+    "factor_setup": {
+      "fsai_enter": 1
+    },
+    "factor_apply": {
+      "fsai_enter": 1
+    },
+    "external_completion": {
+      "fsai_external_completion": 1
+    },
+    "barrier_done": {
+      "fsai_barrier_done": 1
+    }
+  },
+  "after": {
+    "fsai_dispatch": {
+      "fsai_barrier_done": 1,
+      "fsai_begin_phase": 1,
+      "fsai_begin_product": 1,
+      "fsai_enter": 1,
+      "fsai_error": 1,
+      "fsai_evaluate": 1,
+      "fsai_external_completion": 1,
+      "fsai_finish": 1,
+      "fsai_phase_join": 1
+    },
+    "fsai_error": {},
+    "fsai_regular": {},
+    "fsai_multiply": {
+      "fsai_error": 1,
+      "fsai_regular": 1
+    },
+    "fsai_add": {
+      "fsai_error": 1,
+      "fsai_regular": 1
+    },
+    "fsai_mark": {
+      "fsai_error": 1
+    },
+    "fsai_check_coverage": {
+      "fsai_error": 1
+    },
+    "fsai_finish": {
+      "fsai_error": 1
+    },
+    "fsai_phase_join": {
+      "fsai_check_coverage": 1,
+      "fsai_error": 1
+    },
+    "fsai_begin_phase": {},
+    "fsai_external_completion": {
+      "fsai_error": 2,
+      "fsai_mark": 1,
+      "fsai_regular": 1
+    },
+    "fsai_begin_product": {
+      "fsai_error": 2,
+      "fsai_mark": 1,
+      "fsai_regular": 1
+    },
+    "fsai_evaluate": {
+      "fsai_add": 2,
+      "fsai_multiply": 2
+    },
+    "fsai_barrier_done": {
+      "fsai_error": 5
+    },
+    "fsai_enter": {
+      "fsai_error": 5
+    },
+    "factor_packet": {
+      "fsai_dispatch": 1
+    },
+    "factor_setup": {
+      "fsai_dispatch": 1
+    },
+    "factor_apply": {
+      "fsai_dispatch": 1
+    },
+    "external_completion": {
+      "fsai_dispatch": 1
+    },
+    "barrier_done": {
+      "fsai_dispatch": 1
+    }
+  },
+  "synchronous_dispatch_max_steps": 3,
+  "async_edges": [
+    "MP_COMPLETE task -> AR STATE_DONE external_completion -> factor MP dispatch",
+    "AR completion -> barrier_done -> factor AR dispatch"
+  ],
+  "new_tasks": 0,
+  "new_global_buffers": 0,
+  "new_noinline_functions": [
+    "fsai_dispatch"
+  ]
+}

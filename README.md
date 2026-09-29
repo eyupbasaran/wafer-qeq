@@ -1,11 +1,12 @@
 # QEq / Cerebras research
 
-This branch adds the [E3c v2 compile / memory outcome](RESEARCH_FOCUS.md).
-The pointer-corrected source reaches the linker but **fails PE-memory fit**.
-Its one authorized compiler attempt is fully retrieved and receipt-ACKed;
-no ELF images or simulator sessions resulted. All 163 new records (about 3.2 MB)
-are directly in Git. The previous 336-file E3b failure/correction archive remains
-unchanged. The next proposal is a local resource redesign, not another run.
+This branch adds the [E3d local compact-controller design](RESEARCH_FOCUS.md).
+One shared continuation loop replaces repeated factor phase progression;
+79/80 source files and all global buffers remain unchanged. Eighteen top-level
+same-author source/control tests pass. **The candidate is uncompiled; no memory
+saving, native fit or speedup is measured.** This phase made no VM connection.
+The next proposal is one separately authorized full-image compile, not a run.
+The E3c link-memory failure and all older evidence remain unchanged.
 
 The preserved E2 CHO105 transfer and native-feasibility decision remains:
 288 independently accepted host endpoints, substantial H-work reduction, but
@@ -20,8 +21,10 @@ source snapshots and the limitations attached to every scientific claim.
 
 ## Start here / Buradan başlayın
 
-- [Latest E3c link-memory failure and audited evidence](workspace/fsai_native_compile_20260929_v2/RESULT.md)
-- [Next local resource redesign proposal](workspace/fsai_native_compile_20260929_v2/NEXT_STEP.md)
+- [Latest E3d decision: one uncompiled design, next compile gate only](workspace/fsai_compact_control_design_20260929_v1/DECISION.md)
+- [Control-sharing design, complete buffer ledger and limitations](workspace/fsai_compact_control_design_20260929_v1/DESIGN.md)
+- [E3d reproducible local source tests and evidence](workspace/fsai_compact_control_design_20260929_v1/REPRODUCIBILITY.md)
+- [Preserved E3c link-memory failure and audited evidence](workspace/fsai_native_compile_20260929_v2/RESULT.md)
 - [Complete E3c evidence and reproduction boundaries](workspace/fsai_native_compile_20260929_v2/REPRODUCIBILITY.md)
 - [Preserved E3b pointer failure and then-uncompiled correction](workspace/fsai_native_compile_20260929_v1/RESULT.md)
 - [Complete E3b exact-byte evidence and local tests](workspace/fsai_native_compile_20260929_v1/REPRODUCIBILITY.md)

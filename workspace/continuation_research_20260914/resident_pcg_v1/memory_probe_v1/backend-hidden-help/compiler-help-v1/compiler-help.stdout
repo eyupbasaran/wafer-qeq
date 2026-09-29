@@ -1,0 +1,69 @@
+DRIVER_PATH /cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc-driver
+OVERVIEW: CSL compiler
+
+USAGE: cslc-driver [options] <input file>
+
+OPTIONS:
+
+CSL Compiler Options:
+
+  --arch=<value>                             - Choose the architecture. Default=wse2
+    =wse2                                    -   WSE-2 Architecture
+    =wse3                                    -   WSE-3 Architecture
+    =wse1                                    -   (support retired)
+  --colors=<value>                           - Comma-separated list of color-to-value mappings where a mapping is a
+                                                `color:value` pair where color is a string and value is an unsigned integer.
+  --comptime-func-depth-limit=<ulong>        - The maximum comptime function call depth allowed
+  --disable-auto-microthread-id              - Disable automatic microthread ID assignment on targets where microthread IDs and queue IDs are distinct.
+  --dump-dsr-alloc-graph                     - Dump dot files for DSR allocation graph.
+  --fabric-dims=<uint>                       - List of two comma-separated unsigned integers representing the fabric width and the fabric height
+  --fabric-offsets=<uint>                    - List of two comma-separated unsigned integers representing the rectangle's horizontal and vertical coordinates
+  --fp16-format=<value>                      - Choose the runtime FP16 format. Default=f16
+    =f16                                     -   IEEE half-precision
+    =cb16                                    -   Cerebras float16
+    =bf16                                    -   Brain float16
+  --g0                                       - Turn off debug information generation
+  --import-path=<dir>                        - Add the given directory to the list of directories searched for <...> paths
+                                               in @import_module and @set_tile_code statements. By default, the only
+                                               directory the compiler knows to search is that containing its built-in
+                                               libraries. Any paths added via this command line option are searched _before_
+                                               the compiler's built-in library directory, in the priority order in which
+                                               they are given on the command line.
+  --link-section-start-address-bytes=<value> - Comma-separated list of mappings from the link section names defined by the 'linksection' attribute to the starting address where the corresponding section should be put. Incompatible with separate compilation
+  --linksection-start-address-bytes          - Alias for --link-section-start-address-bytes
+  --lomem-reservation-end=<addr>             - Set the end address (in bytes) of the low-memory reserved area. All memory
+                                               addresses in the range [0,<addr>) will be reserved for non-CSL use. 0 means
+                                               no reservation. Incompatible with separate compilation. Default=0
+  --max-inlined-iterations=<ulong>           - The maximum number of inlined loop iterations allowed
+  --max-parallelism=<N>                      - Limit parallelism to N. Default is 0, meaning no limit.
+  -o=<prefix>                                - Specify the prefix of the output binary file(s)
+  --out-routes                               - Show per-PE color and routing information
+  --output-json[=<filepath>]                   - Output json file with compilation parameters. If explicit filepath is not provided, the value of -o will be used with a json extension.
+  --params=<value>                           - Comma-separated list of param-to-value mappings where a mapping is a
+                                                `name:value` pair where name is a string and value is an unsigned integer.
+  --separate-compilation                     - Alias for --separate-compilation-emit-sections
+  --separate-compilation-emit-sections       - (Experimental and unsupported) Enable separate compilation.
+  --separate-compilation-emit-symbols        - (Experimental and unsupported) Enable separate compilation.
+  --single-pe                                - Enable single-pe compilation mode. Only valid if neither --fabric-dims nor --separate-compilation is not specified.
+  -v                                         - Verbose output
+  --verbose                                  - Alias for -v
+  --warnings-as-errors                       - Treat all warnings as errors.
+
+Color Options:
+
+  This option category has no options.
+
+General options:
+
+  This option category has no options.
+
+Generic Options:
+
+  -h                                         - Alias for --help
+  --help                                     - Display available options (--help-hidden for more)
+  --help-hidden                              - Display all available options
+  --help-list                                - Display list of available options (--help-list-hidden for more)
+  --help-list-hidden                         - Display list of all available options
+  --print-all-options                        - Print all option values after command line parsing
+  --print-options                            - Print non-default options after command line parsing
+  --version                                  - Display the version of this program

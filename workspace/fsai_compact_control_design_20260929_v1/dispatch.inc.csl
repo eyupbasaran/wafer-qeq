@@ -1,0 +1,45 @@
+// E3d: one shared synchronous continuation loop. No new task or global buffer.
+// A dispatch call ends after starting ONE async operation, or after finish/error.
+// Callback ownership stays with the existing MP_COMPLETE / AR task.
+const FSAI_UNHANDLED: u16 = 0;
+const FSAI_DONE: u16 = 1;
+const FSAI_ENTER: u16 = 2;
+const FSAI_MP_DONE: u16 = 3;
+const FSAI_AR_DONE: u16 = 4;
+const FSAI_BEGIN_PHASE: u16 = 5;
+const FSAI_JOIN_PHASE: u16 = 6;
+const FSAI_EVALUATE: u16 = 7;
+const FSAI_FINISH: u16 = 8;
+const FSAI_BEGIN_PRODUCT: u16 = 9;
+const FSAI_BEGIN_GT: u16 = 10;
+
+noinline fn fsai_dispatch(event: u16, mode: u32, purpose: u32, kind: u32) bool {
+    var action: u16 = event;
+    var product_kind: u32 = kind;
+    while (action != FSAI_DONE and action != FSAI_UNHANDLED) {
+        if (action == FSAI_ENTER) {
+            action = fsai_enter(mode,purpose,kind);
+        } else if (action == FSAI_MP_DONE) {
+            action = fsai_external_completion();
+        } else if (action == FSAI_AR_DONE) {
+            action = fsai_barrier_done();
+        } else if (action == FSAI_BEGIN_PHASE) {
+            action = fsai_begin_phase();
+        } else if (action == FSAI_JOIN_PHASE) {
+            fsai_phase_join(); action = FSAI_DONE;
+        } else if (action == FSAI_EVALUATE) {
+            fsai_evaluate(); action = FSAI_DONE;
+        } else if (action == FSAI_FINISH) {
+            fsai_finish(); action = FSAI_DONE;
+        } else if (action == FSAI_BEGIN_GT) {
+            product_kind = 5; action = FSAI_BEGIN_PRODUCT;
+        } else if (action == FSAI_BEGIN_PRODUCT) {
+            fsai_begin_product(if (product_kind == 5) @as(u32,5) else @as(u32,4));
+            action = FSAI_DONE;
+        } else {
+            // Unreachable for the closed entry/continuation set. No new join.
+            fsai_error(24); action = FSAI_DONE;
+        }
+    }
+    return action != FSAI_UNHANDLED;
+}

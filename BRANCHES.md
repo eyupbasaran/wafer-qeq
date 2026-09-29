@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/fsai-compact-control-design-v1` | E3d: local single-boundary factor continuation design, unchanged buffers, source tests and full resource obligations; UNCOMPILED, no VM action |
 | `research/fsai-native-compile-v2` | E3c: pointer-corrected ABI31 reaches linker, fails PE-memory gate; complete negative evidence and local resource-redesign proposal; no runtime |
 | `research/fsai-native-compile-v1` | E3b: ABI31 source, one failed compiler attempt, full retrieved evidence, minimal UNCOMPILED v2 pointer correction; zero runtime sessions |
 | `research/fsai-native-transport-design-v1` | E3a: exact 220-pair graph packed into 21 phases/product, ten local protocol/model tests, corrected 1,914 B data budget; no native compile or run |

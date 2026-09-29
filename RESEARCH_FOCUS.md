@@ -1,3 +1,28 @@
+# FSAI compact control design — E3d, 29 September 2026
+
+**LOCAL DESIGN ONLY: one uncompiled candidate; zero compiler, simulator or VM
+actions.** Four factor handlers now return continuation tokens to one shared
+controller. Each progression handler has one source callsite. This is a code
+sharing hypothesis, not a measured byte saving or a native-fit result.
+
+- [Decision and separately authorized next compile gate](workspace/fsai_compact_control_design_20260929_v1/DECISION.md)
+- [Design, invariants, source lineage and resource obligations](workspace/fsai_compact_control_design_20260929_v1/DESIGN.md)
+- [Source call-graph before/after](workspace/fsai_compact_control_design_20260929_v1/audit-v1/call-graph.json)
+- [All-buffer conservative retention ledger](workspace/fsai_compact_control_design_20260929_v1/audit-v1/buffer-ledger.json)
+- [Passing local source tests and their limits](workspace/fsai_compact_control_design_20260929_v1/checks-v1/result.json)
+- [Compiler diagnostics backed by preserved installed help](workspace/fsai_compact_control_design_20260929_v1/COMPILER_DIAGNOSTICS.md)
+- [Complete evidence / local reproduction](workspace/fsai_compact_control_design_20260929_v1/REPRODUCIBILITY.md)
+
+79/80 sources and every global buffer are unchanged. Eighteen top-level
+same-author tests pass, including six inherited source-contract checks.
+All 497 frozen E3b/E3c evidence files remain exact. No old scratch is reused;
+the 1,942 B factor array ceiling and 1,024 B reserve are unchanged. Generated
+code, call frames and callback lifetime remain unresolved. A successful link
+alone would not admit a simulator session. Native FSAI-PCG and a matched
+accepted-solution speedup comparison remain later, unproved work.
+
+## Preserved E3c focus (historical)
+
 # FSAI v2 integrated link-memory gate — E3c, 29 September 2026
 
 **FAIL_LINK_MEMORY: one new compiler invocation, zero retained ELF images,
