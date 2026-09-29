@@ -1,15 +1,16 @@
 # QEq / Cerebras research
 
-This branch adds the [E3b native implementation / compile outcome](RESEARCH_FOCUS.md).
-The **only compiler attempt failed** at an SDK message-buffer pointer type check.
-Its complete evidence is retrieved and receipt-ACKed. A minimal two-call v2
-correction passes eight local source tests but is **UNCOMPILED**. No simulator,
-native memory-fit, correctness or performance claim follows. All 336 new files
-are directly in Git (about 4 MB), including small raw evidence archives.
+This branch adds the [E3c v2 compile / memory outcome](RESEARCH_FOCUS.md).
+The pointer-corrected source reaches the linker but **fails PE-memory fit**.
+Its one authorized compiler attempt is fully retrieved and receipt-ACKed;
+no ELF images or simulator sessions resulted. All 163 new records (about 3.2 MB)
+are directly in Git. The previous 336-file E3b failure/correction archive remains
+unchanged. The next proposal is a local resource redesign, not another run.
 
 The preserved E2 CHO105 transfer and native-feasibility decision remains:
 288 independently accepted host endpoints, substantial H-work reduction, but
-**all robust host-benefit gates failed; native fit/performance remain unresolved**.
+**all robust host-benefit gates failed; the latest integrated factor image also
+fails its native link-memory gate, and native performance is unmeasured**.
 The complete incremental E2 archive is only **26.3 MB**, separate from the large
 historical archive. The previous research catalog below is retained as history.
 
@@ -19,8 +20,10 @@ source snapshots and the limitations attached to every scientific claim.
 
 ## Start here / Buradan başlayın
 
-- [Latest E3b failed compile, cause and uncompiled correction](workspace/fsai_native_compile_20260929_v1/RESULT.md)
-- [Next corrected-source compile gate, not a simulator](workspace/fsai_native_compile_20260929_v1/NEXT_STEP.md)
+- [Latest E3c link-memory failure and audited evidence](workspace/fsai_native_compile_20260929_v2/RESULT.md)
+- [Next local resource redesign proposal](workspace/fsai_native_compile_20260929_v2/NEXT_STEP.md)
+- [Complete E3c evidence and reproduction boundaries](workspace/fsai_native_compile_20260929_v2/REPRODUCIBILITY.md)
+- [Preserved E3b pointer failure and then-uncompiled correction](workspace/fsai_native_compile_20260929_v1/RESULT.md)
 - [Complete E3b exact-byte evidence and local tests](workspace/fsai_native_compile_20260929_v1/REPRODUCIBILITY.md)
 - [Preserved E3a transport design and limitations](workspace/fsai_native_transport_design_20260929_v1/TRANSPORT_DESIGN.md)
 - [E3a exact-byte manifest and reproduction guide](workspace/fsai_native_transport_design_20260929_v1/REPRODUCIBILITY.md)
@@ -53,10 +56,11 @@ Eski raporlardaki “henüz tam çözüm yok” gibi ifadeler kendi tarihlerine 
 | Custom full-size speedup | **Not established**: no matched, accepted complete SDK control solve |
 | Publication-ready contribution or physical-WSE result | **Not established** |
 
-The long-solve research window ended at **2026-09-29 14:00 UTC**. A separate
-20:57:57–22:57:57 UTC compile-only window authorized E3b's one compiler attempt;
-that allowance is consumed and the operation is closed. No further science,
-VM job, physical WSE action or weakened boundary is authorized by this archive.
+The long-solve research window ended at **2026-09-29 14:00 UTC**. Separate
+explicit one-shot compile windows authorized E3b and then E3c (21:32:15–23:02:15
+UTC maximum). Both allowances are consumed and both operations closed early.
+No further science, VM job, physical WSE action or weakened boundary is
+authorized by this archive.
 
 ## Where is everything?
 

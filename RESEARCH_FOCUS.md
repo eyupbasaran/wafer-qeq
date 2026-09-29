@@ -1,3 +1,29 @@
+# FSAI v2 integrated link-memory gate — E3c, 29 September 2026
+
+**FAIL_LINK_MEMORY: one new compiler invocation, zero retained ELF images,
+zero simulator sessions.** The v2 pointer correction reaches `ld.lld`; this
+integrated image exhausts PE memory. Complete 98-file receipt verified and ACKed.
+No exact overflow size or failing-owner attribution survives in the evidence.
+
+- [Observed outcome and limitations](workspace/fsai_native_compile_20260929_v2/RESULT.md)
+- [Terminal custody and failure audit](workspace/fsai_native_compile_20260929_v2/terminal-audit-v1/result.json)
+- [Recomputed historical ABI30 memory context](workspace/fsai_native_compile_20260929_v2/terminal-audit-v1/historical-memory-context.json)
+- [Next bounded local resource redesign](workspace/fsai_native_compile_20260929_v2/NEXT_STEP.md)
+- [Complete evidence and reproduction scope](workspace/fsai_native_compile_20260929_v2/REPRODUCIBILITY.md)
+
+The prior 49 ABI30 images still verify at a 43,264 B maximum static endpoint:
+4,864 B under the unchanged 48,128 B gate. The new factor data ceiling is
+1,942 B, leaving a 2,922 B planning remainder for additional code and other
+costs, **not a measured new-image remainder**. Exact ABI31 code sizes are absent.
+Linker complaints about data placement do not prove that data alone is the cause.
+
+All 163 new files (about 3.2 MB) are preserved directly in Git. V2 is now a
+compiled-attempt/failed-link source, not an untried correction. Older reports
+below retain their historical status. No v3 patch, second compiler invocation,
+simulator or new speedup claim was produced. VM left idle/shutdown-unarmed.
+
+## Preserved E3b focus (historical)
+
 # FSAI native implementation / compile gate — E3b, 29 September 2026
 
 **FAIL_COMPILE: one invocation, zero simulator sessions, no ELF images.**
