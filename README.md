@@ -1,8 +1,10 @@
 # QEq / Cerebras research
 
-This branch adds the [FSAI reuse E1 decision](RESEARCH_FOCUS.md):360 independently
-accepted host endpoints, but no robust host-benefit gate or native speedup.
-The previous research catalog below is preserved as historical context.
+This branch adds the [E2 CHO105 transfer and native-feasibility decision](RESEARCH_FOCUS.md):
+288 independently accepted host endpoints, substantial H-work reduction, but
+**all robust host-benefit gates failed; native fit/performance remain unresolved**.
+The complete incremental E2 archive is only **26.3 MB**, separate from the large
+historical archive. The previous research catalog below is retained as history.
 
 Private, evidence-backed research archive. **Updated through 29 September 2026.**
 This repository includes successes, negative results, failed compilations,
@@ -10,6 +12,10 @@ source snapshots and the limitations attached to every scientific claim.
 
 ## Start here / Buradan başlayın
 
+- [Latest E2 decision and limitations](workspace/fsai_cho_feasibility_20260929_v1/DECISION.md)
+- [E2 independent release review](workspace/fsai_cho_feasibility_20260929_v1/FINAL_REVIEW.md)
+- [E2 complete evidence release (26.3 MB)](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-fsai-cho-e2-2026-09-29)
+- [Previous E1 reuse decision](workspace/fsai_reuse_decision_20260929_v1/DECISION.md)
 - [Current results and limitations](research/reading-guide/02_CURRENT_FINDINGS.md)
 - [Independent-review prompt (Turkish)](research/reading-guide/01_PRO_REVIEW_PROMPT_TR.md)
 - [Research history map](research/reading-guide/03_RESEARCH_MAP.md)

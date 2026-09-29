@@ -1,4 +1,53 @@
-# FSAI reuse decision — E1, 29 September 2026
+# FSAI CHO transfer and native feasibility — E2, 29 September 2026
+
+**288/288 numerical endpoints independently accepted. All preregistered robust
+host-benefit gates failed. Native fit/performance remain UNRESOLVED.**
+
+Start with [the E2 decision](workspace/fsai_cho_feasibility_20260929_v1/DECISION.md),
+[independent release review](workspace/fsai_cho_feasibility_20260929_v1/FINAL_REVIEW.md),
+and [publication gaps](workspace/fsai_cho_feasibility_20260929_v1/PUBLICATION_GAPS.md).
+
+The frozen campaign covers all 16 CHO105 frames, six Jacobi/fixed/fresh ×
+cold/cubic arms, and three rotated repeats. Fixed-cubic uses 69 H products
+against Jacobi-cubic's 351 (80.3419% lower), plus 104 factor products and paid
+construction/setup. H and factor products are not equal-cost operations.
+
+The primary paired host savings are -5.1706%, +64.3899%, -6.1567%; the candidate
+is slower twice. The favorable ratio of medians is not a stable speedup. There
+is no strongest-control amortization within the 16 frames in repeats 0/2.
+All frames were previously exposed: this is a transfer/development screen,
+not independent holdout validation.
+
+The [native dossier](workspace/fsai_cho_feasibility_20260929_v1/native_feasibility/TOPOLOGY_AND_DECISION_ADDENDUM_V1.md)
+finds 220 directed owner pairs each for G and GT. The explicit conservative
+serial proposal requires 440 transfer/join phases per inverse action. That
+proposal is unimplemented and not a hardware lower bound or cycle forecast.
+Packed data-only 766 B/PE excludes code, staging, routes, schedule/lookup,
+stack/alignment and audit exports; it is not linked-fit evidence.
+
+Only conditional review of a separately bounded implementation/compile proposal
+is supported. This completed phase authorizes no native run, long3000 rerun,
+new tuning, changed gates, VM action or revived heartbeat.
+
+## E2 complete evidence
+
+The private [E2 release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-fsai-cho-e2-2026-09-29)
+contains a **26,318,728-byte ZIP**, 928 original source/evidence files plus two
+archive metadata files, each member SHA256-verified. Text/source/records are
+also navigable under `workspace/fsai_cho_feasibility_20260929_v1/`; binary
+input/trace/factor arrays live in the archive, not Git blobs.
+
+- [Archive manifest](evidence/2026-09-29-fsai-e2/ARCHIVE_MANIFEST.json)
+- [Archive receipt](evidence/2026-09-29-fsai-e2/ARCHIVE_RECEIPT.json)
+- [Frozen protocol](workspace/fsai_cho_feasibility_20260929_v1/PROTOCOL.md)
+- [Detailed approved plan](workspace/fsai_cho_feasibility_plan_20260929_v1/PLAN.md)
+
+This incremental archive preserves complete new E2 evidence and named frozen
+audit/source dependencies; it does not replace the E1 or historical archives.
+The native source dossier is not a complete newly qualified SDK build package.
+Private custody does not clear dataset redistribution or third-party licenses.
+
+## Preserved E1 focus (historical)
 
 **360/360 numerical endpoints independently accepted. No preregistered robust
 host-benefit gate passed. No native speedup or publication claim.**

@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/fsai-cho-feasibility-v1` | E2: CHO105 transfer screen, 288 accepted host endpoints; all robust host gates fail; static G/GT communication/lifetime dossier |
 | `research/fsai-reuse-decision-v1` | New bounded six-arm host reuse experiment:360 accepted endpoints; robust host-benefit gate not met |
 | `main` | Current overview, experiment index, full inventory and evidence access |
 | `research/2026-09-qeq-catalog` | Versioned September catalog integration branch |

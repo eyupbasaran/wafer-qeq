@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "e2-cho-paired-host-times",
+  "queryId": "e2-cho-timing",
+  "title": "CHO105: üç tekrarda toplam host süresi",
+  "chart": {"type": "bar", "x": "repeat", "y": "seconds", "series": "method", "xLabel": "Tekrar", "yLabel": "16 kare toplamı (s)", "showXAxisLabel": false},
+  "rows": [
+    {"repeat": "Tekrar 0", "method": "Jacobi cubic", "seconds": 0.08204730012221262},
+    {"repeat": "Tekrar 0", "method": "Fixed cubic", "seconds": 0.08628960011992604},
+    {"repeat": "Tekrar 1", "method": "Jacobi cubic", "seconds": 0.2468359001504723},
+    {"repeat": "Tekrar 1", "method": "Fixed cubic", "seconds": 0.08789850005996414},
+    {"repeat": "Tekrar 2", "method": "Jacobi cubic", "seconds": 0.3014751000737306},
+    {"repeat": "Tekrar 2", "method": "Fixed cubic", "seconds": 0.320036099961726}
+  ],
+  "source": {
+    "label": "E2 CHO105 host maliyet defteri",
+    "files": [{"label": "RECONCILIATION.json"}, {"label": "COST_LEDGER.json"}, {"label": "FINAL_REVIEW.md"}],
+    "filters": ["CHO105: kare 0–15", "Birincil karşılaştırma: fixed-cubic ve jacobi-cubic", "Üç tekrarın tamamı"],
+    "caveats": ["Kurulum dahil, kanıt dosyası yazımı hariç instrumented host yöntem süreleri; native cycle veya üretim benchmarkı değil.", "Aday üç eşleşmenin ikisinde daha yavaş; önceden sabitlenen sağlam host kazancı kapısı başarısız.", "Üç tekrar tek, daha önce kullanılmış diziden geliyor; bağımsız holdout veya güven aralığı değil."]
+  },
+  "theme": "codex-classic"
+}

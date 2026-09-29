@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "items": [{
+    "id": "e2-timing-gate",
+    "title": "Host süre üstünlüğü doğrulanmadı",
+    "queries": [{
+      "id": "e2-cho-timing",
+      "summary": "Kurulum dahil 16-kare host maliyetinde fixed-cubic, Jacobi-cubic karşısında üç tekrarın ikisinde daha yavaş.",
+      "source": {
+        "label": "E2 CHO105 maliyet ve bağımsız inceleme",
+        "files": [{"label": "RECONCILIATION.json"}, {"label": "COST_LEDGER.json"}, {"label": "FINAL_REVIEW.md"}],
+        "filters": ["CHO105: kare 0–15", "Fixed-cubic ve jacobi-cubic", "Tekrar 0, 1 ve 2"],
+        "caveats": ["Bu süreler instrumented host ölçümleridir; native hızlanma sonucu değildir.", "Tek dizinin üç tekrarı bağımsız holdout veya güven aralığı oluşturmaz.", "Süre değişkenliğinin nedeni teşhis edilmedi; medyanların oranı ile eşleştirilmiş kazanımların medyanı farklıdır."],
+        "evidenceFlow": [{"kind": "validation", "title": "Maliyet uzlaştırması", "text": "Bağımsız son inceleme 54 kapsam satırını kaynak kayıtlardan yeniden topladı; bütün toplamlar uyuştu. Tüm sağlam karşılaştırma kapıları başarısız."}]
+      },
+      "columns": ["repeat", "jacobi_seconds", "fixed_seconds"],
+      "rows": [
+        {"repeat": 0, "jacobi_seconds": 0.08204730012221262, "fixed_seconds": 0.08628960011992604},
+        {"repeat": 1, "jacobi_seconds": 0.2468359001504723, "fixed_seconds": 0.08789850005996414},
+        {"repeat": 2, "jacobi_seconds": 0.3014751000737306, "fixed_seconds": 0.320036099961726}
+      ]
+    }]
+  }]
+}

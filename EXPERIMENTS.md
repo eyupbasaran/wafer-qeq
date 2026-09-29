@@ -8,6 +8,10 @@ rewritten to match later outcomes.
 
 | Topic | Evidence | Scope |
 |---|---|---|
+| Latest E2 CHO transfer | [DECISION.md](workspace/fsai_cho_feasibility_20260929_v1/DECISION.md) | 288 accepted host endpoints; 69 vs 351 H with extra factor cost; all robust host gates fail. |
+| E2 independent review | [FINAL_REVIEW.md](workspace/fsai_cho_feasibility_20260929_v1/FINAL_REVIEW.md) | Saved-action/endpoint audit and complete cost reconciliation; not full recurrence replay. |
+| E2 native feasibility | [TOPOLOGY_AND_DECISION_ADDENDUM_V1.md](workspace/fsai_cho_feasibility_20260929_v1/native_feasibility/TOPOLOGY_AND_DECISION_ADDENDUM_V1.md) | 440 phases in an unimplemented serial G/GT proposal; not a device lower bound or cycle result. |
+| E1 Water reuse screen | [DECISION.md](workspace/fsai_reuse_decision_20260929_v1/DECISION.md) | 360 accepted host endpoints; robust timing gate failed. |
 | Accepted complete cold solve | [ACCEPTED_SOLVE_V1.md](workspace/continuation_research_20260928/dense_longrun_1700_v1/terminal_audit_v1/ACCEPTED_SOLVE_V1.md) | One accepted 3000-row simulator endpoint; no full-size speedup. |
 | Independent release review | [INDEPENDENT_RELEASE_REVIEW_V1.md](workspace/continuation_research_20260928/dense_longrun_1700_v1/terminal_audit_v1/INDEPENDENT_RELEASE_REVIEW_V1.md) | Independent endpoint/custody checks and replay limitations. |
 | Full-control feasibility | [CONTROL_COMPARISON_FEASIBILITY_V1.md](workspace/continuation_research_20260928/dense_longrun_1700_v1/terminal_audit_v1/CONTROL_COMPARISON_FEASIBILITY_V1.md) | No admitted matched complete SDK control within the closed window. |
