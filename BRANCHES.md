@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/fsai-native-transport-design-v1` | E3a: exact 220-pair graph packed into 21 phases/product, ten local protocol/model tests, corrected 1,914 B data budget; no native compile or run |
 | `research/fsai-cho-feasibility-v1` | E2: CHO105 transfer screen, 288 accepted host endpoints; all robust host gates fail; static G/GT communication/lifetime dossier |
 | `research/fsai-reuse-decision-v1` | New bounded six-arm host reuse experiment:360 accepted endpoints; robust host-benefit gate not met |
 | `main` | Current overview, experiment index, full inventory and evidence access |

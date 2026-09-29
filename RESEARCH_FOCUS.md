@@ -1,3 +1,26 @@
+# FSAI native transport design — E3a, 29 September 2026
+
+**Local engineering result only:** 220 G owner-pairs fit in 21 deterministic
+endpoint-disjoint phases, with GT reversing the same schedule. This gives
+42 phases per G/GT pair instead of the earlier serial proposal's 440. It is
+not a 10x speedup, a fabric liveness proof, or evidence that an image fits.
+
+- [Transport design and source-backed SDK limitations](workspace/fsai_native_transport_design_20260929_v1/TRANSPORT_DESIGN.md)
+- [Explicit memory correction: 1,914 B/PE packed data, native costs unresolved](workspace/fsai_native_transport_design_20260929_v1/MEMORY_CORRECTION_V2.md)
+- [Ten passing same-author structural/protocol tests](workspace/fsai_native_transport_design_20260929_v1/PROTOCOL_MODEL_TESTS.json)
+- [Next compile gate, later packet/factor checks, and STOP conditions](workspace/fsai_native_transport_design_20260929_v1/NEXT_QUALIFICATION_PLAN.md)
+- [Closure and unchanged claim boundaries](workspace/fsai_native_transport_design_20260929_v1/CLOSURE.md)
+- [Local reproduction / exact-byte custody](workspace/fsai_native_transport_design_20260929_v1/REPRODUCIBILITY.md)
+
+All new design evidence is directly in Git, with no large incremental archive.
+The fixed-factor direction remains conditional: E2's host-benefit gates failed,
+and a matched accepted strongest-accurate-control native comparison is absent.
+No compiler/simulator/VM/physical-WSE action was performed in E3a. The expired
+remote research window and heartbeat were not revived. Arbitrary native task22
+activation and malformed SDK receive headers remain outside the model's proof.
+
+## Preserved E2 focus (historical)
+
 # FSAI CHO transfer and native feasibility — E2, 29 September 2026
 
 **288/288 numerical endpoints independently accepted. All preregistered robust

@@ -1,6 +1,12 @@
 # QEq / Cerebras research
 
-This branch adds the [E2 CHO105 transfer and native-feasibility decision](RESEARCH_FOCUS.md):
+This branch adds the [E3a local transport design](RESEARCH_FOCUS.md): the exact
+220-pair G/GT graph is scheduled in **42 phases per pair of products**, versus
+the serial proposal's 440. Ten structural/protocol-model tests pass. This is
+**not** a native implementation, fit proof, runtime prediction or speedup result.
+The new design and records are directly Git-readable; no large new ZIP is needed.
+
+The preserved E2 CHO105 transfer and native-feasibility decision remains:
 288 independently accepted host endpoints, substantial H-work reduction, but
 **all robust host-benefit gates failed; native fit/performance remain unresolved**.
 The complete incremental E2 archive is only **26.3 MB**, separate from the large
@@ -12,7 +18,10 @@ source snapshots and the limitations attached to every scientific claim.
 
 ## Start here / Buradan başlayın
 
-- [Latest E2 decision and limitations](workspace/fsai_cho_feasibility_20260929_v1/DECISION.md)
+- [Latest E3a transport design and limitations](workspace/fsai_native_transport_design_20260929_v1/TRANSPORT_DESIGN.md)
+- [Next bounded implementation/compile proposal](workspace/fsai_native_transport_design_20260929_v1/NEXT_QUALIFICATION_PLAN.md)
+- [E3a exact-byte manifest and reproduction guide](workspace/fsai_native_transport_design_20260929_v1/REPRODUCIBILITY.md)
+- [Preserved E2 decision and limitations](workspace/fsai_cho_feasibility_20260929_v1/DECISION.md)
 - [E2 independent release review](workspace/fsai_cho_feasibility_20260929_v1/FINAL_REVIEW.md)
 - [E2 complete evidence release (26.3 MB)](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-fsai-cho-e2-2026-09-29)
 - [Previous E1 reuse decision](workspace/fsai_reuse_decision_20260929_v1/DECISION.md)
