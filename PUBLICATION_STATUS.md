@@ -1,0 +1,52 @@
+# Verified GitHub archival publication
+
+The private [research snapshot release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-snapshot-2026-09-29)
+is complete: **24 assets / 19,162,656,646 uploaded bytes**, with every server-side
+SHA-256 digest and byte count matched to the locally verified asset manifest.
+All 18 binary parts of the complete ZIP are present. This is an archive release,
+not a new scientific acceptance or a public redistribution license.
+
+For first reading, use the **10,541,990-byte research reader ZIP**. Large raw
+evidence stays in the same repository's Release so normal Git browsing does not
+require a tens-of-gigabytes checkout. See [EVIDENCE.md](EVIDENCE.md) for scope,
+exclusions, reconstruction and integrity checks.
+
+## Organization and preserved history
+
+- `main` and `research/2026-09-qeq-catalog`: current index, research snapshots,
+  manifests and publication receipts.
+- `research/abi27-dense-cold-qeq`: accepted complete cold-solve focus.
+- `research/abi30-selective-accumulation`: small-case selective-accumulation focus.
+- `research/sdk-accurate-controls`: accurate-control results and limitations.
+- `research/m4-sparse-multicast`: preserved M4 source history, including the
+  14 previously unpushed commits. Its historical branch was fast-forwarded too.
+- 21 dated `archive/2026-09-29/...` tags and the Git bundle preserve every local
+  branch tip captured before publication. No old branch or tag was deleted.
+
+The three September focus branches are documented reading snapshots from the
+catalog baseline, not claims of independently merged production solvers.
+
+The immutable release tag identifies the catalog before upload-receipt creation.
+The later catalog commit contains receipts for that exact release; it does not
+move the tag or alter any archived scientific data.
+
+## Verification records
+
+- [Initial catalog and ref push](evidence/2026-09-29/PUSH_VERIFIED.json)
+- [All remote asset hashes and sizes](evidence/2026-09-29/REMOTE_ASSET_VERIFICATION.json)
+- [Published release verification](evidence/2026-09-29/RELEASE_PUBLISHED_VERIFIED.json)
+- [Offline retrieval-helper tests](evidence/2026-09-29/CATALOG_HELPER_TESTS.json)
+- [Release guards and catalog-link tests](evidence/2026-09-29/FINALIZER_PRECHECKS.json)
+- [Git, upload-plan and multipart-manifest consistency](evidence/2026-09-29/MANIFEST_RELATIONSHIPS.json)
+- [Authenticated reader download, SHA-256 and ZIP CRC check](evidence/2026-09-29/READER_DOWNLOAD_SMOKE.json)
+- [Automatic Actions record audit](evidence/2026-09-29/PUSH_CI_AUDIT.json)
+- [Bounded credential-screen resolution](evidence/2026-09-29/PUBLICATION_SECURITY_RESOLUTION.json)
+
+Publication performed no scientific execution, simulator/VM action, force push,
+asset replacement, physical-WSE operation or deletion of preserved evidence.
+All existing scientific claim boundaries remain unchanged.
+
+GitHub created two automatic `startup_failure` records for the preserved M4
+commit, one per pushed M4 branch. Both have **zero jobs and zero check runs**;
+they are not passing CI validations. The API metadata did not supply an exact
+cause. No workflow was rerun or changed to repair historical configuration.
