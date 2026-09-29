@@ -1,0 +1,181 @@
+// GENERATED: layout-time only. DO NOT import this module in PE kernel code.
+// get_params is evaluated by layout with compile-time px/py, then its small
+// returned struct is passed to a PE param. No 35-owner runtime table exists.
+// Generated CHO105 5x7 ownership; audited independently of runtime.
+const WIDTH: u16 = 5;
+const HEIGHT: u16 = 7;
+const PHASES: u16 = 3;
+const NO_PHASE: u16 = 3;
+
+const Params = struct {
+    owner: u16,
+    source_owner: u16,
+    destination_owner: u16,
+    source_x: u16,
+    source_y: u16,
+    destination_x: u16,
+    destination_y: u16,
+    send_phase: u16,
+    receive_phase: u16,
+    local_copy: bool,
+};
+
+fn outgoing_phase(owner: u16) u16 {
+    @comptime_assert(owner < 35);
+    if (owner < 17) {
+        if (owner < 8) {
+            if (owner < 4) {
+                if (owner < 2) {
+                    if (owner < 1) {
+                        return 3;
+                    } else {
+                        return 0;
+                    }
+                } else {
+                    if (owner < 3) {
+                        return 0;
+                    } else {
+                        return 1;
+                    }
+                }
+            } else {
+                if (owner < 6) {
+                    if (owner < 5) {
+                        return 0;
+                    } else {
+                        return 1;
+                    }
+                } else {
+                    if (owner < 7) {
+                        return 1;
+                    } else {
+                        return 1;
+                    }
+                }
+            }
+        } else {
+            if (owner < 12) {
+                if (owner < 10) {
+                    if (owner < 9) {
+                        return 0;
+                    } else {
+                        return 0;
+                    }
+                } else {
+                    if (owner < 11) {
+                        return 1;
+                    } else {
+                        return 1;
+                    }
+                }
+            } else {
+                if (owner < 14) {
+                    if (owner < 13) {
+                        return 1;
+                    } else {
+                        return 0;
+                    }
+                } else {
+                    if (owner < 15) {
+                        return 1;
+                    } else {
+                        if (owner < 16) {
+                            return 0;
+                        } else {
+                            return 0;
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        if (owner < 26) {
+            if (owner < 21) {
+                if (owner < 19) {
+                    if (owner < 18) {
+                        return 3;
+                    } else {
+                        return 0;
+                    }
+                } else {
+                    if (owner < 20) {
+                        return 0;
+                    } else {
+                        return 1;
+                    }
+                }
+            } else {
+                if (owner < 23) {
+                    if (owner < 22) {
+                        return 0;
+                    } else {
+                        return 1;
+                    }
+                } else {
+                    if (owner < 24) {
+                        return 1;
+                    } else {
+                        if (owner < 25) {
+                            return 1;
+                        } else {
+                            return 0;
+                        }
+                    }
+                }
+            }
+        } else {
+            if (owner < 30) {
+                if (owner < 28) {
+                    if (owner < 27) {
+                        return 0;
+                    } else {
+                        return 1;
+                    }
+                } else {
+                    if (owner < 29) {
+                        return 1;
+                    } else {
+                        return 1;
+                    }
+                }
+            } else {
+                if (owner < 32) {
+                    if (owner < 31) {
+                        return 0;
+                    } else {
+                        return 1;
+                    }
+                } else {
+                    if (owner < 33) {
+                        return 0;
+                    } else {
+                        if (owner < 34) {
+                            return 0;
+                        } else {
+                            return 3;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn get_params(px: u16, py: u16) Params {
+    @comptime_assert(px < WIDTH and py < HEIGHT);
+    const owner: u16 = WIDTH * py + px;
+    const source: u16 = HEIGHT * px + py;
+    const target: u16 = WIDTH * (owner % HEIGHT) + owner / HEIGHT;
+    return .{
+        .owner = owner,
+        .source_owner = source,
+        .destination_owner = target,
+        .source_x = source % WIDTH,
+        .source_y = source / WIDTH,
+        .destination_x = target % WIDTH,
+        .destination_y = target / WIDTH,
+        .send_phase = outgoing_phase(owner),
+        .receive_phase = outgoing_phase(source),
+        .local_copy = source == owner,
+    };
+}

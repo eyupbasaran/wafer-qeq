@@ -1,3 +1,25 @@
+# FSAI native implementation / compile gate — E3b, 29 September 2026
+
+**FAIL_COMPILE: one invocation, zero simulator sessions, no ELF images.**
+SDK `recv_message` rejected a raw array-address type. Complete custody evidence
+(97 receipt files), failure logs and the original source are preserved. The
+minimal v2 substitutes existing explicitly typed pointers in two MP calls;
+eight local source tests pass, but v2 has not been compiled or executed.
+
+- [Observed result and scientific claim boundaries](workspace/fsai_native_compile_20260929_v1/RESULT.md)
+- [Exact two-call uncompiled correction](workspace/fsai_native_compile_20260929_v1/candidate-v2/CORRECTION.json)
+- [Terminal audit, source tests and unchanged E2/E3a evidence](workspace/fsai_native_compile_20260929_v1/terminal-audit-v1/result.json)
+- [Next bounded compile gate](workspace/fsai_native_compile_20260929_v1/NEXT_STEP.md)
+- [All new evidence and safe reproduction](workspace/fsai_native_compile_20260929_v1/REPRODUCIBILITY.md)
+
+All 336 new namespace files (about 4 MB) are in this branch, including the
+small compressed transport records. No large new release is needed. The one
+compile allowance is consumed; no repair compiler/simulator run is automatic.
+VM was left idle and shutdown-unarmed. Native resource fit, factor arithmetic,
+FSAI-PCG integration and a matched accepted comparison remain unproven.
+
+## Preserved E3a focus (historical)
+
 # FSAI native transport design — E3a, 29 September 2026
 
 **Local engineering result only:** 220 G owner-pairs fit in 21 deterministic

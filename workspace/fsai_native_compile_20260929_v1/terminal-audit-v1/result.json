@@ -1,0 +1,57 @@
+{
+  "status": "PASS_LOCAL_TERMINAL_CUSTODY_AUDIT_OF_FAILED_COMPILE",
+  "created_utc": "2026-09-29T21:23:44.245017+00:00",
+  "scientific_gate": "FAIL_COMPILE",
+  "compile_invocations": 1,
+  "runtime_sessions": 0,
+  "compiler_exit_code": 1,
+  "orchestration_seconds": 2.6262923590256833,
+  "receipt_files": 97,
+  "receipt_sha256": "aeaae540cd148612e3bb6bb1a14340c5389bd366c726c131fb8cceedccab98c5",
+  "retrieval_complete": true,
+  "receipt_acknowledged": true,
+  "ELF_images": 0,
+  "static_memory_gate": "NOT_REACHED",
+  "native_correctness_gate": "NOT_RUN",
+  "native_speedup": false,
+  "original_E3a_files_checked": 24,
+  "original_E2_freeze_entries_checked": 115,
+  "historical_evidence_unchanged": true,
+  "tests": [
+    {
+      "script": "test_source.py",
+      "returncode": 0,
+      "script_sha256": "3c9e6a872768341a25be3471b20afc1e076603204e1e1f516825eb45a7b578b3"
+    },
+    {
+      "script": "test_pointer_candidate_v2.py",
+      "returncode": 0,
+      "script_sha256": "3b0e4c77e64086f21f14c2d628a90065c1d8202f542087f50e762abae5956a03"
+    }
+  ],
+  "source_test_counts": {
+    "v1": 6,
+    "v2": 8
+  },
+  "corrected_v2_compiled": false,
+  "corrected_v2_manifest_sha256": "97f1dbb049228654399d5101dbadc393f8a1909f076187dfc4185342e4a13dba",
+  "final_VM_observation": {
+    "status": "PASS_PINNED_IDLE_UNARMED_VM",
+    "observed_epoch": 1790716865.746927,
+    "checked_utc": "2026-09-29T21:21:06.223486+00:00",
+    "instance_id": "i-05427334d0e0bf830",
+    "boot_id": "f8e6ec29-0289-483e-b26e-de0fb325fd54",
+    "received_jobs": 126,
+    "shutdown_requested": false,
+    "scientific_processes": [],
+    "remote_writes": 0,
+    "science_launched": false,
+    "process_scope": "Preserved /proc comm-name census, not arbitrary-process semantic proof"
+  },
+  "limitations": [
+    "Same-author local audit, not external independent validation.",
+    "Static tests did not catch the v1 CSL generic pointer incompatibility; no CSL type checker ran locally.",
+    "The v2 two-call correction is source-reviewed only; later compiler failures remain possible.",
+    "No ELF, stack/SDK resource fit, device placement, transport liveness, numerical action or performance proof."
+  ]
+}

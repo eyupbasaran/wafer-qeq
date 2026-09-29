@@ -1,0 +1,1475 @@
+// Copyright 2025 Cerebras Systems.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+param memcpyParams;
+
+param spmvParams;
+param accumulation_policy: u32;
+
+// SDK parallel-Neumaier resident cold QEq, ABI31 additive factor qualification; original Jacobi solver retained, NOT FSAI-PCG.
+param reduceParams;
+param px: u16;
+param py: u16;
+param ownership;
+param initialization_module;
+const frozen_matrix = @import_module(initialization_module);
+const protocol = @import_module("protocol.csl", .{ .ownership = ownership });
+
+
+// parameters
+param nrows: u32;   // total number of matrix rows
+param ncols: u32;   // total number of matrix cols (= nrows)
+param max_local_nnz: u16;       // max of the local number of nonzeros (among all PEs)
+param max_local_nnz_cols: u16;  // max of the local nnz cols
+param max_local_nnz_rows: u16;  // max of the local nnz rows
+param local_vec_sz: u16;    // size of local vector
+param local_out_vec_sz: u16;    // size of local vector
+param y_pad_start_row_idx: u16;   // local row index where padding starts
+
+// data buffers
+// input matrix
+var mat_vals_buf: [max_local_nnz]f32 = frozen_matrix.mat_vals_buf;      // in matrix values (sparse): 4B
+// input vector: for north-going and south-going trains
+// buffer storing data for tx
+var x_tx_buf = @zeros([local_vec_sz]f32);       // in vector values (dense): 4B
+
+var mat_rows_buf: [max_local_nnz]u16 = frozen_matrix.mat_rows_buf;      // in matrix relative row offsets: 2B
+                                                // need this in preprocessing: 2B
+var mat_col_idx_buf: [max_local_nnz_cols]u16 = frozen_matrix.mat_col_idx_buf;   // column idx of nnz cols (max possible size is nnz)
+var mat_col_loc_buf: [max_local_nnz_cols]u16 = frozen_matrix.mat_col_loc_buf;   // col location in mat_vals_buf and mat_rows_buf (max nnz)
+var mat_col_len_buf: [max_local_nnz_cols]u16 = frozen_matrix.mat_col_len_buf;   // col length (nnz rows in a col)
+// precomputed output vector (sparse format) local rows index information
+var y_rows_init_buf: [max_local_nnz_rows]u16 = frozen_matrix.y_rows_init_buf;       // init -- this should not be modified
+
+var local_nnz: [1]u16 = frozen_matrix.local_nnz;         // actual local number of nonzeros
+var local_nnz_cols: [1]u16 = frozen_matrix.local_nnz_cols;    // actual local number of nnz cols
+var local_nnz_rows: [1]u16 = frozen_matrix.local_nnz_rows;    // actual local number of nnz rows
+
+// final reduced local output vector (dense)
+var y_local_buf = @zeros([local_out_vec_sz]f32);
+
+// Ordered-Hq observations; prefix is interleaved, packets are field-major.
+var q_column_bits = @zeros([21]u32);
+var output_bits = @zeros([3]u32);
+var native_status = @zeros([24]u32);
+// policy,epoch,purpose,selector,ordinary entries,accurate entries,first selector,errors
+var arith_status = @zeros([8]u32);
+var arith_status_ptr: [*]u32 = &arith_status;
+var q_ready_result = @zeros([3]f32);
+var q_ready_time_words = @zeros([3]u32);
+var q_ready_clock_status = @zeros([1]u32);
+var tq = @zeros([3]u16);
+var q_column_bits_ptr: [*]u32 = &q_column_bits;
+var output_bits_ptr: [*]u32 = &output_bits;
+var native_status_ptr: [*]u32 = &native_status;
+var q_ready_result_ptr: [*]f32 = &q_ready_result;
+var q_ready_time_words_ptr: [*]u32 = &q_ready_time_words;
+var q_ready_clock_status_ptr: [*]u32 = &q_ready_clock_status;
+
+const timestamp = @import_module("<time>");
+
+const sys_mod = @import_module( "<memcpy/memcpy>", memcpyParams);
+
+// WSE3: input/output queue namespaces may overlap; W/E sends explicitly use UT2/3.
+const spmv_mod = @import_module( "hypersparse_spmv/pe.csl", .{
+     .spmv_params = spmvParams,
+     .f_callback = native_complete,
+     .f_q_ready = native_q_ready,
+     .q_column_bits = &q_column_bits,
+     .output_bits = &output_bits,
+     .native_status = &native_status,
+     .accumulation_policy = accumulation_policy,
+     .arith_status = &arith_status,
+
+     .nrows = nrows,
+     .ncols = ncols,
+     .local_vec_sz = local_vec_sz,
+     .max_local_nnz = max_local_nnz,
+     .max_local_nnz_cols = max_local_nnz_cols,
+     .max_local_nnz_rows = max_local_nnz_rows,
+     .local_out_vec_sz = local_out_vec_sz,
+     .y_pad_start_row_idx = y_pad_start_row_idx,
+
+     .mat_vals_buf = &mat_vals_buf,
+     .mat_rows_buf = &mat_rows_buf,
+     .mat_col_idx_buf = &mat_col_idx_buf,
+     .mat_col_loc_buf = &mat_col_loc_buf,
+     .mat_col_len_buf = &mat_col_len_buf,
+     .y_rows_init_buf = &y_rows_init_buf,
+     .local_nnz = &local_nnz,
+     .local_nnz_cols = &local_nnz_cols,
+     .local_nnz_rows = &local_nnz_rows,
+
+
+     .input_queues=[4]u16{4, 5, 6, 7},
+     .output_queues=[4]u16{2,3,4,5},
+     .dest_dsr_ids = [6]u16{1, 4, 5, 6, 2, 3},
+     .src1_dsr_ids = [6]u16{4, 1, 6, 7, 2, 3},
+     });
+
+
+// tsc library
+var tsc_start_buffer = @zeros([timestamp.tsc_size_words]u16);
+var tsc_end_buffer = @zeros([timestamp.tsc_size_words]u16);
+
+// time_buf_u16[0:5] = {tsc_start_buffer, tsc_end_buffer}
+var time_buf_u16 = @zeros([timestamp.tsc_size_words*2]u16);
+var ptr_time_buf_u16: [*]u16 = &time_buf_u16;
+
+
+var ptr_mat_vals_buf: [*]f32 = &mat_vals_buf;
+var ptr_x_tx_buf: [*]f32 = &x_tx_buf;
+var ptr_y_local_buf: [*]f32 = &y_local_buf;
+var ptr_mat_rows_buf: [*]u16 = &mat_rows_buf;
+var ptr_mat_col_idx_buf: [*]u16 = &mat_col_idx_buf;
+var ptr_mat_col_loc_buf: [*]u16 = &mat_col_loc_buf;
+var ptr_mat_col_len_buf: [*]u16 = &mat_col_len_buf;
+var ptr_y_rows_init_buf: [*]u16 = &y_rows_init_buf;
+var ptr_local_nnz: [*]u16 = &local_nnz;
+var ptr_local_nnz_cols: [*]u16 = &local_nnz_cols;
+var ptr_local_nnz_rows: [*]u16 = &local_nnz_rows;
+
+// TIMING-WRAPPER-BEGIN
+// Retained transpose/native transport. New cold two-H root_time is separate.
+// t0 is before READY broadcast and t1 before DONE broadcast. PRECHECK and
+// final DONE broadcast/callback validation are outside the measured interval.
+const P: u32 = 35;
+const IS_ROOT: bool = px == 4 and py == 6;
+const READY: u32 = 0;
+const DONE: u32 = 1;
+const IDLE: u32 = 2;
+const BODY: u32 = 3;
+const PRECHECK: u32 = 4;
+const Q_READY: u32 = 8;
+var epoch_config = @zeros([2]u32); // internal epoch1..400, parallel-Neumaier mode0
+var wrapper_status = @zeros([12]u32);
+var time_words = @zeros([6]u32);
+var cumulative_errors = @zeros([1]u32);
+var precheck_result = @zeros([3]f32);
+var ready_result = @zeros([3]f32);
+var done_result = @zeros([3]f32);
+var body_status = @zeros([4]u32); // preparation, SpMV start, native callback, mode
+var collective = @zeros([3]f32);
+var t0 = @zeros([3]u16);
+var t1 = @zeros([3]u16);
+var active: bool = false;
+var wrapper_phase: u32 = IDLE;
+var last_completed_epoch: u32 = 0;
+var total_completions: u32 = 0;
+var epoch_config_ptr: [*]u32 = &epoch_config;
+var wrapper_status_ptr: [*]u32 = &wrapper_status;
+var time_words_ptr: [*]u32 = &time_words;
+var cumulative_errors_ptr: [*]u32 = &cumulative_errors;
+var precheck_result_ptr: [*]f32 = &precheck_result;
+var ready_result_ptr: [*]f32 = &ready_result;
+var done_result_ptr: [*]f32 = &done_result;
+var body_status_ptr: [*]u32 = &body_status;
+
+// ROW-TRANSPOSE-STATE-BEGIN
+const TRANSPOSE_INIT: u32 = 5;
+const TRANSPOSE_PAYLOAD: u32 = 6;
+const TRANSPOSE_BARRIER: u32 = 7;
+const MP_COMPLETE: local_task_id = @get_local_task_id(22);
+const SELF_OWNER: u32 = protocol.SELF_OWNER;
+const PEER_OWNER: u32 = protocol.EXPECTED_SOURCE_OWNER;
+const RX_POISON: u32 = 0xdeadbeef;
+const mp = @import_module("<message_passing>", .{
+    .enable_asserts = true, .bank_id = 14,
+    .input_queue_id = 2, .output_queue_id = 7,
+});
+var row_input_bits = @zeros([3]u32);
+// epoch, mode, init calls, completed phases, sends, receives, diagonal copies,
+// tag checks, committed values, callbacks, local errors, native permission.
+var transpose_status = @zeros([12]u32);
+var transpose_init_result = @zeros([3]f32);
+var transpose_phase_results = @zeros([9]f32);
+var transpose_received = @zeros([4]u32);
+var transpose_tx = @zeros([4]u32);
+var row_input_bits_ptr: [*]u32 = &row_input_bits;
+var transpose_status_ptr: [*]u32 = &transpose_status;
+var transpose_init_result_ptr: [*]f32 = &transpose_init_result;
+var transpose_phase_results_ptr: [*]f32 = &transpose_phase_results;
+var transpose_received_ptr: [*]u32 = &transpose_received;
+var transpose_tx_ptr: [*]u32 = &transpose_tx;
+var transpose_phase: u16 = 0;
+var transpose_role: u32 = 0; // 0 idle, 1 send, 2 receive
+var transpose_armed: bool = false;
+var phase_sends: u32 = 0;
+var phase_receives: u32 = 0;
+// ROW-TRANSPOSE-STATE-END
+
+
+// Resident bridge: one cold setup, dynamic H epochs, final diagnostics.
+var run_config = @zeros([2]u32);
+var bridge_status = @zeros([24]u32);
+var bridge_lifecycle = @zeros([4]u32);
+var root_time = @zeros([6]u16);
+var bridge_time_words = @zeros([30]u16);
+
+const BRIDGE_BOOT: u32 = 9;
+const BRIDGE_SETUP: u32 = 10;
+const BRIDGE_POISON: u32 = 0xdeadbeef;
+var bridge_clock = @zeros([3]u16);
+fn bridge_regular(bits: u32) bool {
+    const magnitude: u32 = bits & 0x7fffffff;
+    return (bits & 0x7f800000) != 0x7f800000 and
+        (magnitude == 0 or magnitude >= 0x00800000);
+}
+fn bridge_stamp(index: u16) void {
+    timestamp.get_timestamp(&bridge_clock);
+    for (@range(u16, 3)) |j| { bridge_time_words[3 * index + j] = bridge_clock[j]; }
+}
+fn bridge_census_ok() bool {
+    return collective[0] == @as(f32, P) and
+        collective[1] == @as(f32, P * epoch_config[0]) and collective[2] == 0.0;
+}
+fn bridge_agreement() void {
+    collective[0] = 1.0;
+    collective[1] = @as(f32, epoch_config[0]);
+    collective[2] = if (cumulative_errors[0] == 0) @as(f32, 0) else @as(f32, 1);
+    bridge_status[18] += 1; reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+fn bridge_validate_static() void {
+    // All live coefficients, indices, counts and immutable transpose ownership
+    // require the independent all-owner initialized-ELF proof before runtime.
+    if (local_nnz[0] > max_local_nnz or local_nnz_cols[0] > max_local_nnz_cols or
+        local_nnz_rows[0] > max_local_nnz_rows or px >= 5 or py >= 7) {
+        record_wrapper_error();
+    }
+    bridge_status[21] += 1;
+}
+fn bridge_begin_epoch() void {
+    bridge_stamp(3);
+    for (@range(u16, 12)) |j| { wrapper_status[j] = 0; }
+    for (@range(u16, 6)) |j| { time_words[j] = 0; }
+    for (@range(u16, 3)) |j| {
+        ready_result[j] = 0.0; done_result[j] = 0.0;
+        t0[j] = 0; t1[j] = 0; tq[j] = 0;
+        q_ready_result[j] = 0.0; q_ready_time_words[j] = 0;
+        if ((row_input_bits[j] & 0x7fffffff) == 0) { row_input_bits[j] = 0; }
+        bridge_status[20] += 1;
+    }
+    q_ready_clock_status[0] = 0;
+    wrapper_status[1] = epoch_config[0];
+    if (local_wrapper_errors() != 0) { record_wrapper_error(); }
+    wrapper_phase = READY; wrapper_status[2] = wrapper_phase;
+    bridge_agreement();
+}
+
+
+
+fn record_wrapper_error() void {
+    if (wrapper_status[3] < 65535) { wrapper_status[3] += 1; }
+    if (cumulative_errors[0] < 65535) { cumulative_errors[0] += 1; }
+    bridge_status[2] = cumulative_errors[0]; bridge_lifecycle[3] = cumulative_errors[0];
+}
+
+fn local_wrapper_errors() u32 {
+    var bad: u32 = 0;
+    if (epoch_config[0] == 0 or epoch_config[0] > 400 or
+        epoch_config[0] != last_completed_epoch + 1 or epoch_config[1] != 0) { bad += 1; }
+    for (@range(u16, 3)) |j| {
+        if (!bridge_regular(row_input_bits[j])) { bad += 1; }
+    }
+    return bad;
+}
+
+fn finish_body() void {
+    wrapper_phase = DONE;
+    wrapper_status[2] = wrapper_phase;
+    collective[0] = 1.0;
+    collective[1] = @as(f32, epoch_config[0]);
+    collective[2] = if (cumulative_errors[0] == 0) @as(f32, 0) else @as(f32, 1);
+    bridge_status[18] += 1; reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn native_complete() void {
+    if (!active or wrapper_phase != BODY or body_status[1] != 1 or body_status[2] != 0) {
+        record_wrapper_error(); return;
+    }
+    body_status[2] += 1; bridge_status[9] += 1; bridge_stamp(5);
+    const expected_selector: u32 = if (accumulation_policy == 0 or pilot_status[22] == 1)
+        @as(u32, 1) else @as(u32, 0);
+    if (arith_status[0] != accumulation_policy or arith_status[1] != epoch_config[0] or
+        arith_status[2] != pilot_status[22] or arith_status[3] != expected_selector or
+        arith_status[7] != 0) { record_wrapper_error(); }
+    if (native_status[18] != 1 or native_status[19] != 0 or native_status[22] != 8 or
+        transpose_armed or epoch_config[1] != 0) { record_wrapper_error(); }
+    for (@range(u16, 3)) |j| {
+        if (!bridge_regular(output_bits[j]) or output_bits[j] != @bitcast(u32, y_local_buf[j])) {
+            record_wrapper_error();
+        }
+        bridge_status[10] += 1;
+        if (q_ready_result[j] != 0.0 or q_ready_time_words[j] != 0) { record_wrapper_error(); }
+    }
+    if (q_ready_clock_status[0] != 0) { record_wrapper_error(); }
+    for (@range(u16, 21)) |j| {
+        if (q_column_bits[j] != BRIDGE_POISON) { record_wrapper_error(); }
+    }
+    finish_body();
+}
+
+fn native_q_ready() void {
+    // The retained native module has a Kahan callback; this bridge never requests it.
+    bridge_status[19] += 1; record_wrapper_error();
+    if (active and wrapper_phase == BODY) { finish_body(); }
+}
+
+fn prepare_body() void {
+    spmv_mod.reset_hq(epoch_config[0]);
+    for (@range(u16, 4)) |j| { body_status[j] = 0; }
+    for (@range(u16, local_out_vec_sz)) |j| { y_local_buf[j] = -12345.25; }
+    body_status[0] = 1;
+    body_status[3] = epoch_config[1];
+    wrapper_status[8] += 1;
+    wrapper_status[9] = epoch_config[1];
+    // ROW-TRANSPOSE-RESET-BEGIN
+    for (@range(u16, 12)) |j| { transpose_status[j] = 0; }
+    for (@range(u16, 9)) |j| { transpose_phase_results[j] = 0.0; }
+    for (@range(u16, 3)) |j| {
+        transpose_init_result[j] = 0.0;
+        x_tx_buf[j] = -12345.25;
+    }
+    for (@range(u16, 4)) |j| {
+        transpose_received[j] = RX_POISON;
+        transpose_tx[j] = RX_POISON;
+    }
+    transpose_phase = 0;
+    transpose_role = 0;
+    transpose_armed = false;
+    phase_sends = 0;
+    phase_receives = 0;
+    transpose_status[0] = epoch_config[0];
+    transpose_status[1] = epoch_config[1];
+    mp.init(); bridge_status[22] += 1;
+    transpose_status[2] = 1;
+    // ROW-TRANSPOSE-RESET-END
+}
+
+// FSAI-QUALIFICATION-BEGIN
+// E3b ABI31 qualification engine. Inserted in the preserved ABI30 kernel.
+// Not a native FSAI-PCG integration. Closed five-word senders only.
+param factor_schedule;
+param factor_initialization_module;
+const fsai_static = @import_module(factor_initialization_module);
+const FSAI_PHASES: u16 = 21;
+const FSAI_ABI: u32 = 31;
+const FSAI_POISON: u32 = 0xdeadbeef;
+// States: 0 idle, 1 ready MAX, 2 MP, 3 phase SUM, 4 arithmetic SUM.
+// status: state,epoch,kind,purpose,phase,role,peer,armed,error,sends,receives,
+// completed_phases,completed_products,mode,session_mode,slot,terminal,max_epoch,
+// first_error_epoch,first_error_phase,first_error_code,callbacks,joins,ABI.
+var fsai_status = @zeros([24]u32);
+var fsai_config = @zeros([4]u32); // packet epoch,kind,purpose,reserved-zero
+var fsai_input = @zeros([3]u32); // immutable current operand; host sets apply/packet
+var fsai_middle = @zeros([3]u32);
+var fsai_w = @zeros([3]u32);
+var fsai_y = @zeros([3]u32);
+var fsai_cache = @zeros([105]u32);
+var fsai_tx = @zeros([5]u32);
+var fsai_rx = @zeros([5]u32);
+var fsai_seen = @zeros([2]u32);
+var fsai_expected: [4]u32 = factor_schedule.expected;
+var fsai_roles: [21]u16 = factor_schedule.roles;
+var fsai_counts: [21]u16 = factor_schedule.counts;
+var fsai_join = @zeros([4]f32);
+var fsai_phase_log = @zeros([252]u16); // 4 products * 21 phases * 3 global counts
+var fsai_witness = @zeros([18]u32); // setup input/middle/output; apply equivalents
+var fsai_g_bits: [fsai_static.G_NNZ]u32 = fsai_static.g_bits;
+var fsai_g_cols: [fsai_static.G_NNZ]u16 = fsai_static.g_cols;
+var fsai_g_ptr: [4]u16 = fsai_static.g_ptr;
+var fsai_gt_bits: [fsai_static.GT_NNZ]u32 = fsai_static.gt_bits;
+var fsai_gt_cols: [fsai_static.GT_NNZ]u16 = fsai_static.gt_cols;
+var fsai_gt_ptr: [4]u16 = fsai_static.gt_ptr;
+
+// Explicit one-element operations: no multiply-add contraction. These DSRs
+// share temporally with H/AR only after their completion, not concurrently.
+var fsai_left = @zeros([1]f32);
+var fsai_right = @zeros([1]f32);
+var fsai_result = @zeros([1]f32);
+const fsai_left_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> fsai_left[i] });
+const fsai_right_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> fsai_right[i] });
+const fsai_result_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> fsai_result[i] });
+const fsai_dest = @get_dsr(dsr_dest, 2);
+const fsai_src0 = @get_dsr(dsr_src0, 1);
+const fsai_src1 = @get_dsr(dsr_src1, 3);
+
+fn fsai_error(code: u32) void {
+    if (fsai_status[8] == 0) {
+        fsai_status[18] = fsai_status[1]; fsai_status[19] = fsai_status[4];
+        fsai_status[20] = code;
+    }
+    fsai_status[8] = 1;
+}
+fn fsai_regular(bits: u32) bool {
+    const mag: u32 = bits & 0x7fffffff;
+    return (bits & 0x7f800000) != 0x7f800000 and (mag == 0 or mag >= 0x00800000);
+}
+fn fsai_multiply(a: f32, b: f32) f32 {
+    var left_snapshot: f32 = a;
+    fsai_right[0] = b;
+    @load_to_dsr(fsai_dest, fsai_result_dsd);
+    @load_to_dsr(fsai_src1, fsai_right_dsd);
+    @fmuls(fsai_dest, left_snapshot, fsai_src1);
+    const value: f32 = fsai_result[0];
+    if (!fsai_regular(@bitcast(u32, value))) { fsai_error(30); }
+    return value;
+}
+fn fsai_add(a: f32, b: f32) f32 {
+    fsai_left[0] = a; fsai_right[0] = b;
+    @load_to_dsr(fsai_dest, fsai_result_dsd);
+    @load_to_dsr(fsai_src0, fsai_left_dsd);
+    @load_to_dsr(fsai_src1, fsai_right_dsd);
+    @fadds(fsai_dest, fsai_src0, fsai_src1);
+    const value: f32 = fsai_result[0];
+    if (!fsai_regular(@bitcast(u32, value))) { fsai_error(31); }
+    return value;
+}
+fn fsai_mark(owner: u32) void {
+    const bank: u16 = @as(u16, owner / 32);
+    const bit: u32 = @as(u32, 1) << (owner % 32);
+    if ((fsai_seen[bank] & bit) != 0) { fsai_error(12); }
+    fsai_seen[bank] |= bit;
+}
+fn fsai_check_coverage() void {
+    const offset: u16 = if (fsai_status[2] == 4) @as(u16, 0) else @as(u16, 2);
+    if (fsai_seen[0] != fsai_expected[offset] or fsai_seen[1] != fsai_expected[offset+1]) {
+        fsai_error(13);
+    }
+}
+fn fsai_finish() void {
+    if (fsai_status[7] != 0) { fsai_error(14); return; }
+    fsai_status[16] = if (fsai_status[8] == 0) @as(u32, 1) else @as(u32, 2);
+    fsai_status[0] = 0;
+    sys_mod.unblock_cmd_stream();
+}
+fn fsai_phase_join() void {
+    if (fsai_status[7] != 0) { fsai_error(15); return; }
+    if (fsai_status[4] == 20) { fsai_check_coverage(); }
+    fsai_status[0] = 3;
+    fsai_join[0] = @as(f32, fsai_status[9]);
+    fsai_join[1] = @as(f32, fsai_status[10]);
+    fsai_join[2] = @as(f32, fsai_status[8]);
+    fsai_join[3] = if (active or pilot_armed or transpose_armed) @as(f32,1) else @as(f32,0);
+    fsai_status[22] += 1;
+    reduce_mod.allreduce(4, &fsai_join, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+fn fsai_begin_phase() void {
+    const phase: u16 = @as(u16, fsai_status[4]);
+    const word: u16 = fsai_roles[phase];
+    var role: u32 = @as(u32, word >> 6);
+    if (fsai_status[2] == 5 and role != 0) { role = 3 - role; }
+    fsai_status[5] = role; fsai_status[6] = @as(u32, word & 63);
+    fsai_status[9] = 0; fsai_status[10] = 0;
+    if (role == 0) { fsai_phase_join(); return; }
+    fsai_status[0] = 2; fsai_status[7] = 1;
+    if (role == 1) {
+        fsai_tx[0] = (fsai_status[1] << 16) | (fsai_status[2] << 10) | SELF_OWNER;
+        fsai_tx[1] = (fsai_status[4] << 16) | (fsai_status[3] << 8) | fsai_status[6];
+        for (@range(u16,3)) |j| { fsai_tx[j+2] = fsai_input[j]; }
+        mp.send_message(@as(u16,fsai_status[6] % 5), @as(u16,fsai_status[6] / 5),
+                        &fsai_tx, 5, .{ .activate = MP_COMPLETE });
+    } else {
+        for (@range(u16,5)) |j| { fsai_rx[j] = FSAI_POISON; }
+        mp.recv_message(&fsai_rx, .{ .activate = MP_COMPLETE });
+    }
+}
+fn fsai_external_completion() bool {
+    if (fsai_status[0] != 2) { return false; }
+    if (fsai_status[7] != 1 or active or pilot_armed or transpose_armed or
+        fsai_status[4] >= 21 or (fsai_status[5] != 1 and fsai_status[5] != 2)) {
+        fsai_error(16); return true; // no unsafe second collective
+    }
+    fsai_status[7] = 0; fsai_status[21] += 1;
+    if (fsai_status[5] == 1) { fsai_status[9] = 1; }
+    else {
+        fsai_status[10] = 1; // physical completion counted even on invalid content
+        const source: u32 = fsai_status[6];
+        var valid: bool = fsai_rx[0] == ((fsai_status[1] << 16) | (fsai_status[2] << 10) | source)
+            and fsai_rx[1] == ((fsai_status[4] << 16) | (fsai_status[3] << 8) | SELF_OWNER);
+        for (@range(u16,3)) |j| { if (!fsai_regular(fsai_rx[j+2])) { valid = false; } }
+        const bank: u16 = @as(u16,source / 32);
+        if ((fsai_seen[bank] & (@as(u32,1) << (source % 32))) != 0) { valid = false; }
+        if (valid) {
+            fsai_mark(source);
+            for (@range(u16,3)) |j| { fsai_cache[@as(u16,source*3)+j] = fsai_rx[j+2]; }
+        } else { fsai_error(17); }
+    }
+    fsai_phase_join();
+    return true;
+}
+fn fsai_begin_product(kind: u32) void {
+    if (fsai_status[12] >= 4) { fsai_error(18); }
+    fsai_status[1] = if (fsai_status[12] < 4) fsai_status[12]+1 else @as(u32,4);
+    fsai_status[2] = kind;
+    fsai_status[4] = 0; fsai_status[15] = fsai_status[1]-1;
+    fsai_status[17] = fsai_status[1]; fsai_status[7] = 0;
+    fsai_seen[0] = 0; fsai_seen[1] = 0;
+    for (@range(u16,105)) |j| { fsai_cache[j] = FSAI_POISON; }
+    fsai_mark(SELF_OWNER);
+    for (@range(u16,3)) |j| {
+        if (!fsai_regular(fsai_input[j])) { fsai_error(19); }
+        fsai_cache[@as(u16,SELF_OWNER*3)+j] = fsai_input[j];
+    }
+    // MAX(code,-code,error,1) agrees request metadata before any MP traffic.
+    const code: u32 = fsai_status[1]*32 + kind*4 + fsai_status[3]*2 + fsai_status[13];
+    fsai_join[0] = @as(f32,code);
+    fsai_join[1] = @bitcast(f32,@bitcast(u32,fsai_join[0]) ^ 0x80000000);
+    fsai_join[2] = @as(f32,fsai_status[8]); fsai_join[3] = 1.0;
+    fsai_status[0] = 1; fsai_status[22] += 1;
+    reduce_mod.allreduce(4, &fsai_join, reduce_mod.TYPE_BINARY_OP.MAX);
+}
+fn fsai_evaluate() void {
+    // No H/MP/AR work is pending here. Canonical row order and +0 accumulator.
+    for (@range(u16,3)) |row| {
+        var sum: f32 = 0.0;
+        if (fsai_status[2] == 4) {
+            var k: u16 = fsai_g_ptr[row];
+            while (k < fsai_g_ptr[row+1]) : (k += 1) {
+                const prod: f32 = fsai_multiply(@bitcast(f32,fsai_g_bits[k]),
+                    @bitcast(f32,fsai_cache[fsai_g_cols[k]]));
+                sum = fsai_add(sum,prod);
+            }
+            fsai_middle[row] = @bitcast(u32,sum);
+        } else {
+            var k: u16 = fsai_gt_ptr[row];
+            while (k < fsai_gt_ptr[row+1]) : (k += 1) {
+                const prod: f32 = fsai_multiply(@bitcast(f32,fsai_gt_bits[k]),
+                    @bitcast(f32,fsai_cache[fsai_gt_cols[k]]));
+                sum = fsai_add(sum,prod);
+            }
+            fsai_y[row] = @bitcast(u32,sum);
+            if (fsai_status[3] == 0) { fsai_w[row] = fsai_y[row]; }
+        }
+        const offset: u16 = @as(u16,9*fsai_status[3] + (if (fsai_status[2] == 4) @as(u32,3) else @as(u32,6)));
+        fsai_witness[offset+row] = @bitcast(u32,sum);
+    }
+    fsai_status[0] = 4;
+    fsai_join[0] = 1.0; fsai_join[1] = @as(f32,fsai_status[1]);
+    fsai_join[2] = @as(f32,fsai_status[8]); fsai_join[3] = 0.0;
+    fsai_status[22] += 1;
+    reduce_mod.allreduce(4, &fsai_join, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+fn fsai_barrier_done() bool {
+    const state: u32 = fsai_status[0];
+    if (state == 0) { return false; }
+    if (state == 1) {
+        const code: u32 = fsai_status[1]*32 + fsai_status[2]*4 + fsai_status[3]*2 + fsai_status[13];
+        if (fsai_join[0] != @as(f32,code) or
+            fsai_join[1] != @bitcast(f32,@bitcast(u32,fsai_join[0]) ^ 0x80000000) or
+            fsai_join[2] != 0.0 or fsai_join[3] != 1.0) {
+            fsai_error(20); fsai_finish(); return true;
+        }
+        fsai_begin_phase(); return true;
+    }
+    if (state == 3) {
+        const phase: u16 = @as(u16,fsai_status[4]);
+        const expected: f32 = @as(f32,fsai_counts[phase]);
+        for (@range(u16,3)) |j| {
+            const value: f32 = fsai_join[j];
+            if (value >= 0.0 and value <= 35.0) {
+                fsai_phase_log[@as(u16,fsai_status[15])*63+phase*3+j] = @as(u16,value);
+            } else { fsai_error(21); }
+        }
+        if (fsai_join[0] != expected or fsai_join[1] != expected or
+            fsai_join[2] != 0.0 or fsai_join[3] != 0.0) { fsai_error(22); }
+        fsai_status[11] += 1;
+        if (phase < 20) {
+            fsai_status[4] += 1; fsai_begin_phase(); return true;
+        }
+        fsai_status[12] += 1;
+        if (fsai_status[8] != 0 or fsai_status[13] == 0) { fsai_finish(); return true; }
+        fsai_evaluate(); return true;
+    }
+    if (state == 4) {
+        if (fsai_join[0] != 35.0 or fsai_join[1] != @as(f32,35*fsai_status[1]) or
+            fsai_join[2] != 0.0 or fsai_join[3] != 0.0) { fsai_error(23); }
+        if (fsai_status[8] != 0) { fsai_finish(); return true; }
+        if (fsai_status[2] == 4) {
+            for (@range(u16,3)) |j| { fsai_input[j] = fsai_middle[j]; }
+            fsai_begin_product(5); return true;
+        }
+        fsai_finish(); return true;
+    }
+    fsai_error(24); return true; // unexpected callback cannot enter the old solver
+}
+fn fsai_enter(mode: u32, purpose: u32, kind: u32) void {
+    if (fsai_status[0] != 0 or active or pilot_armed or transpose_armed or
+        wrapper_phase != IDLE or pilot_status[1] != 0) { fsai_error(25); return; }
+    fsai_status[23] = FSAI_ABI; fsai_status[13] = mode;
+    if (fsai_status[14] == 0) { fsai_status[14] = mode+1; }
+    if (fsai_status[14] != mode+1) { fsai_error(29); }
+    fsai_status[3] = purpose; fsai_status[16] = 0;
+    if (mode == 0) {
+        if (fsai_config[0] != fsai_status[12]+1 or fsai_config[0] > 4 or
+            fsai_config[1] != 4 + (fsai_status[12] % 2) or
+            fsai_config[2] != fsai_status[12]/2 or fsai_config[3] != 0) { fsai_error(26); }
+    } else {
+        if (fsai_status[12] != purpose*2) { fsai_error(27); }
+        for (@range(u16,3)) |j| {
+            if (purpose == 0) { fsai_input[j] = @bitcast(u32,@as(f32,1)); }
+            fsai_witness[@as(u16,purpose*9)+j] = fsai_input[j];
+        }
+    }
+    if (fsai_status[12] == 0) { mp.init(); }
+    // Clamp invalid host selectors to a bounded common-ready failure, not indexing.
+    if (purpose > 1 or (kind != 4 and kind != 5)) { fsai_error(28); }
+    fsai_begin_product(if (kind == 5) @as(u32,5) else @as(u32,4));
+}
+fn factor_packet() void { fsai_enter(0,fsai_config[2],fsai_config[1]); }
+fn factor_setup() void { fsai_enter(1,0,4); }
+fn factor_apply() void { fsai_enter(1,1,4); }
+
+// FSAI exports inserted by the source generator from the closed ABI table.
+
+// FSAI-QUALIFICATION-END
+
+// ROW-TRANSPOSE-FUNCTIONS-BEGIN
+fn record_transpose_error() void {
+    if (transpose_status[10] < 65535) { transpose_status[10] += 1; }
+    record_wrapper_error();
+}
+
+fn join_transpose_phase() void {
+    // Only called after this PE's one MP completion, or by an idle diagonal.
+    if (transpose_armed) { record_transpose_error(); }
+    if (transpose_phase == 2) {
+        // Admit local final checks to the common error result before any native
+        // entry. No PE makes an independent decision to skip expected traffic.
+        const diagonal: bool = ownership.local_copy;
+        if (transpose_status[2] != 1 or transpose_status[3] != 2 or
+            transpose_status[4] != (if (diagonal) @as(u32, 0) else @as(u32, 1)) or
+            transpose_status[5] != (if (diagonal) @as(u32, 0) else @as(u32, 1)) or
+            transpose_status[6] != (if (diagonal) @as(u32, 1) else @as(u32, 0)) or
+            transpose_status[7] != (if (diagonal) @as(u32, 0) else @as(u32, 1)) or
+            transpose_status[8] != 3 or
+            transpose_status[9] != (if (diagonal) @as(u32, 0) else @as(u32, 2))) {
+            record_transpose_error();
+        }
+    }
+    // Change phase before allreduce activates its shared state-entry task.
+    wrapper_phase = TRANSPOSE_BARRIER;
+    wrapper_status[2] = wrapper_phase;
+    collective[0] = @as(f32, phase_sends);
+    collective[1] = @as(f32, phase_receives);
+    collective[2] = if (cumulative_errors[0] == 0) @as(f32, 0) else @as(f32, 1);
+    bridge_status[18] += 1; reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn begin_transpose_phase() void {
+    phase_sends = 0;
+    phase_receives = 0;
+    transpose_role = @as(u32, protocol.role(transpose_phase));
+    if (transpose_role == 0) { join_transpose_phase(); return; }
+    wrapper_phase = TRANSPOSE_PAYLOAD;
+    wrapper_status[2] = wrapper_phase;
+    transpose_armed = true;
+    if (transpose_role == 1) {
+        transpose_tx[0] = protocol.local_tag(epoch_config[0], protocol.KIND_PERMUTATION);
+        for (@range(u16, 3)) |j| { transpose_tx[j + 1] = row_input_bits[j]; }
+        mp.send_message(protocol.partner_x(transpose_phase), protocol.partner_y(transpose_phase),
+                        transpose_tx_ptr, 4, .{ .activate = MP_COMPLETE });
+    } else {
+        for (@range(u16, 4)) |j| { transpose_received[j] = RX_POISON; }
+        mp.recv_message(transpose_received_ptr, .{ .activate = MP_COMPLETE });
+    }
+}
+
+fn external_completion() bool {
+    if (fsai_external_completion()) { return true; }
+    // The imported module additionally guards cur_state==STATE_DONE. Ordinary
+    // collective state-entry calls leave both old module and wrapper untouched.
+    if (wrapper_phase != TRANSPOSE_PAYLOAD) { return false; }
+    if (!active or !transpose_armed or transpose_phase > 2 or
+        (transpose_role != 1 and transpose_role != 2)) {
+        record_transpose_error();
+        return true;
+    }
+    transpose_armed = false;
+    transpose_status[9] += 1;
+    var expected_callbacks: u32 = 0;
+    for (@range(u16, 3)) |phase| {
+        if (phase <= transpose_phase and protocol.role(phase) != 0) { expected_callbacks += 1; }
+    }
+    if (transpose_status[9] != expected_callbacks) { record_transpose_error(); }
+    if (transpose_role == 1) {
+        phase_sends = 1;
+        transpose_status[4] += 1;
+    } else {
+        // Count physical completion even if validation fails. Retain the raw
+        // packet; the predetermined other phase still drains after errors.
+        phase_receives = 1;
+        transpose_status[5] += 1;
+        transpose_status[7] += 1;
+        var valid: bool = transpose_received[0] == protocol.expected_permutation_tag(epoch_config[0]);
+        for (@range(u16, 3)) |j| {
+            if ((transpose_received[j + 1] & 0x7f800000) == 0x7f800000) { valid = false; }
+        }
+        if (valid) {
+            for (@range(u16, 3)) |j| { x_tx_buf[j] = @bitcast(f32, transpose_received[j + 1]); }
+            transpose_status[8] += 3;
+        } else { record_transpose_error(); }
+    }
+    join_transpose_phase();
+    // Consumed MP completion must not fall through to stale AR STATE_DONE.
+    return true;
+}
+// ROW-TRANSPOSE-FUNCTIONS-END
+
+fn before_root_broadcast() void {
+    if (fsai_status[0] == 1 or fsai_status[0] == 3 or fsai_status[0] == 4) { return; }
+    if (pilot_armed) {
+        if (!IS_ROOT) { pilot_error(); return; }
+        if (pilot_phase == 101) {
+            timestamp.get_timestamp(&bridge_clock);
+            for (@range(u16, 3)) |j| { root_time[3 + j] = bridge_clock[j]; }
+            bridge_status[13] += 1;
+        }
+        return;
+    }
+    if (!IS_ROOT or !active) { record_wrapper_error(); return; }
+    if (wrapper_phase == BRIDGE_BOOT) {
+        if (bridge_status[12] != 0) { record_wrapper_error(); }
+        bridge_status[12] += 1;
+        timestamp.get_timestamp(&bridge_clock);
+        for (@range(u16, 3)) |j| { root_time[j] = bridge_clock[j]; }
+        return;
+    }
+    if (wrapper_phase == BRIDGE_SETUP or wrapper_phase == TRANSPOSE_INIT or
+        wrapper_phase == TRANSPOSE_BARRIER) { return; }
+    if (wrapper_phase == READY) {
+        if (wrapper_status[4] != 0) { record_wrapper_error(); }
+        wrapper_status[4] += 1; timestamp.get_timestamp(&t0);
+    } else if (wrapper_phase == DONE) {
+        if (wrapper_status[4] != 1 or wrapper_status[5] != 0) { record_wrapper_error(); }
+        wrapper_status[5] += 1; timestamp.get_timestamp(&t1);
+
+    } else { record_wrapper_error(); }
+}
+
+fn barrier_done() void {
+    if (fsai_barrier_done()) { return; }
+    if (pilot_barrier_done()) { return; }
+    if (!active) { record_wrapper_error(); return; }
+    if (wrapper_phase == BRIDGE_BOOT) {
+        if (!bridge_census_ok()) { record_wrapper_error(); }
+        bridge_stamp(0); bridge_validate_static(); bridge_stamp(1);
+        wrapper_phase = BRIDGE_SETUP; wrapper_status[2] = wrapper_phase;
+        bridge_agreement(); return;
+    }
+    if (wrapper_phase == BRIDGE_SETUP) {
+        for (@range(u16, 3)) |j| { precheck_result[j] = collective[j]; }
+        const failed: bool = !bridge_census_ok();
+        if (failed) { record_wrapper_error(); }
+        bridge_status[6] += 1; bridge_stamp(2);
+        active = false; wrapper_phase = IDLE; wrapper_status[2] = IDLE;
+        pilot_start(); return;
+    }
+    if (wrapper_phase == READY) {
+        wrapper_status[6] += 1; bridge_status[7] += 1;
+        if (wrapper_status[6] != 1) { record_wrapper_error(); }
+        for (@range(u16, 3)) |j| { ready_result[j] = collective[j]; }
+        const failed: bool = collective[0] != @as(f32, P) or
+            collective[1] != @as(f32, P * epoch_config[0]) or collective[2] != 0.0;
+        prepare_body();
+        if (failed) {
+            record_wrapper_error();
+            finish_body();
+            return;
+        }
+        // ROW-TRANSPOSE-READY-BEGIN
+        wrapper_phase = TRANSPOSE_INIT;
+        wrapper_status[2] = wrapper_phase;
+        collective[0] = 1.0;
+        collective[1] = @as(f32, epoch_config[0]);
+        collective[2] = if (cumulative_errors[0] == 0) @as(f32, 0) else @as(f32, 1);
+        bridge_status[18] += 1; reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+        // ROW-TRANSPOSE-READY-END
+        return;
+    }
+    // ROW-TRANSPOSE-BARRIERS-BEGIN
+    if (wrapper_phase == TRANSPOSE_INIT) {
+        for (@range(u16, 3)) |j| { transpose_init_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, P) or
+            collective[1] != @as(f32, P * epoch_config[0]) or collective[2] != 0.0) {
+            record_transpose_error(); finish_body(); return;
+        }
+        if (ownership.local_copy) {
+            for (@range(u16, 3)) |j| { x_tx_buf[j] = @bitcast(f32, row_input_bits[j]); }
+            transpose_status[6] = 1;
+            transpose_status[8] = 3;
+        }
+        begin_transpose_phase();
+        return;
+    }
+    if (wrapper_phase == TRANSPOSE_BARRIER) {
+        for (@range(u16, 3)) |j| { transpose_phase_results[3 * transpose_phase + j] = collective[j]; }
+        transpose_status[3] += 1;
+        const expected: f32 = if (transpose_phase < 2) @as(f32, 16) else @as(f32, 0);
+        const failed: bool = collective[0] != expected or collective[1] != expected or collective[2] != 0.0;
+        if (failed) { record_transpose_error(); }
+        if (transpose_phase < 2) {
+            // Even a common data error must not suppress phase1 traffic.
+            transpose_phase += 1;
+            begin_transpose_phase();
+            return;
+        }
+        if (failed) { finish_body(); return; }
+        transpose_status[11] = 1;
+        wrapper_phase = BODY;
+        wrapper_status[2] = wrapper_phase;
+        body_status[1] += 1;
+        bridge_status[8] += 1; bridge_stamp(4);
+        spmv_mod.start_h(&x_tx_buf, &y_local_buf, epoch_config[0], 0);
+        return;
+    }
+    // ROW-TRANSPOSE-BARRIERS-END
+    if (wrapper_phase == Q_READY) {
+        for (@range(u16, 3)) |j| { q_ready_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, P) or
+            collective[1] != @as(f32, P * epoch_config[0]) or collective[2] != 0.0) {
+            record_wrapper_error(); finish_body(); return;
+        }
+        wrapper_phase = BODY;
+        wrapper_status[2] = wrapper_phase;
+        spmv_mod.begin_carry();
+        return;
+    }
+    if (wrapper_phase == DONE) {
+        wrapper_status[7] += 1; bridge_status[11] += 1;
+        const global_failed: bool = !bridge_census_ok();
+        if (global_failed) { record_wrapper_error(); }
+        for (@range(u16, 3)) |j| { done_result[j] = collective[j]; }
+        if (wrapper_status[7] != 1 or wrapper_status[8] != 1 or
+            body_status[0] != 1 or body_status[1] != 1 or body_status[2] != 1 or
+            body_status[3] != 0 or transpose_armed) { record_wrapper_error(); }
+        if (IS_ROOT) {
+            if (wrapper_status[4] != 1 or wrapper_status[5] != 1 or q_ready_clock_status[0] != 0) {
+                record_wrapper_error();
+            }
+            for (@range(u16, 3)) |j| {
+                time_words[j] = @as(u32, t0[j]); time_words[j + 3] = @as(u32, t1[j]);
+            }
+        } else {
+            if (wrapper_status[4] != 0 or wrapper_status[5] != 0 or q_ready_clock_status[0] != 0) {
+                record_wrapper_error();
+            }
+        }
+        last_completed_epoch = epoch_config[0]; total_completions += 1;
+        wrapper_status[10] = last_completed_epoch; wrapper_status[11] = total_completions;
+        wrapper_phase = IDLE; wrapper_status[2] = wrapper_phase; wrapper_status[0] = 1;
+        bridge_lifecycle[1] = total_completions;
+        bridge_lifecycle[2] = last_completed_epoch;
+        bridge_status[4] = last_completed_epoch; bridge_status[5] = total_completions;
+        bridge_status[15] = epoch_config[0]; bridge_status[16] = epoch_config[1];
+        bridge_stamp(6); active = false;
+        pilot_h_done(); return;
+    }
+    record_wrapper_error();
+}
+
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+    .reduce_params = reduceParams, .f_callback = barrier_done,
+    .f_before_root_broadcast = before_root_broadcast,
+    .f_external_completion = external_completion, // ROW-TRANSPOSE-HOOK
+    .input_queues = [1]u16{3}, .output_queues = [1]u16{6},
+    .dest_dsr_ids = [1]u16{1}, .src0_dsr_ids = [1]u16{1}, .src1_dsr_ids = [1]u16{1},
+});
+
+// QFP-BEGIN root simulator progress; no state mutation or fabric traffic.
+const qfp_print = @import_module("<simprint>");
+noinline fn qfp_root(event: u16, value: u16) void {
+    if (IS_ROOT) {
+        qfp_print.print_string("QFP R ");
+        qfp_print.print_u16_decimal(event);
+        qfp_print.print_string(" ");
+        qfp_print.print_u16_decimal(value);
+        qfp_print.print_string("\n");
+    }
+}
+// QFP-END root simulator progress.
+const pilot_math_lib = @import_module("<math>");
+const PILOT_POISON: u32 = 0xdeadbeef;
+const PILOT_MAX_UPDATES: u32 = 200;
+const PILOT_MAX_H: u32 = 400;
+const PILOT_ONLINE_TOL: f32 = 5.0e-7;
+const PILOT_NEUTRAL_TOL: f32 = 0.000000059604644775390625;
+
+var pilot_input_bits = @zeros([6]u32); // immutable chi[3], B[3], w=B
+// status: started,running,phase,Hepoch,Hcompleted,updates,reason,local_errors,
+// SUMlaunches,checkpoints,restarts,Hpcompleted,Hqcompleted,terminal_callbacks,
+// clean_terminal,zero_rhs,checkpoint_trigger,last_checkpoint_step,SUMcompleted,
+// divisions,sqrts,checkpoint_pending,last_Hmode,ABIversion.
+// reason: 1 online candidate (independent audit required); 2 cap; 3 error; 4 zero-RHS failure.
+var pilot_status = @zeros([24]u32);
+var pilot_vectors = @zeros([12]u32); // terminal q[3], fresh r[3], last p[3], projected gradient[3]
+// Scalars retain their last writes: den,d,rho,Hq_mean1,eta,qsum,qL1,xi,Hq_mean2,last_s9,last_s10,last_s11.
+var pilot_snapshots = @zeros([12]u32); // first Hp, last checkpoint q and Hq, first p
+var pilot_snapshots_ptr: [*]u32 = &pilot_snapshots;
+var pilot_scalars = @zeros([12]u32);
+var pilot_time = @zeros([6]u16); // root start then terminal-completion timestamps
+var pilot_input_ptr: [*]u32 = &pilot_input_bits;
+var pilot_status_ptr: [*]u32 = &pilot_status;
+var pilot_vectors_ptr: [*]u32 = &pilot_vectors;
+var pilot_scalars_ptr: [*]u32 = &pilot_scalars;
+var pilot_time_ptr: [*]u16 = &pilot_time;
+var pilot_q = @zeros([3]f32);
+var pilot_r = @zeros([3]f32);
+var pilot_p = @zeros([3]f32);
+var pilot_z = @zeros([3]f32);
+var pilot_v = @zeros([3]f32);
+var pilot_live = @zeros([4]f32); // den,d,rho,alpha
+var pilot_aa = @zeros([1]f32);
+var pilot_ab = @zeros([1]f32);
+var pilot_ac = @zeros([1]f32);
+var pilot_clock = @zeros([3]u16);
+var pilot_phase: u16 = 100;
+var pilot_armed: bool = false;
+var pilot_restart: bool = true;
+
+fn pilot_error() void { if (pilot_status[7] < 65535) { pilot_status[7] += 1; } }
+fn pilot_regular(value: f32) bool {
+    const bits: u32 = @bitcast(u32, value);
+    const mag: u32 = bits & 0x7fffffff;
+    return (bits & 0x7f800000) != 0x7f800000 and (mag == 0 or mag >= 0x00800000);
+}
+noinline fn pilot_inspect(value: f32) f32 {
+    if (!pilot_regular(value)) { pilot_error(); return 0.0; }
+    return value;
+}
+fn pilot_neg(value: f32) f32 { return @bitcast(f32, @bitcast(u32, value) ^ 0x80000000); }
+fn pilot_abs(value: f32) f32 { return @bitcast(f32, @bitcast(u32, value) & 0x7fffffff); }
+fn pilot_add(a: f32, b: f32) f32 {
+    const value: f32 = a + b;
+    return pilot_inspect(value);
+}
+fn pilot_sub(a: f32, b: f32) f32 { return pilot_add(a, pilot_neg(b)); }
+fn pilot_mul(a: f32, b: f32) f32 {
+    const value: f32 = a * b;
+    return pilot_inspect(value);
+}
+noinline fn pilot_div(a: f32, b: f32) f32 {
+    pilot_status[19] += 1;
+    if (!pilot_regular(a) or !pilot_regular(b) or b == 0.0) { pilot_error(); return 0.0; }
+    pilot_aa[0] = a; pilot_ab[0] = b;
+    pilot_ac[0] = pilot_aa[0] / pilot_ab[0];
+    return pilot_inspect(pilot_ac[0]);
+}
+fn pilot_sqrt(a: f32) f32 {
+    pilot_status[20] += 1;
+    if (!pilot_regular(a) or a < 0.0) { pilot_error(); return 0.0; }
+    const out: f32 = pilot_inspect(pilot_math_lib.sqrt(a));
+    if (out < 0.0) { pilot_error(); }
+    return out;
+}
+fn pilot_sum(a: [*]f32) f32 {
+    const first: f32 = pilot_add(a[0], a[1]);
+    return pilot_add(first, a[2]);
+}
+fn pilot_dot(a: [*]f32, b: [*]f32) f32 {
+    const x: f32 = pilot_mul(a[0], b[0]);
+    const y: f32 = pilot_mul(a[1], b[1]);
+    const z: f32 = pilot_mul(a[2], b[2]);
+    const first: f32 = pilot_add(x, y);
+    return pilot_add(first, z);
+}
+fn pilot_project(a: [*]f32, total: f32) void {
+    const mean: f32 = pilot_div(total, 105.0);
+    if (pilot_phase == 22) { pilot_scalars[3] = @bitcast(u32, mean); }
+    if (pilot_phase == 23) { pilot_scalars[8] = @bitcast(u32, mean); }
+    if (pilot_phase == 6) { pilot_scalars[10] = @bitcast(u32, mean); }
+    if (pilot_phase == 7) { pilot_scalars[11] = @bitcast(u32, mean); }
+    for (@range(u16, 3)) |j| { a[j] = pilot_sub(a[j], mean); }
+}
+fn pilot_clock_at(offset: u16) void {
+    if (IS_ROOT) {
+        timestamp.get_timestamp(&pilot_clock);
+        for (@range(u16, 3)) |j| { pilot_time[offset + j] = pilot_clock[j]; }
+    }
+}
+noinline fn pilot_reduce(phase: u16, value: f32) void {
+    if (pilot_armed or active or pilot_status[8] >= 8192) {
+        // An invariant violation must not start a competing collective.
+        // Host timeout is failure, never an in-session retry.
+        pilot_error(); return;
+    }
+    pilot_phase = phase; pilot_status[2] = @as(u32, phase);
+    const checked: f32 = pilot_inspect(value);
+    collective[0] = if (pilot_status[7] == 0) checked else @as(f32, 0.0);
+    collective[1] = 1.0;
+    collective[2] = if (pilot_status[7] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    pilot_status[8] += 1;
+    pilot_armed = true;
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+noinline fn pilot_finish(reason: u32) void {
+    if (pilot_armed or active) { pilot_error(); return; }
+    for (@range(u16, 3)) |j| {
+        pilot_vectors[j] = @bitcast(u32, pilot_q[j]);
+        pilot_vectors[3 + j] = @bitcast(u32, pilot_r[j]);
+        pilot_vectors[6 + j] = @bitcast(u32, pilot_p[j]);
+        pilot_vectors[9 + j] = @bitcast(u32, pilot_v[j]);
+    }
+    qfp_root(8, @as(u16, reason));
+    pilot_status[6] = reason;
+    pilot_phase = 101; pilot_status[2] = 101;
+    collective[0] = @as(f32, reason);
+    collective[1] = pilot_neg(@as(f32, reason));
+    collective[2] = if (pilot_status[7] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    pilot_armed = true;
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.MAX);
+}
+fn pilot_b_times_r() void {
+    for (@range(u16, 3)) |j| {
+        pilot_z[j] = pilot_mul(@bitcast(f32, pilot_input_bits[3 + j]), pilot_r[j]);
+    }
+}
+fn pilot_begin_precondition(restart: bool) void {
+    pilot_restart = restart;
+    pilot_b_times_r();
+    pilot_reduce(4, pilot_sum(&pilot_z));
+}
+fn pilot_begin_checkpoint(trigger: u32) void {
+    for (@range(u16, 3)) |j| { pilot_snapshots[3 + j] = @bitcast(u32, pilot_q[j]); }
+    pilot_status[16] = trigger;
+    pilot_status[17] = pilot_status[5];
+    pilot_status[21] = 1;
+    pilot_reduce(20, pilot_sum(&pilot_q));
+}
+fn pilot_launch_h(mode: u32) void {
+    if (active or pilot_armed or mode > 1 or pilot_status[3] >= PILOT_MAX_H) {
+        pilot_error(); pilot_finish(3); return;
+    }
+    pilot_status[3] += 1;
+    pilot_status[22] = mode;
+    run_config[0] = pilot_status[3]; run_config[1] = 0; // Both logical purposes use verified parallel-Neumaier mode0.
+    for (@range(u16, 3)) |j| {
+        row_input_bits[j] = @bitcast(u32, if (mode == 0) pilot_p[j] else pilot_q[j]);
+    }
+    if (mode == 0 and pilot_status[3] == 1) {
+        for (@range(u16, 3)) |j| { pilot_snapshots[9 + j] = @bitcast(u32, pilot_p[j]); }
+    }
+    qfp_root(2, @as(u16, pilot_status[3] * 2 + mode));
+    start_operator();
+}
+fn pilot_h_done() void {
+    const current_epoch: u32 = pilot_status[3];
+    const mode: u32 = pilot_status[22];
+    if (active or pilot_armed or current_epoch == 0 or current_epoch > PILOT_MAX_H or
+        run_config[0] != current_epoch or run_config[1] != 0 or mode > 1 or
+        epoch_config[0] != current_epoch or epoch_config[1] != 0 or
+        last_completed_epoch != current_epoch or total_completions != current_epoch or
+        cumulative_errors[0] != 0 or bridge_lifecycle[0] != 1 or
+        bridge_lifecycle[1] != current_epoch or bridge_lifecycle[2] != current_epoch or
+        bridge_lifecycle[3] != 0 or bridge_status[6] != 1 or
+        wrapper_phase != IDLE or wrapper_status[0] != 1 or wrapper_status[3] != 0 or
+        native_status[18] != 1 or native_status[19] != 0 or native_status[22] != 8) { pilot_error(); }
+    pilot_status[4] += 1;
+    if (pilot_status[4] != current_epoch) { pilot_error(); }
+    for (@range(u16, 3)) |j| {
+        const expected: u32 = @bitcast(u32, if (mode == 0) pilot_p[j] else pilot_q[j]);
+        if (row_input_bits[j] != (if ((expected & 0x7fffffff) == 0) @as(u32, 0) else expected)) { pilot_error(); }
+    }
+    qfp_root(3, @as(u16, current_epoch * 2 + mode));
+    if (mode == 0) {
+        pilot_status[11] += 1;
+        if (current_epoch == 1) {
+            for (@range(u16, 3)) |j| { pilot_snapshots[j] = output_bits[j]; }
+        }
+        for (@range(u16, 3)) |j| { pilot_v[j] = pilot_inspect(@bitcast(f32, output_bits[j])); }
+        pilot_reduce(8, pilot_dot(&pilot_p, &pilot_v));
+    } else {
+        pilot_status[12] += 1;
+        for (@range(u16, 3)) |j| { pilot_snapshots[6 + j] = output_bits[j]; }
+        if (pilot_status[21] != 1) { pilot_error(); }
+        for (@range(u16, 3)) |j| {
+            pilot_v[j] = pilot_add(pilot_inspect(@bitcast(f32, output_bits[j])), @bitcast(f32, pilot_input_bits[j]));
+        }
+        pilot_reduce(22, pilot_sum(&pilot_v));
+    }
+}
+fn pilot_before_root_broadcast() bool { return pilot_armed; }
+fn pilot_barrier_done() bool {
+    if (!pilot_armed) { return false; }
+    pilot_armed = false;
+    const s: u16 = pilot_phase;
+    const total: f32 = collective[0];
+    if (s == 101) {
+        const bad: bool = collective[2] != 0.0 or !pilot_regular(total) or
+            !pilot_regular(collective[1]) or total != pilot_neg(collective[1]) or total < 1.0 or total > 4.0;
+        pilot_status[6] = if (bad) @as(u32, 3) else @as(u32, total);
+        pilot_status[14] = if (bad) @as(u32, 0) else @as(u32, 1);
+        pilot_status[1] = 0;
+        pilot_status[13] += 1;
+        pilot_clock_at(3);
+        qfp_root(9, @as(u16, pilot_status[6]));
+        sys_mod.unblock_cmd_stream();
+        return true;
+    }
+    pilot_status[18] += 1;
+    const bad: bool = collective[1] != 35.0 or collective[2] != 0.0 or !pilot_regular(total);
+    if (bad) { pilot_error(); pilot_finish(3); return true; }
+    if (s == 100) { pilot_reduce(0, pilot_sum(&pilot_r)); return true; }
+    if (s == 0 or s == 1) {
+        pilot_project(&pilot_r, total);
+        if (s == 0) { pilot_reduce(1, pilot_sum(&pilot_r)); }
+        else {
+            for (@range(u16, 3)) |j| { pilot_r[j] = pilot_neg(pilot_r[j]); }
+            pilot_reduce(2, pilot_dot(&pilot_r, &pilot_r));
+        }
+        return true;
+    }
+    if (s == 2) {
+        if (total < 0.0) { pilot_finish(3); return true; }
+        pilot_live[0] = pilot_sqrt(total);
+        pilot_scalars[0] = @bitcast(u32, pilot_live[0]);
+        if (pilot_live[0] == 0.0) { pilot_status[15] = 1; }
+        // Pay and validate constrained-Jacobi setup even on the zero-RHS path.
+        for (@range(u16, 3)) |j| { pilot_z[j] = @bitcast(f32, pilot_input_bits[3 + j]); }
+        pilot_reduce(3, pilot_sum(&pilot_z));
+        return true;
+    }
+    if (s == 27) {
+        if (total != 0.0) { pilot_error(); pilot_finish(3); return true; }
+        pilot_begin_checkpoint(8); return true;
+    }
+    if (s == 3) {
+        if (total <= 0.0) { pilot_finish(3); return true; }
+        pilot_live[1] = total; pilot_scalars[1] = @bitcast(u32, total);
+        if (pilot_status[15] != 0) {
+            var nonzero: f32 = 0.0;
+            for (@range(u16, 3)) |j| { if (pilot_r[j] != 0.0) { nonzero = 1.0; } }
+            pilot_reduce(27, nonzero);
+        } else { pilot_begin_precondition(true); }
+        return true;
+    }
+    if (s == 4) {
+        const c: f32 = pilot_div(total, pilot_live[1]);
+        pilot_scalars[9] = @bitcast(u32, c);
+        for (@range(u16, 3)) |j| {
+            pilot_z[j] = pilot_sub(pilot_z[j], pilot_mul(@bitcast(f32, pilot_input_bits[3 + j]), c));
+        }
+        pilot_reduce(5, pilot_dot(&pilot_r, &pilot_z)); return true;
+    }
+    if (s == 5) {
+        if (total <= 0.0) { pilot_finish(3); return true; }
+        if (pilot_restart) {
+            for (@range(u16, 3)) |j| { pilot_p[j] = pilot_z[j]; }
+        } else {
+            const beta: f32 = pilot_div(total, pilot_live[2]);
+            pilot_scalars[11] = @bitcast(u32, beta);
+            for (@range(u16, 3)) |j| { pilot_p[j] = pilot_add(pilot_z[j], pilot_mul(beta, pilot_p[j])); }
+        }
+        pilot_live[2] = total; pilot_scalars[2] = @bitcast(u32, total);
+        pilot_reduce(6, pilot_sum(&pilot_p)); return true;
+    }
+    if (s == 6 or s == 7) {
+        pilot_project(&pilot_p, total);
+        if (s == 6) { pilot_reduce(7, pilot_sum(&pilot_p)); }
+        else { pilot_reduce(30, 0.0); }
+        return true;
+    }
+    if (s == 30) { pilot_launch_h(0); return true; }
+    if (s == 31) { pilot_launch_h(1); return true; }
+    if (s == 8) {
+        pilot_scalars[8] = @bitcast(u32, total);
+        if (total <= 0.0) { pilot_finish(3); return true; }
+        pilot_reduce(9, pilot_sum(&pilot_v)); return true;
+    }
+    if (s == 9) {
+        pilot_project(&pilot_v, total);
+        pilot_reduce(10, pilot_dot(&pilot_p, &pilot_v)); return true;
+    }
+    if (s == 10) {
+        pilot_scalars[9] = @bitcast(u32, total);
+        if (total <= 0.0) { pilot_finish(3); return true; }
+        const alpha: f32 = pilot_div(pilot_live[2], total);
+        pilot_live[3] = alpha; pilot_scalars[10] = @bitcast(u32, alpha);
+        for (@range(u16, 3)) |j| {
+            pilot_q[j] = pilot_add(pilot_q[j], pilot_mul(alpha, pilot_p[j]));
+            pilot_r[j] = pilot_sub(pilot_r[j], pilot_mul(alpha, pilot_v[j]));
+        }
+        pilot_reduce(11, pilot_sum(&pilot_r)); return true;
+    }
+    if (s == 11 or s == 12) {
+        pilot_project(&pilot_r, total);
+        if (s == 11) { pilot_reduce(12, pilot_sum(&pilot_r)); }
+        else {
+            pilot_status[5] += 1;
+            qfp_root(4, @as(u16, pilot_status[5]));
+            pilot_reduce(13, pilot_dot(&pilot_r, &pilot_r));
+        }
+        return true;
+    }
+    if (s == 13) {
+        if (total < 0.0 or pilot_status[5] > PILOT_MAX_UPDATES) { pilot_finish(3); return true; }
+        const eta: f32 = pilot_div(pilot_sqrt(total), pilot_live[0]);
+        pilot_scalars[3] = @bitcast(u32, eta);
+        var trigger: u32 = 0;
+        if (pilot_status[5] % 16 == 0) { trigger |= 1; }
+        if (eta <= PILOT_ONLINE_TOL) { trigger |= 2; }
+        if (pilot_status[5] == PILOT_MAX_UPDATES) { trigger |= 4; }
+        if (trigger != 0) { pilot_begin_checkpoint(trigger); }
+        else { pilot_begin_precondition(false); }
+        return true;
+    }
+    if (s == 20 or s == 21) {
+        pilot_project(&pilot_q, total);
+        if (s == 20) { pilot_reduce(21, pilot_sum(&pilot_q)); }
+        else { pilot_reduce(31, 0.0); }
+        return true;
+    }
+    if (s == 22 or s == 23) {
+        pilot_project(&pilot_v, total);
+        if (s == 22) { pilot_reduce(23, pilot_sum(&pilot_v)); }
+        else {
+            for (@range(u16, 3)) |j| { pilot_r[j] = pilot_neg(pilot_v[j]); }
+            pilot_reduce(24, pilot_dot(&pilot_r, &pilot_r));
+        }
+        return true;
+    }
+    if (s == 24) {
+        if (total < 0.0) { pilot_finish(3); return true; }
+        const norm: f32 = pilot_sqrt(total);
+        const eta: f32 = if (pilot_live[0] == 0.0) norm else pilot_div(norm, pilot_live[0]);
+        pilot_scalars[4] = @bitcast(u32, eta);
+        pilot_reduce(25, pilot_sum(&pilot_q)); return true;
+    }
+    if (s == 25) {
+        pilot_scalars[5] = @bitcast(u32, total);
+        const first: f32 = pilot_add(pilot_abs(pilot_q[0]), pilot_abs(pilot_q[1]));
+        pilot_reduce(26, pilot_add(first, pilot_abs(pilot_q[2]))); return true;
+    }
+    if (s == 26) {
+        if (total < 0.0 or pilot_status[21] != 1) { pilot_error(); pilot_finish(3); return true; }
+        pilot_scalars[6] = @bitcast(u32, total);
+        const qsum: f32 = @bitcast(f32, pilot_scalars[5]);
+        var xi: f32 = 0.0;
+        if (total == 0.0) {
+            // Every nonnegative local L1 term was zero; guard local storage too.
+            for (@range(u16, 3)) |j| { if (pilot_q[j] != 0.0) { pilot_error(); } }
+        } else { xi = pilot_div(pilot_abs(qsum), total); }
+        pilot_scalars[7] = @bitcast(u32, xi);
+        // Arithmetic in xi may report a local failure. Consensus before branch.
+        pilot_reduce(28, 0.0); return true;
+    }
+    if (s == 28) {
+        pilot_status[9] += 1; pilot_status[21] = 0;
+        const eta: f32 = @bitcast(f32, pilot_scalars[4]);
+        const xi: f32 = @bitcast(f32, pilot_scalars[7]);
+        qfp_root(6, @as(u16, pilot_scalars[4] & 0xffff));
+        qfp_root(7, @as(u16, pilot_scalars[4] >> 16));
+        if (eta <= PILOT_ONLINE_TOL and xi <= PILOT_NEUTRAL_TOL) { qfp_root(5, @as(u16, pilot_status[9] * 4 + 1)); pilot_finish(1); return true; }
+        if (pilot_status[15] != 0) { qfp_root(5, @as(u16, pilot_status[9] * 4 + 3)); pilot_finish(4); return true; }
+        if (pilot_status[5] == PILOT_MAX_UPDATES) { qfp_root(5, @as(u16, pilot_status[9] * 4 + 2)); pilot_finish(2); return true; }
+        qfp_root(5, @as(u16, pilot_status[9] * 4));
+        pilot_status[10] += 1;
+        pilot_begin_precondition(true); return true;
+    }
+    pilot_error(); pilot_finish(3); return true;
+}
+fn pilot_start() void {
+    // No concurrent/repeated host entry and no in-session replay.
+    if (active or pilot_armed) { pilot_error(); return; }
+    const stale: bool = pilot_status[0] != 0;
+    for (@range(u16, 24)) |j| { pilot_status[j] = 0; }
+    for (@range(u16, 12)) |j| { pilot_scalars[j] = 0; }
+    for (@range(u16, 12)) |j| { pilot_vectors[j] = PILOT_POISON; }
+    for (@range(u16, 12)) |j| { pilot_snapshots[j] = PILOT_POISON; }
+    for (@range(u16, 4)) |j| { pilot_live[j] = 0.0; }
+    for (@range(u16, 6)) |j| { pilot_time[j] = 0; }
+    pilot_status[0] = 1; pilot_status[1] = 1; pilot_status[23] = 31;
+    pilot_restart = true;
+    if (stale) { pilot_error(); }
+    for (@range(u16, 3)) |j| {
+        pilot_q[j] = 0.0; pilot_p[j] = 0.0; pilot_z[j] = 0.0; pilot_v[j] = 0.0;
+        pilot_r[j] = pilot_inspect(@bitcast(f32, pilot_input_bits[j]));
+        const b: f32 = @bitcast(f32, pilot_input_bits[3 + j]);
+        if (!pilot_regular(b) or b <= 0.0) { pilot_error(); }
+    }
+    if (bridge_lifecycle[0] != 1 or bridge_lifecycle[1] != 0 or
+        bridge_lifecycle[2] != 0 or bridge_lifecycle[3] != 0 or
+        last_completed_epoch != 0 or total_completions != 0 or cumulative_errors[0] != 0 or
+        bridge_status[6] != 1 or wrapper_phase != IDLE or transpose_armed) { pilot_error(); }
+    // TSC was enabled before the one cold setup.
+    pilot_clock_at(0);
+    qfp_root(1, 31);
+    pilot_reduce(100, 0.0);
+}
+comptime {
+    @export_symbol(pilot_input_ptr, "pilot_input_bits");
+    @export_symbol(pilot_status_ptr, "pilot_status");
+    @export_symbol(pilot_vectors_ptr, "pilot_vectors");
+    @export_symbol(pilot_snapshots_ptr, "pilot_snapshots");
+    @export_symbol(pilot_scalars_ptr, "pilot_scalars");
+    @export_symbol(pilot_time_ptr, "pilot_time");
+}
+
+fn start_operator() void {
+    if (active or pilot_armed or transpose_armed or bridge_status[6] != 1 or
+        run_config[0] == 0 or run_config[0] > 400 or run_config[1] != 0 or
+        run_config[0] != last_completed_epoch + 1 or total_completions != last_completed_epoch) {
+        pilot_error(); pilot_finish(3); return;
+    }
+    epoch_config[0] = run_config[0]; epoch_config[1] = 0;
+    // Any invalid latch joins the existing READY error consensus; no early return.
+    if (!spmv_mod.latch_accumulation(epoch_config[0], pilot_status[22])) { record_wrapper_error(); }
+    active = true; bridge_begin_epoch();
+}
+
+fn start() void {
+    if (fsai_status[0] != 0) { record_wrapper_error(); return; }
+    if (active or pilot_armed or bridge_lifecycle[0] != 0 or pilot_status[0] != 0) {
+        record_wrapper_error(); return;
+    }
+    bridge_lifecycle[0] = 1; bridge_status[0] = 1;
+    bridge_status[14] = 31; bridge_status[23] = 1;
+    active = true; epoch_config[0] = 1; epoch_config[1] = 0;
+    run_config[0] = 1; run_config[1] = 0;
+    timestamp.enable_tsc();
+    wrapper_phase = BRIDGE_BOOT; wrapper_status[2] = wrapper_phase;
+    bridge_agreement();
+}
+
+comptime {
+    @comptime_assert(@is_arch("wse3"));
+    @comptime_assert(accumulation_policy <= 1);
+    @comptime_assert(nrows == 105 and ncols == 105 and px < 5 and py < 7);
+    @comptime_assert(local_vec_sz == 3 and local_out_vec_sz == 3);
+    @comptime_assert(max_local_nnz == 294 and max_local_nnz_cols == 21 and max_local_nnz_rows == 15);
+    @comptime_assert(y_pad_start_row_idx == 15);
+    @export_symbol(epoch_config_ptr, "epoch_config");
+    @export_symbol(wrapper_status_ptr, "wrapper_status");
+    @export_symbol(time_words_ptr, "time_words");
+    @export_symbol(cumulative_errors_ptr, "cumulative_errors");
+    @export_symbol(precheck_result_ptr, "precheck_result");
+    @export_symbol(ready_result_ptr, "ready_result");
+    @export_symbol(done_result_ptr, "done_result");
+    @export_symbol(body_status_ptr, "body_status");
+    @export_symbol(start);
+    // ROW-TRANSPOSE-EXPORTS-BEGIN
+    @export_symbol(row_input_bits_ptr, "row_input_bits");
+    @export_symbol(transpose_status_ptr, "transpose_status");
+    @export_symbol(transpose_init_result_ptr, "transpose_init_result");
+    @export_symbol(transpose_phase_results_ptr, "transpose_phase_results");
+    @export_symbol(transpose_received_ptr, "transpose_received");
+    // ROW-TRANSPOSE-EXPORTS-END
+}
+// TIMING-WRAPPER-END
+// SDK-BRIDGE-EXPORTS-BEGIN
+var bridge_ptr_run_config: [*]u32 = &run_config;
+var bridge_ptr_bridge_status: [*]u32 = &bridge_status;
+var bridge_ptr_bridge_lifecycle: [*]u32 = &bridge_lifecycle;
+var bridge_ptr_root_time: [*]u16 = &root_time;
+var bridge_ptr_bridge_time_words: [*]u16 = &bridge_time_words;
+comptime {
+    @export_symbol(bridge_ptr_run_config, "run_config");
+    @export_symbol(bridge_ptr_bridge_status, "bridge_status");
+    @export_symbol(bridge_ptr_bridge_lifecycle, "bridge_lifecycle");
+    @export_symbol(bridge_ptr_root_time, "root_time");
+    @export_symbol(bridge_ptr_bridge_time_words, "bridge_time_words");
+}
+// SDK-BRIDGE-EXPORTS-END
+
+
+comptime {
+    @export_symbol(q_column_bits_ptr, "q_column_bits");
+    @export_symbol(output_bits_ptr, "output_bits");
+    @export_symbol(native_status_ptr, "native_status");
+    @export_symbol(arith_status_ptr, "arith_status");
+    @export_symbol(q_ready_result_ptr, "q_ready_result");
+    @export_symbol(q_ready_time_words_ptr, "q_ready_time_words");
+    @export_symbol(q_ready_clock_status_ptr, "q_ready_clock_status");
+    @export_symbol(ptr_mat_vals_buf, "mat_vals_buf");
+    @export_symbol(ptr_x_tx_buf, "x_tx_buf");
+    @export_symbol(ptr_y_local_buf, "y_local_buf");
+    @export_symbol(ptr_mat_rows_buf, "mat_rows_buf");
+    @export_symbol(ptr_mat_col_idx_buf, "mat_col_idx_buf");
+    @export_symbol(ptr_mat_col_loc_buf, "mat_col_loc_buf");
+    @export_symbol(ptr_mat_col_len_buf, "mat_col_len_buf");
+    @export_symbol(ptr_y_rows_init_buf, "y_rows_init_buf");
+    @export_symbol(ptr_local_nnz, "local_nnz");
+    @export_symbol(ptr_local_nnz_cols, "local_nnz_cols");
+    @export_symbol(ptr_local_nnz_rows, "local_nnz_rows");
+}
+
+var export_fsai_status: [*]u32 = &fsai_status;
+
+var export_fsai_config: [*]u32 = &fsai_config;
+
+var export_fsai_input: [*]u32 = &fsai_input;
+
+var export_fsai_middle: [*]u32 = &fsai_middle;
+
+var export_fsai_w: [*]u32 = &fsai_w;
+
+var export_fsai_y: [*]u32 = &fsai_y;
+
+var export_fsai_cache: [*]u32 = &fsai_cache;
+
+var export_fsai_tx: [*]u32 = &fsai_tx;
+
+var export_fsai_rx: [*]u32 = &fsai_rx;
+
+var export_fsai_seen: [*]u32 = &fsai_seen;
+
+var export_fsai_expected: [*]u32 = &fsai_expected;
+
+var export_fsai_roles: [*]u16 = &fsai_roles;
+
+var export_fsai_counts: [*]u16 = &fsai_counts;
+
+var export_fsai_phase_log: [*]u16 = &fsai_phase_log;
+
+var export_fsai_witness: [*]u32 = &fsai_witness;
+
+var export_fsai_g_bits: [*]u32 = &fsai_g_bits;
+
+var export_fsai_g_cols: [*]u16 = &fsai_g_cols;
+
+var export_fsai_g_ptr: [*]u16 = &fsai_g_ptr;
+
+var export_fsai_gt_bits: [*]u32 = &fsai_gt_bits;
+
+var export_fsai_gt_cols: [*]u16 = &fsai_gt_cols;
+
+var export_fsai_gt_ptr: [*]u16 = &fsai_gt_ptr;
+
+comptime {
+    @export_symbol(export_fsai_status, "fsai_status");
+    @export_symbol(export_fsai_config, "fsai_config");
+    @export_symbol(export_fsai_input, "fsai_input");
+    @export_symbol(export_fsai_middle, "fsai_middle");
+    @export_symbol(export_fsai_w, "fsai_w");
+    @export_symbol(export_fsai_y, "fsai_y");
+    @export_symbol(export_fsai_cache, "fsai_cache");
+    @export_symbol(export_fsai_tx, "fsai_tx");
+    @export_symbol(export_fsai_rx, "fsai_rx");
+    @export_symbol(export_fsai_seen, "fsai_seen");
+    @export_symbol(export_fsai_expected, "fsai_expected");
+    @export_symbol(export_fsai_roles, "fsai_roles");
+    @export_symbol(export_fsai_counts, "fsai_counts");
+    @export_symbol(export_fsai_phase_log, "fsai_phase_log");
+    @export_symbol(export_fsai_witness, "fsai_witness");
+    @export_symbol(export_fsai_g_bits, "fsai_g_bits");
+    @export_symbol(export_fsai_g_cols, "fsai_g_cols");
+    @export_symbol(export_fsai_g_ptr, "fsai_g_ptr");
+    @export_symbol(export_fsai_gt_bits, "fsai_gt_bits");
+    @export_symbol(export_fsai_gt_cols, "fsai_gt_cols");
+    @export_symbol(export_fsai_gt_ptr, "fsai_gt_ptr");
+    @export_symbol(factor_packet);
+    @export_symbol(factor_setup);
+    @export_symbol(factor_apply);
+}

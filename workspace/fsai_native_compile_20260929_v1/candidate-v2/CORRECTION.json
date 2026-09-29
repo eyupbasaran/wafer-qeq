@@ -1,0 +1,21 @@
+{
+  "status": "UNCOMPILED_POINTER_CANDIDATE_PREPARED",
+  "changed_source_files": [
+    "kernel.csl"
+  ],
+  "replacements": [
+    {
+      "before": "&fsai_tx, 5, .{ .activate = MP_COMPLETE }",
+      "after": "export_fsai_tx, 5, .{ .activate = MP_COMPLETE }"
+    },
+    {
+      "before": "mp.recv_message(&fsai_rx,",
+      "after": "mp.recv_message(export_fsai_rx,"
+    }
+  ],
+  "new_data_declarations": 0,
+  "old_candidate_unchanged": true,
+  "compile_invocations": 0,
+  "runtime_sessions": 0,
+  "candidate_manifest_sha256": "97f1dbb049228654399d5101dbadc393f8a1909f076187dfc4185342e4a13dba"
+}

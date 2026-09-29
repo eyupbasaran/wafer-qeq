@@ -1,10 +1,11 @@
 # QEq / Cerebras research
 
-This branch adds the [E3a local transport design](RESEARCH_FOCUS.md): the exact
-220-pair G/GT graph is scheduled in **42 phases per pair of products**, versus
-the serial proposal's 440. Ten structural/protocol-model tests pass. This is
-**not** a native implementation, fit proof, runtime prediction or speedup result.
-The new design and records are directly Git-readable; no large new ZIP is needed.
+This branch adds the [E3b native implementation / compile outcome](RESEARCH_FOCUS.md).
+The **only compiler attempt failed** at an SDK message-buffer pointer type check.
+Its complete evidence is retrieved and receipt-ACKed. A minimal two-call v2
+correction passes eight local source tests but is **UNCOMPILED**. No simulator,
+native memory-fit, correctness or performance claim follows. All 336 new files
+are directly in Git (about 4 MB), including small raw evidence archives.
 
 The preserved E2 CHO105 transfer and native-feasibility decision remains:
 288 independently accepted host endpoints, substantial H-work reduction, but
@@ -18,8 +19,10 @@ source snapshots and the limitations attached to every scientific claim.
 
 ## Start here / Buradan başlayın
 
-- [Latest E3a transport design and limitations](workspace/fsai_native_transport_design_20260929_v1/TRANSPORT_DESIGN.md)
-- [Next bounded implementation/compile proposal](workspace/fsai_native_transport_design_20260929_v1/NEXT_QUALIFICATION_PLAN.md)
+- [Latest E3b failed compile, cause and uncompiled correction](workspace/fsai_native_compile_20260929_v1/RESULT.md)
+- [Next corrected-source compile gate, not a simulator](workspace/fsai_native_compile_20260929_v1/NEXT_STEP.md)
+- [Complete E3b exact-byte evidence and local tests](workspace/fsai_native_compile_20260929_v1/REPRODUCIBILITY.md)
+- [Preserved E3a transport design and limitations](workspace/fsai_native_transport_design_20260929_v1/TRANSPORT_DESIGN.md)
 - [E3a exact-byte manifest and reproduction guide](workspace/fsai_native_transport_design_20260929_v1/REPRODUCIBILITY.md)
 - [Preserved E2 decision and limitations](workspace/fsai_cho_feasibility_20260929_v1/DECISION.md)
 - [E2 independent release review](workspace/fsai_cho_feasibility_20260929_v1/FINAL_REVIEW.md)
@@ -50,9 +53,10 @@ Eski raporlardaki “henüz tam çözüm yok” gibi ifadeler kendi tarihlerine 
 | Custom full-size speedup | **Not established**: no matched, accepted complete SDK control solve |
 | Publication-ready contribution or physical-WSE result | **Not established** |
 
-The research window ended at **2026-09-29 14:00 UTC / 17:00 Europe/Istanbul**.
-This archive update is not permission to restart science, launch a VM job,
-execute physical WSE or weaken any numerical/timing boundary.
+The long-solve research window ended at **2026-09-29 14:00 UTC**. A separate
+20:57:57–22:57:57 UTC compile-only window authorized E3b's one compiler attempt;
+that allowance is consumed and the operation is closed. No further science,
+VM job, physical WSE action or weakened boundary is authorized by this archive.
 
 ## Where is everything?
 

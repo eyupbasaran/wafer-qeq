@@ -1,0 +1,274 @@
+// E3b ABI31 qualification engine. Inserted in the preserved ABI30 kernel.
+// Not a native FSAI-PCG integration. Closed five-word senders only.
+param factor_schedule;
+param factor_initialization_module;
+const fsai_static = @import_module(factor_initialization_module);
+const FSAI_PHASES: u16 = 21;
+const FSAI_ABI: u32 = 31;
+const FSAI_POISON: u32 = 0xdeadbeef;
+// States: 0 idle, 1 ready MAX, 2 MP, 3 phase SUM, 4 arithmetic SUM.
+// status: state,epoch,kind,purpose,phase,role,peer,armed,error,sends,receives,
+// completed_phases,completed_products,mode,session_mode,slot,terminal,max_epoch,
+// first_error_epoch,first_error_phase,first_error_code,callbacks,joins,ABI.
+var fsai_status = @zeros([24]u32);
+var fsai_config = @zeros([4]u32); // packet epoch,kind,purpose,reserved-zero
+var fsai_input = @zeros([3]u32); // immutable current operand; host sets apply/packet
+var fsai_middle = @zeros([3]u32);
+var fsai_w = @zeros([3]u32);
+var fsai_y = @zeros([3]u32);
+var fsai_cache = @zeros([105]u32);
+var fsai_tx = @zeros([5]u32);
+var fsai_rx = @zeros([5]u32);
+var fsai_seen = @zeros([2]u32);
+var fsai_expected: [4]u32 = factor_schedule.expected;
+var fsai_roles: [21]u16 = factor_schedule.roles;
+var fsai_counts: [21]u16 = factor_schedule.counts;
+var fsai_join = @zeros([4]f32);
+var fsai_phase_log = @zeros([252]u16); // 4 products * 21 phases * 3 global counts
+var fsai_witness = @zeros([18]u32); // setup input/middle/output; apply equivalents
+var fsai_g_bits: [fsai_static.G_NNZ]u32 = fsai_static.g_bits;
+var fsai_g_cols: [fsai_static.G_NNZ]u16 = fsai_static.g_cols;
+var fsai_g_ptr: [4]u16 = fsai_static.g_ptr;
+var fsai_gt_bits: [fsai_static.GT_NNZ]u32 = fsai_static.gt_bits;
+var fsai_gt_cols: [fsai_static.GT_NNZ]u16 = fsai_static.gt_cols;
+var fsai_gt_ptr: [4]u16 = fsai_static.gt_ptr;
+
+// Explicit one-element operations: no multiply-add contraction. These DSRs
+// share temporally with H/AR only after their completion, not concurrently.
+var fsai_left = @zeros([1]f32);
+var fsai_right = @zeros([1]f32);
+var fsai_result = @zeros([1]f32);
+const fsai_left_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> fsai_left[i] });
+const fsai_right_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> fsai_right[i] });
+const fsai_result_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> fsai_result[i] });
+const fsai_dest = @get_dsr(dsr_dest, 2);
+const fsai_src0 = @get_dsr(dsr_src0, 1);
+const fsai_src1 = @get_dsr(dsr_src1, 3);
+
+fn fsai_error(code: u32) void {
+    if (fsai_status[8] == 0) {
+        fsai_status[18] = fsai_status[1]; fsai_status[19] = fsai_status[4];
+        fsai_status[20] = code;
+    }
+    fsai_status[8] = 1;
+}
+fn fsai_regular(bits: u32) bool {
+    const mag: u32 = bits & 0x7fffffff;
+    return (bits & 0x7f800000) != 0x7f800000 and (mag == 0 or mag >= 0x00800000);
+}
+fn fsai_multiply(a: f32, b: f32) f32 {
+    var left_snapshot: f32 = a;
+    fsai_right[0] = b;
+    @load_to_dsr(fsai_dest, fsai_result_dsd);
+    @load_to_dsr(fsai_src1, fsai_right_dsd);
+    @fmuls(fsai_dest, left_snapshot, fsai_src1);
+    const value: f32 = fsai_result[0];
+    if (!fsai_regular(@bitcast(u32, value))) { fsai_error(30); }
+    return value;
+}
+fn fsai_add(a: f32, b: f32) f32 {
+    fsai_left[0] = a; fsai_right[0] = b;
+    @load_to_dsr(fsai_dest, fsai_result_dsd);
+    @load_to_dsr(fsai_src0, fsai_left_dsd);
+    @load_to_dsr(fsai_src1, fsai_right_dsd);
+    @fadds(fsai_dest, fsai_src0, fsai_src1);
+    const value: f32 = fsai_result[0];
+    if (!fsai_regular(@bitcast(u32, value))) { fsai_error(31); }
+    return value;
+}
+fn fsai_mark(owner: u32) void {
+    const bank: u16 = @as(u16, owner / 32);
+    const bit: u32 = @as(u32, 1) << (owner % 32);
+    if ((fsai_seen[bank] & bit) != 0) { fsai_error(12); }
+    fsai_seen[bank] |= bit;
+}
+fn fsai_check_coverage() void {
+    const offset: u16 = if (fsai_status[2] == 4) @as(u16, 0) else @as(u16, 2);
+    if (fsai_seen[0] != fsai_expected[offset] or fsai_seen[1] != fsai_expected[offset+1]) {
+        fsai_error(13);
+    }
+}
+fn fsai_finish() void {
+    if (fsai_status[7] != 0) { fsai_error(14); return; }
+    fsai_status[16] = if (fsai_status[8] == 0) @as(u32, 1) else @as(u32, 2);
+    fsai_status[0] = 0;
+    sys_mod.unblock_cmd_stream();
+}
+fn fsai_phase_join() void {
+    if (fsai_status[7] != 0) { fsai_error(15); return; }
+    if (fsai_status[4] == 20) { fsai_check_coverage(); }
+    fsai_status[0] = 3;
+    fsai_join[0] = @as(f32, fsai_status[9]);
+    fsai_join[1] = @as(f32, fsai_status[10]);
+    fsai_join[2] = @as(f32, fsai_status[8]);
+    fsai_join[3] = if (active or pilot_armed or transpose_armed) @as(f32,1) else @as(f32,0);
+    fsai_status[22] += 1;
+    reduce_mod.allreduce(4, &fsai_join, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+fn fsai_begin_phase() void {
+    const phase: u16 = @as(u16, fsai_status[4]);
+    const word: u16 = fsai_roles[phase];
+    var role: u32 = @as(u32, word >> 6);
+    if (fsai_status[2] == 5 and role != 0) { role = 3 - role; }
+    fsai_status[5] = role; fsai_status[6] = @as(u32, word & 63);
+    fsai_status[9] = 0; fsai_status[10] = 0;
+    if (role == 0) { fsai_phase_join(); return; }
+    fsai_status[0] = 2; fsai_status[7] = 1;
+    if (role == 1) {
+        fsai_tx[0] = (fsai_status[1] << 16) | (fsai_status[2] << 10) | SELF_OWNER;
+        fsai_tx[1] = (fsai_status[4] << 16) | (fsai_status[3] << 8) | fsai_status[6];
+        for (@range(u16,3)) |j| { fsai_tx[j+2] = fsai_input[j]; }
+        mp.send_message(@as(u16,fsai_status[6] % 5), @as(u16,fsai_status[6] / 5),
+                        &fsai_tx, 5, .{ .activate = MP_COMPLETE });
+    } else {
+        for (@range(u16,5)) |j| { fsai_rx[j] = FSAI_POISON; }
+        mp.recv_message(&fsai_rx, .{ .activate = MP_COMPLETE });
+    }
+}
+fn fsai_external_completion() bool {
+    if (fsai_status[0] != 2) { return false; }
+    if (fsai_status[7] != 1 or active or pilot_armed or transpose_armed or
+        fsai_status[4] >= 21 or (fsai_status[5] != 1 and fsai_status[5] != 2)) {
+        fsai_error(16); return true; // no unsafe second collective
+    }
+    fsai_status[7] = 0; fsai_status[21] += 1;
+    if (fsai_status[5] == 1) { fsai_status[9] = 1; }
+    else {
+        fsai_status[10] = 1; // physical completion counted even on invalid content
+        const source: u32 = fsai_status[6];
+        var valid: bool = fsai_rx[0] == ((fsai_status[1] << 16) | (fsai_status[2] << 10) | source)
+            and fsai_rx[1] == ((fsai_status[4] << 16) | (fsai_status[3] << 8) | SELF_OWNER);
+        for (@range(u16,3)) |j| { if (!fsai_regular(fsai_rx[j+2])) { valid = false; } }
+        const bank: u16 = @as(u16,source / 32);
+        if ((fsai_seen[bank] & (@as(u32,1) << (source % 32))) != 0) { valid = false; }
+        if (valid) {
+            fsai_mark(source);
+            for (@range(u16,3)) |j| { fsai_cache[@as(u16,source*3)+j] = fsai_rx[j+2]; }
+        } else { fsai_error(17); }
+    }
+    fsai_phase_join();
+    return true;
+}
+fn fsai_begin_product(kind: u32) void {
+    if (fsai_status[12] >= 4) { fsai_error(18); }
+    fsai_status[1] = if (fsai_status[12] < 4) fsai_status[12]+1 else @as(u32,4);
+    fsai_status[2] = kind;
+    fsai_status[4] = 0; fsai_status[15] = fsai_status[1]-1;
+    fsai_status[17] = fsai_status[1]; fsai_status[7] = 0;
+    fsai_seen[0] = 0; fsai_seen[1] = 0;
+    for (@range(u16,105)) |j| { fsai_cache[j] = FSAI_POISON; }
+    fsai_mark(SELF_OWNER);
+    for (@range(u16,3)) |j| {
+        if (!fsai_regular(fsai_input[j])) { fsai_error(19); }
+        fsai_cache[@as(u16,SELF_OWNER*3)+j] = fsai_input[j];
+    }
+    // MAX(code,-code,error,1) agrees request metadata before any MP traffic.
+    const code: u32 = fsai_status[1]*32 + kind*4 + fsai_status[3]*2 + fsai_status[13];
+    fsai_join[0] = @as(f32,code);
+    fsai_join[1] = @bitcast(f32,@bitcast(u32,fsai_join[0]) ^ 0x80000000);
+    fsai_join[2] = @as(f32,fsai_status[8]); fsai_join[3] = 1.0;
+    fsai_status[0] = 1; fsai_status[22] += 1;
+    reduce_mod.allreduce(4, &fsai_join, reduce_mod.TYPE_BINARY_OP.MAX);
+}
+fn fsai_evaluate() void {
+    // No H/MP/AR work is pending here. Canonical row order and +0 accumulator.
+    for (@range(u16,3)) |row| {
+        var sum: f32 = 0.0;
+        if (fsai_status[2] == 4) {
+            var k: u16 = fsai_g_ptr[row];
+            while (k < fsai_g_ptr[row+1]) : (k += 1) {
+                const prod: f32 = fsai_multiply(@bitcast(f32,fsai_g_bits[k]),
+                    @bitcast(f32,fsai_cache[fsai_g_cols[k]]));
+                sum = fsai_add(sum,prod);
+            }
+            fsai_middle[row] = @bitcast(u32,sum);
+        } else {
+            var k: u16 = fsai_gt_ptr[row];
+            while (k < fsai_gt_ptr[row+1]) : (k += 1) {
+                const prod: f32 = fsai_multiply(@bitcast(f32,fsai_gt_bits[k]),
+                    @bitcast(f32,fsai_cache[fsai_gt_cols[k]]));
+                sum = fsai_add(sum,prod);
+            }
+            fsai_y[row] = @bitcast(u32,sum);
+            if (fsai_status[3] == 0) { fsai_w[row] = fsai_y[row]; }
+        }
+        const offset: u16 = @as(u16,9*fsai_status[3] + (if (fsai_status[2] == 4) @as(u32,3) else @as(u32,6)));
+        fsai_witness[offset+row] = @bitcast(u32,sum);
+    }
+    fsai_status[0] = 4;
+    fsai_join[0] = 1.0; fsai_join[1] = @as(f32,fsai_status[1]);
+    fsai_join[2] = @as(f32,fsai_status[8]); fsai_join[3] = 0.0;
+    fsai_status[22] += 1;
+    reduce_mod.allreduce(4, &fsai_join, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+fn fsai_barrier_done() bool {
+    const state: u32 = fsai_status[0];
+    if (state == 0) { return false; }
+    if (state == 1) {
+        const code: u32 = fsai_status[1]*32 + fsai_status[2]*4 + fsai_status[3]*2 + fsai_status[13];
+        if (fsai_join[0] != @as(f32,code) or
+            fsai_join[1] != @bitcast(f32,@bitcast(u32,fsai_join[0]) ^ 0x80000000) or
+            fsai_join[2] != 0.0 or fsai_join[3] != 1.0) {
+            fsai_error(20); fsai_finish(); return true;
+        }
+        fsai_begin_phase(); return true;
+    }
+    if (state == 3) {
+        const phase: u16 = @as(u16,fsai_status[4]);
+        const expected: f32 = @as(f32,fsai_counts[phase]);
+        for (@range(u16,3)) |j| {
+            const value: f32 = fsai_join[j];
+            if (value >= 0.0 and value <= 35.0) {
+                fsai_phase_log[@as(u16,fsai_status[15])*63+phase*3+j] = @as(u16,value);
+            } else { fsai_error(21); }
+        }
+        if (fsai_join[0] != expected or fsai_join[1] != expected or
+            fsai_join[2] != 0.0 or fsai_join[3] != 0.0) { fsai_error(22); }
+        fsai_status[11] += 1;
+        if (phase < 20) {
+            fsai_status[4] += 1; fsai_begin_phase(); return true;
+        }
+        fsai_status[12] += 1;
+        if (fsai_status[8] != 0 or fsai_status[13] == 0) { fsai_finish(); return true; }
+        fsai_evaluate(); return true;
+    }
+    if (state == 4) {
+        if (fsai_join[0] != 35.0 or fsai_join[1] != @as(f32,35*fsai_status[1]) or
+            fsai_join[2] != 0.0 or fsai_join[3] != 0.0) { fsai_error(23); }
+        if (fsai_status[8] != 0) { fsai_finish(); return true; }
+        if (fsai_status[2] == 4) {
+            for (@range(u16,3)) |j| { fsai_input[j] = fsai_middle[j]; }
+            fsai_begin_product(5); return true;
+        }
+        fsai_finish(); return true;
+    }
+    fsai_error(24); return true; // unexpected callback cannot enter the old solver
+}
+fn fsai_enter(mode: u32, purpose: u32, kind: u32) void {
+    if (fsai_status[0] != 0 or active or pilot_armed or transpose_armed or
+        wrapper_phase != IDLE or pilot_status[1] != 0) { fsai_error(25); return; }
+    fsai_status[23] = FSAI_ABI; fsai_status[13] = mode;
+    if (fsai_status[14] == 0) { fsai_status[14] = mode+1; }
+    if (fsai_status[14] != mode+1) { fsai_error(29); }
+    fsai_status[3] = purpose; fsai_status[16] = 0;
+    if (mode == 0) {
+        if (fsai_config[0] != fsai_status[12]+1 or fsai_config[0] > 4 or
+            fsai_config[1] != 4 + (fsai_status[12] % 2) or
+            fsai_config[2] != fsai_status[12]/2 or fsai_config[3] != 0) { fsai_error(26); }
+    } else {
+        if (fsai_status[12] != purpose*2) { fsai_error(27); }
+        for (@range(u16,3)) |j| {
+            if (purpose == 0) { fsai_input[j] = @bitcast(u32,@as(f32,1)); }
+            fsai_witness[@as(u16,purpose*9)+j] = fsai_input[j];
+        }
+    }
+    if (fsai_status[12] == 0) { mp.init(); }
+    // Clamp invalid host selectors to a bounded common-ready failure, not indexing.
+    if (purpose > 1 or (kind != 4 and kind != 5)) { fsai_error(28); }
+    fsai_begin_product(if (kind == 5) @as(u32,5) else @as(u32,4));
+}
+fn factor_packet() void { fsai_enter(0,fsai_config[2],fsai_config[1]); }
+fn factor_setup() void { fsai_enter(1,0,4); }
+fn factor_apply() void { fsai_enter(1,1,4); }
+
+// FSAI exports inserted by the source generator from the closed ABI table.

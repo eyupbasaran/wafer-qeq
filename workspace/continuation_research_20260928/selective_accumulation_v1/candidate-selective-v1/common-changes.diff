@@ -1,0 +1,576 @@
+--- ABI29/kernel.csl
++++ ABI30-common/kernel.csl
+@@ -16,8 +16,9 @@
+ param memcpyParams;
+ 
+ param spmvParams;
+-
+-// SDK parallel-Neumaier resident cold QEq, uncompiled ABI29 CHO105 regression candidate.
++param accumulation_policy: u32;
++
++// SDK parallel-Neumaier resident cold QEq, ABI30 common-scaffold CHO105 accumulation-policy candidate.
+ param reduceParams;
+ param px: u16;
+ param py: u16;
+@@ -63,6 +64,9 @@
+ var q_column_bits = @zeros([21]u32);
+ var output_bits = @zeros([3]u32);
+ var native_status = @zeros([24]u32);
++// policy,epoch,purpose,selector,ordinary entries,accurate entries,first selector,errors
++var arith_status = @zeros([8]u32);
++var arith_status_ptr: [*]u32 = &arith_status;
+ var q_ready_result = @zeros([3]f32);
+ var q_ready_time_words = @zeros([3]u32);
+ var q_ready_clock_status = @zeros([1]u32);
+@@ -86,6 +90,8 @@
+      .q_column_bits = &q_column_bits,
+      .output_bits = &output_bits,
+      .native_status = &native_status,
++     .accumulation_policy = accumulation_policy,
++     .arith_status = &arith_status,
+ 
+      .nrows = nrows,
+      .ncols = ncols,
+@@ -294,6 +300,11 @@
+         record_wrapper_error(); return;
+     }
+     body_status[2] += 1; bridge_status[9] += 1; bridge_stamp(5);
++    const expected_selector: u32 = if (accumulation_policy == 0 or pilot_status[22] == 1)
++        @as(u32, 1) else @as(u32, 0);
++    if (arith_status[0] != accumulation_policy or arith_status[1] != epoch_config[0] or
++        arith_status[2] != pilot_status[22] or arith_status[3] != expected_selector or
++        arith_status[7] != 0) { record_wrapper_error(); }
+     if (native_status[18] != 1 or native_status[19] != 0 or native_status[22] != 8 or
+         transpose_armed or epoch_config[1] != 0) { record_wrapper_error(); }
+     for (@range(u16, 3)) |j| {
+@@ -998,7 +1009,7 @@
+     for (@range(u16, 12)) |j| { pilot_snapshots[j] = PILOT_POISON; }
+     for (@range(u16, 4)) |j| { pilot_live[j] = 0.0; }
+     for (@range(u16, 6)) |j| { pilot_time[j] = 0; }
+-    pilot_status[0] = 1; pilot_status[1] = 1; pilot_status[23] = 29;
++    pilot_status[0] = 1; pilot_status[1] = 1; pilot_status[23] = 30;
+     pilot_restart = true;
+     if (stale) { pilot_error(); }
+     for (@range(u16, 3)) |j| {
+@@ -1013,7 +1024,7 @@
+         bridge_status[6] != 1 or wrapper_phase != IDLE or transpose_armed) { pilot_error(); }
+     // TSC was enabled before the one cold setup.
+     pilot_clock_at(0);
+-    qfp_root(1, 29);
++    qfp_root(1, 30);
+     pilot_reduce(100, 0.0);
+ }
+ comptime {
+@@ -1032,6 +1043,8 @@
+         pilot_error(); pilot_finish(3); return;
+     }
+     epoch_config[0] = run_config[0]; epoch_config[1] = 0;
++    // Any invalid latch joins the existing READY error consensus; no early return.
++    if (!spmv_mod.latch_accumulation(epoch_config[0], pilot_status[22])) { record_wrapper_error(); }
+     active = true; bridge_begin_epoch();
+ }
+ 
+@@ -1040,7 +1053,7 @@
+         record_wrapper_error(); return;
+     }
+     bridge_lifecycle[0] = 1; bridge_status[0] = 1;
+-    bridge_status[14] = 29; bridge_status[23] = 1;
++    bridge_status[14] = 30; bridge_status[23] = 1;
+     active = true; epoch_config[0] = 1; epoch_config[1] = 0;
+     run_config[0] = 1; run_config[1] = 0;
+     timestamp.enable_tsc();
+@@ -1050,6 +1063,7 @@
+ 
+ comptime {
+     @comptime_assert(@is_arch("wse3"));
++    @comptime_assert(accumulation_policy <= 1);
+     @comptime_assert(nrows == 105 and ncols == 105 and px < 5 and py < 7);
+     @comptime_assert(local_vec_sz == 3 and local_out_vec_sz == 3);
+     @comptime_assert(max_local_nnz == 294 and max_local_nnz_cols == 21 and max_local_nnz_rows == 15);
+@@ -1092,6 +1106,7 @@
+     @export_symbol(q_column_bits_ptr, "q_column_bits");
+     @export_symbol(output_bits_ptr, "output_bits");
+     @export_symbol(native_status_ptr, "native_status");
++    @export_symbol(arith_status_ptr, "arith_status");
+     @export_symbol(q_ready_result_ptr, "q_ready_result");
+     @export_symbol(q_ready_time_words_ptr, "q_ready_time_words");
+     @export_symbol(q_ready_clock_status_ptr, "q_ready_clock_status");
+--- ABI29/layout.csl
++++ ABI30-common/layout.csl
+@@ -61,6 +61,7 @@
+ param pcols: u16;   // number of PE cols (width of the core rectangle)
+ 
+ // structure of the matrix
++param accumulation_policy: u32; // 0 all-compensated,1 ordinary Hp / accurate Hq
+ param nrows: u32;   // total number of matrix rows
+ param ncols: u32;   // total number of matrix cols
+ param max_local_nnz: u16;       // max of the local number of nonzeros (among all PEs)
+@@ -122,6 +123,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0000.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -146,6 +148,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0001.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -170,6 +173,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0002.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -194,6 +198,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0003.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -218,6 +223,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0004.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -242,6 +248,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0005.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -266,6 +273,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0006.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -290,6 +298,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0007.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -314,6 +323,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0008.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -338,6 +348,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0009.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -362,6 +373,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0010.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -386,6 +398,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0011.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -410,6 +423,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0012.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -434,6 +448,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0013.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -458,6 +473,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0014.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -482,6 +498,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0015.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -506,6 +523,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0016.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -530,6 +548,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0017.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -554,6 +573,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0018.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -578,6 +598,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0019.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -602,6 +623,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0020.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -626,6 +648,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0021.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -650,6 +673,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0022.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -674,6 +698,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0023.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -698,6 +723,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0024.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -722,6 +748,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0025.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -746,6 +773,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0026.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -770,6 +798,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0027.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -794,6 +823,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0028.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -818,6 +848,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0029.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -842,6 +873,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0030.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -866,6 +898,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0031.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -890,6 +923,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0032.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -914,6 +948,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0033.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -938,6 +973,7 @@
+             .py = prow_id,
+             .initialization_module = "matrix/pe_0034.csl",
+             .ownership = owners.get_params(pcol_id, prow_id),
++            .accumulation_policy = accumulation_policy,
+             .nrows = nrows,
+             .ncols = ncols,
+             .local_vec_sz = local_vec_sz,
+@@ -984,6 +1020,7 @@
+     @export_name("q_column_bits", [*]u32, true);
+     @export_name("output_bits", [*]u32, true);
+     @export_name("native_status", [*]u32, true);
++    @export_name("arith_status", [*]u32, true);
+     @export_name("q_ready_result", [*]f32, true);
+     @export_name("q_ready_time_words", [*]u32, true);
+     @export_name("q_ready_clock_status", [*]u32, true);
+--- ABI29/hypersparse_spmv/pe.csl
++++ ABI30-common/hypersparse_spmv/pe.csl
+@@ -19,7 +19,12 @@
+ param q_column_bits: *[21]u32;
+ param output_bits: *[3]u32;
+ param native_status: *[24]u32;
+-var h_mode: u32 = 0; // 0 ordinary SDK association, 1 canonical Kahan
++param accumulation_policy: u32;
++param arith_status: *[8]u32;
++var use_compensated: bool = true;
++var accumulation_pending: bool = false;
++comptime { @comptime_assert(accumulation_policy <= 1); }
++var h_mode: u32 = 0; // physical0 parallel transport; precision uses a separate selector
+ 
+ 
+ param input_queues:[4]u16;
+@@ -660,8 +665,12 @@
+         var j: u16 = 0;
+         while (j < local_col_len and local_col_loc + j < (local_nnz.*)[0]) : (j += 1) {
+             var y_idx = (mat_rows_buf.*)[local_col_loc + j];    // index into y_vals
+-            const product: f32 = x_val * (mat_vals_buf.*)[local_col_loc + j];
+-            compensated_add(&(y_vals_buf.*)[y_idx], &y_corr_north_buf[y_idx], product);
++            if (use_compensated) {
++                const product: f32 = x_val * (mat_vals_buf.*)[local_col_loc + j];
++                compensated_add(&(y_vals_buf.*)[y_idx], &y_corr_north_buf[y_idx], product);
++            } else {
++                (y_vals_buf.*)[y_idx] += x_val * (mat_vals_buf.*)[local_col_loc + j];
++            }
+             // NOTE: y_rows is constructed in preprocessing
+         }
+     }
+@@ -694,8 +703,12 @@
+         var j: u16 = 0;
+         while (j < local_col_len and local_col_loc + j < (local_nnz.*)[0]) : (j += 1) {
+             var y_idx = (mat_rows_buf.*)[local_col_loc + j];    // index into y_vals
+-            const product: f32 = x_val * (mat_vals_buf.*)[local_col_loc + j];
+-            compensated_add(&(y_vals_buf.*)[y_idx], &y_corr_south_buf[y_idx], product);
++            if (use_compensated) {
++                const product: f32 = x_val * (mat_vals_buf.*)[local_col_loc + j];
++                compensated_add(&(y_vals_buf.*)[y_idx], &y_corr_south_buf[y_idx], product);
++            } else {
++                (y_vals_buf.*)[y_idx] += x_val * (mat_vals_buf.*)[local_col_loc + j];
++            }
+             // NOTE: y_rows is constructed in preprocessing
+         }
+     }
+@@ -706,8 +719,10 @@
+ fn post_processing() void {
+     // Both horizontal trains are complete. Finalize once before the end timestamp.
+     if ((native_status.*)[18] != 0) { hq_error(); return; }
+-    for (@range(u16, local_out_vec_sz)) |i| {
+-        (y_local_buf.*)[i] = (y_local_buf.*)[i] + y_owner_correction[i];
++    if (use_compensated) {
++        for (@range(u16, local_out_vec_sz)) |i| {
++            (y_local_buf.*)[i] = (y_local_buf.*)[i] + y_owner_correction[i];
++        }
+     }
+     // reduce is done. record the time.
+     timestamp.get_timestamp(&tsc_reduce_end_buffer);
+@@ -845,14 +860,18 @@
+             // all subsequent row indices will be higher
+             break;
+         }
+-        // Merge sN,cN,sS,cS only after both compute trains have completed.
+-        var merged_sum: f32 = 0.0;
+-        var merged_correction: f32 = 0.0;
+-        compensated_add(&merged_sum, &merged_correction, y_vals_north_buf[north_idx]);
+-        compensated_add(&merged_sum, &merged_correction, y_corr_north_buf[north_idx]);
+-        compensated_add(&merged_sum, &merged_correction, y_vals_south_buf[south_idx]);
+-        compensated_add(&merged_sum, &merged_correction, y_corr_south_buf[south_idx]);
+-        curr_val = merged_sum + merged_correction; // One rounded transmitted/local partial.
++        if (use_compensated) {
++            // Merge sN,cN,sS,cS only after both compute trains have completed.
++            var merged_sum: f32 = 0.0;
++            var merged_correction: f32 = 0.0;
++            compensated_add(&merged_sum, &merged_correction, y_vals_north_buf[north_idx]);
++            compensated_add(&merged_sum, &merged_correction, y_corr_north_buf[north_idx]);
++            compensated_add(&merged_sum, &merged_correction, y_vals_south_buf[south_idx]);
++            compensated_add(&merged_sum, &merged_correction, y_corr_south_buf[south_idx]);
++            curr_val = merged_sum + merged_correction; // One rounded transmitted/local partial.
++        } else {
++            curr_val = y_vals_north_buf[north_idx] + y_vals_south_buf[south_idx];
++        }
+         north_idx += 1;
+         south_idx += 1;
+         // now that we have the current reduced data, put it in its right place
+@@ -870,7 +889,11 @@
+         } else {
+             // this is local data (dense)
+             const owner_index: u16 = curr_row - y_local_low;
+-            compensated_add(&(y_local_buf.*)[owner_index], &y_owner_correction[owner_index], curr_val);
++            if (use_compensated) {
++                compensated_add(&(y_local_buf.*)[owner_index], &y_owner_correction[owner_index], curr_val);
++            } else {
++                (y_local_buf.*)[owner_index] += curr_val;
++            }
+         }   // if-else
+     }   // while
+ 
+@@ -963,8 +986,12 @@
+         // note: no need to check for padding as it is not sent in variable sized transfers
+         // if ((y_rows_buf.*)[i] < y_pad_start_row_idx) {
+             // reduce into local output dense vector
+-            compensated_add(&(y_local_buf.*)[(y_rows_buf.*)[i] - y_local_low],
+-                            &y_owner_correction[(y_rows_buf.*)[i] - y_local_low], (y_vals_buf.*)[i]);
++            if (use_compensated) {
++                compensated_add(&(y_local_buf.*)[(y_rows_buf.*)[i] - y_local_low],
++                                &y_owner_correction[(y_rows_buf.*)[i] - y_local_low], (y_vals_buf.*)[i]);
++            } else {
++                (y_local_buf.*)[(y_rows_buf.*)[i] - y_local_low] += (y_vals_buf.*)[i];
++            }
+         // }
+     }
+     // now we have reached the index where y_rows_buf[i] < y_local_low, hence,
+@@ -1000,8 +1027,12 @@
+             (y_rows_buf.*)[i] < y_local_high) : (i += 1) {
+             // note: padding is not sent in variable size transfers, no need to check
+             // (y_rows_buf.*)[i] < y_pad_start_row_idx) : (i += 1) {
+-        compensated_add(&(y_local_buf.*)[(y_rows_buf.*)[i] - y_local_low],
+-                            &y_owner_correction[(y_rows_buf.*)[i] - y_local_low], (y_vals_buf.*)[i]);
++        if (use_compensated) {
++            compensated_add(&(y_local_buf.*)[(y_rows_buf.*)[i] - y_local_low],
++                                &y_owner_correction[(y_rows_buf.*)[i] - y_local_low], (y_vals_buf.*)[i]);
++        } else {
++            (y_local_buf.*)[(y_rows_buf.*)[i] - y_local_low] += (y_vals_buf.*)[i];
++        }
+     }
+     // starting at index i, all remaining data needs to go further east
+     if (curr_rx_west_buf == 0) {
+@@ -2261,6 +2292,27 @@
+     return (hq_epoch << 16) | (kind << 10) | (5 * @as(u32, prow_id) + @as(u32, sender_x));
+ }
+ 
++// SELECTIVE-ACCUMULATION-LATCH: called before the existing READY agreement.
++fn accumulation_error() void {
++    if ((arith_status.*)[7] < 65535) { (arith_status.*)[7] += 1; }
++}
++fn latch_accumulation(epoch: u32, logical_purpose: u32) bool {
++    const previous_complete: bool = if (epoch == 1)
++        (arith_status.*)[1] == 0 and (native_status.*)[18] == 0
++        else (native_status.*)[18] == 1;
++    if (accumulation_policy > 1 or logical_purpose > 1 or epoch == 0 or epoch > 400 or
++        accumulation_pending or epoch != (arith_status.*)[1] + 1 or !previous_complete) {
++        accumulation_error(); return false;
++    }
++    use_compensated = accumulation_policy == 0 or logical_purpose == 1;
++    (arith_status.*)[0] = accumulation_policy;
++    (arith_status.*)[1] = epoch;
++    (arith_status.*)[2] = logical_purpose;
++    (arith_status.*)[3] = if (use_compensated) @as(u32, 1) else @as(u32, 0);
++    accumulation_pending = true;
++    return true;
++}
++
+ fn reset_hq(epoch: u32) void {
+     for (@range(u16, 24)) |i| { (native_status.*)[i] = 0; }
+     for (@range(u16, 21)) |i| { (q_column_bits.*)[i] = HQ_POISON; }
+@@ -2403,7 +2455,22 @@
+     if (mode > 1 or epoch == 0 or epoch > 65535 or
+         (native_status.*)[0] != epoch or (native_status.*)[1] != 1 or
+         (native_status.*)[2] != 0 or hq_phase != HQ_RESET) { hq_error(); return; }
+-    h_mode = mode;
++    // A late selector fault is recorded, then the ordinary transport drains.
++    // There is no new one-PE early return or precision-dependent traffic path.
++    const selector: u32 = if (use_compensated) @as(u32, 1) else @as(u32, 0);
++    if (!accumulation_pending or mode != 0 or (arith_status.*)[1] != epoch or
++        (arith_status.*)[2] > 1 or (arith_status.*)[3] != selector or
++        ((arith_status.*)[2] == 1 and !use_compensated)) {
++        accumulation_error(); hq_error();
++        use_compensated = true; (arith_status.*)[3] = 1;
++    }
++    accumulation_pending = false;
++    if (use_compensated) { (arith_status.*)[5] += 1; }
++    else { (arith_status.*)[4] += 1; }
++    if (epoch == 1) {
++        (arith_status.*)[6] = if (use_compensated) @as(u32, 1) else @as(u32, 0);
++    }
++    h_mode = 0; // The arithmetic selector never selects ordered-Kahan transport.
+     (native_status.*)[2] = 1;
+     hq_phase = HQ_GATHER;
+     (native_status.*)[22] = hq_phase;
