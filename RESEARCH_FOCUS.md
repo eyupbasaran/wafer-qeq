@@ -1,4 +1,31 @@
-# Compact factor controller compile failure
+# Ordinary FP32 removes the selective performance argument on CHO105
+
+The new ordinary-control endpoint passes unchanged acceptance gates and uses
+3,492,203 common-root cycles. The preserved selective result is 3,492,173 cycles:
+only 30 cycles, or 0.00085906 percent, less. This is not a meaningful demonstrated
+advantage over ordinary FP32 or a formal equivalence test. Earlier accurate-only
+savings remain valid within their narrower comparison.
+
+- [Result, baseline table, numerical gates and research decision](workspace/ordinary_control_20260930_v1/RESULT.md)
+- [Exact saved-result comparison inputs and arithmetic](workspace/ordinary_control_20260930_v1/comparison-v1/result.json)
+- [Complete raw-output, process and receipt join](workspace/ordinary_control_20260930_v1/terminal-join-v1/result.json)
+- [Frozen protocol](workspace/ordinary_control_20260930_v1/PROTOCOL.md)
+- [Evidence completeness and reproduction limits](workspace/ordinary_control_20260930_v1/REPRODUCIBILITY.md)
+
+Ordinary used 51 updates, 56 H products and five checks. Residual
+3.4417173555292165e-7, charge error 5.208843273651897e-7 and scaled neutrality
+1.63093537499895e-9 all passed. One compile and one simulator session are closed;
+191 runtime receipt files are verified and ACKed. The last observation found
+the pinned VM idle and shutdown unarmed, with all 130 jobs received.
+
+Controls are historical, not new contemporaneous matched replicates. The
+ordinary run retains selector/correction storage and was not replicated. All
+CHO frames are development data; this is not a system holdout or a full-size
+speedup. The next precision-policy study must test reliability/generalization
+against ordinary as well as accurate controls. No additional native launch,
+deadline extension or publication-ready contribution is implied.
+
+## Preserved compact factor controller compile failure
 
 The single E3e full-image compile failed PE-memory linking after 44.4899651009473
 seconds of orchestration. This is not a performance result. No simulator was run.

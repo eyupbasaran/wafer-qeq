@@ -1,0 +1,101 @@
+--- ABI30/kernel.csl
++++ ABI32/kernel.csl
+@@ -18,7 +18,7 @@
+ param spmvParams;
+ param accumulation_policy: u32;
+ 
+-// SDK parallel-Neumaier resident cold QEq, ABI30 common-scaffold CHO105 accumulation-policy candidate.
++// SDK parallel-Neumaier resident cold QEq, ABI32 common-scaffold CHO105 ordinary-control extension.
+ param reduceParams;
+ param px: u16;
+ param py: u16;
+@@ -300,7 +300,7 @@
+         record_wrapper_error(); return;
+     }
+     body_status[2] += 1; bridge_status[9] += 1; bridge_stamp(5);
+-    const expected_selector: u32 = if (accumulation_policy == 0 or pilot_status[22] == 1)
++    const expected_selector: u32 = if (accumulation_policy == 0 or (accumulation_policy == 1 and pilot_status[22] == 1))
+         @as(u32, 1) else @as(u32, 0);
+     if (arith_status[0] != accumulation_policy or arith_status[1] != epoch_config[0] or
+         arith_status[2] != pilot_status[22] or arith_status[3] != expected_selector or
+@@ -1009,7 +1009,7 @@
+     for (@range(u16, 12)) |j| { pilot_snapshots[j] = PILOT_POISON; }
+     for (@range(u16, 4)) |j| { pilot_live[j] = 0.0; }
+     for (@range(u16, 6)) |j| { pilot_time[j] = 0; }
+-    pilot_status[0] = 1; pilot_status[1] = 1; pilot_status[23] = 30;
++    pilot_status[0] = 1; pilot_status[1] = 1; pilot_status[23] = 32;
+     pilot_restart = true;
+     if (stale) { pilot_error(); }
+     for (@range(u16, 3)) |j| {
+@@ -1024,7 +1024,7 @@
+         bridge_status[6] != 1 or wrapper_phase != IDLE or transpose_armed) { pilot_error(); }
+     // TSC was enabled before the one cold setup.
+     pilot_clock_at(0);
+-    qfp_root(1, 30);
++    qfp_root(1, 32);
+     pilot_reduce(100, 0.0);
+ }
+ comptime {
+@@ -1053,7 +1053,7 @@
+         record_wrapper_error(); return;
+     }
+     bridge_lifecycle[0] = 1; bridge_status[0] = 1;
+-    bridge_status[14] = 30; bridge_status[23] = 1;
++    bridge_status[14] = 32; bridge_status[23] = 1;
+     active = true; epoch_config[0] = 1; epoch_config[1] = 0;
+     run_config[0] = 1; run_config[1] = 0;
+     timestamp.enable_tsc();
+@@ -1063,7 +1063,7 @@
+ 
+ comptime {
+     @comptime_assert(@is_arch("wse3"));
+-    @comptime_assert(accumulation_policy <= 1);
++    @comptime_assert(accumulation_policy <= 2);
+     @comptime_assert(nrows == 105 and ncols == 105 and px < 5 and py < 7);
+     @comptime_assert(local_vec_sz == 3 and local_out_vec_sz == 3);
+     @comptime_assert(max_local_nnz == 294 and max_local_nnz_cols == 21 and max_local_nnz_rows == 15);
+--- ABI30/hypersparse_spmv/pe.csl
++++ ABI32/hypersparse_spmv/pe.csl
+@@ -23,7 +23,7 @@
+ param arith_status: *[8]u32;
+ var use_compensated: bool = true;
+ var accumulation_pending: bool = false;
+-comptime { @comptime_assert(accumulation_policy <= 1); }
++comptime { @comptime_assert(accumulation_policy <= 2); }
+ var h_mode: u32 = 0; // physical0 parallel transport; precision uses a separate selector
+ 
+ 
+@@ -2300,11 +2300,11 @@
+     const previous_complete: bool = if (epoch == 1)
+         (arith_status.*)[1] == 0 and (native_status.*)[18] == 0
+         else (native_status.*)[18] == 1;
+-    if (accumulation_policy > 1 or logical_purpose > 1 or epoch == 0 or epoch > 400 or
++    if (accumulation_policy > 2 or logical_purpose > 1 or epoch == 0 or epoch > 400 or
+         accumulation_pending or epoch != (arith_status.*)[1] + 1 or !previous_complete) {
+         accumulation_error(); return false;
+     }
+-    use_compensated = accumulation_policy == 0 or logical_purpose == 1;
++    use_compensated = accumulation_policy == 0 or (accumulation_policy == 1 and logical_purpose == 1);
+     (arith_status.*)[0] = accumulation_policy;
+     (arith_status.*)[1] = epoch;
+     (arith_status.*)[2] = logical_purpose;
+@@ -2460,7 +2460,7 @@
+     const selector: u32 = if (use_compensated) @as(u32, 1) else @as(u32, 0);
+     if (!accumulation_pending or mode != 0 or (arith_status.*)[1] != epoch or
+         (arith_status.*)[2] > 1 or (arith_status.*)[3] != selector or
+-        ((arith_status.*)[2] == 1 and !use_compensated)) {
++        ((arith_status.*)[2] == 1 and accumulation_policy != 2 and !use_compensated)) {
+         accumulation_error(); hq_error();
+         use_compensated = true; (arith_status.*)[3] = 1;
+     }
+--- ABI30/layout.csl
++++ ABI32/layout.csl
+@@ -61,7 +61,7 @@
+ param pcols: u16;   // number of PE cols (width of the core rectangle)
+ 
+ // structure of the matrix
+-param accumulation_policy: u32; // 0 all-compensated,1 ordinary Hp / accurate Hq
++param accumulation_policy: u32; // 0 accurate,1 ordinary Hp / accurate Hq,2 all ordinary
+ param nrows: u32;   // total number of matrix rows
+ param ncols: u32;   // total number of matrix cols
+ param max_local_nnz: u16;       // max of the local number of nonzeros (among all PEs)

@@ -1,6 +1,13 @@
 # QEq / Cerebras research
 
-This branch records the [E3e compact-controller compile result](RESEARCH_FOCUS.md).
+This branch records the [accepted ordinary FP32 control](RESEARCH_FOCUS.md).
+**CHO105 ordinary passes at 3,492,203 root cycles; selective uses 3,492,173.**
+The difference is only 30 cycles (0.00085906%): no meaningful selective advantage
+over ordinary FP32 is established. The earlier 5.8279% accurate-control saving
+is preserved but does not establish superiority to ordinary arithmetic.
+One new compile and one cold simulator session are fully retrieved and ACKed.
+
+The preserved [E3e compact-controller compile result](workspace/fsai_compact_control_compile_20260929_v1/RESULT.md) remains:
 **FAIL_LINK_MEMORY: one full-image compile, zero simulator sessions.** The shared
 controller does not make the frozen ABI31 integration fit. All 98 terminal
 receipt files are retrieved, verified and ACKed; nine adapter tests pass and
@@ -21,7 +28,11 @@ source snapshots and the limitations attached to every scientific claim.
 
 ## Start here / Buradan başlayın
 
-- [Latest E3e negative result and research decision](workspace/fsai_compact_control_compile_20260929_v1/RESULT.md)
+- [Latest ordinary control result and research decision](workspace/ordinary_control_20260930_v1/RESULT.md)
+- [Six accepted saved records and computed comparison](workspace/ordinary_control_20260930_v1/comparison-v1/result.json)
+- [Ordinary numerical and runtime custody join](workspace/ordinary_control_20260930_v1/terminal-join-v1/result.json)
+- [Complete new evidence and reproduction boundaries](workspace/ordinary_control_20260930_v1/REPRODUCIBILITY.md)
+- [Preserved E3e negative result and research decision](workspace/fsai_compact_control_compile_20260929_v1/RESULT.md)
 - [Complete E3e custody audit](workspace/fsai_compact_control_compile_20260929_v1/terminal-audit-v1/result.json)
 - [E3e preserved evidence and safe local reproduction](workspace/fsai_compact_control_compile_20260929_v1/REPRODUCIBILITY.md)
 - [Historical E3d design decision before compilation](workspace/fsai_compact_control_design_20260929_v1/DECISION.md)
@@ -57,7 +68,8 @@ Eski raporlardaki “henüz tam çözüm yok” gibi ifadeler kendi tarihlerine 
 |---|---|
 | Frozen ABI27 dense-exchange water3000 cold QEq solve | One independently accepted complete **simulator** run; 52 updates, 5 true-residual checks, 57 H products |
 | Recorded common-root bracket | **26,029,679 cycles**; includes cold setup/solver work, excludes initial BOOT reduction and final broadcast tail; not host-to-return latency |
-| CHO105 selective accumulation | Replicated **5.8279%** cycle saving against the best preserved accurate control, for this small case only |
+| CHO105 selective accumulation | Replicated **5.8279%** saving against the best preserved accurate control; only **0.00085906%** against the new accepted ordinary control (one run), with historical-comparison caveats |
+| CHO105 ordinary control | One accepted ABI32 cold solve, **3,492,203 cycles**; no meaningful selective-policy performance advantage established |
 | Strongest accurate full-size two-H control | SDK-derived parallel-Neumaier remains faster than custom dense/sparse controls |
 | Custom full-size speedup | **Not established**: no matched, accepted complete SDK control solve |
 | Publication-ready contribution or physical-WSE result | **Not established** |
