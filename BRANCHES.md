@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/fsai-reuse-decision-v1` | New bounded six-arm host reuse experiment:360 accepted endpoints; robust host-benefit gate not met |
 | `main` | Current overview, experiment index, full inventory and evidence access |
 | `research/2026-09-qeq-catalog` | Versioned September catalog integration branch |
 | `research/abi27-dense-cold-qeq` | Accepted complete 3000-row cold solve; dedicated focus index |

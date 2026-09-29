@@ -1,5 +1,9 @@
 # QEq / Cerebras research
 
+This branch adds the [FSAI reuse E1 decision](RESEARCH_FOCUS.md):360 independently
+accepted host endpoints, but no robust host-benefit gate or native speedup.
+The previous research catalog below is preserved as historical context.
+
 Private, evidence-backed research archive. **Updated through 29 September 2026.**
 This repository includes successes, negative results, failed compilations,
 source snapshots and the limitations attached to every scientific claim.
