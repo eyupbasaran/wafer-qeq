@@ -1,0 +1,197 @@
+name: Cerebras visualizer
+
+"on":
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: Experiment directory to build and visualize
+        required: true
+        default: experiments/000_official_gemv01
+      keepalive_minutes:
+        description: How long to keep the visualizer tunnel open
+        required: true
+        default: "45"
+      command_script:
+        description: Command script to run inside the experiment directory
+        required: true
+        default: ./commands.sh
+
+jobs:
+  csviz:
+    runs-on: [self-hosted, cerebras, linux, x64]
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build simulator artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$HOME/cerebras_env.sh"
+
+          experiment="${{ github.event.inputs.experiment || 'experiments/000_official_gemv01' }}"
+          command_script="${{ github.event.inputs.command_script || './commands.sh' }}"
+          if [[ "$experiment" = /* ]]; then
+            work_dir="$GITHUB_WORKSPACE/experiments/000_official_gemv01"
+            rm -rf "$work_dir"
+            mkdir -p "$work_dir"
+            cp -a "$experiment"/. "$work_dir"/
+          else
+            work_dir="$GITHUB_WORKSPACE/$experiment"
+          fi
+          cd "$work_dir"
+
+          unset SINGULARITYENV_CSL_SUPPRESS_SIMFAB_TRACE
+          bash "$command_script"
+
+          test -d out
+          test -d simfab_traces
+
+      - name: Start visualizer tunnel
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$HOME/cerebras_env.sh"
+
+          experiment="${{ github.event.inputs.experiment || 'experiments/000_official_gemv01' }}"
+          if [[ "$experiment" = /* ]]; then
+            work_dir="$GITHUB_WORKSPACE/experiments/000_official_gemv01"
+          else
+            work_dir="$GITHUB_WORKSPACE/$experiment"
+          fi
+          cd "$work_dir"
+
+          pkill -f 'sdk_debug_shell visualize' 2>/dev/null || true
+          pkill -f 'cloudflared tunnel --url' 2>/dev/null || true
+
+          cloudflared="$RUNNER_TEMP/cloudflared"
+          curl -fsSL \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
+            -o "$cloudflared"
+          chmod +x "$cloudflared"
+
+          csviz_log="$RUNNER_TEMP/csviz.log"
+          tunnel_log="$RUNNER_TEMP/cloudflared.log"
+          state_file="$RUNNER_TEMP/csviz-state.env"
+
+          sdk_debug_shell visualize --artifact_dir . >"$csviz_log" 2>&1 &
+          csviz_pid=$!
+          echo "csviz pid: $csviz_pid"
+
+          csviz_ready=0
+          for _ in {1..60}; do
+            if curl -fsS http://127.0.0.1:8000/sdk-gui/ >/dev/null
+            then
+              csviz_ready=1
+              break
+            fi
+
+            if ! kill -0 "$csviz_pid" 2>/dev/null; then
+              cat "$csviz_log"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          if [ "$csviz_ready" -ne 1 ]; then
+            echo "CSViz did not open port 8000 in time."
+            cat "$csviz_log"
+            exit 1
+          fi
+
+          if ! kill -0 "$csviz_pid" 2>/dev/null; then
+            cat "$csviz_log"
+            exit 1
+          fi
+
+          "$cloudflared" tunnel --url http://127.0.0.1:8000 --no-autoupdate >"$tunnel_log" 2>&1 &
+          tunnel_pid=$!
+          echo "cloudflared pid: $tunnel_pid"
+
+          tunnel_url=""
+          for _ in {1..60}; do
+            tunnel_url="$(grep -Eo 'https://[-a-zA-Z0-9.]+\.trycloudflare\.com' "$tunnel_log" | head -1 || true)"
+            if [ -n "$tunnel_url" ]; then
+              break
+            fi
+
+            if ! kill -0 "$tunnel_pid" 2>/dev/null; then
+              cat "$tunnel_log"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          if [ -z "$tunnel_url" ]; then
+            echo "Tunnel URL was not created."
+            cat "$tunnel_log"
+            exit 1
+          fi
+
+          tunnel_ready=0
+          for _ in {1..30}; do
+            if curl -fsS "$tunnel_url/sdk-gui/" >/dev/null; then
+              tunnel_ready=1
+              break
+            fi
+
+            if ! kill -0 "$tunnel_pid" 2>/dev/null; then
+              cat "$tunnel_log"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          if [ "$tunnel_ready" -ne 1 ]; then
+            echo "Tunnel URL was created but did not serve /sdk-gui/ in time."
+            cat "$tunnel_log"
+            exit 1
+          fi
+
+          csviz_url="$tunnel_url/sdk-gui/"
+          {
+            echo "CSVIZ_PID=$csviz_pid"
+            echo "TUNNEL_PID=$tunnel_pid"
+            echo "CSVIZ_URL=$csviz_url"
+          } > "$state_file"
+
+          echo "::notice title=CSViz URL::$csviz_url"
+          echo "Open: $csviz_url"
+          printf '%s\n' "$csviz_url" > "$GITHUB_WORKSPACE/csviz-url.txt"
+
+      - name: Upload visualizer URL
+        uses: actions/upload-artifact@v4
+        with:
+          name: csviz-url
+          path: csviz-url.txt
+          if-no-files-found: error
+
+      - name: Keep visualizer tunnel alive
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/csviz-state.env"
+
+          echo "::notice title=CSViz URL::$CSVIZ_URL"
+          echo "Open: $CSVIZ_URL"
+
+          keepalive="${{ github.event.inputs.keepalive_minutes || '45' }}"
+          case "$keepalive" in
+            ""|*[!0-9]*) keepalive=45 ;;
+          esac
+
+          end_at=$((SECONDS + keepalive * 60))
+          while [ "$SECONDS" -lt "$end_at" ]; do
+            if ! kill -0 "$CSVIZ_PID" 2>/dev/null; then
+              echo "CSViz process exited."
+              exit 1
+            fi
+
+            if ! kill -0 "$TUNNEL_PID" 2>/dev/null; then
+              echo "Cloudflare tunnel process exited."
+              exit 1
+            fi
+
+            sleep 30
+          done

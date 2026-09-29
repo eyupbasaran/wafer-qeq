@@ -1,0 +1,60 @@
+{
+  "status": "PASS_INDEPENDENT_FAILED_TINY_QUALIFICATION_AUDIT",
+  "operation": {
+    "status": "FAIL_TINY_QUALIFICATION",
+    "source_cases_started": 0,
+    "source_case_wall_seconds": 0.0,
+    "source_case_budget_seconds": 900,
+    "local_solver_budget_remaining_seconds": 900,
+    "cases": []
+  },
+  "package": {
+    "bytes": 2776103,
+    "sha256": "8ca50b6a0a867c67e83d4bdff2c698d27a9e3bbf78e43fd37affc7936cb6f119"
+  },
+  "retrieved_files": 27,
+  "bounded_returned_bytes": 3651125,
+  "omitted_metadata_only": [],
+  "source_partitions_pass": false,
+  "tiny_result": {
+    "status": "FAIL_PARTITION_PREFLIGHT",
+    "source_metis_calls": 0,
+    "error": "RuntimeError('Caught an unknown exception!')"
+  },
+  "tiny_process": {
+    "status": "FAIL_PROCESS",
+    "timeout": false,
+    "memory_limit": false,
+    "output_limit": false,
+    "monitor_error": null,
+    "termination_error": null,
+    "owned_descendants_after_exit": [],
+    "peak_sampled_rss_bytes": 3575808,
+    "peak_sampled_namespace_bytes": 3649447,
+    "args": [
+      "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+      "-B",
+      "/home/ubuntu/qeq-standard-partition-screen-20260910-v1/partition_case.py",
+      "--software-manifest",
+      "/home/ubuntu/qeq-standard-partition-screen-20260910-v1/software-manifest.json",
+      "--tiny-qualification",
+      "--output",
+      "/home/ubuntu/qeq-standard-partition-screen-20260910-v1/tiny-output"
+    ],
+    "limit_seconds": 30,
+    "returncode": 2,
+    "wall_seconds": 0.7223100010014605,
+    "scope": "Bounded CPU orchestration duration; includes helper startup and checks, not device cycles",
+    "resource_limit_scope": "Sampled own-process-group RSS and fresh namespace bytes, not hard OS quotas"
+  },
+  "source_metis_calls": 0,
+  "tiny_graph_calls_supported_by_source_order": 0,
+  "scope": "Failure before software-qualification persistence and first per-call directory/intent. Complete preserved namespace and authenticated driver order support zero graph-partition calls; failing line is not captured.",
+  "plausible_cause": "The deliberate Options._get(40) check expects ValueError, while tagged C++ throws a pointer; this may translate to the captured generic RuntimeError. No traceback identifies the exact line.",
+  "caveats": [
+    "Package installation/extraction is not successful native API qualification.",
+    "No source partitions, numerical solver or device result was produced.",
+    "The900-second source-case budget is untouched; the separate failed tiny process lasted its recorded wall time."
+  ],
+  "audit_sha256": "aa179acadce60568d53cfd1272d12f2b6e211860bb015dc7cf4d60654a679786"
+}

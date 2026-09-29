@@ -1,0 +1,105 @@
+{
+  "status": "PASS_GUARD_PROCESS_ATTRIBUTION",
+  "boot_id": "41b13af5-1e8d-451a-95b9-897015cb561b",
+  "records": [
+    {
+      "_PID": "3329",
+      "_UID": "0",
+      "_COMM": "python3",
+      "_EXE": "/usr/bin/python3.12",
+      "_CMDLINE": "/usr/bin/python3 /opt/waferqeq-vm-guard/v1/guard.py tick",
+      "_SYSTEMD_UNIT": "waferqeq-vm-guard.service",
+      "_SYSTEMD_CGROUP": "/system.slice/waferqeq-vm-guard.service",
+      "_BOOT_ID": "41b13af51e8d451a95b9897015cb561b",
+      "__REALTIME_TIMESTAMP": "1790087835802604",
+      "__MONOTONIC_TIMESTAMP": "2438191767",
+      "_SYSTEMD_INVOCATION_ID": "7b21b32358e8467cb21ddcdaa8e898f5"
+    },
+    {
+      "_PID": "3329",
+      "_UID": "0",
+      "_COMM": "python3",
+      "_EXE": "/usr/bin/python3.12",
+      "_CMDLINE": "/usr/bin/python3 /opt/waferqeq-vm-guard/v1/guard.py tick",
+      "_SYSTEMD_UNIT": "waferqeq-vm-guard.service",
+      "_SYSTEMD_CGROUP": "/system.slice/waferqeq-vm-guard.service",
+      "_BOOT_ID": "41b13af51e8d451a95b9897015cb561b",
+      "__REALTIME_TIMESTAMP": "1790087835802604",
+      "__MONOTONIC_TIMESTAMP": "2438191767",
+      "_SYSTEMD_INVOCATION_ID": "7b21b32358e8467cb21ddcdaa8e898f5"
+    },
+    {
+      "_PID": "3329",
+      "_UID": "0",
+      "_COMM": "python3",
+      "_EXE": "/usr/bin/python3.12",
+      "_CMDLINE": "/usr/bin/python3 /opt/waferqeq-vm-guard/v1/guard.py tick",
+      "_SYSTEMD_UNIT": "waferqeq-vm-guard.service",
+      "_SYSTEMD_CGROUP": "/system.slice/waferqeq-vm-guard.service",
+      "_BOOT_ID": "41b13af51e8d451a95b9897015cb561b",
+      "__REALTIME_TIMESTAMP": "1790087835802604",
+      "__MONOTONIC_TIMESTAMP": "2438191767",
+      "_SYSTEMD_INVOCATION_ID": "7b21b32358e8467cb21ddcdaa8e898f5"
+    },
+    {
+      "_PID": "3329",
+      "_UID": "0",
+      "_COMM": "python3",
+      "_EXE": "/usr/bin/python3.12",
+      "_CMDLINE": "/usr/bin/python3 /opt/waferqeq-vm-guard/v1/guard.py tick",
+      "_SYSTEMD_UNIT": "waferqeq-vm-guard.service",
+      "_SYSTEMD_CGROUP": "/system.slice/waferqeq-vm-guard.service",
+      "_BOOT_ID": "41b13af51e8d451a95b9897015cb561b",
+      "__REALTIME_TIMESTAMP": "1790087835802604",
+      "__MONOTONIC_TIMESTAMP": "2438191767",
+      "_SYSTEMD_INVOCATION_ID": "7b21b32358e8467cb21ddcdaa8e898f5"
+    },
+    {
+      "_PID": "3329",
+      "_UID": "0",
+      "_COMM": "python3",
+      "_EXE": "/usr/bin/python3.12",
+      "_CMDLINE": "/usr/bin/python3 /opt/waferqeq-vm-guard/v1/guard.py tick",
+      "_SYSTEMD_UNIT": "waferqeq-vm-guard.service",
+      "_SYSTEMD_CGROUP": "/system.slice/waferqeq-vm-guard.service",
+      "_BOOT_ID": "41b13af51e8d451a95b9897015cb561b",
+      "__REALTIME_TIMESTAMP": "1790087835802604",
+      "__MONOTONIC_TIMESTAMP": "2438191767",
+      "_SYSTEMD_INVOCATION_ID": "7b21b32358e8467cb21ddcdaa8e898f5"
+    },
+    {
+      "_PID": "3329",
+      "_UID": "0",
+      "_COMM": "python3",
+      "_EXE": "/usr/bin/python3.12",
+      "_CMDLINE": "/usr/bin/python3 /opt/waferqeq-vm-guard/v1/guard.py tick",
+      "_SYSTEMD_UNIT": "waferqeq-vm-guard.service",
+      "_SYSTEMD_CGROUP": "/system.slice/waferqeq-vm-guard.service",
+      "_BOOT_ID": "41b13af51e8d451a95b9897015cb561b",
+      "__REALTIME_TIMESTAMP": "1790087835802604",
+      "__MONOTONIC_TIMESTAMP": "2438191767",
+      "_SYSTEMD_INVOCATION_ID": "7b21b32358e8467cb21ddcdaa8e898f5"
+    }
+  ],
+  "unit": {
+    "ExecStart": "{ path=/usr/bin/python3 ; argv[]=/usr/bin/python3 /opt/waferqeq-vm-guard/v1/guard.py tick ; ignore_errors=no ; start_time=[Tue 2026-09-22 15:15:53 UTC] ; stop_time=[Tue 2026-09-22 15:15:53 UTC] ; pid=3976 ; code=exited ; status=0 }",
+    "User": "root",
+    "FragmentPath": "/etc/systemd/system/waferqeq-vm-guard.service",
+    "DropInPaths": ""
+  },
+  "files": {
+    "/etc/systemd/system/waferqeq-vm-guard.service": {
+      "bytes": 356,
+      "sha256": "155f9a737937a1d0cb05683c10958a71e190e754c5b14d31a9e867bbf171a8b5",
+      "uid": 0,
+      "mode": "0o644",
+      "text": "[Unit]\nDescription=QEq guarded automatic VM stop\nConditionPathExists=/var/lib/waferqeq-vm-guard/config.json\n\n[Service]\nType=oneshot\nExecStart=/usr/bin/python3 /opt/waferqeq-vm-guard/v1/guard.py tick\nUser=root\nUMask=0077\nTimeoutStartSec=30\nNoNewPrivileges=true\nPrivateTmp=true\nProtectSystem=strict\nProtectHome=true\nReadWritePaths=/var/lib/waferqeq-vm-guard\n"
+    },
+    "/opt/waferqeq-vm-guard/v1/guard.py": {
+      "bytes": 9995,
+      "sha256": "bff325b489fb89b08be88da4b1449e1fc4e8952556f77cfa5fcff39e49d7dc83",
+      "uid": 0,
+      "mode": "0o755"
+    }
+  }
+}

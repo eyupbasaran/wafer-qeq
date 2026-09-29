@@ -1,0 +1,11 @@
+# Three-entry transport runtime (source only until actual admission)
+
+Exactly one SDK session, three entries with `(epoch,RHS)=(1,1),(2,2),(3,1)`, and no retry. The planned total SDK bound is 600 seconds; an outer controller remains root-owned and must enforce that bound and the absolute deadline. This package has no matrix, numerical solver, or clock benchmark.
+
+`driver.py`, `contract.py`, `compile_admission.py`, `elf_metadata.py`, the separate saved initializer replay, and the input-only archive/manifest are the new device-side files needed. `prepare_inputs.py`, `check_session.py`, tests, the local fixture, and all expected payload arrays must NOT enter the device package. The local tag producer is authenticated and only its input-generating `source()` function is called during input preparation.
+
+Six initialized metadata arrays are read before the first upload. Each entry uploads only six owned u32 input words and two config words per PE, reads both back, launches `start`, and reads all 18 exported arrays on all 12 PEs. Six metadata arrays are read again after the third entry. Totals: six H2D, 72 D2H, three starts, one load/run/stop. Any state/error/guard or metadata failure prevents subsequent entry. The saved local audit checks every compact/row/padding/header word against the frozen local-only oracle.
+
+Every SDK wire is stored separately and joined byte-for-byte to the combined capture. 16-bit transfers use the established SDK low16 normalization and preserve the full u32 wire: upper halves can retain the host canary and are not interpreted as device values. No capture is sampled.
+
+Compile admission requires the explicit actual receipt and ACK, exact candidate/build inventory, static-memory evidence, and the reviewed saved-ELF initializer correction. The original `FAIL_INITIALIZERS` and returncode2 remain unchanged. Only receipt2290b3…d1110, exact original operation/ACK and the independent replay957465…90132 are accepted; the 12 actual ELFs are reinspected, including all144 explicit zero bytes. Mock tests do not satisfy native admission. Native qualification still requires outer process termination, complete retrieval, exact ACK and the independent saved-word audit. No timing, full-solver or large-mapping execution claim follows from this small fixture.

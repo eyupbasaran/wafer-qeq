@@ -1,0 +1,283 @@
+{
+  "schema": "r1-1000-sparse-source-qualification-v1",
+  "case_id": "R1_1000",
+  "status": "PASS_SOURCE_FRAME",
+  "script_sha256": "d80bfadeee649b4a6d0b0a02f55fff97415c9be1efd1b9329949dc5767c6f731",
+  "thresholds": {
+    "matrix_entry_atol": 2e-12,
+    "periodic_geometry_atol": 2e-12,
+    "q_algebra_scaled_limit": 5e-12,
+    "charge_sum_atol": 1e-10,
+    "source_tolerance": 1e-06,
+    "source_maxiter": 400,
+    "source_residual_rule": "max(1.05*1e-6,5e-14)"
+  },
+  "limitations": [
+    "Raw timestep 0 is a fresh-fix solve at the evolved R1_1000 geometry (0.5 ps), not initial geometry.",
+    "No equilibrium, chemical accuracy, global SPD certificate, reference solve, candidate solver or device claim.",
+    "Native MD warm-history charges need not equal these matched fresh-fix charges.",
+    "Fresh source-weighted residual differs from Euclidean residual and LAMMPS recursive stopping.",
+    "Source matvec counts include initial residual products; validator products are separate.",
+    "Raw pair inventory retains exact zero interactions before CSR exact-zero elimination.",
+    "Build/binary/remote input custody and non-perturbation outside returned fields require parent launch evidence."
+  ],
+  "inputs": {
+    "export": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\retrieved\\exporter\\raw\\waferqeq_1_0.wqeq",
+      "bytes": 56327922,
+      "sha256": "7bd4a53a4a07d4259184b66c7e9cca8f71938e98ede567ac26fa3e188ba99bc4"
+    },
+    "stock_dump": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\retrieved\\stock\\state.dump",
+      "bytes": 251060,
+      "sha256": "d36d4fe5bc99323b75169b66be896f9ad5ae91934f32c1cfcc414b6bb737ff7a"
+    },
+    "export_dump": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\retrieved\\exporter\\state.dump",
+      "bytes": 251060,
+      "sha256": "d36d4fe5bc99323b75169b66be896f9ad5ae91934f32c1cfcc414b6bb737ff7a"
+    },
+    "reconstruction_manifest": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\reconstruction\\evidence-v1\\reconstruction_manifest.json",
+      "bytes": 3955,
+      "sha256": "aefcfcec23c29b1d44606eca5db82dd91930fb2958ba5ec4ec6a1ef3cb6142f9"
+    },
+    "candidate_hessian_csr.npz": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\reconstruction\\evidence-v1\\candidate_hessian_csr.npz",
+      "bytes": 10458581,
+      "sha256": "e27f899c293c3ace5f12f187ec05a5ffdeac9c3b233fb486215b0c756c9b592b"
+    },
+    "candidate_vectors.npz": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\reconstruction\\evidence-v1\\candidate_vectors.npz",
+      "bytes": 363592,
+      "sha256": "11b7610a1e53f9ba8bb6ea5682f9b233501ccf250d452cb0784278097cae7208"
+    },
+    "raw_pair_inventory.npz": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\reconstruction\\evidence-v1\\raw_pair_inventory.npz",
+      "bytes": 50265626,
+      "sha256": "481b31ebffa90d3424c71760700d40c16eff88119168f35259c375bb13083d2d"
+    }
+  },
+  "independent_reconstruction_identity": {
+    "candidate_hessian_csr.npz": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\reconstruction\\evidence-v1\\candidate_hessian_csr.npz",
+      "bytes": 10458581,
+      "sha256": "e27f899c293c3ace5f12f187ec05a5ffdeac9c3b233fb486215b0c756c9b592b"
+    },
+    "candidate_vectors.npz": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\reconstruction\\evidence-v1\\candidate_vectors.npz",
+      "bytes": 363592,
+      "sha256": "11b7610a1e53f9ba8bb6ea5682f9b233501ccf250d452cb0784278097cae7208"
+    },
+    "raw_pair_inventory.npz": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\reconstruction\\evidence-v1\\raw_pair_inventory.npz",
+      "bytes": 50265626,
+      "sha256": "481b31ebffa90d3424c71760700d40c16eff88119168f35259c375bb13083d2d"
+    },
+    "reconstruction_manifest": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\reconstruction\\evidence-v1\\reconstruction_manifest.json",
+      "bytes": 3955,
+      "sha256": "aefcfcec23c29b1d44606eca5db82dd91930fb2958ba5ec4ec6a1ef3cb6142f9"
+    }
+  },
+  "geometry_provenance": {
+    "snapshot_sha256": "7c32bd4f090331bb281486832eedf075a0755d9acb214ffe08f17e7db2897699",
+    "audit_sha256": "afd22c70b8a6eb2763cb8eb1ebec9b5f53fbc67be4016cc8a401b38df2c9f508",
+    "forcefield_sha256": "526dea2d55d748caed94734139dda66064e194f74f46eee9b0f511eead38b7d1",
+    "input_provenance_sha256": "5da5e6a5d18f6ce9c423428a94655b0ec39cdb6ae293df8ddf3aa2c7b690d4c8",
+    "accepted_manifest_sha256": "4715b0aabb9f98a4d5ac1f76ba7ece6c10085edf6a4cfdacc6fd9d073ac54bbd",
+    "parser_sha256": "5266121918ab704097c930042f6ee538c626e914c5dd55853dba731562f0ad89",
+    "primary_source_pins": {
+      "research_question_20260909/workload_pilot/water3000_reconstruction_v1/fix_qeq_reaxff.cpp": "4b73d235c90459b562a5844f6a03313c4a63619a0e496a6e3dda7d1b822edf03",
+      "research_question_20260909/workload_pilot/water3000_reconstruction_v1/reaxff_ffield.cpp": "70d4d801046eddcf8b20f24e51cc91804b130a6cd89ebec9744ea5589a3ed7a5",
+      "wafer-qeq/src/waferqeq/reaxff_qeq.py": "1324bc2a1fc298b029e2e207bf89b10e320cb1f0e11acaf9a644c04961e90ba4"
+    },
+    "script_sha256": "338e0bc12c1a38ab3796b3c15b333037cecd049011f240d07802c6c69e65e971",
+    "kernel_sha256": "7471c5cf4053cffca7601ed0b1070cbb2d98a120cfafb512cf26773aebe521cb"
+  },
+  "source_metadata": {
+    "lammps_commit": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+    "timestep": "0",
+    "fix_id": "1",
+    "qeq_length_unit": "angstrom",
+    "qeq_energy_unit": "electron_volt",
+    "qeq_charge_unit": "elementary_charge",
+    "cell_representation": "lammps_restricted_triclinic",
+    "box_origin": "0 0 0",
+    "cell_a": "31.043045599999999 0 0",
+    "cell_b": "0 31.043045599999999 0",
+    "cell_c": "0 0 31.043045599999999",
+    "periodic": "1 1 1",
+    "triclinic": "0",
+    "triclinic_general": "0",
+    "cutoff_lower": "0",
+    "cutoff_upper": "10",
+    "solver_tolerance": "9.9999999999999995e-07",
+    "external_field": "0",
+    "dual_enabled": "0",
+    "matrix_free": "0",
+    "max_iterations": "400",
+    "history_depth": "4",
+    "matvecs_s": "39",
+    "matvecs_t": "31",
+    "n_atoms": "3000",
+    "n_offdiag_entries": "628301"
+  },
+  "gates": {
+    "water3000_atom_count": true,
+    "timestep_zero": true,
+    "water_composition": true,
+    "stock_export_bytes_identical": true,
+    "stock_export_parsed_identical": true,
+    "stock_ids_types": true,
+    "stock_cell_origin": true,
+    "stock_positions": true,
+    "stock_charges_exact": true,
+    "export_ids_types": true,
+    "export_cell_origin": true,
+    "export_positions": true,
+    "export_charges_exact": true,
+    "orthorhombic_periodic_water": true,
+    "source_solver_settings": true,
+    "source_fix_id": true,
+    "source_cutoffs": true,
+    "fresh_zero_predictors": true,
+    "source_count_convergence": true,
+    "complete_raw_pair_count": true,
+    "complete_raw_pair_rows": true,
+    "complete_raw_pair_atom_ids": true,
+    "complete_raw_pair_displacements": true,
+    "complete_raw_pair_values": true,
+    "candidate_ids_types": true,
+    "candidate_geometry": true,
+    "candidate_chi_exact": true,
+    "candidate_eta_exact": true,
+    "candidate_b_s_exact": true,
+    "candidate_normalized_b_t_exact": true,
+    "source_gamma_exact": true,
+    "candidate_source_b_t_exact": true,
+    "candidate_neutral_charge": true,
+    "candidate_exact_pattern": true,
+    "candidate_matrix_values": true,
+    "matrix_symmetric": true,
+    "edge_displacement_congruence": true,
+    "edge_distances_within_cutoff": true,
+    "water_unique_image_geometry": true,
+    "water_unique_image_records": true,
+    "fresh_source_residual_s": true,
+    "fresh_source_residual_t_raw": true,
+    "source_charge_algebra": true,
+    "neutral_charge_conservation": true,
+    "original_geometry_periodic_custody": true,
+    "fixed_original_cell_origin": true
+  },
+  "failed_gates": [],
+  "metrics": {
+    "stock_cell_max_abs": 0.0,
+    "stock_origin_max_abs": 0.0,
+    "stock_position_periodic_max_abs": 0.0,
+    "stock_charge_max_abs": 0.0,
+    "export_cell_max_abs": 0.0,
+    "export_origin_max_abs": 0.0,
+    "export_position_periodic_max_abs": 0.0,
+    "export_charge_max_abs": 0.0,
+    "source_counts": {
+      "s": {
+        "matvecs_including_initial_residual": 39,
+        "cg_updates": 38
+      },
+      "t": {
+        "matvecs_including_initial_residual": 31,
+        "cg_updates": 30
+      }
+    },
+    "raw_pair_inventory": {
+      "source_records": 628301,
+      "independent_records": 628301,
+      "source_exact_zero_records": 0,
+      "independent_exact_zero_records": 0,
+      "displacement_max_abs": 3.552713678800501e-15,
+      "raw_value_max_abs": 2.413686255344843e-14,
+      "cutoff_rule": "dx*dx+dy*dy+dz*dz <= 100; raw zero values retained"
+    },
+    "candidate_cell_max_abs": 0.0,
+    "candidate_origin_max_abs": 0.0,
+    "candidate_position_periodic_max_abs": 0.0,
+    "matrix_max_abs_difference": 2.413686255344843e-14,
+    "matrix_difference_linf": 6.971433984831658e-13,
+    "matrix_difference_frobenius": 1.6657514044158397e-12,
+    "matrix_structure": {
+      "rows": 3000,
+      "raw_half_edge_records": 628301,
+      "self_image_records": 0,
+      "repeated_tag_pair_records": 0,
+      "identical_edge_records": 0,
+      "csr_nnz_after_summing_and_exact_zero_removal": 1259602
+    },
+    "edge_geometry": {
+      "maximum_periodic_displacement_error": 3.552713678800501e-15,
+      "minimum_raw_edge_distance": 0.87652542287018,
+      "maximum_raw_edge_distance": 9.999996583506912,
+      "congruent": true,
+      "inside_cutoff": true,
+      "positive_distances": true
+    },
+    "independent_reconstruction_nnz": 1259602,
+    "source_residual_limit": 1.05e-06,
+    "residual_s": {
+      "absolute_linf": 8.216947005657005e-05,
+      "absolute_l2": 0.0010689604796299,
+      "relative_l2": 3.3803790833898858e-06,
+      "source_preconditioned_relative": 7.932367724081098e-07
+    },
+    "residual_t_raw": {
+      "absolute_linf": 1.1342643664313812e-05,
+      "absolute_l2": 0.00019320134288931118,
+      "relative_l2": 3.527357788025535e-06,
+      "source_preconditioned_relative": 8.241438432746734e-07
+    },
+    "source_u_recomputed_fsum": 5.278143963112411,
+    "wafer_lambda": -5.278143963112411,
+    "source_t_sum": -11.818110817778148,
+    "q_reconstruction_max_abs": 1.1102230246251565e-16,
+    "q_reconstruction_limit": 5e-12,
+    "charge_sum_abs": 9.509060205914466e-14,
+    "stationarity_linf_with_lambda_minus_u": 0.0001009852409605827,
+    "scaled_kkt_stationarity_backward_error": 4.051414251841855e-07,
+    "stationarity_bound_from_fresh_auxiliary_residuals": 0.00014203757627099904,
+    "original_geometry_periodic_max_abs": 0.0
+  },
+  "matrix_numerical_match_attempted": true,
+  "completed_validator_H_applications": 5,
+  "raw_atom_value_columns": [
+    "chi",
+    "eta",
+    "gamma",
+    "x",
+    "y",
+    "z",
+    "b_s",
+    "b_t",
+    "s0",
+    "t0",
+    "s",
+    "t",
+    "charge"
+  ],
+  "outputs": {
+    "source_hessian_csr.npz": {
+      "bytes": 10458588,
+      "sha256": "4e9055a9eb921715fcc81092bfee8bc3f91a689844e46306e78f0c0a2d3cfa94"
+    },
+    "source_vectors.npz": {
+      "bytes": 20666262,
+      "sha256": "d44f7fb25f3780e1a1ebdce3587cf871860a4dcafc6c8eb2f2367054ed2cb016"
+    }
+  },
+  "resources": {
+    "active_wall_seconds": 10.843999999997322,
+    "process_cpu_seconds": 9.3125,
+    "budget_seconds": 120.0,
+    "hard_process_bound_required": true
+  }
+}

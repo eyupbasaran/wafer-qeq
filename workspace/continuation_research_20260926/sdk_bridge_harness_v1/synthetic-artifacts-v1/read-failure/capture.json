@@ -1,0 +1,1419 @@
+{
+  "result": {
+    "status": "FAIL_SDK_TWO_H_SESSION",
+    "arm": "sdk",
+    "error": "RuntimeError('SYNTHETIC READ FAILURE')",
+    "stop_error": null,
+    "sdk_stop_returned": true,
+    "readback_complete": false,
+    "counters": {
+      "constructors": 1,
+      "loads": 1,
+      "runs": 1,
+      "h2d": 2,
+      "launches": 0,
+      "d2h": 13,
+      "stops": 1
+    },
+    "input_h2d_only": true,
+    "compiler_invocations": 0,
+    "expected_output_h2d": 0,
+    "matrix_h2d": 0,
+    "automatic_retry": false,
+    "capture": {
+      "path": "capture.npz",
+      "bytes": 106568,
+      "sha256": "18886bea492a9b17be71ba6a44bbcc34569d0725292312cee0641ca0c12a6558"
+    },
+    "provenance": {
+      "schema": "sdk-ordinary-two-h-compile-admission-v1",
+      "status": "PASS_ACTUAL_COMPILE_ADMISSION",
+      "arm": "sdk",
+      "source_manifest_sha256": "4bb015f55c1dbc7337538d6498594f7b77fea10764870241130b9fc4e065b1a8",
+      "fixture_manifest_sha256": "91aebf9ea9e1af965279525bbfef04e0351d4ba6ac6ee3cb2ecca3b075b001c5",
+      "input_archive_sha256": "b5e6a2910397064eb90695bfc6c7d7b683fa05468cb451c9df95e81421e3a880",
+      "execution_policy": "prevalidated-immutable-static-plan-sdk-ordinary-two-h-v1",
+      "fault_model": "Authenticated immutable matrix and transpose plan; arbitrary post-admission static-memory corruption excluded; all dynamic outputs and lifecycle require independent acceptance",
+      "stored_compute_images": 1000,
+      "initialized_matrix_objects": 9000,
+      "all_initializers_verified": true,
+      "all_transpose_plans_verified": true,
+      "transpose_plan_proof_scope": "authenticated-source-replay-not-direct-ELF-plan-proof",
+      "full_runtime_matrix_persistence_verified": false,
+      "compile_ack_verified": true,
+      "compile_receipt_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "compile_ack_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "max_low_memory_end": 48000,
+      "max_low_load_end": 47000,
+      "build_inventory": {
+        "SYNTHETIC": {
+          "bytes": 1,
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      },
+      "source_inventory": {
+        "SYNTHETIC": {
+          "bytes": 1,
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "evidence_files": {
+        "SYNTHETIC_RECEIPT": {
+          "bytes": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "SYNTHETIC_ACK": {
+          "bytes": 1,
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      }
+    },
+    "host_seconds": 0.046999999998661224,
+    "external_native_custody_required": true,
+    "independent_terminal_numerical_clock_audit_required": true,
+    "native_execution_proven": false,
+    "performance_claimed": false,
+    "readback_protocol": "sdk_two_h_full_dynamic_nine_fixed_matrix_prefixes_v1",
+    "full_runtime_matrix_persistence_verified": false,
+    "unread_static_tail_bytes_observed": false
+  },
+  "records": [
+    {
+      "key": "initial_bridge_status",
+      "symbol": "bridge_status",
+      "extent": 24,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/initial_bridge_status.npz",
+      "complete": true,
+      "bytes": 645,
+      "sha256": "e66e750c7e4002543cc60859c47d5b7fad367adc6d4311577c5ea896b9b2b702"
+    },
+    {
+      "key": "initial_bridge_lifecycle",
+      "symbol": "bridge_lifecycle",
+      "extent": 4,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/initial_bridge_lifecycle.npz",
+      "complete": true,
+      "bytes": 486,
+      "sha256": "0272dc17ff6005438f46395b7190e9f532898472e2135ed03d7bce6bcabf29ac"
+    },
+    {
+      "key": "initial_cumulative_errors",
+      "symbol": "cumulative_errors",
+      "extent": 1,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/initial_cumulative_errors.npz",
+      "complete": true,
+      "bytes": 459,
+      "sha256": "44002345758d654e02f2d231cf13d4d213346233a1a148a09a79f826250eb0f2"
+    },
+    {
+      "key": "initial_mat_vals_buf",
+      "symbol": "mat_vals_buf",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/initial_mat_vals_buf.npz",
+      "complete": true,
+      "bytes": 121299,
+      "sha256": "cb6130fea1b61a93de4d87ce977b777c6304c2890c5a49fcb444eb7321d53bc8"
+    },
+    {
+      "key": "initial_mat_rows_buf",
+      "symbol": "mat_rows_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/initial_mat_rows_buf.npz",
+      "complete": true,
+      "bytes": 33254,
+      "sha256": "26af3135a239cc86e14c6a89a47b500bda0e29e044451986289f7fccaeb79d31"
+    },
+    {
+      "key": "initial_mat_col_idx_buf",
+      "symbol": "mat_col_idx_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/initial_mat_col_idx_buf.npz",
+      "complete": true,
+      "bytes": 678,
+      "sha256": "0fc9f3a8384112ccbbc6801f4fa2e44c1ce0b20421e10bc50a21570c9a2c8fb3"
+    },
+    {
+      "key": "initial_mat_col_loc_buf",
+      "symbol": "mat_col_loc_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/initial_mat_col_loc_buf.npz",
+      "complete": true,
+      "bytes": 34171,
+      "sha256": "a374a95ad294ffa84a51463d96fd4e7da173e2a8ed9435cd7352210b8f275672"
+    },
+    {
+      "key": "initial_mat_col_len_buf",
+      "symbol": "mat_col_len_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/initial_mat_col_len_buf.npz",
+      "complete": true,
+      "bytes": 24111,
+      "sha256": "2c267032d1f16d00f7263456df407376c4cda9721c893362801737edac672fbf"
+    },
+    {
+      "key": "initial_y_rows_init_buf",
+      "symbol": "y_rows_init_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/initial_y_rows_init_buf.npz",
+      "complete": true,
+      "bytes": 678,
+      "sha256": "0fc9f3a8384112ccbbc6801f4fa2e44c1ce0b20421e10bc50a21570c9a2c8fb3"
+    },
+    {
+      "key": "initial_local_nnz",
+      "symbol": "local_nnz",
+      "extent": 1,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/initial_local_nnz.npz",
+      "complete": true,
+      "bytes": 3313,
+      "sha256": "9a7b4b0f798b7527110ba83e6a24f66d402dac94ca5ec7396da086cf01276fae"
+    },
+    {
+      "key": "initial_local_nnz_cols",
+      "symbol": "local_nnz_cols",
+      "extent": 1,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/initial_local_nnz_cols.npz",
+      "complete": true,
+      "bytes": 451,
+      "sha256": "731b0b7746a295244460e2144b1b10ba9f9d53ff83a3c22e60d8582cf9dc748d"
+    },
+    {
+      "key": "initial_local_nnz_rows",
+      "symbol": "local_nnz_rows",
+      "extent": 1,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/initial_local_nnz_rows.npz",
+      "complete": true,
+      "bytes": 463,
+      "sha256": "bb092844276f7a4f3e3a14c38c5abe37c152049306f80b876e09651783b84787"
+    },
+    {
+      "key": "prepared_input_bits",
+      "symbol": "input_bits",
+      "extent": 6,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "path": "raw/prepared_input_bits.npz",
+      "complete": false,
+      "bytes": 507,
+      "sha256": "fedebc39c8e50c0be652f667eacb45a0e36b80b493863418b3dcaba629aa39ef"
+    }
+  ],
+  "operations": [
+    {
+      "operation": "constructor",
+      "complete": true,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "load",
+      "complete": true,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "run",
+      "complete": true,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_bridge_status",
+      "symbol": "bridge_status",
+      "extent": 24,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_bridge_lifecycle",
+      "symbol": "bridge_lifecycle",
+      "extent": 4,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_cumulative_errors",
+      "symbol": "cumulative_errors",
+      "extent": 1,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_mat_vals_buf",
+      "symbol": "mat_vals_buf",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_mat_rows_buf",
+      "symbol": "mat_rows_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_mat_col_idx_buf",
+      "symbol": "mat_col_idx_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_mat_col_loc_buf",
+      "symbol": "mat_col_loc_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_mat_col_len_buf",
+      "symbol": "mat_col_len_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_y_rows_init_buf",
+      "symbol": "y_rows_init_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_local_nnz",
+      "symbol": "local_nnz",
+      "extent": 1,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_local_nnz_cols",
+      "symbol": "local_nnz_cols",
+      "extent": 1,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_local_nnz_rows",
+      "symbol": "local_nnz_rows",
+      "extent": 1,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "h2d",
+      "complete": true,
+      "symbol": "input_bits",
+      "extent": 6,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "h2d",
+      "complete": true,
+      "symbol": "run_config",
+      "extent": 2,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "d2h",
+      "complete": false,
+      "key": "prepared_input_bits",
+      "symbol": "input_bits",
+      "extent": 6,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "error": "RuntimeError('SYNTHETIC READ FAILURE')",
+      "host_seconds": 0.0
+    },
+    {
+      "operation": "stop",
+      "complete": true,
+      "host_seconds": 0.0
+    }
+  ],
+  "events": [
+    {
+      "stage": "begin",
+      "operation": "constructor",
+      "key": null,
+      "symbol": null,
+      "utc": "2026-09-26T16:49:30.119360+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "end",
+      "operation": "constructor",
+      "key": null,
+      "symbol": null,
+      "utc": "2026-09-26T16:49:30.119360+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "begin",
+      "operation": "load",
+      "key": null,
+      "symbol": null,
+      "utc": "2026-09-26T16:49:30.119360+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "end",
+      "operation": "load",
+      "key": null,
+      "symbol": null,
+      "utc": "2026-09-26T16:49:30.119360+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "begin",
+      "operation": "run",
+      "key": null,
+      "symbol": null,
+      "utc": "2026-09-26T16:49:30.119360+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "end",
+      "operation": "run",
+      "key": null,
+      "symbol": null,
+      "utc": "2026-09-26T16:49:30.119360+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_bridge_status",
+      "symbol": "bridge_status",
+      "utc": "2026-09-26T16:49:30.119360+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_bridge_status",
+      "symbol": "bridge_status",
+      "utc": "2026-09-26T16:49:30.119360+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_bridge_lifecycle",
+      "symbol": "bridge_lifecycle",
+      "utc": "2026-09-26T16:49:30.121345+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_bridge_lifecycle",
+      "symbol": "bridge_lifecycle",
+      "utc": "2026-09-26T16:49:30.121345+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_cumulative_errors",
+      "symbol": "cumulative_errors",
+      "utc": "2026-09-26T16:49:30.122345+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_cumulative_errors",
+      "symbol": "cumulative_errors",
+      "utc": "2026-09-26T16:49:30.122345+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_mat_vals_buf",
+      "symbol": "mat_vals_buf",
+      "utc": "2026-09-26T16:49:30.122345+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_mat_vals_buf",
+      "symbol": "mat_vals_buf",
+      "utc": "2026-09-26T16:49:30.123344+00:00",
+      "host_elapsed_seconds": 0.0
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_mat_rows_buf",
+      "symbol": "mat_rows_buf",
+      "utc": "2026-09-26T16:49:30.127346+00:00",
+      "host_elapsed_seconds": 0.01600000000325963
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_mat_rows_buf",
+      "symbol": "mat_rows_buf",
+      "utc": "2026-09-26T16:49:30.127346+00:00",
+      "host_elapsed_seconds": 0.01600000000325963
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_mat_col_idx_buf",
+      "symbol": "mat_col_idx_buf",
+      "utc": "2026-09-26T16:49:30.132860+00:00",
+      "host_elapsed_seconds": 0.01600000000325963
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_mat_col_idx_buf",
+      "symbol": "mat_col_idx_buf",
+      "utc": "2026-09-26T16:49:30.132860+00:00",
+      "host_elapsed_seconds": 0.01600000000325963
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_mat_col_loc_buf",
+      "symbol": "mat_col_loc_buf",
+      "utc": "2026-09-26T16:49:30.133850+00:00",
+      "host_elapsed_seconds": 0.01600000000325963
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_mat_col_loc_buf",
+      "symbol": "mat_col_loc_buf",
+      "utc": "2026-09-26T16:49:30.134851+00:00",
+      "host_elapsed_seconds": 0.01600000000325963
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_mat_col_len_buf",
+      "symbol": "mat_col_len_buf",
+      "utc": "2026-09-26T16:49:30.139860+00:00",
+      "host_elapsed_seconds": 0.01600000000325963
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_mat_col_len_buf",
+      "symbol": "mat_col_len_buf",
+      "utc": "2026-09-26T16:49:30.139860+00:00",
+      "host_elapsed_seconds": 0.01600000000325963
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_y_rows_init_buf",
+      "symbol": "y_rows_init_buf",
+      "utc": "2026-09-26T16:49:30.144858+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_y_rows_init_buf",
+      "symbol": "y_rows_init_buf",
+      "utc": "2026-09-26T16:49:30.144858+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_local_nnz",
+      "symbol": "local_nnz",
+      "utc": "2026-09-26T16:49:30.146850+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_local_nnz",
+      "symbol": "local_nnz",
+      "utc": "2026-09-26T16:49:30.146850+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_local_nnz_cols",
+      "symbol": "local_nnz_cols",
+      "utc": "2026-09-26T16:49:30.147852+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_local_nnz_cols",
+      "symbol": "local_nnz_cols",
+      "utc": "2026-09-26T16:49:30.147852+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_local_nnz_rows",
+      "symbol": "local_nnz_rows",
+      "utc": "2026-09-26T16:49:30.148852+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_local_nnz_rows",
+      "symbol": "local_nnz_rows",
+      "utc": "2026-09-26T16:49:30.148852+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "begin",
+      "operation": "h2d",
+      "key": null,
+      "symbol": "input_bits",
+      "utc": "2026-09-26T16:49:30.148852+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "end",
+      "operation": "h2d",
+      "key": null,
+      "symbol": "input_bits",
+      "utc": "2026-09-26T16:49:30.148852+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "begin",
+      "operation": "h2d",
+      "key": null,
+      "symbol": "run_config",
+      "utc": "2026-09-26T16:49:30.148852+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "end",
+      "operation": "h2d",
+      "key": null,
+      "symbol": "run_config",
+      "utc": "2026-09-26T16:49:30.148852+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "prepared_input_bits",
+      "symbol": "input_bits",
+      "utc": "2026-09-26T16:49:30.149853+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "prepared_input_bits",
+      "symbol": "input_bits",
+      "utc": "2026-09-26T16:49:30.149853+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "begin",
+      "operation": "stop",
+      "key": null,
+      "symbol": null,
+      "utc": "2026-09-26T16:49:30.150851+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    },
+    {
+      "stage": "end",
+      "operation": "stop",
+      "key": null,
+      "symbol": null,
+      "utc": "2026-09-26T16:49:30.150851+00:00",
+      "host_elapsed_seconds": 0.031000000002677552
+    }
+  ],
+  "read_plan": [
+    {
+      "key": "initial_bridge_status",
+      "symbol": "bridge_status",
+      "extent": 24,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_bridge_lifecycle",
+      "symbol": "bridge_lifecycle",
+      "extent": 4,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_cumulative_errors",
+      "symbol": "cumulative_errors",
+      "extent": 1,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_mat_vals_buf",
+      "symbol": "mat_vals_buf",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_mat_rows_buf",
+      "symbol": "mat_rows_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_mat_col_idx_buf",
+      "symbol": "mat_col_idx_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_mat_col_loc_buf",
+      "symbol": "mat_col_loc_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_mat_col_len_buf",
+      "symbol": "mat_col_len_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_y_rows_init_buf",
+      "symbol": "y_rows_init_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_local_nnz",
+      "symbol": "local_nnz",
+      "extent": 1,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_local_nnz_cols",
+      "symbol": "local_nnz_cols",
+      "extent": 1,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_local_nnz_rows",
+      "symbol": "local_nnz_rows",
+      "extent": 1,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "prepared_input_bits",
+      "symbol": "input_bits",
+      "extent": 6,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "prepared_run_config",
+      "symbol": "run_config",
+      "extent": 2,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_input_bits",
+      "symbol": "input_bits",
+      "extent": 6,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_run_config",
+      "symbol": "run_config",
+      "extent": 2,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_epoch_config",
+      "symbol": "epoch_config",
+      "extent": 2,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_row_input_bits",
+      "symbol": "row_input_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_x_tx_buf",
+      "symbol": "x_tx_buf",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_y_local_buf",
+      "symbol": "y_local_buf",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_output_bits",
+      "symbol": "output_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_q_column_bits",
+      "symbol": "q_column_bits",
+      "extent": 75,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_native_status",
+      "symbol": "native_status",
+      "extent": 24,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_body_status",
+      "symbol": "body_status",
+      "extent": 4,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_wrapper_status",
+      "symbol": "wrapper_status",
+      "extent": 12,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_time_words",
+      "symbol": "time_words",
+      "extent": 6,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_cumulative_errors",
+      "symbol": "cumulative_errors",
+      "extent": 1,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_precheck_result",
+      "symbol": "precheck_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_ready_result",
+      "symbol": "ready_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_done_result",
+      "symbol": "done_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_transpose_status",
+      "symbol": "transpose_status",
+      "extent": 12,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_transpose_init_result",
+      "symbol": "transpose_init_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_transpose_phase_results",
+      "symbol": "transpose_phase_results",
+      "extent": 9,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_transpose_received",
+      "symbol": "transpose_received",
+      "extent": 4,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_q_ready_result",
+      "symbol": "q_ready_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_q_ready_time_words",
+      "symbol": "q_ready_time_words",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_q_ready_clock_status",
+      "symbol": "q_ready_clock_status",
+      "extent": 1,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_output_history_bits",
+      "symbol": "output_history_bits",
+      "extent": 6,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_row_history_bits",
+      "symbol": "row_history_bits",
+      "extent": 6,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_x_history_bits",
+      "symbol": "x_history_bits",
+      "extent": 6,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_bridge_status",
+      "symbol": "bridge_status",
+      "extent": 24,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_bridge_lifecycle",
+      "symbol": "bridge_lifecycle",
+      "extent": 4,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_root_time",
+      "symbol": "root_time",
+      "extent": 6,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_bridge_time_words",
+      "symbol": "bridge_time_words",
+      "extent": 30,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_native_status_history",
+      "symbol": "native_status_history",
+      "extent": 48,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_wrapper_status_history",
+      "symbol": "wrapper_status_history",
+      "extent": 24,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_body_status_history",
+      "symbol": "body_status_history",
+      "extent": 8,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_transpose_status_history",
+      "symbol": "transpose_status_history",
+      "extent": 24,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_transpose_received_history",
+      "symbol": "transpose_received_history",
+      "extent": 8,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_transpose_phase_history",
+      "symbol": "transpose_phase_history",
+      "extent": 18,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_transpose_init_history",
+      "symbol": "transpose_init_history",
+      "extent": 6,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_ready_history",
+      "symbol": "ready_history",
+      "extent": 6,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_done_history",
+      "symbol": "done_history",
+      "extent": 6,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_time_history_words",
+      "symbol": "time_history_words",
+      "extent": 12,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_mat_vals_buf",
+      "symbol": "mat_vals_buf",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_mat_rows_buf",
+      "symbol": "mat_rows_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_mat_col_idx_buf",
+      "symbol": "mat_col_idx_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_mat_col_loc_buf",
+      "symbol": "mat_col_loc_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_mat_col_len_buf",
+      "symbol": "mat_col_len_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_y_rows_init_buf",
+      "symbol": "y_rows_init_buf",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_local_nnz",
+      "symbol": "local_nnz",
+      "extent": 1,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_local_nnz_cols",
+      "symbol": "local_nnz_cols",
+      "extent": 1,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_local_nnz_rows",
+      "symbol": "local_nnz_rows",
+      "extent": 1,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    }
+  ],
+  "wire_order": "COL_MAJOR; reshape(height,width,extent) order F; preserve full raw u32 wire for u16 reads"
+}

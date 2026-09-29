@@ -1,0 +1,181 @@
+{
+  "schema": "waferqeq.artifact-index",
+  "schema_version": 1,
+  "index_id": "waferqeq-release-critical-v1",
+  "release_state": "draft",
+  "hash_algorithm": "sha256",
+  "source_seal": {
+    "mode": "external-receipt",
+    "required_for_registered_runs": true
+  },
+  "artifacts": [
+    {
+      "artifact_id": "chemistry.lammps-reaxff-cho105-exact-v1",
+      "artifact_version": 1,
+      "description": "Exact 16-frame, 105-atom LAMMPS/ReaxFF QEq trajectory closure and independently replayable source evidence.",
+      "kind": "file-set",
+      "roles": [
+        "chemistry-derived-evaluation",
+        "gate-e-input"
+      ],
+      "claim_ids": [
+        "CHEMISTRY-CLOSURE",
+        "GATE-E-A"
+      ],
+      "install_path": "data/generated/lammps-reaxff-cho105-exact-v1",
+      "availability": {
+        "class": "restricted",
+        "public_payload_available": false,
+        "redistribution_status": "local-only-pending-review",
+        "payload_spdx": null,
+        "review_status": "pending"
+      },
+      "dependencies": [],
+      "provenance": [
+        {
+          "name": "dataset-id",
+          "kind": "identifier",
+          "value": "lammps-reaxff-cho105-exact-v1"
+        },
+        {
+          "name": "exporter-spdx",
+          "kind": "identifier",
+          "value": "GPL-2.0-only"
+        },
+        {
+          "name": "force-field-sha256",
+          "kind": "sha256",
+          "value": "c7f3893219a7808028c94ec8c3567c4f1c238f8a9d564ff788ff4a6f85949713"
+        },
+        {
+          "name": "lammps-commit",
+          "kind": "identifier",
+          "value": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf"
+        }
+      ],
+      "content": {
+        "total_size_bytes": 3239058,
+        "inventory_format": "posix-path-tab-size_bytes-tab-sha256-lf-v1",
+        "inventory_root_sha256": "e52e7b9c4b3aaec957b6bd85ba01e320f564b7b758eda6986bc8012d78f9c7cf",
+        "members": [
+          {
+            "path": "arrays.npz",
+            "size_bytes": 1485578,
+            "sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83",
+            "media_type": "application/zip",
+            "format": "numpy-npz",
+            "sources": []
+          },
+          {
+            "path": "manifest.json",
+            "size_bytes": 7098,
+            "sha256": "2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b",
+            "media_type": "application/json",
+            "format": "waferqeq-chemistry-trajectory-v1",
+            "sources": []
+          },
+          {
+            "path": "source-evidence.npz",
+            "size_bytes": 1746382,
+            "sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74",
+            "media_type": "application/zip",
+            "format": "numpy-npz",
+            "sources": []
+          }
+        ],
+        "cross_links": [
+          {
+            "json_member": "manifest.json",
+            "json_pointer": "/payload_sha256",
+            "target_member": "arrays.npz"
+          },
+          {
+            "json_member": "manifest.json",
+            "json_pointer": "/source_evidence/payload_sha256",
+            "target_member": "source-evidence.npz"
+          }
+        ],
+        "semantic_validators": [
+          "waferqeq-chemistry-trajectory-v1",
+          "waferqeq-source-evidence-v1"
+        ]
+      }
+    },
+    {
+      "artifact_id": "evidence.gate-e.geometry-batching-campaign-v4",
+      "artifact_version": 1,
+      "description": "Complete Gate E-A six-rectangle SDK 2.10 WSE-3 Fabric Simulator campaign archive, including raw evidence, compiled outputs, result, and corrected verification.",
+      "kind": "opaque-archive",
+      "roles": [
+        "gate-e-evidence",
+        "simulator-result"
+      ],
+      "claim_ids": [
+        "GATE-E-A"
+      ],
+      "install_path": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+      "availability": {
+        "class": "restricted",
+        "public_payload_available": false,
+        "redistribution_status": "restricted-sdk-eula-review-required",
+        "payload_spdx": null,
+        "review_status": "pending"
+      },
+      "dependencies": [
+        "chemistry.lammps-reaxff-cho105-exact-v1@1"
+      ],
+      "provenance": [
+        {
+          "name": "campaign-result-sha256",
+          "kind": "sha256",
+          "value": "a13b264c1878ddf07041d83649a7e1f012095f716dcab336a85d616d5e39e1bd"
+        },
+        {
+          "name": "sdk-version",
+          "kind": "identifier",
+          "value": "2.10"
+        },
+        {
+          "name": "target",
+          "kind": "identifier",
+          "value": "wse3-fabric-simulator"
+        }
+      ],
+      "content": {
+        "size_bytes": 30082067,
+        "sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f",
+        "media_type": "application/gzip",
+        "format": "tar+gzip",
+        "sources": [],
+        "archive": {
+          "root_prefix": "m3-geometry-batching-campaign-v4",
+          "member_count": 1676,
+          "regular_file_count": 1366,
+          "directory_count": 310,
+          "total_regular_size_bytes": 71471054,
+          "maximum_regular_file_size_bytes": 166747,
+          "manifest": {
+            "path": "m3-geometry-batching-campaign-v4/ARTIFACTS.sha256",
+            "size_bytes": 142047,
+            "sha256": "18e44796030c97fa466d976a5cf43f400010595c58bc281e22fb6ce93d9c640b",
+            "format": "gnu-sha256sum-relative-v1",
+            "line_count": 1365,
+            "coverage": "all-regular-files-except-self"
+          },
+          "critical_members": [
+            {
+              "path": "m3-geometry-batching-campaign-v4/postrun-validator-correction/campaign-verification.json",
+              "size_bytes": 888,
+              "sha256": "ae706ed430a8c77a72b90e1f350ba1f20745d14898ee0d6cd296c15b2cf514ee"
+            },
+            {
+              "path": "m3-geometry-batching-campaign-v4/result.json",
+              "size_bytes": 68629,
+              "sha256": "a13b264c1878ddf07041d83649a7e1f012095f716dcab336a85d616d5e39e1bd"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

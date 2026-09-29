@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\compensated_spmv_compile_v1\control.py", line 224, in <module>
+    files,_=payload();bootstrap();print(json.dumps(dict(status='PASS_LOCAL_REVIEW',files=len(files),network_connections=0)))
+            ^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\compensated_spmv_compile_v1\control.py", line 139, in payload
+    pins=json.loads(t.regular_bytes(HERE/'preparation.json'));prior()
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260912\full3000_operator_v1\runtime_once.py", line 146, in regular_bytes
+    need(not path.is_symlink() and stat.S_ISREG(path.lstat().st_mode), 'Regular local file: ' + str(path))
+                                                ^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1163, in lstat
+    return self.stat(follow_symlinks=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1013, in stat
+    return os.stat(self, follow_symlinks=follow_symlinks)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] Sistem belirtilen dosyayý bulamýyor: 'C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\compensated_spmv_compile_v1\\preparation.json'

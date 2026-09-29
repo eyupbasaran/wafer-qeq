@@ -1,0 +1,139 @@
+{
+  "step": 1000,
+  "status": "SOURCE_PAIR_COMPLETE",
+  "bundle_sha256": "6f11722d137eacc7778ca353bc48502550eee559efbaaf9b4d4647fed0b49e1f",
+  "auxiliary": {
+    "s": {
+      "status": "SOURCE_TARGET",
+      "updates": 38,
+      "vectors_sha256": "00f0edf8290701592cc16955d7509ff9b224bfe133795097a27b1ede019757e2",
+      "counts": {
+        "initial_H_products": 1,
+        "krylov_H_products": 38,
+        "completed_updates": 38,
+        "logical_sum_reductions": 78,
+        "inverse_actions": 39,
+        "inverse_scalar_multiplies": 117000,
+        "vector_multiplies": 342000,
+        "vector_add_sub": 345000,
+        "dot_scalar_multiplies": 234000,
+        "scalar_divisions": 115,
+        "scalar_square_roots": 40,
+        "H_coefficient_multiplies": 49124478,
+        "source_returned_matvecs": 39
+      }
+    },
+    "t": {
+      "status": "SOURCE_TARGET",
+      "updates": 9,
+      "vectors_sha256": "b268b9e32a296b585064b10151c7e6d51e766d52b7d88d7507f01626000800d5",
+      "counts": {
+        "initial_H_products": 1,
+        "krylov_H_products": 9,
+        "completed_updates": 9,
+        "logical_sum_reductions": 20,
+        "inverse_actions": 10,
+        "inverse_scalar_multiplies": 30000,
+        "vector_multiplies": 81000,
+        "vector_add_sub": 84000,
+        "dot_scalar_multiplies": 60000,
+        "scalar_divisions": 28,
+        "scalar_square_roots": 11,
+        "H_coefficient_multiplies": 12596020,
+        "source_returned_matvecs": 10
+      }
+    }
+  },
+  "own_history_steps": [
+    999,
+    998,
+    997
+  ],
+  "bundle_manifest": {
+    "schema": "temporal-fp32-solver-only-v1",
+    "case_id": "R1_1000",
+    "files": {
+      "h32_csr.npz": "575e2d6c4afea291458293e8f40aed1fcf191c207e9ca72ac65caeb1f183f79c",
+      "solver-inputs.npz": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+    },
+    "n": 3000,
+    "nnz": 1259602,
+    "vector_names": [
+      "chi",
+      "B",
+      "w"
+    ],
+    "vector_dtype": "float32"
+  },
+  "extra_counts": {
+    "predictor_multiplies": 9000,
+    "predictor_add_sub": 15000,
+    "reconstruction_reductions": 2,
+    "reconstruction_divisions": 1,
+    "reconstruction_multiplies": 3000,
+    "reconstruction_subtracts": 3000,
+    "history_copy_elements": 24000,
+    "history_copy_bytes": 96000,
+    "history_persistent_bytes": 96000,
+    "history_zero_initialization_elements": 0,
+    "rhs_s_negations": 3000,
+    "rhs_t_fill_elements": 3000,
+    "initial_x_copy_elements": 6000,
+    "initial_d_copy_elements": 6000,
+    "endpoint_copy_elements": 6000
+  },
+  "incoming_sha256": "9fa38bdcab1864dc7e8e48be1a1e03d1121f612a5e3f7ca98a9ca43a8c9fda04",
+  "active_rhs": "t",
+  "online_pass": false,
+  "online": {
+    "eta": 1.4488327906292398e-05,
+    "xi": 1.0555436524839479e-09
+  },
+  "check_counts": {
+    "projection32_rhs": 2,
+    "sum32_projection_rhs": 2,
+    "global_scalar_reductions_fp32": 10,
+    "division32_projection_rhs": 2,
+    "vector32_subtract_projection_rhs": 2,
+    "dot32_rhs": 1,
+    "vector32_multiply_dot_products": 2,
+    "sum32_rhs": 1,
+    "sqrt32_rhs": 1,
+    "projection32_charge": 2,
+    "sum32_projection_charge": 2,
+    "division32_projection_charge": 2,
+    "vector32_subtract_projection_charge": 2,
+    "H32_checkpoint": 1,
+    "coefficient_multiplications_checkpoint": 1259602,
+    "kahan_products_checkpoint": 1,
+    "kahan_add_sub_operations_checkpoint": 5038408,
+    "vector32_add_checkpoint_gradient": 1,
+    "projection32_replacement": 2,
+    "sum32_projection_replacement": 2,
+    "division32_projection_replacement": 2,
+    "vector32_subtract_projection_replacement": 2,
+    "vector32_negate_replacement": 1,
+    "dot32_online_norm": 1,
+    "sum32_online_norm": 1,
+    "sqrt32_online_norm": 1,
+    "division32_online_ratio": 1,
+    "vector32_abs_online_charge": 1,
+    "sum32_online_charge": 1,
+    "sum32_online_abs_charge": 1,
+    "scalar32_abs_online_charge": 1,
+    "division32_online_neutrality": 1
+  },
+  "kahan_setup": {
+    "coefficient_products_per_call": 1259602,
+    "add_sub_operations_per_call": 5038408,
+    "accumulation_order": "canonical CSR row order; zero initial sum and correction",
+    "persistent_numpy_bytes": 20153632,
+    "accumulator_bytes_per_call": 24000,
+    "maximum_active_rows": 3000,
+    "maximum_row_entries": 449,
+    "memory_note": "CPU model only; array bytes exclude Python objects and transient gather/ufunc arrays; not a per-PE footprint"
+  },
+  "quality_chain_eligible": false,
+  "endpoint_sha256": "0f2603c0f949035a9e4a61d37f83f16e1b81507c2c61ff8a75f55f0d45309a0e",
+  "history_after_sha256": "b879c79c9bea2c9dd3a2184be9b7d9748ae3947485815efb9d536be93aabcfc7"
+}

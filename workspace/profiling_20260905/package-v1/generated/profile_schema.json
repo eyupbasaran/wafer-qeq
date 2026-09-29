@@ -1,0 +1,99 @@
+{
+  "aggregation": "Decode raw 48-bit timestamps. Add durations by category on each PE. Report each PE and min/median/mean/max over PEs; do not sum per-category maxima or cross-PE envelopes as an additive whole-solver breakdown.",
+  "capacity_default": 1024,
+  "categories": {
+    "0": "local_control_and_audit",
+    "1": "initial_setup_and_input_validation",
+    "10": "jacobi_and_rho_scalar_preparation",
+    "11": "beta_direction_update_and_flag_preparation",
+    "12": "fresh_residual_and_refresh_scalar_preparation",
+    "13": "final_residual_and_sum_scalar_preparation",
+    "14": "charge_reconstruction_and_validation",
+    "15": "done",
+    "2": "gather_p_buffer_and_audit_preparation",
+    "3": "gather_p_launch_to_completion",
+    "4": "gather_x_buffer_preparation",
+    "5": "gather_x_launch_to_callback",
+    "6": "fused_two_rhs_spmv",
+    "7": "scalar_allreduce_launch_to_callback",
+    "8": "initial_residual_preconditioner_and_scalar_preparation",
+    "9": "alpha_x_r_update_and_residual_scalar_preparation"
+  },
+  "expected_successful_frozen_path": {
+    "fused_spmv_calls": 52,
+    "gather_p_calls": 43,
+    "gather_x_calls": 9,
+    "profile_records": 753,
+    "scalar_collective_calls": 181,
+    "scalar_collective_phase_counts": {
+      "10": 42,
+      "11": 42,
+      "13": 1,
+      "14": 1,
+      "2": 1,
+      "4": 1,
+      "6": 43,
+      "7": 43,
+      "9": 7
+    },
+    "stats": [
+      43,
+      41,
+      43,
+      0,
+      0,
+      0,
+      6,
+      7
+    ]
+  },
+  "interval_convention": "Record k begins [timestamp[k],timestamp[k+1]) in category[k]. Final record category is done; it has no duration.",
+  "profile_events": {
+    "dtype": "uint16",
+    "per_pe_shape": [
+      1024,
+      5
+    ]
+  },
+  "profile_meta": {
+    "dtype": "uint32",
+    "fields": [
+      "schema_version",
+      "enabled",
+      "record_count",
+      "overflow"
+    ],
+    "per_pe_shape": [
+      4
+    ]
+  },
+  "record_fields": [
+    "category",
+    "solver_phase",
+    "tsc_low16",
+    "tsc_mid16",
+    "tsc_high16"
+  ],
+  "record_words": 5,
+  "schema": "waferqeq-m3-phase-profile-v1",
+  "scope": "Frozen CHO105 frame-zero M3 solve_control. No new barriers or communication. Categories include marker bookkeeping overhead; they are instrumented local intervals, not pure kernel or network latency.",
+  "solver_phases": {
+    "0": "idle",
+    "1": "sync",
+    "10": "rho_scalars",
+    "11": "direction_flags",
+    "12": "final_x",
+    "13": "final_scalars",
+    "14": "charge_scalars",
+    "15": "done",
+    "2": "validate",
+    "3": "initial_x",
+    "4": "initial_scalars",
+    "5": "p_vector",
+    "6": "php_scalars",
+    "7": "residual_scalars",
+    "8": "refresh_x",
+    "9": "refresh_scalars"
+  },
+  "version": 1
+}

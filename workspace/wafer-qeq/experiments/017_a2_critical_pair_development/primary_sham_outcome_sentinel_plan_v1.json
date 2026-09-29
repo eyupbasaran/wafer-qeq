@@ -1,0 +1,125 @@
+{
+  "schema": "waferqeq.experiment017-primary-sham-outcome-sentinel-plan",
+  "version": 1,
+  "manifest_bindings": {
+    "manifest_file_sha256": "e8efd824c232265e7f8db78a16da07615e8c768dba99a2eeaf00d79d3f787d29",
+    "manifest_sha256": "eab5c6a223ea0009a20137c4bbb2c88a8c129ed2d0181d84994b6cbffb460693",
+    "semantic_source_closure_sha256": "ad68925a2f0c658bfd9eb41a99f168ae02bacaf36f5401f103ab7c490e59088a"
+  },
+  "selection_rule": {
+    "observed_optimizer_outcomes_used": false,
+    "resolution_classes": [
+      "explicit-retained",
+      "legacy-alias"
+    ],
+    "structural_size_metric": "initial-II-directed-edge-count-equals-a-plus-b-plus-2c",
+    "member_rule": "within each resolution class select the unique minimum and the first registered maximum under manifest order",
+    "factor_assignment": {
+      "explicit-retained-minimum": {
+        "payload_words": 1,
+        "capacity_id": "p"
+      },
+      "explicit-retained-maximum": {
+        "payload_words": 2,
+        "capacity_id": "2p"
+      },
+      "legacy-alias-minimum": {
+        "payload_words": 1,
+        "capacity_id": "2p"
+      },
+      "legacy-alias-maximum": {
+        "payload_words": 2,
+        "capacity_id": "p"
+      }
+    },
+    "arm_rule": "run both A1 then A2 for every selected member-factor cell"
+  },
+  "selected_cells": [
+    {
+      "member_id": "rectilinear-sp-v1-a01-b01-c02",
+      "parameters": {
+        "a": 1,
+        "b": 1,
+        "c": 2
+      },
+      "registry_ordinal": 13,
+      "resolution_class": "explicit-retained",
+      "structural_size_class": "minimum",
+      "initial_II_directed_edge_count": 6,
+      "payload_words": 1,
+      "capacity_factor": 1,
+      "capacity_id": "p",
+      "arms": [
+        "A1",
+        "A2"
+      ]
+    },
+    {
+      "member_id": "rectilinear-sp-v1-a01-b10-c02",
+      "parameters": {
+        "a": 1,
+        "b": 10,
+        "c": 2
+      },
+      "registry_ordinal": 22,
+      "resolution_class": "explicit-retained",
+      "structural_size_class": "first-registered-maximum",
+      "initial_II_directed_edge_count": 15,
+      "payload_words": 2,
+      "capacity_factor": 2,
+      "capacity_id": "2p",
+      "arms": [
+        "A1",
+        "A2"
+      ]
+    },
+    {
+      "member_id": "rectilinear-sp-v1-a02-b01-c02",
+      "parameters": {
+        "a": 2,
+        "b": 1,
+        "c": 2
+      },
+      "registry_ordinal": 41,
+      "resolution_class": "legacy-alias",
+      "structural_size_class": "minimum",
+      "initial_II_directed_edge_count": 7,
+      "payload_words": 1,
+      "capacity_factor": 2,
+      "capacity_id": "2p",
+      "arms": [
+        "A1",
+        "A2"
+      ]
+    },
+    {
+      "member_id": "rectilinear-sp-v1-a02-b08-c02",
+      "parameters": {
+        "a": 2,
+        "b": 8,
+        "c": 2
+      },
+      "registry_ordinal": 48,
+      "resolution_class": "legacy-alias",
+      "structural_size_class": "first-registered-maximum",
+      "initial_II_directed_edge_count": 14,
+      "payload_words": 2,
+      "capacity_factor": 1,
+      "capacity_id": "p",
+      "arms": [
+        "A1",
+        "A2"
+      ]
+    }
+  ],
+  "claim_boundary": {
+    "sentinel_run_count": 8,
+    "diagnostic_timing_only": true,
+    "inferential_or_confirmatory_use": false,
+    "may_change_worker_count_or_operational_scheduling": true,
+    "may_change_manifest_cells_algorithms_caps_or_portfolios": false,
+    "may_filter_full_matrix_by_sentinel_success_or_outcome": false,
+    "fabric_simulator_or_wse3_measurement": false,
+    "evidence_eligible": false
+  }
+}

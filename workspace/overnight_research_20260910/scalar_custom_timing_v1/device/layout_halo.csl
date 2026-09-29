@@ -1,0 +1,64 @@
+// Scalar checked CSR SpMV plus one-clock wrapper, exact principal192.
+param width: i16 = 8;
+param height: i16 = 8;
+param K_MAX: i16;
+param H_MAX: i16;
+param SEND_GROUP_MAX: i16;
+param SEND_ENTRY_MAX: i16;
+param RECV_GROUP_MAX: i16;
+const reduce = @import_module("third_party/cerebras_allreduce/layout.csl", .{
+  .colors = [1]color{@get_color(7)},
+  .entrypoints = [4]local_task_id{
+    @get_local_task_id(17), @get_local_task_id(18),
+    @get_local_task_id(19), @get_local_task_id(20),
+  },
+  .width = width, .height = height,
+});
+const memcpy = @import_module("<memcpy/get_params>", .{ .width = width, .height = height });
+layout {
+  @comptime_assert(width == 8 and height == 8);
+  @comptime_assert(K_MAX == 180 and H_MAX == 102);
+  @comptime_assert(SEND_GROUP_MAX == 40 and SEND_ENTRY_MAX == 75 and RECV_GROUP_MAX == 40);
+  @set_rectangle(width, height);
+  for (@range(i16, height)) |py| {
+    for (@range(i16, width)) |px| {
+      @set_tile_code(px, py, "pe_halo.csl", .{
+        .memcpy_params = memcpy.get_params(px), .reduce_params = reduce.get_params(px, py),
+        .px = px, .py = py, .width = width, .height = height,
+        .K_MAX = K_MAX, .H_MAX = H_MAX,
+        .SEND_GROUP_MAX = SEND_GROUP_MAX, .SEND_ENTRY_MAX = SEND_ENTRY_MAX,
+        .RECV_GROUP_MAX = RECV_GROUP_MAX,
+      });
+    }
+  }
+  @export_name("config", [*]u32, true);
+  @export_name("run_config", [*]u32, true);
+  @export_name("owned_bits", [*]u32, true);
+  @export_name("csr_rowptr", [*]u32, true);
+  @export_name("csr_split", [*]u32, true);
+  @export_name("csr_value_bits", [*]u32, true);
+  @export_name("csr_slot_packed", [*]u32, true);
+  @export_name("send_peer_packed", [*]u32, true);
+  @export_name("send_group_ptr", [*]u32, true);
+  @export_name("send_entry", [*]u32, true);
+  @export_name("send_phase_ptr", [*]u32, true);
+  @export_name("recv_group_owner_packed", [*]u32, true);
+  @export_name("recv_group_start_packed", [*]u32, true);
+  @export_name("recv_phase_batches", [*]u32, true);
+  @export_name("staged_bits", [*]u32, true);
+  @export_name("halo_seen", [*]u32, true);
+  @export_name("recv_group_seen", [*]u32, true);
+  @export_name("phase_counters", [*]u32, true);
+  @export_name("status", [*]u32, true);
+  @export_name("error_history", [*]u32, true);
+  @export_name("spmv_counts", [*]u32, true);
+  @export_name("precheck_result", [*]f32, true);
+  @export_name("ready_result", [*]f32, true);
+  @export_name("done_result", [*]f32, true);
+  @export_name("wrapper_status", [*]u32, true);
+  @export_name("time_words", [*]u32, true);
+  @export_name("cumulative_errors", [*]u32, true);
+  @export_name("final_collective", [*]f32, true);
+  @export_name("kernel_output", [*]f32, true);
+  @export_name("start", fn()void);
+}

@@ -1,0 +1,112 @@
+{
+  "schema": "waferqeq.m4-run002-g16-science-transport-failure-closure.v1",
+  "version": 1,
+  "recorded_utc": "2026-09-03T08:12:59Z",
+  "status": "closed-preclaim-packaging-failure-no-scientific-result",
+  "attempt": {
+    "series": "activated-run002-science-transport",
+    "number": 2,
+    "endpoint": "ubuntu@13.60.31.131",
+    "connection_processes_started": 1,
+    "manual_retry_performed": true,
+    "automatic_retry_performed": false,
+    "retry_performed_within_attempt": false,
+    "remote_full_consumption_proven": true,
+    "ssh_exit_code": 2,
+    "wrapper_exit_code": 2,
+    "transport_postvalidation_status": 0,
+    "started_utc": "2026-09-03T08:08:53Z",
+    "ended_utc": "2026-09-03T08:09:03Z"
+  },
+  "source": {
+    "activation_commit": "0cd4f62da6f207b18277af65913c65fb2d396487",
+    "activation_tree": "ecd2e9deba04e11ef018538f6400523c2d374c5a",
+    "qualification_commit": "a18a3485c14223382222d5ec99113ce6c3ba4ae4",
+    "governance_commit": "dcddfd803a2a4a79b2e5f34eba4057dc243fb36f",
+    "bundle": {
+      "bytes": 3715914,
+      "sha256": "4732de605fbab2833b1f503f05803117d472f627b481900d4853106f93ad9c57"
+    },
+    "driver": {
+      "path": "m4-run002-g16-science-attempt002-driver-v5.materialized.sh",
+      "bytes": 9447979,
+      "sha256": "85e162b7c4516e8a3692e8b327f56481a65291b98d5da84137f8dfb647586b4f"
+    },
+    "manual_retry_authorization": {
+      "path": "m4_run002_g16_science_attempt002_manual_retry_authorization_v1.json",
+      "bytes": 1418,
+      "sha256": "c702f7e94180fc6cb2d1338a47873cf6a3b71c6a77ef03cf2268c513668b3c41"
+    }
+  },
+  "failure": {
+    "class": "transport-package-omitted-gitignored-gate-e-governance-archive",
+    "underlying_exception": "ValueError: cannot open governance file: /home/ubuntu/wafer-qeq-m4-run002-a2-0cd4f62da6f2-science-v2/evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+    "wrapper_terminal_error": "ERROR: M4 activation repair receipt is not owner-authorized for run-002.",
+    "wrapper_terminal_error_is_generic": true,
+    "missing_remote_path": "/home/ubuntu/wafer-qeq-m4-run002-a2-0cd4f62da6f2-science-v2/evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+    "cause": "The complete Git bundle excluded the frozen Gate-E archive because /evidence/gate-e/campaign-v4/*.tar.gz is ignored by Git; attempt-002 separately materialized the three frozen dataset files but did not separately materialize this second ignored governance dependency.",
+    "wrapper_stage": "initial-activation-gate-before-preclaim-focused-suite",
+    "dataset_packaging_succeeded": true,
+    "initial_activation_gate_started": true,
+    "initial_activation_gate_completed": false,
+    "preclaim_focused_suite_executed": false,
+    "campaign_namespace_created": false,
+    "machine_global_run002_claim_observed": false,
+    "compiler_executed": false,
+    "materialization_executed": false,
+    "fabric_simulator_executed": false,
+    "qualification_executed": false,
+    "retained_timing_executed": false,
+    "performance_outcome_observed": false,
+    "chemistry_outcome_observed": false,
+    "negative_scientific_outcome": false
+  },
+  "missing_input_available_locally": {
+    "path": "wafer-qeq-m4/evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+    "bytes": 30082067,
+    "sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f",
+    "matches_activation_gate_frozen_identity": true,
+    "git_ignored_by": ".gitignore:81:/evidence/gate-e/campaign-v4/*.tar.gz"
+  },
+  "preservation": {
+    "prior_attempts_and_q7_state_sha256_before": "e5ec409adbec4dac506bc378c36f5dd59308dca21d6619709f27698209ebb7d1",
+    "prior_attempts_and_q7_state_sha256_after": "e5ec409adbec4dac506bc378c36f5dd59308dca21d6619709f27698209ebb7d1",
+    "prior_attempts_and_q7_state_unchanged": true,
+    "attempt002_remote_namespace_preserved": true,
+    "campaign_namespace_preserved_remote": false,
+    "full_campaign_preserved_remote": false,
+    "automatic_cleanup_performed": false,
+    "automatic_retry_performed": false
+  },
+  "local_evidence": {
+    "stdout": {
+      "path": "m4-run002-g16-science-attempt002-stdout-v1.bin",
+      "bytes": 12133,
+      "sha256": "4fe469abe5dd7e01ca3506490e759ac8a5da64c5c97dfa46e85fa857d14efd60"
+    },
+    "stderr": {
+      "path": "m4-run002-g16-science-attempt002-stderr-v1.bin",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "capture": {
+      "path": "m4-run002-g16-science-attempt002-launch-capture-v1.json",
+      "bytes": 6647,
+      "sha256": "7babab906821343acef377df9903d057be5bfa39ef01a5e2c08b5c337207d3b1"
+    },
+    "curated_terminal_evidence": {
+      "path": "m4-run002-g16-science-attempt002-evidence-v1.tar.gz",
+      "bytes": 7089,
+      "sha256": "9f7f862270ca71759faba7b4ce9084d9929cc2c31ea0e91700cd59324d1e0a16",
+      "member_count": 13,
+      "campaign_inventory_bytes": 0
+    }
+  },
+  "authority": {
+    "transport_attempt002_authority_consumed": true,
+    "one_shot_science_campaign_consumed": false,
+    "automatic_retry_authorized": false,
+    "manual_retry_authorized": false,
+    "next_network_action_requires_explicit_owner_instruction_after_review_of_this_failure": true
+  }
+}

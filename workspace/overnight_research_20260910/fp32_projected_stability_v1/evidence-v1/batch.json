@@ -1,0 +1,139 @@
+{
+  "status": "FIXED_BATCH_COMPLETE_NO_QEQ_ACCEPTANCE_CLAIM",
+  "case_sequence": [
+    "jacobi_fp32_eta1em04",
+    "jacobi_fp32_eta1em06",
+    "jacobi_fp32_eta1em08",
+    "jacobi_fp64_scalar_eta1em04",
+    "jacobi_fp64_scalar_eta1em06",
+    "jacobi_fp64_scalar_eta1em08",
+    "strength6_fp32_eta1em04",
+    "strength6_fp32_eta1em06",
+    "strength6_fp32_eta1em08",
+    "strength6_fp64_scalar_eta1em04",
+    "strength6_fp64_scalar_eta1em06",
+    "strength6_fp64_scalar_eta1em08"
+  ],
+  "case_timeout_seconds": 120,
+  "batch_timeout_seconds": 900,
+  "maxiter": 500,
+  "preparation_sha256": "97ef3d3e3b2031d24da677e7a76dd144f0f84a9c6c7a67b23726b108f901c9c1",
+  "script_sha256": "5a114af6b3ab8922e0e63828dd06308b507e2db0a267a3f75a57c69fbdeb3f2c",
+  "plan_sha256": "f044fc9059dde56f4c28bd87b82bdb72806e544301a0aa388fbc3163622fc831",
+  "thread_environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "cases": [
+    {
+      "name": "jacobi_fp32_eta1em04",
+      "preconditioner": "jacobi",
+      "scalar_arm": "fp32",
+      "eta_target": 0.0001,
+      "exit_code": 0,
+      "status": "VERIFIED_TRUE_STATIONARITY_TARGET",
+      "result_sha256": "9f9fb14f87af663cbfe7c9286c529cd5a58c67884137e74889f1345240d86c55"
+    },
+    {
+      "name": "jacobi_fp32_eta1em06",
+      "preconditioner": "jacobi",
+      "scalar_arm": "fp32",
+      "eta_target": 1e-06,
+      "exit_code": 1,
+      "status": "RECURSIVE_TARGET_TRUE_ETA_FAIL",
+      "result_sha256": "2a09acf669e962a2a97ea7256e490b0c024556272cd2057f9de6d6e199cf030b"
+    },
+    {
+      "name": "jacobi_fp32_eta1em08",
+      "preconditioner": "jacobi",
+      "scalar_arm": "fp32",
+      "eta_target": 1e-08,
+      "exit_code": 1,
+      "status": "NUMERICAL_BREAKDOWN",
+      "result_sha256": "9a753df4e22248bc9941ee3b2dd29452322aa61ef763968a1b54079967997a47"
+    },
+    {
+      "name": "jacobi_fp64_scalar_eta1em04",
+      "preconditioner": "jacobi",
+      "scalar_arm": "fp64_scalar",
+      "eta_target": 0.0001,
+      "exit_code": 0,
+      "status": "VERIFIED_TRUE_STATIONARITY_TARGET",
+      "result_sha256": "9b0d8397e043458cd2f6836ebe6fb75745524eeedb1060777da0ea8a127af6f5"
+    },
+    {
+      "name": "jacobi_fp64_scalar_eta1em06",
+      "preconditioner": "jacobi",
+      "scalar_arm": "fp64_scalar",
+      "eta_target": 1e-06,
+      "exit_code": 1,
+      "status": "RECURSIVE_TARGET_TRUE_ETA_FAIL",
+      "result_sha256": "085ec0decfed57573d88c9c8b075c611ca285e5a03bc58e0bbaa7faf7025295d"
+    },
+    {
+      "name": "jacobi_fp64_scalar_eta1em08",
+      "preconditioner": "jacobi",
+      "scalar_arm": "fp64_scalar",
+      "eta_target": 1e-08,
+      "exit_code": 1,
+      "status": "NUMERICAL_BREAKDOWN",
+      "result_sha256": "a851412e05e651a387a6adc73043fb83b589976bcf81c24b676c783781b3a9a0"
+    },
+    {
+      "name": "strength6_fp32_eta1em04",
+      "preconditioner": "strength6",
+      "scalar_arm": "fp32",
+      "eta_target": 0.0001,
+      "exit_code": 0,
+      "status": "VERIFIED_TRUE_STATIONARITY_TARGET",
+      "result_sha256": "d862dbee4aacdeb69c7b4998bbead63fa046112f72dadf2076e3f8f8c1c6e4ac"
+    },
+    {
+      "name": "strength6_fp32_eta1em06",
+      "preconditioner": "strength6",
+      "scalar_arm": "fp32",
+      "eta_target": 1e-06,
+      "exit_code": 1,
+      "status": "RECURSIVE_TARGET_TRUE_ETA_FAIL",
+      "result_sha256": "7c9b4b95b431d0be5fced2913a18c8637ed8abe0e5fb7f876b7279cf92039b7b"
+    },
+    {
+      "name": "strength6_fp32_eta1em08",
+      "preconditioner": "strength6",
+      "scalar_arm": "fp32",
+      "eta_target": 1e-08,
+      "exit_code": 1,
+      "status": "ITERATION_CAP",
+      "result_sha256": "4ca4839ab82ab3e52cb20f1dae68ddd2e407c2e01292285e8f9140c47ad75e38"
+    },
+    {
+      "name": "strength6_fp64_scalar_eta1em04",
+      "preconditioner": "strength6",
+      "scalar_arm": "fp64_scalar",
+      "eta_target": 0.0001,
+      "exit_code": 0,
+      "status": "VERIFIED_TRUE_STATIONARITY_TARGET",
+      "result_sha256": "0e5835955f4e6601aeb7dffbf06cf829fe88b4c4dfd788d1cca879b96f0e1cd6"
+    },
+    {
+      "name": "strength6_fp64_scalar_eta1em06",
+      "preconditioner": "strength6",
+      "scalar_arm": "fp64_scalar",
+      "eta_target": 1e-06,
+      "exit_code": 1,
+      "status": "RECURSIVE_TARGET_TRUE_ETA_FAIL",
+      "result_sha256": "2f6e3ff4c44d157fbac7c43dbf8b4e0e70eec50d905396c38b0811301a36ff9a"
+    },
+    {
+      "name": "strength6_fp64_scalar_eta1em08",
+      "preconditioner": "strength6",
+      "scalar_arm": "fp64_scalar",
+      "eta_target": 1e-08,
+      "exit_code": 1,
+      "status": "NUMERICAL_BREAKDOWN",
+      "result_sha256": "0868820d98a8a75f041941482c19af69bb29f9e6e79815445aa92830414e8166"
+    }
+  ],
+  "host_elapsed_seconds": 10.576470300002256
+}

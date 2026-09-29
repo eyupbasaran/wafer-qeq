@@ -1,0 +1,324 @@
+{
+  "activation": "Reset before original whole start; active only for full solve with ENABLE_PROFILE=1; inactive immediately after original whole end. Sync, probe and one-update diagnostic do not activate profiling.",
+  "arrays": {
+    "spmv_profile_meta": {
+      "dtype": "uint32",
+      "per_pe_shape": [
+        4
+      ],
+      "transfer_words_per_pe": 4
+    },
+    "spmv_trace_words": {
+      "dtype": "uint16",
+      "per_pe_shape": [
+        55,
+        6
+      ],
+      "transfer_words_per_pe": 330
+    }
+  },
+  "capacity": 55,
+  "disabled_meta": [
+    1,
+    0,
+    0,
+    0
+  ],
+  "disabled_trace_zero": true,
+  "enabled_success_meta": [
+    1,
+    1,
+    55,
+    0
+  ],
+  "expected_successful_path": {
+    "direction_calls": 46,
+    "final_calls": 1,
+    "initial_calls": 1,
+    "refresh_calls": 7,
+    "spmv_call_count": 55,
+    "spmv_calls": [
+      {
+        "iteration": 0,
+        "kind": "initial_x"
+      },
+      {
+        "iteration": 1,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 2,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 3,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 4,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 5,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 6,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 7,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 8,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 8,
+        "kind": "refresh_x"
+      },
+      {
+        "iteration": 9,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 10,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 11,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 12,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 13,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 14,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 15,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 16,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 16,
+        "kind": "refresh_x"
+      },
+      {
+        "iteration": 17,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 18,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 19,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 20,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 21,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 22,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 23,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 24,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 24,
+        "kind": "refresh_x"
+      },
+      {
+        "iteration": 25,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 26,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 27,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 28,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 29,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 30,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 31,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 32,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 32,
+        "kind": "refresh_x"
+      },
+      {
+        "iteration": 33,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 34,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 35,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 36,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 37,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 38,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 39,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 40,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 40,
+        "kind": "refresh_x"
+      },
+      {
+        "iteration": 41,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 42,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 43,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 44,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 45,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 45,
+        "kind": "refresh_x"
+      },
+      {
+        "iteration": 46,
+        "kind": "direction_p"
+      },
+      {
+        "iteration": 46,
+        "kind": "refresh_x"
+      },
+      {
+        "iteration": 46,
+        "kind": "final_x"
+      }
+    ],
+    "stats": [
+      46,
+      45,
+      46,
+      0,
+      0,
+      0,
+      6,
+      7
+    ]
+  },
+  "exported_bytes_per_pe": 676,
+  "full_solve_call_sites": [
+    "prepare_initial_scalars",
+    "prepare_php_scalars",
+    "prepare_refresh_scalars",
+    "prepare_final_scalars"
+  ],
+  "fused_spmv_preserved": "Complete function is byte-identical to normalized frozen source.",
+  "host_validation_schema": "qeq-multirow-spmv-raw-profile-validation-v2",
+  "instrumentation_change": "Only marker location changes from v2: the same scratch timestamp API and bounded six-word copy recorder are moved out of fused_spmv into helpers around its four full-solve call sites.",
+  "interpretation": "SpMV-local intervals are not an exhaustive whole-solver partition. Whole minus SpMV includes other arithmetic, validation, audit, control and collectives; it is not pure communication or waiting.",
+  "interval_scope": "From the begin-helper timestamp before the synchronous fused_spmv call to the finish-helper timestamp after its return. Includes local SpMV work, any call/return and timed helper boundary overhead. Six record stores and count update follow the interval end and remain inside whole-solve time.",
+  "layout_unchanged_from_v2_sha256": "34b77b75db8d89542422f832878f1d62e2f21d538a42ca0dd0b4db79df87e736",
+  "meta_fields": [
+    "schema_version",
+    "enabled",
+    "completed_records",
+    "overflow"
+  ],
+  "overflow": "After 55 completed records, set overflow=1 without writing another record or changing scientific computation. Any overflow invalidates the profile.",
+  "probe_preserved": "Complete probe_spmv, prepare_probe_dot and finish_probe functions are byte-identical to normalized frozen source.",
+  "raw_abi_version": 1,
+  "record_fields": [
+    "start_low16",
+    "start_mid16",
+    "start_high16",
+    "end_low16",
+    "end_mid16",
+    "end_high16"
+  ],
+  "schema": "waferqeq-multirow-spmv-profile-v3",
+  "scope": "Preserved original mathematics, ordering, guards, collectives and scientific traces. No extra barrier or fabric traffic. No timing claim before compiled fit, full science parity and measured OFF/ON overhead gates pass.",
+  "source_geometries_retained": "Matched R1/R3 full-solve profiling; each geometry uses its own qualified scientific anchor and OFF/ON controls. Source generation does not authorize execution.",
+  "supported_geometries": [
+    {
+      "height": 7,
+      "nrows": 105,
+      "physical_pes": 105,
+      "rows_per_pe": 1,
+      "width": 15
+    },
+    {
+      "height": 5,
+      "nrows": 105,
+      "physical_pes": 35,
+      "rows_per_pe": 3,
+      "width": 7
+    }
+  ],
+  "timer_contract": "Raw little-endian48-bit timestamps; no device subtraction, summation or sequence hashing. Host independently validates count, chronology, whole-bound containment, existing p-gather ordering and additive local region sums.",
+  "version": 3
+}

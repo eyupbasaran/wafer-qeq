@@ -1,0 +1,9 @@
+# Scalar packing decision, 23 September 2026
+
+All 14 fixed cases and 350 entries completed in SDK simulation. The raw word and local-clock audit passed, with a separately verified receipt/ACK join. Runtime receipt: `71cc2252cfa13a5bb92e3885c7078a10ceb28d912d3b6d27516c18d7bc3afe63`. Canonical final audit: `2666390be80587f2a9317eb4c0aafc36c6c26b62b3d967e7e2ccb70f0670bea8`. Extracted raw audit: `64d964ce6e687c2f1d2e3cdd7aab1cbadbafa12ec0faae597f62f933a4f9b8dd`.
+
+The seven one-vector cases cost 567,020–768,574 cycles for the measured local packing segments. Geometric owners cost 567,020–597,741; random owners cost 720,231–768,574. Metadata/entry validation and reset are separately measured and excluded from these figures. No network, matrix arithmetic or complete solver is included. This is an instrumented isolated microkernel, not a formal lower bound on a rewritten operator.
+
+The preregistered comparator returns STOP_SPEED_FIRST_SCALAR_PATH_TODAY for both mappings. Its historical same-owner dense interval is 31,254–31,908 cycles. That implementation has a newly identified potential TX/RX microthread conflict, so its ratio is provisional engineering triage, not a qualified publication baseline. Existing observations remain preserved. The comparator's native_custody_joined=false field remains unchanged; the separate extraction receipt supplies that join.
+
+Decision: stop developing the bit-by-bit scalar scan as today's speed-first implementation. Promote exactly one previously reviewed maximal-contiguous-run DSD alternative, retaining all 14 inputs, order and word-level validation. Generate its complete metadata, use a single uniform capacity determined by the maximum of all 14 cases, and measure actual linked footprint before runtime. A successful microkernel would still require integration, a corrected dense baseline, and independent end-to-end cases before a paper claim.

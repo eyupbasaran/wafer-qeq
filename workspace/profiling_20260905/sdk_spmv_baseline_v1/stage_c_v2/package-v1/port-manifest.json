@@ -1,0 +1,390 @@
+{
+  "changed_from_v1": [
+    "benchmarks/spmv-hypersparse/src/hypersparse_spmv/pe.csl",
+    "benchmarks/spmv-hypersparse/src/kernel.csl"
+  ],
+  "compiler_executed": false,
+  "device_executed": false,
+  "edit_ledger": {
+    "benchmarks/spmv-hypersparse/src/hypersparse_spmv/pe.csl": [
+      {
+        "after_sha256": "39591dc4e754ae46afbb568b1f332b76a2e88dd9f2cc5a6422297f3630d6523a",
+        "before_sha256": "906f802694dc6e7000a2d72b83406a964401edc426da59f83a8603ad4ccdbf3a",
+        "new": "param output_queues:[4]u16;",
+        "offset": 723,
+        "old": "param output_queues:[2]u16;"
+      },
+      {
+        "after_sha256": "a4fb473408ac14121d8487d2bb21c5241a3f7a294a276bf4dff29e402d22aaf9",
+        "before_sha256": "39591dc4e754ae46afbb568b1f332b76a2e88dd9f2cc5a6422297f3630d6523a",
+        "new": "const TX_WEST_Q: u16 = output_queues[2];",
+        "offset": 7651,
+        "old": "const TX_WEST_Q: u16 = output_queues[0];"
+      },
+      {
+        "after_sha256": "f4fd18b24e14df2156a0f9aa650f4fb9dd358e4544bc64f25900d373d9dce76c",
+        "before_sha256": "a4fb473408ac14121d8487d2bb21c5241a3f7a294a276bf4dff29e402d22aaf9",
+        "new": "const TX_EAST_Q: u16 = output_queues[3];",
+        "offset": 7692,
+        "old": "const TX_EAST_Q: u16 = output_queues[1];"
+      },
+      {
+        "after_sha256": "d46bf32f38d62cbd2724a5e222445120da7a84eaf7fbed89f18dc733d464d804",
+        "before_sha256": "f4fd18b24e14df2156a0f9aa650f4fb9dd358e4544bc64f25900d373d9dce76c",
+        "new": "",
+        "offset": 13183,
+        "old": "    .fabric_color = north_train,\n"
+      },
+      {
+        "after_sha256": "0acc35b2ebea6bd077f3ee229fda0dc3d797773e834cd5d65e8420c5e1089b24",
+        "before_sha256": "d46bf32f38d62cbd2724a5e222445120da7a84eaf7fbed89f18dc733d464d804",
+        "new": "",
+        "offset": 12771,
+        "old": "    .fabric_color = north_train,\n"
+      },
+      {
+        "after_sha256": "a004f4005722153a03d3a19ff8c2215f82937c5ab8f4c6e7d05b16e7c27fcd92",
+        "before_sha256": "0acc35b2ebea6bd077f3ee229fda0dc3d797773e834cd5d65e8420c5e1089b24",
+        "new": "",
+        "offset": 12404,
+        "old": "    .fabric_color = north_train,\n"
+      },
+      {
+        "after_sha256": "d3b76188f94965eefd8dc43d808feb926f337ed0fde76dfdc8d49a10cab09cb5",
+        "before_sha256": "a004f4005722153a03d3a19ff8c2215f82937c5ab8f4c6e7d05b16e7c27fcd92",
+        "new": "",
+        "offset": 13290,
+        "old": "    .fabric_color = south_train,\n"
+      },
+      {
+        "after_sha256": "8b3b489c28962addc23ecee665643170f0e608096708ab74d4272669eede7a8e",
+        "before_sha256": "d3b76188f94965eefd8dc43d808feb926f337ed0fde76dfdc8d49a10cab09cb5",
+        "new": "",
+        "offset": 12911,
+        "old": "    .fabric_color = south_train,\n"
+      },
+      {
+        "after_sha256": "58bdc1286aab9e9a34c7842c7b28d79d60c58edc0e8222e79332f074c19a0325",
+        "before_sha256": "8b3b489c28962addc23ecee665643170f0e608096708ab74d4272669eede7a8e",
+        "new": "",
+        "offset": 12532,
+        "old": "    .fabric_color = south_train,\n"
+      },
+      {
+        "after_sha256": "a05f0807fdd8d8436d0a83860d2482d2f5f419e9478e0298a4ebd05213e0268b",
+        "before_sha256": "58bdc1286aab9e9a34c7842c7b28d79d60c58edc0e8222e79332f074c19a0325",
+        "new": "",
+        "offset": 13431,
+        "old": "    .fabric_color = tx_west_train,\n"
+      },
+      {
+        "after_sha256": "c0b951730b9ec32694660f348c8235b13f71df3f4798f2acb26f7133987d37d3",
+        "before_sha256": "a05f0807fdd8d8436d0a83860d2482d2f5f419e9478e0298a4ebd05213e0268b",
+        "new": "",
+        "offset": 13547,
+        "old": "    .fabric_color = tx_east_train,\n"
+      },
+      {
+        "after_sha256": "d2953a74716a8580185942648db221b697cb48b9fcb52b6bb05f640bc13289f6",
+        "before_sha256": "c0b951730b9ec32694660f348c8235b13f71df3f4798f2acb26f7133987d37d3",
+        "new": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task, .ut_id = @get_ut_id(2) });",
+        "offset": 56308,
+        "old": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task });"
+      },
+      {
+        "after_sha256": "bf4231c3701a6017ce0525d682f88148a78af5442caffc982a901acfc1974c71",
+        "before_sha256": "d2953a74716a8580185942648db221b697cb48b9fcb52b6bb05f640bc13289f6",
+        "new": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task, .ut_id = @get_ut_id(2) });",
+        "offset": 55871,
+        "old": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task });"
+      },
+      {
+        "after_sha256": "c344935f46365ea68b3119d09c62b1f3bdb8795a32b310a8cc343c0e89052283",
+        "before_sha256": "bf4231c3701a6017ce0525d682f88148a78af5442caffc982a901acfc1974c71",
+        "new": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task, .ut_id = @get_ut_id(2) });",
+        "offset": 55311,
+        "old": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task });"
+      },
+      {
+        "after_sha256": "eb4cb4e712401087ccb24d4bec7c0bb37690d78c6ad5caaaef2c501d2e2be1e6",
+        "before_sha256": "c344935f46365ea68b3119d09c62b1f3bdb8795a32b310a8cc343c0e89052283",
+        "new": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task, .ut_id = @get_ut_id(2) });",
+        "offset": 54874,
+        "old": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task });"
+      },
+      {
+        "after_sha256": "b0e479cb831b081f9b9736c1841512285ec70fcfcf071f16c13b77e9122cec99",
+        "before_sha256": "eb4cb4e712401087ccb24d4bec7c0bb37690d78c6ad5caaaef2c501d2e2be1e6",
+        "new": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task, .ut_id = @get_ut_id(2) });",
+        "offset": 54173,
+        "old": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task });"
+      },
+      {
+        "after_sha256": "b9d2e35a6ff666f746a2a5cfdbec9c371907b8935e94e9fa27c37c8357de462f",
+        "before_sha256": "b0e479cb831b081f9b9736c1841512285ec70fcfcf071f16c13b77e9122cec99",
+        "new": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task, .ut_id = @get_ut_id(2) });",
+        "offset": 53736,
+        "old": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task });"
+      },
+      {
+        "after_sha256": "94f885a01bb11a7a2f7ce6498a9778ead8652d7e44c2efad718ed51eae5e62ba",
+        "before_sha256": "b9d2e35a6ff666f746a2a5cfdbec9c371907b8935e94e9fa27c37c8357de462f",
+        "new": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task, .ut_id = @get_ut_id(2) });",
+        "offset": 53176,
+        "old": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task });"
+      },
+      {
+        "after_sha256": "887ae466c9bb054a46b07d20ccf38b5f3caefb75f25e88e056158ffcfdeede90",
+        "before_sha256": "94f885a01bb11a7a2f7ce6498a9778ead8652d7e44c2efad718ed51eae5e62ba",
+        "new": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task, .ut_id = @get_ut_id(2) });",
+        "offset": 52739,
+        "old": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task });"
+      },
+      {
+        "after_sha256": "2d4452b87b86071c56321a20ef0242a0d9e5478a8cfd666c601dd0e8911ab21b",
+        "before_sha256": "887ae466c9bb054a46b07d20ccf38b5f3caefb75f25e88e056158ffcfdeede90",
+        "new": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task, .ut_id = @get_ut_id(2) });",
+        "offset": 51605,
+        "old": "@load_to_dsr(tx_west_dsr, tx_west_dsd, .{ .async = true, .activate = tx_west_task });"
+      },
+      {
+        "after_sha256": "7fd99b421513203059f38f30bffba7eab5732178360385879338c09d4f56999c",
+        "before_sha256": "2d4452b87b86071c56321a20ef0242a0d9e5478a8cfd666c601dd0e8911ab21b",
+        "new": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task, .ut_id = @get_ut_id(3) });",
+        "offset": 62816,
+        "old": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task });"
+      },
+      {
+        "after_sha256": "a0a21c82920b014cbba4d60253dbeb08955c420a83b3476d2f631394b5ff5a6a",
+        "before_sha256": "7fd99b421513203059f38f30bffba7eab5732178360385879338c09d4f56999c",
+        "new": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task, .ut_id = @get_ut_id(3) });",
+        "offset": 62379,
+        "old": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task });"
+      },
+      {
+        "after_sha256": "f4d4956f39cc5fdf82572792495b97a48d9a18ce88a5fad11384ee5915877ff4",
+        "before_sha256": "a0a21c82920b014cbba4d60253dbeb08955c420a83b3476d2f631394b5ff5a6a",
+        "new": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task, .ut_id = @get_ut_id(3) });",
+        "offset": 61819,
+        "old": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task });"
+      },
+      {
+        "after_sha256": "615eb774c5d0b5cb888570acaa10f9a2b5fb71419b461f9e848745cc82975f90",
+        "before_sha256": "f4d4956f39cc5fdf82572792495b97a48d9a18ce88a5fad11384ee5915877ff4",
+        "new": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task, .ut_id = @get_ut_id(3) });",
+        "offset": 61382,
+        "old": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task });"
+      },
+      {
+        "after_sha256": "24f3fa72890cf87cea05a6ad85fdfef67a585b733b0bbc4acc711506f03155fd",
+        "before_sha256": "615eb774c5d0b5cb888570acaa10f9a2b5fb71419b461f9e848745cc82975f90",
+        "new": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task, .ut_id = @get_ut_id(3) });",
+        "offset": 60681,
+        "old": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task });"
+      },
+      {
+        "after_sha256": "bb5402e63cf34b168313e7f97575f020e28962e1b8efbe6115e09f19fb649ed9",
+        "before_sha256": "24f3fa72890cf87cea05a6ad85fdfef67a585b733b0bbc4acc711506f03155fd",
+        "new": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task, .ut_id = @get_ut_id(3) });",
+        "offset": 60244,
+        "old": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task });"
+      },
+      {
+        "after_sha256": "52867b5dd7ff1e4a63e15ec2b76c8960a2250c6ff3933ea489a1bddaa5cd2f22",
+        "before_sha256": "bb5402e63cf34b168313e7f97575f020e28962e1b8efbe6115e09f19fb649ed9",
+        "new": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task, .ut_id = @get_ut_id(3) });",
+        "offset": 59684,
+        "old": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task });"
+      },
+      {
+        "after_sha256": "1267fbae25795d0da712f0e20fe288d2012a58929fb0bcb56e2f9074d2ee6a1f",
+        "before_sha256": "52867b5dd7ff1e4a63e15ec2b76c8960a2250c6ff3933ea489a1bddaa5cd2f22",
+        "new": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task, .ut_id = @get_ut_id(3) });",
+        "offset": 59247,
+        "old": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task });"
+      },
+      {
+        "after_sha256": "dd19d7c3660d954c673bbefa0db60ca69f1bcdd1b4d7ec3b94506482ef6a8057",
+        "before_sha256": "1267fbae25795d0da712f0e20fe288d2012a58929fb0bcb56e2f9074d2ee6a1f",
+        "new": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task, .ut_id = @get_ut_id(3) });",
+        "offset": 58078,
+        "old": "@load_to_dsr(tx_east_dsr, tx_east_dsd, .{ .async = true, .activate = tx_east_task });"
+      },
+      {
+        "after_sha256": "63fcd1a1c58ccacc2d84301e5925637fbb801d7ad8caef807a4b545294e47572",
+        "before_sha256": "dd19d7c3660d954c673bbefa0db60ca69f1bcdd1b4d7ec3b94506482ef6a8057",
+        "new": "    @initialize_queue(@get_input_queue(RX_EAST_Q), .{.color = rx_west_train});\n    // WSE3 fixed output colors; queues are never recolored between phases or calls.\n    @initialize_queue(@get_output_queue(TX_NORTH_Q), .{.color = north_train});\n    @initialize_queue(@get_output_queue(TX_SOUTH_Q), .{.color = south_train});\n    @initialize_queue(@get_output_queue(TX_WEST_Q), .{.color = tx_west_train});\n    @initialize_queue(@get_output_queue(TX_EAST_Q), .{.color = tx_east_train});\n",
+        "offset": 77532,
+        "old": "    @initialize_queue(@get_input_queue(RX_EAST_Q), .{.color = rx_west_train});\n"
+      },
+      {
+        "after_sha256": "13d680c1ebb766e1b22b8d28c5535058a319f1139341905f5a807f42dc2d652f",
+        "before_sha256": "63fcd1a1c58ccacc2d84301e5925637fbb801d7ad8caef807a4b545294e47572",
+        "new": "var is_tx_south_done: bool = false;\n// WSE3 phase guard: request flags above do not imply reset-send completion.\nvar is_tx_north_reset_complete: bool = false;\nvar is_tx_south_reset_complete: bool = false;\nvar reduction_started: bool = false;\n",
+        "offset": 17362,
+        "old": "var is_tx_south_done: bool = false;\n"
+      },
+      {
+        "after_sha256": "0774a705d82e0b4ed870c8dab81ed90e5fb6a909d95efc85f2b8de228e5ef11e",
+        "before_sha256": "13d680c1ebb766e1b22b8d28c5535058a319f1139341905f5a807f42dc2d652f",
+        "new": "    } else {\n        is_tx_north_reset_complete = true;\n        // tx is started only after rx is done\n        if (is_compute_north_done) {",
+        "offset": 27162,
+        "old": "    } else {\n        // tx is started only after rx is done\n        if (is_compute_north_done) {"
+      },
+      {
+        "after_sha256": "8dd9a7f603f0bee524d67fa4e0bed26873246e6cae83414c9bd2d2bcd681ad1b",
+        "before_sha256": "0774a705d82e0b4ed870c8dab81ed90e5fb6a909d95efc85f2b8de228e5ef11e",
+        "new": "    } else {\n        is_tx_south_reset_complete = true;\n        // tx is started only after rx is done\n        if (is_compute_south_done) {",
+        "offset": 27980,
+        "old": "    } else {\n        // tx is started only after rx is done\n        if (is_compute_south_done) {"
+      },
+      {
+        "after_sha256": "81c8e0599910cf40a4f5306a8e6327e51a85a8f267e25f35b69e921b55bf2aad",
+        "before_sha256": "8dd9a7f603f0bee524d67fa4e0bed26873246e6cae83414c9bd2d2bcd681ad1b",
+        "new": "fn compute_done() void {\n    if (!reduction_started and is_tx_north_reset_complete and is_tx_south_reset_complete and\n        !is_north_train_running and !is_south_train_running and is_local_compute_done) {\n        reduction_started = true;\n        start_reduce();\n    }\n}",
+        "offset": 28329,
+        "old": "fn compute_done() void {\n    if (!is_north_train_running and !is_south_train_running and is_local_compute_done) {\n        start_reduce();\n    }\n}"
+      },
+      {
+        "after_sha256": "1a33831a523b7fe9346196cc84c1221acf3639bb3cba8211e9b77efe82891472",
+        "before_sha256": "81c8e0599910cf40a4f5306a8e6327e51a85a8f267e25f35b69e921b55bf2aad",
+        "new": "    is_tx_south_done = false;\n    is_tx_north_reset_complete = false;\n    is_tx_south_reset_complete = false;\n    reduction_started = false;\n",
+        "offset": 69722,
+        "old": "    is_tx_south_done = false;\n"
+      }
+    ],
+    "benchmarks/spmv-hypersparse/src/kernel.csl": [
+      {
+        "after_sha256": "d2a886bc12340ddc027e1da5f04c527af8c746a837e04aa1638dcf7824ddbf11",
+        "before_sha256": "2a4a8abb6b4662c02975cc728bc3fe1d8dab5a2e62e7f3b11c8910682c8ac61b",
+        "new": "// WSE3: input/output queue namespaces may overlap; W/E sends explicitly use UT2/3.",
+        "offset": 2537,
+        "old": "// input_queues cannot overlap with output_queues"
+      },
+      {
+        "after_sha256": "4b5806efb1143b1e1f1690fc49059b3bfd31b1df6ac4eff643b53223fc5cdc99",
+        "before_sha256": "d2a886bc12340ddc027e1da5f04c527af8c746a837e04aa1638dcf7824ddbf11",
+        "new": "     .output_queues=[4]u16{2,3,4,5},",
+        "offset": 3455,
+        "old": "     .output_queues=[2]u16{2,3},"
+      }
+    ]
+  },
+  "explicit_west_east_load_counts": [
+    9,
+    9
+  ],
+  "files": {
+    "LICENSE": {
+      "bytes": 11357,
+      "modified_from_v1": false,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "upstream_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "v1_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "benchmarks/spmv-hypersparse/README.rst": {
+      "bytes": 2331,
+      "modified_from_v1": false,
+      "sha256": "52bcf23d37343eadff2de93418ba85616ef5cf4f33b2e1c119ea99aefcb5bf83",
+      "upstream_sha256": "52bcf23d37343eadff2de93418ba85616ef5cf4f33b2e1c119ea99aefcb5bf83",
+      "v1_sha256": "52bcf23d37343eadff2de93418ba85616ef5cf4f33b2e1c119ea99aefcb5bf83"
+    },
+    "benchmarks/spmv-hypersparse/memory_usage.py": {
+      "bytes": 3839,
+      "modified_from_v1": false,
+      "sha256": "e2f74f17bff7891303148a16f8d78a23ec4bb54bf144fa41284e76903e75932d",
+      "upstream_sha256": "e2f74f17bff7891303148a16f8d78a23ec4bb54bf144fa41284e76903e75932d",
+      "v1_sha256": "e2f74f17bff7891303148a16f8d78a23ec4bb54bf144fa41284e76903e75932d"
+    },
+    "benchmarks/spmv-hypersparse/preprocess.py": {
+      "bytes": 11419,
+      "modified_from_v1": false,
+      "sha256": "2fe9790a94bbb9e710ee29fb65cc426779de474efe6d7f40b98fa6cc60b4ca79",
+      "upstream_sha256": "2fe9790a94bbb9e710ee29fb65cc426779de474efe6d7f40b98fa6cc60b4ca79",
+      "v1_sha256": "2fe9790a94bbb9e710ee29fb65cc426779de474efe6d7f40b98fa6cc60b4ca79"
+    },
+    "benchmarks/spmv-hypersparse/run.py": {
+      "bytes": 30796,
+      "modified_from_v1": false,
+      "sha256": "f6bf64564754e364c400d207c53235d9baeef5a1603aa08a3d77a8380a194e82",
+      "upstream_sha256": "f6bf64564754e364c400d207c53235d9baeef5a1603aa08a3d77a8380a194e82",
+      "v1_sha256": "f6bf64564754e364c400d207c53235d9baeef5a1603aa08a3d77a8380a194e82"
+    },
+    "benchmarks/spmv-hypersparse/src/allreduce2R1E/layout.csl": {
+      "bytes": 1783,
+      "modified_from_v1": false,
+      "sha256": "8d358774422abb60d991e9e462035e757e3cf7c8fd5960a3b256c429e940a669",
+      "upstream_sha256": "8d358774422abb60d991e9e462035e757e3cf7c8fd5960a3b256c429e940a669",
+      "v1_sha256": "8d358774422abb60d991e9e462035e757e3cf7c8fd5960a3b256c429e940a669"
+    },
+    "benchmarks/spmv-hypersparse/src/allreduce2R1E/pe.csl": {
+      "bytes": 37127,
+      "modified_from_v1": false,
+      "sha256": "6c1f1b6b7480753824e3329ec04609677ae70b1c4b3338cd342bf68de30e3da2",
+      "upstream_sha256": "6c1f1b6b7480753824e3329ec04609677ae70b1c4b3338cd342bf68de30e3da2",
+      "v1_sha256": "6c1f1b6b7480753824e3329ec04609677ae70b1c4b3338cd342bf68de30e3da2"
+    },
+    "benchmarks/spmv-hypersparse/src/hypersparse_spmv/layout.csl": {
+      "bytes": 4835,
+      "modified_from_v1": false,
+      "sha256": "b3f53a98479e28ef8a256e9fc6e6b793b174aa7e3905501726ca5353a06599df",
+      "upstream_sha256": "b3f53a98479e28ef8a256e9fc6e6b793b174aa7e3905501726ca5353a06599df",
+      "v1_sha256": "b3f53a98479e28ef8a256e9fc6e6b793b174aa7e3905501726ca5353a06599df"
+    },
+    "benchmarks/spmv-hypersparse/src/hypersparse_spmv/pe.csl": {
+      "bytes": 81358,
+      "modified_from_v1": true,
+      "sha256": "1a33831a523b7fe9346196cc84c1221acf3639bb3cba8211e9b77efe82891472",
+      "upstream_sha256": "f9a78343009e8056303fd05fde65002b7400b69408b17d1959c87fde0d9f7491",
+      "v1_sha256": "906f802694dc6e7000a2d72b83406a964401edc426da59f83a8603ad4ccdbf3a"
+    },
+    "benchmarks/spmv-hypersparse/src/kernel.csl": {
+      "bytes": 6407,
+      "modified_from_v1": true,
+      "sha256": "4b5806efb1143b1e1f1690fc49059b3bfd31b1df6ac4eff643b53223fc5cdc99",
+      "upstream_sha256": "17edad4a7d58580969e3931db918e334fe60336704aa695d326667486a869503",
+      "v1_sha256": "2a4a8abb6b4662c02975cc728bc3fe1d8dab5a2e62e7f3b11c8910682c8ac61b"
+    },
+    "benchmarks/spmv-hypersparse/src/layout.csl": {
+      "bytes": 5629,
+      "modified_from_v1": false,
+      "sha256": "643635ed9466da29d8678c4c0190bd58b4a026f49feae557eb9f7f312c99ed50",
+      "upstream_sha256": "6f8fcb7368fe1e512c5bdf10a226db472e49ed3009811d4b54bac79d477530c9",
+      "v1_sha256": "643635ed9466da29d8678c4c0190bd58b4a026f49feae557eb9f7f312c99ed50"
+    }
+  },
+  "identity": "SDK-derived bounds-corrected WSE3 fixed-output-queue and reset-completion-guard port; not unmodified official SDK",
+  "input_queues": [
+    4,
+    5,
+    6,
+    7
+  ],
+  "output_microthreads_north_south_west_east": [
+    2,
+    3,
+    2,
+    3
+  ],
+  "output_queues_north_south_west_east": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "parent_package_manifest_sha256": "bca02be2a8ddb532ba1449eafe2999160858e901b7ad46c176820bcbf5e3b66a",
+  "parent_port_manifest_sha256": "b59c3df085d33729dfc891b3a16fb09b1aadee7f8e1977022ceea77ad7168b0e",
+  "phase_contract": "Retain original north/west and south/east send DSR reuse. New reset-completed flags distinguish second tx_done callbacks from reset requests; compute_done requires both flags and a one-shot reduction_started latch. All three flags reset per call. Fixed output colors require no recolor/flush protocol.",
+  "phase_guard_added_bool_count": 3,
+  "replacement_count": 37,
+  "schema": "qeq-sdk-derived-wse3-fixed-output-queues-v2",
+  "scope": "Expand output queue parameter, bind four fixed directional colors, remove eight DSD fabric_color fields, and explicitly bind all eighteen west/east fabric DSR loads to original send UT2/3. Add two reset-completed flags and a one-shot reduction latch to constrain vertical-to-horizontal phase transition. Explanatory comments updated. No FP32 arithmetic, routing, data-buffer, export, fixture or numerical-policy changes; three boolean state variables and completion gating are added.",
+  "syntax_sources": [
+    "https://sdk.cerebras.ai/csl/language/microthreads_wse3",
+    "https://sdk.cerebras.ai/csl/language/builtins#initialize-queue",
+    "https://github.com/Cerebras/sdk-examples/blob/4866cf330333446cb5e529e10f36be4600d1df29/tutorials/topic-15-wse3-microthreads/left_pe.csl"
+  ],
+  "target_arch": "wse3",
+  "upstream_commit": "06ffd5961e8d35b6324e0ebf6595fe4a5a87c2e1",
+  "upstream_manifest_sha256": "e52dd46cb606a59d471d23666c385f5125ad37cb47b8f63985ceef8c8d7dd8a3"
+}

@@ -1,0 +1,598 @@
+{
+    "$schema":  "https://json-schema.org/draft/2020-12/schema",
+    "$id":  "https://waferqeq.invalid/schemas/qeq-packing-parent-lift-plan-v1.schema.json",
+    "title":  "WaferQEq QEq packing parent/lift plan v1",
+    "type":  "object",
+    "additionalProperties":  false,
+    "required":  [
+                     "schema",
+                     "version",
+                     "plan_id",
+                     "status",
+                     "evidence_eligible",
+                     "protocol_sha256",
+                     "source_closure",
+                     "acquisition_manifest_sha256",
+                     "partition_manifest_sha256",
+                     "activation_required_parameters",
+                     "ordered_parents",
+                     "failure_contract",
+                     "prohibited_inputs",
+                     "claim_boundary"
+                 ],
+    "properties":  {
+                       "schema":  {
+                                      "const":  "waferqeq.qeq-packing-parent-lift-plan"
+                                  },
+                       "version":  {
+                                       "const":  1
+                                   },
+                       "plan_id":  {
+                                       "$ref":  "#/$defs/nonemptyAscii"
+                                   },
+                       "status":  {
+                                      "enum":  [
+                                                   "identity-only-prefreeze-plan",
+                                                   "synthetic-software-qualification-only"
+                                               ]
+                                  },
+                       "evidence_eligible":  {
+                                                 "const":  false
+                                             },
+                       "protocol_sha256":  {
+                                               "$ref":  "#/$defs/digest"
+                                           },
+                       "source_closure":  {
+                                              "$ref":  "#/$defs/sourceClosure"
+                                          },
+                       "acquisition_manifest_sha256":  {
+                                                           "$ref":  "#/$defs/digest"
+                                                       },
+                       "partition_manifest_sha256":  {
+                                                         "$ref":  "#/$defs/digest"
+                                                     },
+                       "activation_required_parameters":  {
+                                                              "$ref":  "#/$defs/activationParameters"
+                                                          },
+                       "ordered_parents":  {
+                                               "type":  "array",
+                                               "minItems":  1,
+                                               "items":  {
+                                                             "$ref":  "#/$defs/parent"
+                                                         }
+                                           },
+                       "failure_contract":  {
+                                                "$ref":  "#/$defs/failureContract"
+                                            },
+                       "prohibited_inputs":  {
+                                                 "const":  [
+                                                               "logical graph statistics",
+                                                               "occurrence metrics",
+                                                               "candidate trees",
+                                                               "schedules",
+                                                               "objectives",
+                                                               "optimizer traces",
+                                                               "cycle counts",
+                                                               "wall time",
+                                                               "simulator observations",
+                                                               "device observations"
+                                                           ]
+                                             },
+                       "claim_boundary":  {
+                                              "$ref":  "#/$defs/claimBoundary"
+                                          }
+                   },
+    "$defs":  {
+                  "nonemptyAscii":  {
+                                        "type":  "string",
+                                        "minLength":  1,
+                                        "pattern":  "^[\\u0020-\\u007e]+$",
+                                        "not":  {
+                                                    "pattern":  "[^\\u0020-\\u007e]"
+                                                }
+                                    },
+                  "digest":  {
+                                 "type":  "string",
+                                 "pattern":  "^[0-9a-f]{64}$",
+                                 "minLength":  64,
+                                 "maxLength":  64
+                             },
+                  "sourceClosure":  {
+                                        "type":  "object",
+                                        "additionalProperties":  false,
+                                        "required":  [
+                                                         "protocol_sha256",
+                                                         "narrative_document_sha256",
+                                                         "parent_lift_plan_schema_sha256",
+                                                         "occurrence_receipt_schema_sha256",
+                                                         "contract_source_sha256",
+                                                         "plan_builder_sha256",
+                                                         "occurrence_builder_sha256",
+                                                         "independent_verifier_sha256",
+                                                         "activation_receipt_sha256"
+                                                     ],
+                                        "properties":  {
+                                                           "protocol_sha256":  {
+                                                                                   "$ref":  "#/$defs/digest"
+                                                                               },
+                                                           "narrative_document_sha256":  {
+                                                                                             "$ref":  "#/$defs/digest"
+                                                                                         },
+                                                           "parent_lift_plan_schema_sha256":  {
+                                                                                                  "$ref":  "#/$defs/digest"
+                                                                                              },
+                                                           "occurrence_receipt_schema_sha256":  {
+                                                                                                    "$ref":  "#/$defs/digest"
+                                                                                                },
+                                                           "contract_source_sha256":  {
+                                                                                          "$ref":  "#/$defs/digest"
+                                                                                      },
+                                                           "plan_builder_sha256":  {
+                                                                                       "$ref":  "#/$defs/digest"
+                                                                                   },
+                                                           "occurrence_builder_sha256":  {
+                                                                                             "$ref":  "#/$defs/digest"
+                                                                                         },
+                                                           "independent_verifier_sha256":  {
+                                                                                               "$ref":  "#/$defs/digest"
+                                                                                           },
+                                                           "activation_receipt_sha256":  {
+                                                                                             "type":  "null"
+                                                                                         }
+                                                       }
+                                    },
+                  "activationParameters":  {
+                                               "type":  "object",
+                                               "additionalProperties":  false,
+                                               "required":  [
+                                                                "graph_null_replicate_count",
+                                                                "placement_null_replicate_count",
+                                                                "periodic_distance_bin_grid",
+                                                                "graph_swap_proposal_budget",
+                                                                "graph_swap_mixing_diagnostic",
+                                                                "graph_swap_mixing_floor",
+                                                                "domain_separated_seed_registry",
+                                                                "suffix_pair_fraction_practical_effect_floor",
+                                                                "suffix_edge_mass_practical_effect_floor"
+                                                            ],
+                                               "properties":  {
+                                                                  "graph_null_replicate_count":  {
+                                                                                                     "type":  "null"
+                                                                                                 },
+                                                                  "placement_null_replicate_count":  {
+                                                                                                         "type":  "null"
+                                                                                                     },
+                                                                  "periodic_distance_bin_grid":  {
+                                                                                                     "type":  "null"
+                                                                                                 },
+                                                                  "graph_swap_proposal_budget":  {
+                                                                                                     "type":  "null"
+                                                                                                 },
+                                                                  "graph_swap_mixing_diagnostic":  {
+                                                                                                       "type":  "null"
+                                                                                                   },
+                                                                  "graph_swap_mixing_floor":  {
+                                                                                                  "type":  "null"
+                                                                                              },
+                                                                  "domain_separated_seed_registry":  {
+                                                                                                         "type":  "null"
+                                                                                                     },
+                                                                  "suffix_pair_fraction_practical_effect_floor":  {
+                                                                                                                      "type":  "null"
+                                                                                                                  },
+                                                                  "suffix_edge_mass_practical_effect_floor":  {
+                                                                                                                  "type":  "null"
+                                                                                                              }
+                                                              }
+                                           },
+                  "frameSlot":  {
+                                    "type":  "object",
+                                    "additionalProperties":  false,
+                                    "required":  [
+                                                     "frame_id",
+                                                     "frame_index",
+                                                     "source_timestep",
+                                                     "raw_frame_sha256",
+                                                     "previous_frame_slot_id"
+                                                 ],
+                                    "properties":  {
+                                                       "frame_id":  {
+                                                                        "$ref":  "#/$defs/nonemptyAscii"
+                                                                    },
+                                                       "frame_index":  {
+                                                                           "type":  "integer",
+                                                                           "minimum":  0
+                                                                       },
+                                                       "source_timestep":  {
+                                                                               "type":  "integer",
+                                                                               "minimum":  0
+                                                                           },
+                                                       "raw_frame_sha256":  {
+                                                                                "$ref":  "#/$defs/digest"
+                                                                            },
+                                                       "previous_frame_slot_id":  {
+                                                                                      "oneOf":  [
+                                                                                                    {
+                                                                                                        "$ref":  "#/$defs/nonemptyAscii"
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "type":  "null"
+                                                                                                    }
+                                                                                                ]
+                                                                                  }
+                                                   }
+                                },
+                  "atomSetContract":  {
+                                          "type":  "object",
+                                          "additionalProperties":  false,
+                                          "required":  [
+                                                           "atom_count",
+                                                           "ascending_atom_ids",
+                                                           "atom_ids_sha256",
+                                                           "constant_across_parent"
+                                                       ],
+                                          "properties":  {
+                                                             "atom_count":  {
+                                                                                "type":  "integer",
+                                                                                "minimum":  1
+                                                                            },
+                                                             "ascending_atom_ids":  {
+                                                                                        "type":  "array",
+                                                                                        "minItems":  1,
+                                                                                        "uniqueItems":  true,
+                                                                                        "items":  {
+                                                                                                      "type":  "integer",
+                                                                                                      "minimum":  1
+                                                                                                  }
+                                                                                    },
+                                                             "atom_ids_sha256":  {
+                                                                                     "$ref":  "#/$defs/digest"
+                                                                                 },
+                                                             "constant_across_parent":  {
+                                                                                            "const":  true
+                                                                                        }
+                                                         }
+                                      },
+                  "parent":  {
+                                 "type":  "object",
+                                 "additionalProperties":  false,
+                                 "required":  [
+                                                  "parent_id",
+                                                  "partition_id",
+                                                  "regime_id",
+                                                  "source_system_id",
+                                                  "condition_id",
+                                                  "replication_id",
+                                                  "trajectory_seed_id",
+                                                  "upstream_input_manifest_sha256",
+                                                  "acquisition_protocol_sha256",
+                                                  "ordered_frame_slots",
+                                                  "atom_set_contract",
+                                                  "primary_lift_id",
+                                                  "verification_child_ids",
+                                                  "graph_null_replicate_ids",
+                                                  "placement_null_replicate_ids"
+                                              ],
+                                 "properties":  {
+                                                    "parent_id":  {
+                                                                      "$ref":  "#/$defs/nonemptyAscii"
+                                                                  },
+                                                    "partition_id":  {
+                                                                         "$ref":  "#/$defs/nonemptyAscii"
+                                                                     },
+                                                    "regime_id":  {
+                                                                      "$ref":  "#/$defs/nonemptyAscii"
+                                                                  },
+                                                    "source_system_id":  {
+                                                                             "$ref":  "#/$defs/nonemptyAscii"
+                                                                         },
+                                                    "condition_id":  {
+                                                                         "$ref":  "#/$defs/nonemptyAscii"
+                                                                     },
+                                                    "replication_id":  {
+                                                                           "$ref":  "#/$defs/nonemptyAscii"
+                                                                       },
+                                                    "trajectory_seed_id":  {
+                                                                               "$ref":  "#/$defs/nonemptyAscii"
+                                                                           },
+                                                    "upstream_input_manifest_sha256":  {
+                                                                                           "$ref":  "#/$defs/digest"
+                                                                                       },
+                                                    "acquisition_protocol_sha256":  {
+                                                                                        "$ref":  "#/$defs/digest"
+                                                                                    },
+                                                    "ordered_frame_slots":  {
+                                                                                "type":  "array",
+                                                                                "minItems":  1,
+                                                                                "items":  {
+                                                                                              "$ref":  "#/$defs/frameSlot"
+                                                                                          }
+                                                                            },
+                                                    "atom_set_contract":  {
+                                                                              "$ref":  "#/$defs/atomSetContract"
+                                                                          },
+                                                    "primary_lift_id":  {
+                                                                            "const":  "ascending-atom-rank-near-square-row-major-v1"
+                                                                        },
+                                                    "verification_child_ids":  {
+                                                                                   "const":  [
+                                                                                                 "mirror-x",
+                                                                                                 "mirror-y",
+                                                                                                 "rotate-180",
+                                                                                                 "transpose-main",
+                                                                                                 "rotate-90-clockwise",
+                                                                                                 "rotate-90-counterclockwise",
+                                                                                                 "transpose-anti"
+                                                                                             ]
+                                                                               },
+                                                    "graph_null_replicate_ids":  {
+                                                                                     "type":  "array",
+                                                                                     "maxItems":  0
+                                                                                 },
+                                                    "placement_null_replicate_ids":  {
+                                                                                         "type":  "array",
+                                                                                         "maxItems":  0
+                                                                                     }
+                                                }
+                             },
+                  "failureContract":  {
+                                          "type":  "object",
+                                          "additionalProperties":  false,
+                                          "required":  [
+                                                           "precedence",
+                                                           "one_terminal_disposition_per_planned_unit",
+                                                           "failure_witness_required",
+                                                           "failure_retained",
+                                                           "failure_replacement_allowed",
+                                                           "occurrence_based_failure_or_exclusion_allowed"
+                                                       ],
+                                          "properties":  {
+                                                             "precedence":  {
+                                                                                "const":  [
+                                                                                              "schema-invalid",
+                                                                                              "source-closure-drift",
+                                                                                              "parent-partition-invalid",
+                                                                                              "frame-chain-invalid",
+                                                                                              "source-authority-invalid",
+                                                                                              "raw-source-reconstruction-invalid",
+                                                                                              "c0-envelope-invalid",
+                                                                                              "demand-graph-mismatch",
+                                                                                              "atom-set-drift",
+                                                                                              "mesh-infeasible",
+                                                                                              "lift-mismatch",
+                                                                                              "d4-equivariance-invalid",
+                                                                                              "witness-reconstruction-mismatch",
+                                                                                              "graph-null-construction-failed",
+                                                                                              "placement-null-construction-failed",
+                                                                                              "independent-verifier-mismatch",
+                                                                                              "feasible"
+                                                                                          ]
+                                                                            },
+                                                             "one_terminal_disposition_per_planned_unit":  {
+                                                                                                               "const":  true
+                                                                                                           },
+                                                             "failure_witness_required":  {
+                                                                                              "const":  true
+                                                                                          },
+                                                             "failure_retained":  {
+                                                                                      "const":  true
+                                                                                  },
+                                                             "failure_replacement_allowed":  {
+                                                                                                 "const":  false
+                                                                                             },
+                                                             "occurrence_based_failure_or_exclusion_allowed":  {
+                                                                                                                   "const":  false
+                                                                                                               }
+                                                         }
+                                      },
+                  "claimBoundary":  {
+                                        "type":  "object",
+                                        "additionalProperties":  false,
+                                        "required":  [
+                                                         "real_parent_catalog_constructed",
+                                                         "c0_or_raw_chemistry_ingested",
+                                                         "source_exact_chemistry_occurrence_measured",
+                                                         "chemistry_enrichment_established",
+                                                         "matched_complete_tree_occurrence_established",
+                                                         "graph_null_constructed",
+                                                         "placement_null_constructed",
+                                                         "compiler_or_scheduler_used",
+                                                         "compiler_benefit_established",
+                                                         "fabric_simulator_used",
+                                                         "fabric_simulator_performance_established",
+                                                         "physical_wse3_used",
+                                                         "physical_wse3_performance_established",
+                                                         "chemistry_accuracy_established",
+                                                         "evidence_eligible"
+                                                     ],
+                                        "properties":  {
+                                                           "real_parent_catalog_constructed":  {
+                                                                                                   "const":  false
+                                                                                               },
+                                                           "c0_or_raw_chemistry_ingested":  {
+                                                                                                "const":  false
+                                                                                            },
+                                                           "source_exact_chemistry_occurrence_measured":  {
+                                                                                                              "const":  false
+                                                                                                          },
+                                                           "chemistry_enrichment_established":  {
+                                                                                                    "const":  false
+                                                                                                },
+                                                           "matched_complete_tree_occurrence_established":  {
+                                                                                                                "const":  false
+                                                                                                            },
+                                                           "graph_null_constructed":  {
+                                                                                          "const":  false
+                                                                                      },
+                                                           "placement_null_constructed":  {
+                                                                                              "const":  false
+                                                                                          },
+                                                           "compiler_or_scheduler_used":  {
+                                                                                              "const":  false
+                                                                                          },
+                                                           "compiler_benefit_established":  {
+                                                                                                "const":  false
+                                                                                            },
+                                                           "fabric_simulator_used":  {
+                                                                                         "const":  false
+                                                                                     },
+                                                           "fabric_simulator_performance_established":  {
+                                                                                                            "const":  false
+                                                                                                        },
+                                                           "physical_wse3_used":  {
+                                                                                      "const":  false
+                                                                                  },
+                                                           "physical_wse3_performance_established":  {
+                                                                                                         "const":  false
+                                                                                                     },
+                                                           "chemistry_accuracy_established":  {
+                                                                                                  "const":  false
+                                                                                              },
+                                                           "evidence_eligible":  {
+                                                                                     "const":  false
+                                                                                 }
+                                                       }
+                                    }
+              },
+    "description":  "Closed structural schema for identity-only prefreeze plans. When status is synthetic-software-qualification-only, locally expressible fixture semantics are exact; cross-document, hash, and relational invariants still require the independent verifier.",
+    "allOf":  [
+                  {
+                      "if":  {
+                                 "properties":  {
+                                                    "status":  {
+                                                                   "const":  "synthetic-software-qualification-only"
+                                                               }
+                                                },
+                                 "required":  [
+                                                  "status"
+                                              ]
+                             },
+                      "then":  {
+                                   "properties":  {
+                                                      "plan_id":  {
+                                                                      "const":  "synthetic-qeq-packing-parent-lift-plan-v1"
+                                                                  },
+                                                      "ordered_parents":  {
+                                                                              "type":  "array",
+                                                                              "minItems":  1,
+                                                                              "maxItems":  1,
+                                                                              "items":  {
+                                                                                            "allOf":  [
+                                                                                                          {
+                                                                                                              "$ref":  "#/$defs/parent"
+                                                                                                          },
+                                                                                                          {
+                                                                                                              "properties":  {
+                                                                                                                                 "parent_id":  {
+                                                                                                                                                   "const":  "synthetic-parent-9atom-v1"
+                                                                                                                                               },
+                                                                                                                                 "partition_id":  {
+                                                                                                                                                      "const":  "synthetic-software-qualification"
+                                                                                                                                                  },
+                                                                                                                                 "regime_id":  {
+                                                                                                                                                   "const":  "synthetic-not-chemistry"
+                                                                                                                                               },
+                                                                                                                                 "source_system_id":  {
+                                                                                                                                                          "const":  "synthetic-explicit-graph-9atom-v1"
+                                                                                                                                                      },
+                                                                                                                                 "condition_id":  {
+                                                                                                                                                      "const":  "synthetic-single-frame"
+                                                                                                                                                  },
+                                                                                                                                 "replication_id":  {
+                                                                                                                                                        "const":  "synthetic-replication-000"
+                                                                                                                                                    },
+                                                                                                                                 "trajectory_seed_id":  {
+                                                                                                                                                            "const":  "none-synthetic"
+                                                                                                                                                        },
+                                                                                                                                 "ordered_frame_slots":  {
+                                                                                                                                                             "type":  "array",
+                                                                                                                                                             "minItems":  1,
+                                                                                                                                                             "maxItems":  1,
+                                                                                                                                                             "items":  {
+                                                                                                                                                                           "allOf":  [
+                                                                                                                                                                                         {
+                                                                                                                                                                                             "$ref":  "#/$defs/frameSlot"
+                                                                                                                                                                                         },
+                                                                                                                                                                                         {
+                                                                                                                                                                                             "properties":  {
+                                                                                                                                                                                                                "frame_id":  {
+                                                                                                                                                                                                                                 "const":  "synthetic-frame-000000"
+                                                                                                                                                                                                                             },
+                                                                                                                                                                                                                "frame_index":  {
+                                                                                                                                                                                                                                    "const":  0
+                                                                                                                                                                                                                                },
+                                                                                                                                                                                                                "source_timestep":  {
+                                                                                                                                                                                                                                        "const":  0
+                                                                                                                                                                                                                                    },
+                                                                                                                                                                                                                "previous_frame_slot_id":  {
+                                                                                                                                                                                                                                               "type":  "null"
+                                                                                                                                                                                                                                           }
+                                                                                                                                                                                                            }
+                                                                                                                                                                                         }
+                                                                                                                                                                                     ]
+                                                                                                                                                                       }
+                                                                                                                                                         },
+                                                                                                                                 "atom_set_contract":  {
+                                                                                                                                                           "allOf":  [
+                                                                                                                                                                         {
+                                                                                                                                                                             "$ref":  "#/$defs/atomSetContract"
+                                                                                                                                                                         },
+                                                                                                                                                                         {
+                                                                                                                                                                             "properties":  {
+                                                                                                                                                                                                "atom_count":  {
+                                                                                                                                                                                                                   "const":  9
+                                                                                                                                                                                                               },
+                                                                                                                                                                                                "ascending_atom_ids":  {
+                                                                                                                                                                                                                           "const":  [
+                                                                                                                                                                                                                                         1,
+                                                                                                                                                                                                                                         2,
+                                                                                                                                                                                                                                         3,
+                                                                                                                                                                                                                                         4,
+                                                                                                                                                                                                                                         5,
+                                                                                                                                                                                                                                         6,
+                                                                                                                                                                                                                                         7,
+                                                                                                                                                                                                                                         8,
+                                                                                                                                                                                                                                         9
+                                                                                                                                                                                                                                     ]
+                                                                                                                                                                                                                       },
+                                                                                                                                                                                                "constant_across_parent":  {
+                                                                                                                                                                                                                               "const":  true
+                                                                                                                                                                                                                           }
+                                                                                                                                                                                            }
+                                                                                                                                                                         }
+                                                                                                                                                                     ]
+                                                                                                                                                       },
+                                                                                                                                 "primary_lift_id":  {
+                                                                                                                                                         "const":  "ascending-atom-rank-near-square-row-major-v1"
+                                                                                                                                                     },
+                                                                                                                                 "verification_child_ids":  {
+                                                                                                                                                                "const":  [
+                                                                                                                                                                              "mirror-x",
+                                                                                                                                                                              "mirror-y",
+                                                                                                                                                                              "rotate-180",
+                                                                                                                                                                              "transpose-main",
+                                                                                                                                                                              "rotate-90-clockwise",
+                                                                                                                                                                              "rotate-90-counterclockwise",
+                                                                                                                                                                              "transpose-anti"
+                                                                                                                                                                          ]
+                                                                                                                                                            },
+                                                                                                                                 "graph_null_replicate_ids":  {
+                                                                                                                                                                  "const":  [
+
+                                                                                                                                                                            ]
+                                                                                                                                                              },
+                                                                                                                                 "placement_null_replicate_ids":  {
+                                                                                                                                                                      "const":  [
+
+                                                                                                                                                                                ]
+                                                                                                                                                                  }
+                                                                                                                             }
+                                                                                                          }
+                                                                                                      ]
+                                                                                        }
+                                                                          }
+                                                  }
+                               }
+                  }
+              ]
+}

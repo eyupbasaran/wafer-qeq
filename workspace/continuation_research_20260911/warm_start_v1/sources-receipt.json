@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "previous-charge-work",
+      "title": "Önceki çözümle başlangıç: kalan hesaplama",
+      "queries": [
+        {
+          "id": "qualified-operation-counts",
+          "source": {
+            "label": "Water3000 previous-charge control",
+            "files": [
+              {"label": "warm_start_v1/review/evidence-v1/result.json"},
+              {"label": "warm_start_v1/review/launch-v1/result.json"}
+            ],
+            "filters": ["System: water3000 R1", "Bootstrap: MD steps 997–1000", "Evaluation: MD steps 1001–1016"],
+            "caveats": [
+              "Matris çarpımı sayıları başlangıç kontrolünü ve sonraki kontrolleri içerir; Kahan ve Krylov çarpımlarının aritmetik maliyetleri farklıdır.",
+              "Bunlar yerel hesaplama modeli işlem sayılarıdır; Cerebras süresi veya cihazdaki collective çağrı sayısı ölçülmedi.",
+              "Aynı pencerenin sıfır başlangıçlı ve iki yardımcı çözümün geçmişini kullanan karşılaştırmaları henüz yoktur.",
+              "On altı değerlendirme adımı tek bir geliştirme yörüngesinden gelir; bağımsız iş yükleri değildir."
+            ]
+          },
+          "summary": "Değerlendirme adımlarında 44–46 Krylov güncellemesi ve kontroller dahil 50–53 H uygulaması gerekiyor. İlk kontrolde dönen çözüm yok.",
+          "rows": [
+            {"scope": "Bootstrap (4 frames)", "updates": 184, "checkpoint_h": 24, "total_h": 208, "scalar_reductions": 2024},
+            {"scope": "Evaluation (16 frames)", "updates": 706, "checkpoint_h": 97, "total_h": 803, "scalar_reductions": 7803},
+            {"scope": "Complete (20 frames)", "updates": 890, "checkpoint_h": 121, "total_h": 1011, "scalar_reductions": 9827}
+          ],
+          "columns": [
+            {"field": "scope", "label": "Scope"},
+            {"field": "updates", "label": "Krylov updates"},
+            {"field": "checkpoint_h", "label": "Checkpoint H products"},
+            {"field": "total_h", "label": "Total H products"},
+            {"field": "scalar_reductions", "label": "Logical FP32 scalar reductions"}
+          ],
+          "preview": {"kind": "aggregate", "note": "Bootstrap and evaluation are disjoint; the complete row is their sum."}
+        }
+      ]
+    },
+    {
+      "id": "previous-charge-quality",
+      "title": "Yirmi çözümün bağımsız doğruluk kontrolü",
+      "queries": [
+        {
+          "id": "qualified-endpoint-quality",
+          "source": {
+            "label": "Independent saved-trace audit",
+            "files": [
+              {"label": "warm_start_v1/review/evidence-v1/result.json"},
+              {"label": "warm_start_v1/review/launch-v1/result.json"}
+            ],
+            "filters": ["System: represented H32/chi32 water3000 R1", "Endpoints: all 20 MD steps 997–1016"],
+            "caveats": [
+              "Geçiş, önceden sabitlenmiş ölçeklenmiş nötrlük ölçütüne göredir. Eski 1e-10 e mutlak nötrlük sınırını hiçbir son çözüm sağlamadı; en büyük mutlak toplam yük 2.557039e-5 e oldu.",
+              "Bu cebirsel kontroller kuvvet doğruluğunu, global pozitif tanımlılığı veya FP64 kaynak sistemine göre fiziksel hatayı kanıtlamaz."
+            ]
+          },
+          "summary": "20/20 çözüm güncel ortak doğruluk kapılarından geçti. Geçersiz öncü çözüm veya bağımlı devam adımı saptanmadı.",
+          "rows": [
+            {"metric": "True projected relative residual", "maximum": 4.503574972770063e-7, "gate": 1e-6},
+            {"metric": "Max charge error (e)", "maximum": 3.5902744865978775e-7, "gate": 1e-6},
+            {"metric": "Scaled neutrality", "maximum": 1.74344369058403e-8, "gate": 5.960464477539063e-8}
+          ],
+          "columns": [
+            {"field": "metric", "label": "Endpoint measure"},
+            {"field": "maximum", "label": "Worst of 20 frames"},
+            {"field": "gate", "label": "Fixed upper bound"}
+          ],
+          "preview": {"kind": "aggregate", "note": "Maximum endpoint values over all twenty independently checked solutions."}
+        }
+      ]
+    }
+  ]
+}

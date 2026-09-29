@@ -1,0 +1,35 @@
+{
+  "schema": "r1-1000-sparse-source-qualification-v1",
+  "case_id": "R1_1000",
+  "status": "FAIL",
+  "script_sha256": "d80bfadeee649b4a6d0b0a02f55fff97415c9be1efd1b9329949dc5767c6f731",
+  "thresholds": {
+    "matrix_entry_atol": 2e-12,
+    "periodic_geometry_atol": 2e-12,
+    "q_algebra_scaled_limit": 5e-12,
+    "charge_sum_atol": 1e-10,
+    "source_tolerance": 1e-06,
+    "source_maxiter": 400,
+    "source_residual_rule": "max(1.05*1e-6,5e-14)"
+  },
+  "limitations": [
+    "Raw timestep 0 is a fresh-fix solve at the evolved R1_1000 geometry (0.5 ps), not initial geometry.",
+    "No equilibrium, chemical accuracy, global SPD certificate, reference solve, candidate solver or device claim.",
+    "Native MD warm-history charges need not equal these matched fresh-fix charges.",
+    "Fresh source-weighted residual differs from Euclidean residual and LAMMPS recursive stopping.",
+    "Source matvec counts include initial residual products; validator products are separate.",
+    "Raw pair inventory retains exact zero interactions before CSR exact-zero elimination.",
+    "Build/binary/remote input custody and non-perturbation outside returned fields require parent launch evidence."
+  ],
+  "exception": {
+    "type": "FileNotFoundError",
+    "message": "[Errno 2] No such file or directory: 'absent'"
+  },
+  "outputs": {},
+  "resources": {
+    "active_wall_seconds": 0.014999999999417923,
+    "process_cpu_seconds": 0.0,
+    "budget_seconds": 120.0,
+    "hard_process_bound_required": true
+  }
+}

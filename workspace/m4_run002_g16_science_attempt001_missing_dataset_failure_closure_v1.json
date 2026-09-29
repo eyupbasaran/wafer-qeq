@@ -1,0 +1,102 @@
+{
+  "schema": "waferqeq.m4-run002-g16-science-transport-failure-closure.v1",
+  "version": 1,
+  "recorded_utc": "2026-09-03T02:06:53Z",
+  "status": "closed-preclaim-packaging-failure-no-scientific-result",
+  "attempt": {
+    "series": "activated-run002-science-transport",
+    "number": 1,
+    "endpoint": "ubuntu@13.60.31.131",
+    "connection_processes_started": 1,
+    "retry_performed": false,
+    "remote_full_consumption_proven": true,
+    "ssh_exit_code": 2,
+    "wrapper_exit_code": 2,
+    "transport_postvalidation_status": 0,
+    "started_utc": "2026-09-03T02:05:15Z",
+    "ended_utc": "2026-09-03T02:05:22Z"
+  },
+  "source": {
+    "activation_commit": "0cd4f62da6f207b18277af65913c65fb2d396487",
+    "activation_tree": "ecd2e9deba04e11ef018538f6400523c2d374c5a",
+    "qualification_commit": "a18a3485c14223382222d5ec99113ce6c3ba4ae4",
+    "governance_commit": "dcddfd803a2a4a79b2e5f34eba4057dc243fb36f",
+    "bundle": {
+      "bytes": 3715914,
+      "sha256": "4732de605fbab2833b1f503f05803117d472f627b481900d4853106f93ad9c57"
+    }
+  },
+  "failure": {
+    "class": "transport-package-omitted-gitignored-dataset",
+    "exact_terminal_error": "ERROR: Dataset must be a non-symlink directory: /home/ubuntu/wafer-qeq-m4-run002-a2-0cd4f62da6f2-science-v1/data/generated/lammps-reaxff-cho105-exact-v1",
+    "missing_remote_path": "/home/ubuntu/wafer-qeq-m4-run002-a2-0cd4f62da6f2-science-v1/data/generated/lammps-reaxff-cho105-exact-v1",
+    "cause": "The complete Git bundle intentionally excluded data/generated/, which is ignored by Git; the one-connection transport did not separately materialize the three frozen dataset files.",
+    "wrapper_stage": "initial-static-dataset-preflight",
+    "campaign_namespace_created": false,
+    "machine_global_run002_claim_observed": false,
+    "compiler_executed": false,
+    "materialization_executed": false,
+    "fabric_simulator_executed": false,
+    "qualification_executed": false,
+    "retained_timing_executed": false,
+    "performance_outcome_observed": false,
+    "chemistry_outcome_observed": false
+  },
+  "frozen_dataset_available_locally": {
+    "path": "wafer-qeq-m4/data/generated/lammps-reaxff-cho105-exact-v1",
+    "files": [
+      {
+        "name": "arrays.npz",
+        "bytes": 1485578,
+        "sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83"
+      },
+      {
+        "name": "manifest.json",
+        "bytes": 7098,
+        "sha256": "2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b"
+      },
+      {
+        "name": "source-evidence.npz",
+        "bytes": 1746382,
+        "sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74"
+      }
+    ],
+    "matches_wrapper_frozen_hashes": true
+  },
+  "preservation": {
+    "prior_q7_state_sha256_before": "b65dde11b58ea6bda05919cb831a9e9376fd2dae7c520912607e67bd8a27c2d4",
+    "prior_q7_state_sha256_after": "b65dde11b58ea6bda05919cb831a9e9376fd2dae7c520912607e67bd8a27c2d4",
+    "prior_q7_state_unchanged": true,
+    "failed_remote_namespace_preserved": true,
+    "automatic_cleanup_performed": false,
+    "automatic_retry_performed": false
+  },
+  "local_evidence": {
+    "stdout": {
+      "path": "m4-run002-g16-science-stdout-v1.bin",
+      "bytes": 6563,
+      "sha256": "cb22ecb2feb0bd4b070dc080695c3a0e56b1786adaa4e0df347a457857e76741"
+    },
+    "stderr": {
+      "path": "m4-run002-g16-science-stderr-v1.bin",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "capture": {
+      "path": "m4-run002-g16-science-launch-capture-v1.json",
+      "bytes": 4740,
+      "sha256": "49ca4aaacab899512799a94bf070f43de553434bffce0f3ea43b69a635fee9c2"
+    },
+    "curated_terminal_evidence": {
+      "path": "m4-run002-g16-science-evidence-v1.tar.gz",
+      "bytes": 4383,
+      "sha256": "dd06bdf9061b3dd5c6dd543e7f8bca64cc315290e2c22ac80fed547b30b21005",
+      "member_count": 11
+    }
+  },
+  "authority": {
+    "automatic_retry_authorized": false,
+    "manual_retry_authorized": false,
+    "next_network_action_requires_explicit_owner_instruction_after_review_of_this_failure": true
+  }
+}

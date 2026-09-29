@@ -1,0 +1,1461 @@
+{
+  "surface": "report",
+  "manifest": {
+    "version": 1,
+    "surface": "report",
+    "title": "Research directions for QEq on spatial accelerators",
+    "blocks": [
+      {
+        "id": "report_title_part_0",
+        "type": "markdown",
+        "body": "# Research directions for QEq on spatial accelerators"
+      },
+      {
+        "id": "section_1_part_0",
+        "type": "markdown",
+        "body": "## Technical summary\n\nThe strongest concrete outcome is a better standard baseline on a larger input, together with the rejection of several easy novelty claims. A simple coefficient-strength grouping improves both iteration counts and aggregate remote-data requirements compared with input ordering and coordinate Morton ordering. This weakens the immediate case for a complicated adaptive method. No investigated direction can yet honestly be described as a demonstrated, very strong publication contribution.\n\nThe best remaining, conditional question is: **With ownership fixed on a spatial processor mesh, can memory-budgeted, critical-path-aware overlap selection beat tuned local, uniform-overlap, and coefficient-grown preconditioners in complete verified solve cycles?** QEq supplies repeated systems, two right-hand sides, a physical accuracy target, and changing coefficients. The intended contribution would be a specific resource-aware selection and execution mechanism. Using QEq or using Cerebras alone would not establish novelty.\n\nCPU pilots now provide a larger, source-faithful 3,000-atom water reconstruction. They reject an initially attractive spectral-reuse rule and show that a standard grouping removes much of the apparent conflict between two naive orderings. The remaining worst-owner memory and halo differences justify measuring bottlenecks, but do not establish a cycle reduction. Only simulator and VM access are available, so any eventual architectural performance claim must remain explicitly simulator-based.\n\nThe immediate recommendation is to qualify the larger source data and establish the strong standard baseline before implementing selective overlap. A two-to-three-day feasibility screen can decide whether a new mechanism is warranted. A credible new main paper by the 13 September 2026 HPC Asia deadline is unrealistic from this state. That is a judgment about the missing evidence and implementation, not a prediction of an acceptance probability. The official 2027 call also states that there is no revision/rebuttal process.[1]"
+      },
+      {
+        "id": "section_2_part_0",
+        "type": "markdown",
+        "body": "## Existing results and the professor's criticism\n\nThe criticism identifies the right evaluation unit: the complete charge solve. An isolated improvement in vector exchange cannot establish a solver improvement when it changes processing-element count, local work, synchronization, or iteration count. In the existing multirow comparison, the three-row configuration is approximately 18.7% slower overall despite a substantially shorter vector-gather phase. That is a useful diagnostic result, not a competitive algorithmic advance.[L1]\n\nThe latest detailed profile is qualified with caveats. Its local SpMV call-site interval accounts for about 9.7% of the instrumented one-row timeline and 27.5% of the three-row timeline; vector gathering accounts for about 32.9% and 15.9%. The SpMV envelope includes call/return and boundary costs. The remaining approximately 57% is an aggregate of other work. These are PE-local mean decompositions, not measurements of a single distributed critical path. The remainder cannot be relabeled as pure chemistry, pure communication, or avoidable overhead.[L1]\n\nThis evidence does not support the assertion that QEq is 99% SpMV. It does support the need to measure reductions, vector operations, convergence checks, gather/packing, preconditioner application, and load imbalance separately. A validation-heavy benchmark can also contain work absent from a production solver. Its safety checks should remain enabled in correctness runs, while intrinsic solver costs and harness costs are separately accounted for.\n\nThe current CHO105 prototype remains valuable as a regression case. It is too small and too restricted to support broad performance claims. The frame-zero matrix has 4,239 nonzeros including the diagonal, approximately 38.4% density. The current gather paths replicate the two vectors rather than implement a general selective halo exchange. The row-to-PE allocation is a simple contiguous rule, not a demonstrated competitive graph partition.[L1]"
+      },
+      {
+        "id": "section_3_part_0",
+        "type": "markdown",
+        "body": "## Workloads and measurement definitions\n\nFor a symmetric positive-definite QEq Hessian H, the constrained problem is to minimize one half q-transpose H q plus chi-transpose q, subject to the sum of charges being Q. The implementation solves Hs = -chi and Ht = 1, then forms q = s + alpha t, where alpha = (Q - sum(s))/sum(t). The two auxiliary residuals, total-charge error, and constrained stationarity must all be checked. A small recurrence residual alone is insufficient evidence of accurate charges.\n\nThree kinds of evidence are kept separate throughout this note:\n\n- **Numerical work:** CPU iteration counts and matrix-vector applications at a stated precision and true-residual tolerance.\n- **Structural communication:** the number of distinct remote vector entries required by each owner, summed over owners. Repeated destinations count separately. This excludes routing distance, contention, packet overhead, and overlap.\n- **Execution cost:** measured simulator cycles on matched executable configurations. No new execution-cost measurement was made in these research pilots.\n\nThe water input is the official LAMMPS ReaxFF water example at commit c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf. It contains 3,000 atoms, 1,000 oxygen and 2,000 hydrogen, in a periodic cube of side approximately 31.04 angstrom. The matrix was reconstructed using the pinned source formula and parameters, without diagonal repair or a changed cutoff. The constructor first reproduced all sixteen existing CHO105 matrix patterns, with maximum entry discrepancy about 2.02e-14. This supports the reconstruction procedure; it does not replace an exact water export from LAMMPS or validate a water trajectory.[2, L2]\n\nThe reconstructed water matrix has 1,259,866 nonzeros, approximately 14.0% density, and a mean of about 420 entries per row. Extremal Ritz estimates of the diagonally scaled matrix are positive, but their residual checks are not a proof of global positive definiteness. The stored FP64 CSR representation uses about 15.1 MB. A dense 16-frame representation would already exceed 1 GB, so the old dense dataset path is a poor foundation for scaling.[L2]\n\nThe example's short input run is not an equilibrated research trajectory. Consecutive OHH records were also not authenticated as molecular triples. A strict nearest-oxygen grouping check was ambiguous. No molecule-preserving partition is claimed. Larger data must be generated and checked by the source engine, with force-field, cutoff, periodic-boundary, and atom-identity provenance retained."
+      },
+      {
+        "id": "section_4_part_0",
+        "type": "markdown",
+        "body": "## Numerical and locality pilots\n\n### Spatial ordering changes block-preconditioner effectiveness\n\nThe following exact lookup table reports separate CPU FP64 CG solves from zero, with independently recomputed relative true residual at most 5e-6. Block size changes within fixed twelve-row ownership; the same block-3 and block-6 numerical configurations can also be accounted for under six-row ownership. These are individual right-hand-side iteration counts, not measured simultaneous dual-RHS cycles.[L3]"
+      },
+      {
+        "id": "preserved_table_1_block",
+        "type": "table",
+        "tableId": "preserved_table_1",
+        "layout": "full"
+      },
+      {
+        "id": "section_4_part_1",
+        "type": "markdown",
+        "body": "Morton ordering reduces aggregate unique remote inputs by 44.97% at twelve rows per owner and 28.84% at six rows per owner. Its small block preconditioners are less effective in several cases. This is an observed numerical/locality conflict in these simple controls. A stronger standard grouping may resolve it. Neither the percentages nor the iteration counts select a fastest device configuration.\n\nThe memory accounting is restrictive. At six rows per owner and block size six, the maximum matrix/index, two-RHS halo, and factor storage is 28,082 bytes for input order and 23,892 bytes for Morton. This leaves 21,070 or 25,260 bytes from 48 KiB before code, local vectors, runtime state, alignment, and other scratch. Roughly 20 KB of unchanged solver code consumes most of the first margin. Twelve-row retained-buffer configurations leave only approximately 1–9 KB and are incompatible with that unchanged code image.[L3]\n\nAn independent preconditioner-action check used Cholesky solves instead of the main pilot's cached inverse. It reproduced the checked iteration counts. A tighter 1e-8 tolerance also showed that larger blocks can be worse: input-order block three took (47, 39) iterations, versus (48, 41) for block six. Both checks still use SciPy CG, so they are not independent implementations of the entire Krylov method.\n\n### A standard grouping removes much of that conflict\n\nA deterministic control grows each six-row group by the largest sum of normalized coefficient magnitudes, abs(Hij)/sqrt(Hii Hjj), to its current members. Completed groups can then be ordered by their spatial centroids without changing block membership. This is a conventional strength-based heuristic, not an invented partitioner or an inferred molecule grouping.[L8]"
+      },
+      {
+        "id": "preserved_table_2_block",
+        "type": "table",
+        "tableId": "preserved_table_2",
+        "layout": "full"
+      },
+      {
+        "id": "section_4_part_2",
+        "type": "markdown",
+        "body": "All three use 500 logical owners and independently pass the same true-residual threshold. Strength grouping reduces aggregate remote inputs by about 39.5% relative to input order while improving both iteration counts. It also beats the naive Morton control on both aggregate metrics. At tolerance 1e-8, its (44, 37) iterations remain below input order's (48, 41) and Morton's (55, 45).[L8]\n\nThis is useful engineering progress and a stricter future baseline. It substantially weakens the claim that the earlier locality/convergence conflict requires adaptation. It is not universal dominance: Morton retains a smaller worst-owner halo and structural footprint. Those differences may affect the distributed critical path more than totals. No device winner is established."
+      },
+      {
+        "id": "iteration_chart_explanation",
+        "type": "markdown",
+        "body": "The CPU iteration comparison shows the work for each right-hand side at the same true-residual threshold. Strength-based groups need fewer iterations in this screen. These are numerical work counts: logical ownership and structural feasibility differ across some configurations, so they do not compare owner-dependent latency or establish a device winner. The portable print view provides the chart's exact data table."
+      },
+      {
+        "id": "iteration_chart",
+        "type": "chart",
+        "chartId": "cpu_iteration_counts",
+        "layout": "full"
+      },
+      {
+        "id": "section_4_continued_part_0",
+        "type": "markdown",
+        "body": "### Warm starts are a required baseline\n\nThe existing sixteen frames span only 3.75 femtoseconds. Their maximum atomic displacement is about 0.151 angstrom, and the adjacent interaction patterns change very little. At relative tolerance 5e-6 with the existing eight-step refresh convention, total paired update rounds fall from 773 with zero starts to 370 with previous-step starts and 261 with linear extrapolation. A four-history predictor takes 308 rounds because its startup cost changes the short-window result. These are solver-owned histories, not future or source-reference solutions injected as starts.[L4]\n\nThese results show why zero-start-only comparisons would exaggerate the value of a new repeated-solve method. They do not demonstrate new predictor algorithms. Extrapolation and repeated-QEq solver optimization are already present in prior work.[3]\n\n### A simple reduction-avoiding candidate failed its practical test\n\nChebyshev iteration removes inner-product reductions from ordinary update steps if a useful spectral interval is available. The polynomial recurrence is classical. A CPU pilot checked both an oracle interval using the current spectrum and a causal interval based on frame-zero estimates plus the current matrix drift.[4, L5]\n\nThe causal rule becomes unusable at frame four: its lower bound falls below zero although the measured minimum eigenvalue remains about 0.097. This means that this inexpensive bound is too conservative. It does not mean that the matrix becomes indefinite or that all spectral reuse is impossible.\n\nIn the FP32-labelled host pilot with four-history starts, the whole sixteen-frame count is 384 paired matrix applications for oracle Chebyshev versus 289 for PCG without periodic refresh. Over frames four through fifteen, the counts are 140 versus 141. That one-call difference is not meaningful speedup evidence: the oracle has uncharged spectral information, each method produces its own approximate history, and some convergence diagnostics and charge checks use FP64. An independent audit confirmed the recurrence and accounting while flagging those interpretation limits.[L5]\n\nThe larger water screen gives the same caution. At tolerance 5e-6, FP32 host Jacobi-CG uses 38 and 30 applications for the separately solved right-hand sides. The oracle Chebyshev run uses 56 paired applications with seven convergence-check events. These water counts exclude the final independent FP64 residual recomputation for both methods and use a different accounting boundary from the CHO105 ledger. All independently checked auxiliary residuals pass. The spectral interval is padded from Ritz estimates, not certified, and obtaining the endpoint estimates cost 1,382 operator applications. This is a tradeoff requiring measured reduction costs and genuine reuse; it is not an established improvement.[L6]"
+      },
+      {
+        "id": "section_5_part_0",
+        "type": "markdown",
+        "body": "## Prior work limits the novelty claim\n\nThe closest literature is broader than one Cerebras communication paper. The contribution needs to survive comparison along numerical, mapping, and architectural dimensions."
+      },
+      {
+        "id": "preserved_table_3_block",
+        "type": "table",
+        "tableId": "preserved_table_3",
+        "layout": "full"
+      },
+      {
+        "id": "section_5_part_1",
+        "type": "markdown",
+        "body": "ICS 2019 is a required numerical reference. It optimizes QEq using pipelined communication and preconditioning and studies much larger systems. Reusing a preconditioner or extrapolating charges cannot be presented as new here. The matrix model, precision, stopping policy, and target architecture must be matched before importing any performance comparison.[3]\n\nCoefficient-aware partitioning and strong-coupling overlap are especially direct novelty constraints. Vecharynski and coauthors explicitly use coefficients to improve preconditioned SPD solves. Fritzsche and coauthors grow overlapping blocks using selected couplings. PETSc already permits distributed numerical subdomains. Therefore, \"keep strong interactions together\" and \"separate numerical blocks from PE ownership\" are established ideas.[5–7]\n\nAzul already takes a solver-wide view and amortizes expensive placement over repeated solves. Recent wafer-scale unstructured-hydrodynamics work models code, data, local execution, and communication together. Fu and coauthors explicitly relate GPU resource-limited hardware patches to numerical aggregate/block-relaxation effectiveness. These make a generic cost-model-guided mapping proposal insufficiently distinctive. The additional numerical-convergence dimension matters only if a concrete method improves decisions under realistic costs.[8, 9, 15]\n\nWSE molecular-dynamics research already uses atom placement, neighbor communication, and amortized remapping. QEq adds a global iterative charge solve, but that difference alone is an application distinction. Daniele De Sensi's collective-communication work also models more than aggregate word-hops, including latency depth and contention. \"Fewer word-hops need not mean fewer cycles\" is a useful lesson here, not a new general finding.[10, 11]\n\nA 2026 Cerebras SpMV poster already profiles a 13,514-row matrix across hundreds to thousands of PEs. The SDK provides a generic hypersparse SpMV baseline. The HLRS public SpMV implementation adds a relevant host-assisted/streamed comparison, with newer resident-vector design work requiring version-specific treatment. A compile-once baseline must be allowed wherever capacities permit it. Recompiling an unchanged-capacity sparse workload every frame would create an artificial advantage.[12–14]"
+      },
+      {
+        "id": "section_6_part_0",
+        "type": "markdown",
+        "body": "## Proposed question and candidate mechanism\n\nThe remaining question is deliberately falsifiable: **With ownership fixed, can critical-path- and memory-aware selection of small overlapping preconditioner subdomains lower the cost of repeated verified sparse solves beyond the best feasible local, uniform-overlap, and coefficient-grown alternatives?** The standard strength-control result means the original motivation is insufficient. This question should advance only if bottleneck measurements and stronger baseline tests leave a material opportunity.\n\nThe candidate starts from a competent fixed ownership partition. It considers small additions to numerical subdomains, including selected cross-owner entries. Each addition is charged for factor storage, code and scratch requirements, gather/apply/scatter work, and its effect on the slowest communication/compute path. A cheap numerical probe estimates whether the stronger preconditioner can save enough iterations to repay those costs. Selection may change between charge solves; the preconditioner remains fixed during an ordinary PCG solve.\n\nFor an SPD matrix, a symmetric additive construction of the form M-inverse = sum over j of Rj-transpose Wj Bj-inverse Wj Rj provides a conventional starting point. Rj restricts to subdomain j, Bj is its principal matrix block, and Wj is a positive diagonal weight matrix applied on both sides. All unknowns must be covered and local solves must remain positive definite. The formula, additive Schwarz, and overlap are not proposed inventions. The research burden lies in the admission policy and executable resource-aware schedule.[6, 7]\n\nAn admission decision can be understood through a simple break-even calculation. Saved iteration cost must exceed the added cost on every remaining iteration plus any amortized device-side setup. This calculation is a design diagnostic, not a new theorem. Real mesh costs are not necessarily additive: two individually attractive patches can contend for the same link or overfill one PE. The policy must either model that interaction or expose its prediction failures on held-out inputs.\n\nThe smallest implementation should use a small fixed candidate menu and existing reduction primitives. It should avoid a new language, a new collective algorithm, a new chemistry model, and an online learning framework. If the same useful decisions can be achieved with a simple weighted partition and fixed block size, that simpler solution wins and the claimed research contribution should be reduced accordingly.\n\nThe target paper claim would be conditional on future evidence: a bounded selection policy predicts when overlap is worthwhile, improves verified solve cycles at equal resources on held-out systems, and identifies regimes where local-only blocks remain preferable. No such result has been demonstrated by the current pilots."
+      },
+      {
+        "id": "section_7_part_0",
+        "type": "markdown",
+        "body": "## Evaluation and stopping rules\n\n### First gate: standard methods may eliminate the opportunity\n\nUse the exact source-exported water frame once available. Compare input ordering, coordinate Morton, the tested strength-grouping control, an unweighted balanced graph partition, and a normalized-coefficient-weighted balanced partition. For each, test Jacobi and small block sizes under fixed owner count and a full memory budget. Include strong-coupling-grown overlap and uniform overlap under matched byte limits before claiming that selective admission is needed. The first simple-control screen has already removed much of the apparent numerical/locality opportunity.\n\nKeep a development slice separate from an unseen trajectory slice. Use the same tolerances, maximum iteration policy, residual-replacement rules, and charge-validation thresholds. Test both cold starts and causal predictors. For algorithm-only comparisons, replay a common legal starting history; for end-to-end policy comparisons, also allow each method to generate its own history and charge its startup effects.\n\nStop this proposed contribution if a simple standard choice dominates the candidate configurations, if the useful blocks do not fit once code and scratch are included, or if the apparent advantage depends on privileged future spectral information. A surviving Pareto tradeoff only justifies a prototype. It is not a speedup result.\n\n### Second gate: one executable simulator comparison\n\nBuild one generic sparse resident solver path with one matched baseline and one candidate policy. Record SDK/compiler version, target geometry, full per-PE code/data occupancy, actual communication schedule, and independent correctness results. Use matched ordering of baseline/candidate runs and repeated captures sufficient to detect run-order or instrumentation effects. Preserve failed runs and report full-solver cycles as the primary metric.\n\nUse a fixed PE budget for the primary comparison. A separate resource-efficiency experiment may vary PE count, clearly labeled. Count setup, remapping, matrix updates, factor refreshes, and convergence checks. Report host preprocessing/compilation seconds separately from simulated device cycles. Their sum has no physical interpretation without an explicit conversion/calibration model.\n\nA practical research gate would require a repeatable full-solver gain comfortably larger than measurement distortion, for example a prespecified 15–20% development target against the best tuned competent baseline, plus successful held-out prediction. That percentage is a project-investment threshold, not a universal publication standard. A smaller gain could matter in a different setting, but would not justify the current implementation burden by itself.\n\n### Third gate: generality and scientific validity\n\nCHO105 should remain a regression input. Water3000 is the first larger candidate, followed by independently source-generated, physically valid water systems at larger sizes if feasible. Replicating a configuration changes the periodic problem and interactions; it is not automatic generalization. A second larger chemistry family is not yet qualified and must not be promised as an available dataset.\n\nIf the paper claims general SPD-solver behavior, add independent non-QEq SPD workloads with clear provenance and compatible memory footprints. If it claims improved reactive MD, validate forces, energies, and trajectory-level observables with the source engine. Charge-solve residuals alone do not establish better or stable molecular dynamics.\n\nNo CPU wall time, structural halo reduction, theoretical peak throughput, or simulator result should be labeled physical Cerebras speedup. A simulator-only paper can still make a systems contribution, but the evidence must match that scope and the absence of hardware validation remains a significant limitation."
+      },
+      {
+        "id": "section_8_part_0",
+        "type": "markdown",
+        "body": "## Feasibility and alternative directions\n\nThe first numerical and source-data gate is plausibly a two-to-three-day task if the exact exporter works and graph-partitioning dependencies are available. A generic sparse resident backend and one validated simulator comparison are more plausibly one to two weeks of focused engineering, with meaningful risk of longer delays. Multiple real workloads, held-out evaluation, robust setup accounting, and a defensible paper would more plausibly take several weeks. These are planning estimates, not commitments or predictions that the method will win.\n\nThe polynomial/reduction-avoiding direction should remain secondary until common-history, matched-accuracy, and affordable spectral-estimation tests show material headroom. The current causal-bound failure and oracle work counts do not justify a larger implementation effort.\n\nThe older coordinated message-packing formal work is also worth preserving, but its strict-pair result reduces total launched batches while tying epochs and maximum link load. That does not itself imply a shorter execution. Its unresolved realistic-traffic and executable-baseline burden makes it less feasible as the immediate direction.[L7]\n\nIf ordinary weighted partitioning solves the current locality/convergence conflict, the honest outcome is a better implementation and a narrower systems characterization. A useful negative result can improve the project without becoming a strong main paper. Research quality should be judged by a demonstrated mechanism, credible comparisons, and transferable findings, rather than by the complexity of the plan."
+      },
+      {
+        "id": "section_9_part_0",
+        "type": "markdown",
+        "body": "## Sources\n\n1. HPC Asia 2027. [Call for papers](https://hpcasia2027.org/2027/pages_submission/call_for_papers.vm) and [submission schedule](https://www.hpcasia2027.org/2027/pages_submission/schedule.vm). Official pages checked 9 September 2026. Main deadline 13 September, 23:59 AoE. No revision/rebuttal.\n2. LAMMPS. [ReaxFF water input](https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/in.water.qeq), [atomic data](https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/data.water), and pinned source files at commit c4fe7a5b. Public-source reconstruction; exact water trajectory qualification outstanding.\n3. O'Hearn, Alperen and Aktulga. *Performance Optimization of Reactive Molecular Dynamics Simulations with Dynamic Charge Distribution Models on Distributed Memory Platforms*. ICS 2019. [DOI](https://doi.org/10.1145/3330345.3330359); [author manuscript](https://par.nsf.gov/servlets/purl/10110353).\n4. PETSc. [KSPCHEBYSHEV](https://petsc.org/release/manualpages/KSP/KSPCHEBYSHEV/), current manual and linked implementation. Classical polynomial iteration and spectral-estimation controls.\n5. Vecharynski, Saad and Sosonkina. [Graph partitioning using matrix values for preconditioning symmetric positive definite systems](https://arxiv.org/abs/1110.5709). Preprint and revisions.\n6. Fritzsche, Frommer, Shank and Szyld. *Overlapping Blocks by Growing a Partition with Applications to Preconditioning*. SIAM Journal on Scientific Computing, 2013. [DOI](https://doi.org/10.1137/100803821).\n7. PETSc. [PCGASM](https://petsc.org/release/manualpages/PC/PCGASM/) and [PCASMSetLocalSubdomains](https://petsc.org/release/manualpages/PC/PCASMSetLocalSubdomains/). Distributed and user-defined subdomains.\n8. *Azul: An Accelerator for Sparse Iterative Solvers*. MICRO 2024. [Paper](https://yang-yifan.github.io/papers/micro24_azul.pdf), solver mapping and repeated-solve amortization sections.\n9. *Unstructured Hydrodynamics on Spatial Dataflow Architectures: A Joint Code and Data Decomposition Approach*. 2026 preprint. [Full text](https://arxiv.org/html/2607.18650v1).\n10. *Breaking the mold: overcoming the time constraints of molecular dynamics on general-purpose hardware*. [Preprint](https://arxiv.org/html/2411.10532); Journal of Chemical Physics 162, 072501 (2025), [DOI](https://doi.org/10.1063/5.0249193).\n11. Luczynski et al. *Near-Optimal Wafer-Scale Reduce*. HPDC 2024. [Full text](https://arxiv.org/html/2404.15888v4).\n12. Orihara, Sakai and Miyajima. *Towards Acceleration of Sparse Matrix-Vector Multiplication on the Cerebras CS-2*. SCA/HPC Asia 2026 poster. [Poster](https://www.sc-asia.org/2026/data/poster/post254.pdf).\n13. Cerebras. [SDK hypersparse SpMV example](https://raw.githubusercontent.com/Cerebras/sdk-examples/rel-sdk-2.10.0/benchmarks/spmv-hypersparse/README.rst). Version-pinned reference.\n14. HLRS Future Computing Group. [cerebras-spmv](https://github.com/hlrs-fcg/cerebras-spmv) and [v1.0 release](https://github.com/hlrs-fcg/cerebras-spmv/releases/tag/v1.0). Release and evolving design documents are distinct evidence.\n15. Fu, Lewis, Kirby and Whitaker. *Architecting the finite element method pipeline for the GPU*. Journal of Computational and Applied Mathematics 257 (2014), 195–211, online 2013, section 5.2. [Author-hosted paper](https://users.cs.utah.edu/~kirby/Publications/Kirby-84.pdf). Numerical aggregates, hardware patches and GPU resource constraints.\n\nLocal evidence, reviewed in this project on 9 September 2026:\n\n- **L1:** QEq report version 7 and `spmv_profile_v3/README.md`, qualified prior simulator profile and matched whole-solver captures. No new simulator execution in this investigation.\n- **L2:** `water3000_reconstruction_v1/reconstruction_metadata_v1.json`, pinned water source inventory and reconstruction checks. Matrix SHA-256 12b1c99034b8e9a6129cb8883f0bcc491c13878320d6df505b3aea21ff5d35bc.\n- **L3:** `block_pilot/README.md`, `results_v1.json` and `independent_check_v1.json`, host FP64 block and structural-memory comparisons.\n- **L4:** `workload_pilot/pilot_results_v1.json`, CHO105 trajectory, structural reuse, and warm-start screening.\n- **L5:** `polynomial_results_v2.json` and `independent_pilot_review.md`, recurrence, causal-bound failure, exact application accounting, and audit limitations. The failed version-one output and failure explanation are preserved separately.\n- **L6:** `water_polynomial_results_v1.json`, larger-water auxiliary-residual and operator-count screen. No charge-trajectory or device qualification.\n- **L7:** `workload_pilot/legacy_review.md`, bounded review of the preserved coordinated-packing formal assets and their current limitations.\n- **L8:** `block_pilot/STRENGTH_CONTROL.md` and `strength_control_results_v1.json`, standard strength-greedy grouping falsification control, including true residuals and tighter-tolerance sensitivity.\n\nThe pilot scripts and complete records are retained with this note. Literature coverage supports the identified overlap; it cannot prove the absence of every similar publication. A novelty claim requires another focused review once an exact mechanism and results exist."
+      }
+    ],
+    "charts": [
+      {
+        "id": "cpu_iteration_counts",
+        "title": "CPU iteration counts by grouping and block size",
+        "subtitle": "Water3000 reconstruction; FP64; zero starts; true relative residual <= 5e-6. Print view: exact data table.",
+        "showDescription": true,
+        "type": "bar",
+        "dataset": "cpu_iterations",
+        "sourceId": "pilot_comparison",
+        "layout": "full",
+        "intent": "comparison",
+        "encodings": {
+          "x": {
+            "field": "configuration",
+            "type": "nominal",
+            "label": "Grouping and block size"
+          },
+          "y": {
+            "field": "iterations",
+            "type": "quantitative",
+            "label": "CG iterations",
+            "format": "number"
+          },
+          "color": {
+            "field": "right_hand_side",
+            "type": "nominal",
+            "label": "Right-hand side"
+          }
+        },
+        "settings": {
+          "orientation": "horizontal",
+          "groupMode": "grouped",
+          "sort": "none",
+          "showValues": true
+        },
+        "labels": {
+          "values": "all"
+        },
+        "legend": {
+          "position": "bottom",
+          "sort": "spec",
+          "title": "Right-hand side"
+        },
+        "palette": {
+          "kind": "categorical"
+        },
+        "valueFormat": "number",
+        "comparisonContext": {
+          "grain": "one configuration and one RHS",
+          "baseline": "Input-order Jacobi",
+          "unit": "iterations",
+          "normalization": "same matrix, zero start, FP64, true-residual tolerance"
+        }
+      }
+    ],
+    "sources": [
+      {
+        "id": "reference_1_1",
+        "label": "Reference 1: Call for papers",
+        "href": "https://hpcasia2027.org/2027/pages_submission/call_for_papers.vm",
+        "query": {
+          "description": "HPC Asia 2027. [Call for papers](https://hpcasia2027.org/2027/pages_submission/call_for_papers.vm) and [submission schedule](https://www.hpcasia2027.org/2027/pages_submission/schedule.vm). Official pages checked 9 September 2026. Main deadline 13 September, 23:59 AoE. No revision/rebuttal."
+        }
+      },
+      {
+        "id": "reference_1_2",
+        "label": "Reference 1: submission schedule",
+        "href": "https://www.hpcasia2027.org/2027/pages_submission/schedule.vm",
+        "query": {
+          "description": "HPC Asia 2027. [Call for papers](https://hpcasia2027.org/2027/pages_submission/call_for_papers.vm) and [submission schedule](https://www.hpcasia2027.org/2027/pages_submission/schedule.vm). Official pages checked 9 September 2026. Main deadline 13 September, 23:59 AoE. No revision/rebuttal."
+        }
+      },
+      {
+        "id": "reference_2_1",
+        "label": "Reference 2: ReaxFF water input",
+        "href": "https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/in.water.qeq",
+        "query": {
+          "description": "LAMMPS. [ReaxFF water input](https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/in.water.qeq), [atomic data](https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/data.water), and pinned source files at commit c4fe7a5b. Public-source reconstruction; exact water trajectory qualification outstanding."
+        }
+      },
+      {
+        "id": "reference_2_2",
+        "label": "Reference 2: atomic data",
+        "href": "https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/data.water",
+        "query": {
+          "description": "LAMMPS. [ReaxFF water input](https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/in.water.qeq), [atomic data](https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/data.water), and pinned source files at commit c4fe7a5b. Public-source reconstruction; exact water trajectory qualification outstanding."
+        }
+      },
+      {
+        "id": "reference_3_1",
+        "label": "Reference 3: DOI",
+        "href": "https://doi.org/10.1145/3330345.3330359",
+        "query": {
+          "description": "O'Hearn, Alperen and Aktulga. *Performance Optimization of Reactive Molecular Dynamics Simulations with Dynamic Charge Distribution Models on Distributed Memory Platforms*. ICS 2019. [DOI](https://doi.org/10.1145/3330345.3330359); [author manuscript](https://par.nsf.gov/servlets/purl/10110353)."
+        }
+      },
+      {
+        "id": "reference_3_2",
+        "label": "Reference 3: author manuscript",
+        "href": "https://par.nsf.gov/servlets/purl/10110353",
+        "query": {
+          "description": "O'Hearn, Alperen and Aktulga. *Performance Optimization of Reactive Molecular Dynamics Simulations with Dynamic Charge Distribution Models on Distributed Memory Platforms*. ICS 2019. [DOI](https://doi.org/10.1145/3330345.3330359); [author manuscript](https://par.nsf.gov/servlets/purl/10110353)."
+        }
+      },
+      {
+        "id": "reference_4_1",
+        "label": "Reference 4: KSPCHEBYSHEV",
+        "href": "https://petsc.org/release/manualpages/KSP/KSPCHEBYSHEV/",
+        "query": {
+          "description": "PETSc. [KSPCHEBYSHEV](https://petsc.org/release/manualpages/KSP/KSPCHEBYSHEV/), current manual and linked implementation. Classical polynomial iteration and spectral-estimation controls."
+        }
+      },
+      {
+        "id": "reference_5_1",
+        "label": "Reference 5: Graph partitioning using matrix values for preconditioning symmetric positive definite systems",
+        "href": "https://arxiv.org/abs/1110.5709",
+        "query": {
+          "description": "Vecharynski, Saad and Sosonkina. [Graph partitioning using matrix values for preconditioning symmetric positive definite systems](https://arxiv.org/abs/1110.5709). Preprint and revisions."
+        }
+      },
+      {
+        "id": "reference_6_1",
+        "label": "Reference 6: DOI",
+        "href": "https://doi.org/10.1137/100803821",
+        "query": {
+          "description": "Fritzsche, Frommer, Shank and Szyld. *Overlapping Blocks by Growing a Partition with Applications to Preconditioning*. SIAM Journal on Scientific Computing, 2013. [DOI](https://doi.org/10.1137/100803821)."
+        }
+      },
+      {
+        "id": "reference_7_1",
+        "label": "Reference 7: PCGASM",
+        "href": "https://petsc.org/release/manualpages/PC/PCGASM/",
+        "query": {
+          "description": "PETSc. [PCGASM](https://petsc.org/release/manualpages/PC/PCGASM/) and [PCASMSetLocalSubdomains](https://petsc.org/release/manualpages/PC/PCASMSetLocalSubdomains/). Distributed and user-defined subdomains."
+        }
+      },
+      {
+        "id": "reference_7_2",
+        "label": "Reference 7: PCASMSetLocalSubdomains",
+        "href": "https://petsc.org/release/manualpages/PC/PCASMSetLocalSubdomains/",
+        "query": {
+          "description": "PETSc. [PCGASM](https://petsc.org/release/manualpages/PC/PCGASM/) and [PCASMSetLocalSubdomains](https://petsc.org/release/manualpages/PC/PCASMSetLocalSubdomains/). Distributed and user-defined subdomains."
+        }
+      },
+      {
+        "id": "reference_8_1",
+        "label": "Reference 8: Paper",
+        "href": "https://yang-yifan.github.io/papers/micro24_azul.pdf",
+        "query": {
+          "description": "*Azul: An Accelerator for Sparse Iterative Solvers*. MICRO 2024. [Paper](https://yang-yifan.github.io/papers/micro24_azul.pdf), solver mapping and repeated-solve amortization sections."
+        }
+      },
+      {
+        "id": "reference_9_1",
+        "label": "Reference 9: Full text",
+        "href": "https://arxiv.org/html/2607.18650v1",
+        "query": {
+          "description": "*Unstructured Hydrodynamics on Spatial Dataflow Architectures: A Joint Code and Data Decomposition Approach*. 2026 preprint. [Full text](https://arxiv.org/html/2607.18650v1)."
+        }
+      },
+      {
+        "id": "reference_10_1",
+        "label": "Reference 10: Preprint",
+        "href": "https://arxiv.org/html/2411.10532",
+        "query": {
+          "description": "*Breaking the mold: overcoming the time constraints of molecular dynamics on general-purpose hardware*. [Preprint](https://arxiv.org/html/2411.10532); Journal of Chemical Physics 162, 072501 (2025), [DOI](https://doi.org/10.1063/5.0249193)."
+        }
+      },
+      {
+        "id": "reference_10_2",
+        "label": "Reference 10: DOI",
+        "href": "https://doi.org/10.1063/5.0249193",
+        "query": {
+          "description": "*Breaking the mold: overcoming the time constraints of molecular dynamics on general-purpose hardware*. [Preprint](https://arxiv.org/html/2411.10532); Journal of Chemical Physics 162, 072501 (2025), [DOI](https://doi.org/10.1063/5.0249193)."
+        }
+      },
+      {
+        "id": "reference_11_1",
+        "label": "Reference 11: Full text",
+        "href": "https://arxiv.org/html/2404.15888v4",
+        "query": {
+          "description": "Luczynski et al. *Near-Optimal Wafer-Scale Reduce*. HPDC 2024. [Full text](https://arxiv.org/html/2404.15888v4)."
+        }
+      },
+      {
+        "id": "reference_12_1",
+        "label": "Reference 12: Poster",
+        "href": "https://www.sc-asia.org/2026/data/poster/post254.pdf",
+        "query": {
+          "description": "Orihara, Sakai and Miyajima. *Towards Acceleration of Sparse Matrix-Vector Multiplication on the Cerebras CS-2*. SCA/HPC Asia 2026 poster. [Poster](https://www.sc-asia.org/2026/data/poster/post254.pdf)."
+        }
+      },
+      {
+        "id": "reference_13_1",
+        "label": "Reference 13: SDK hypersparse SpMV example",
+        "href": "https://raw.githubusercontent.com/Cerebras/sdk-examples/rel-sdk-2.10.0/benchmarks/spmv-hypersparse/README.rst",
+        "query": {
+          "description": "Cerebras. [SDK hypersparse SpMV example](https://raw.githubusercontent.com/Cerebras/sdk-examples/rel-sdk-2.10.0/benchmarks/spmv-hypersparse/README.rst). Version-pinned reference."
+        }
+      },
+      {
+        "id": "reference_14_1",
+        "label": "Reference 14: cerebras-spmv",
+        "href": "https://github.com/hlrs-fcg/cerebras-spmv",
+        "query": {
+          "description": "HLRS Future Computing Group. [cerebras-spmv](https://github.com/hlrs-fcg/cerebras-spmv) and [v1.0 release](https://github.com/hlrs-fcg/cerebras-spmv/releases/tag/v1.0). Release and evolving design documents are distinct evidence."
+        }
+      },
+      {
+        "id": "reference_14_2",
+        "label": "Reference 14: v1.0 release",
+        "href": "https://github.com/hlrs-fcg/cerebras-spmv/releases/tag/v1.0",
+        "query": {
+          "description": "HLRS Future Computing Group. [cerebras-spmv](https://github.com/hlrs-fcg/cerebras-spmv) and [v1.0 release](https://github.com/hlrs-fcg/cerebras-spmv/releases/tag/v1.0). Release and evolving design documents are distinct evidence."
+        }
+      },
+      {
+        "id": "reference_15_1",
+        "label": "Reference 15: Author-hosted paper",
+        "href": "https://users.cs.utah.edu/~kirby/Publications/Kirby-84.pdf",
+        "query": {
+          "description": "Fu, Lewis, Kirby and Whitaker. *Architecting the finite element method pipeline for the GPU*. Journal of Computational and Applied Mathematics 257 (2014), 195–211, online 2013, section 5.2. [Author-hosted paper](https://users.cs.utah.edu/~kirby/Publications/Kirby-84.pdf). Numerical aggregates, hardware patches and GPU resource constraints."
+        }
+      },
+      {
+        "id": "L1",
+        "label": "L1: preserved prior evidence",
+        "query": {
+          "description": "QEq report version 7 and `spmv_profile_v3/README.md`, qualified prior simulator profile and matched whole-solver captures. No new simulator execution in this investigation."
+        }
+      },
+      {
+        "id": "L2_1",
+        "label": "L2: workload_pilot/water3000_reconstruction_v1/reconstruction_metadata_v1.json",
+        "path": "workload_pilot/water3000_reconstruction_v1/reconstruction_metadata_v1.json",
+        "query": {
+          "description": "`water3000_reconstruction_v1/reconstruction_metadata_v1.json`, pinned water source inventory and reconstruction checks. Matrix SHA-256 12b1c99034b8e9a6129cb8883f0bcc491c13878320d6df505b3aea21ff5d35bc."
+        }
+      },
+      {
+        "id": "L3_1",
+        "label": "L3: block_pilot/README.md",
+        "path": "block_pilot/README.md",
+        "query": {
+          "description": "`block_pilot/README.md`, `results_v1.json` and `independent_check_v1.json`, host FP64 block and structural-memory comparisons."
+        }
+      },
+      {
+        "id": "L3_2",
+        "label": "L3: block_pilot/results_v1.json",
+        "path": "block_pilot/results_v1.json",
+        "query": {
+          "description": "`block_pilot/README.md`, `results_v1.json` and `independent_check_v1.json`, host FP64 block and structural-memory comparisons."
+        }
+      },
+      {
+        "id": "L3_3",
+        "label": "L3: block_pilot/independent_check_v1.json",
+        "path": "block_pilot/independent_check_v1.json",
+        "query": {
+          "description": "`block_pilot/README.md`, `results_v1.json` and `independent_check_v1.json`, host FP64 block and structural-memory comparisons."
+        }
+      },
+      {
+        "id": "L4_1",
+        "label": "L4: workload_pilot/pilot_results_v1.json",
+        "path": "workload_pilot/pilot_results_v1.json",
+        "query": {
+          "description": "`workload_pilot/pilot_results_v1.json`, CHO105 trajectory, structural reuse, and warm-start screening."
+        }
+      },
+      {
+        "id": "L5_1",
+        "label": "L5: polynomial_results_v2.json",
+        "path": "polynomial_results_v2.json",
+        "query": {
+          "description": "`polynomial_results_v2.json` and `independent_pilot_review.md`, recurrence, causal-bound failure, exact application accounting, and audit limitations. The failed version-one output and failure explanation are preserved separately."
+        }
+      },
+      {
+        "id": "L5_2",
+        "label": "L5: independent_pilot_review.md",
+        "path": "independent_pilot_review.md",
+        "query": {
+          "description": "`polynomial_results_v2.json` and `independent_pilot_review.md`, recurrence, causal-bound failure, exact application accounting, and audit limitations. The failed version-one output and failure explanation are preserved separately."
+        }
+      },
+      {
+        "id": "L6_1",
+        "label": "L6: water_polynomial_results_v1.json",
+        "path": "water_polynomial_results_v1.json",
+        "query": {
+          "description": "`water_polynomial_results_v1.json`, larger-water auxiliary-residual and operator-count screen. No charge-trajectory or device qualification."
+        }
+      },
+      {
+        "id": "L7_1",
+        "label": "L7: workload_pilot/legacy_review.md",
+        "path": "workload_pilot/legacy_review.md",
+        "query": {
+          "description": "`workload_pilot/legacy_review.md`, bounded review of the preserved coordinated-packing formal assets and their current limitations."
+        }
+      },
+      {
+        "id": "L8_1",
+        "label": "L8: block_pilot/STRENGTH_CONTROL.md",
+        "path": "block_pilot/STRENGTH_CONTROL.md",
+        "query": {
+          "description": "`block_pilot/STRENGTH_CONTROL.md` and `strength_control_results_v1.json`, standard strength-greedy grouping falsification control, including true residuals and tighter-tolerance sensitivity."
+        }
+      },
+      {
+        "id": "L8_2",
+        "label": "L8: block_pilot/strength_control_results_v1.json",
+        "path": "block_pilot/strength_control_results_v1.json",
+        "query": {
+          "description": "`block_pilot/STRENGTH_CONTROL.md` and `strength_control_results_v1.json`, standard strength-greedy grouping falsification control, including true residuals and tighter-tolerance sensitivity."
+        }
+      },
+      {
+        "id": "pilot_comparison",
+        "label": "Reviewed CPU block and strength-group controls",
+        "path": "output/pilot_chart_query.sql",
+        "query": {
+          "engine": "SQLite JSON1",
+          "language": "sql",
+          "sql": "WITH base_records AS (\n  SELECT CAST(r.key AS INTEGER) + 1 AS rank, r.value AS record,\n    json_extract(d.body, '$.rtol') AS tolerance,\n    json_extract(d.body, '$.matrix_shape[0]') AS matrix_rows,\n    json_extract(d.body, '$.matrix_nnz') AS matrix_nnz,\n    d.source_file AS source_file\n  FROM original_json_documents d, json_each(d.body, '$.records') r\n  WHERE d.source_file = 'block_pilot/results_v1.json'\n), baseline AS (\n  SELECT CASE json_extract(record, '$.ordering')\n      WHEN 'identity' THEN 'Input order' ELSE 'Coordinate Morton' END AS ordering,\n    json_extract(record, '$.preconditioner.block_size') AS block_size,\n    rank, tolerance, matrix_rows, matrix_nnz, source_file, s.value AS solve,\n    COALESCE(json_extract(record, '$.six_rows_per_owner_alternative'),\n             json_extract(record, '$.ownership')) AS ownership\n  FROM base_records, json_each(record, '$.solves') s\n), selected AS (\n  SELECT ordering || ', b=' || block_size AS configuration, rank AS order_rank,\n    ordering, block_size,\n    CASE json_extract(solve, '$.rhs') WHEN 'b_s' THEN '-chi' ELSE 'ones' END AS right_hand_side,\n    json_extract(solve, '$.iterations') AS iterations,\n    json_extract(solve, '$.true_relative_residual') AS true_relative_residual,\n    tolerance, 'FP64 CPU' AS precision, 'zero' AS initial_guess,\n    matrix_rows, matrix_nnz,\n    json_extract(ownership, '$.owners') AS logical_owners_structural,\n    json_extract(ownership, '$.rows_per_owner') AS rows_per_owner_structural,\n    json_extract(ownership, '$.unique_remote_inputs_total') AS total_remote_inputs_structural,\n    json_extract(ownership, '$.unique_remote_inputs_max') AS worst_owner_remote_inputs_structural,\n    source_file\n  FROM baseline\n  UNION ALL\n  SELECT 'Strength groups, b=6', 9, 'Strength groups, centroid Morton', 6,\n    CASE json_extract(s.value, '$.rhs') WHEN 'b_s' THEN '-chi' ELSE 'ones' END,\n    json_extract(s.value, '$.iterations'), json_extract(s.value, '$.true_relative_residual'),\n    json_extract(s.value, '$.tolerance'), 'FP64 CPU', 'zero',\n    (SELECT json_extract(body, '$.matrix_shape[0]') FROM original_json_documents WHERE source_file = 'block_pilot/results_v1.json'),\n    (SELECT json_extract(body, '$.matrix_nnz') FROM original_json_documents WHERE source_file = 'block_pilot/results_v1.json'),\n    json_extract(r.value, '$.ownership.owners'),\n    json_extract(r.value, '$.ownership.rows_per_owner'),\n    json_extract(r.value, '$.ownership.unique_remote_inputs_total'),\n    json_extract(r.value, '$.ownership.unique_remote_inputs_max'), d.source_file\n  FROM original_json_documents d, json_each(d.body, '$.records') r, json_each(r.value, '$.solves') s\n  WHERE d.source_file = 'block_pilot/strength_control_results_v1.json'\n    AND json_extract(r.value, '$.ordering') = 'strength_greedy_centroid_morton'\n    AND json_extract(r.value, '$.block_size') = 6\n    AND json_extract(s.value, '$.tolerance') = 0.000005\n)\nSELECT * FROM selected ORDER BY order_rank, right_hand_side",
+          "description": "Eight block-pilot configurations plus the six-row strength-greedy centroid-Morton configuration. Each right-hand side was independently solved and checked. Source files: block_pilot/results_v1.json and block_pilot/strength_control_results_v1.json.",
+          "tables_used": [
+            "main.original_json_documents"
+          ],
+          "filters": [
+            "Water3000 source-faithful reconstruction candidate",
+            "Zero starts; CPU FP64; true relative residual <= 5e-6",
+            "Strength control restricted to centroid-Morton block size 6 at tolerance 5e-6"
+          ],
+          "metric_definitions": {
+            "iterations": "SciPy CG callback count for an individually solved RHS, with independent true relative residual check; no device time or full-solver latency."
+          }
+        }
+      },
+      {
+        "id": "table_source_1",
+        "label": "Research note, table 1",
+        "path": "Research_Direction.md",
+        "query": {
+          "engine": "SQLite JSON1",
+          "language": "sql",
+          "sql": "WITH RECURSIVE lines(line_number, line, rest) AS (\n  SELECT 0, '', markdown || char(10) FROM original_markdown_fragments\n  WHERE source_file='Research_Direction.md' AND table_number=1\n  UNION ALL\n  SELECT line_number+1, substr(rest,1,instr(rest,char(10))-1),\n    substr(rest,instr(rest,char(10))+1) FROM lines WHERE rest<>''\n), cells(line_number, column_number, cell, rest) AS (\n  SELECT line_number,0,'',trim(trim(line),'|') || '|' FROM lines WHERE line_number>2 AND line<>''\n  UNION ALL\n  SELECT line_number,column_number+1,trim(substr(rest,1,instr(rest,'|')-1)),\n    substr(rest,instr(rest,'|')+1) FROM cells WHERE rest<>''\n)\nSELECT line_number-2 AS row_order,\n       MAX(CASE WHEN column_number=1 THEN cell END) AS c0,\n       MAX(CASE WHEN column_number=2 THEN cell END) AS c1,\n       MAX(CASE WHEN column_number=3 THEN cell END) AS c2,\n       MAX(CASE WHEN column_number=4 THEN cell END) AS c3\nFROM cells WHERE column_number>0 GROUP BY line_number ORDER BY line_number",
+          "description": "Verbatim table cells extracted from the preserved research note. Original underlying evidence and literature references remain in the adjacent narrative and full bibliography. No values were recalculated during packaging.",
+          "tables_used": [
+            "main.original_markdown_fragments"
+          ],
+          "filters": [
+            "Source: Research_Direction.md; original table 1"
+          ]
+        }
+      },
+      {
+        "id": "table_source_2",
+        "label": "Research note, table 2",
+        "path": "Research_Direction.md",
+        "query": {
+          "engine": "SQLite JSON1",
+          "language": "sql",
+          "sql": "WITH RECURSIVE lines(line_number, line, rest) AS (\n  SELECT 0, '', markdown || char(10) FROM original_markdown_fragments\n  WHERE source_file='Research_Direction.md' AND table_number=2\n  UNION ALL\n  SELECT line_number+1, substr(rest,1,instr(rest,char(10))-1),\n    substr(rest,instr(rest,char(10))+1) FROM lines WHERE rest<>''\n), cells(line_number, column_number, cell, rest) AS (\n  SELECT line_number,0,'',trim(trim(line),'|') || '|' FROM lines WHERE line_number>2 AND line<>''\n  UNION ALL\n  SELECT line_number,column_number+1,trim(substr(rest,1,instr(rest,'|')-1)),\n    substr(rest,instr(rest,'|')+1) FROM cells WHERE rest<>''\n)\nSELECT line_number-2 AS row_order,\n       MAX(CASE WHEN column_number=1 THEN cell END) AS c0,\n       MAX(CASE WHEN column_number=2 THEN cell END) AS c1,\n       MAX(CASE WHEN column_number=3 THEN cell END) AS c2,\n       MAX(CASE WHEN column_number=4 THEN cell END) AS c3,\n       MAX(CASE WHEN column_number=5 THEN cell END) AS c4,\n       MAX(CASE WHEN column_number=6 THEN cell END) AS c5\nFROM cells WHERE column_number>0 GROUP BY line_number ORDER BY line_number",
+          "description": "Verbatim table cells extracted from the preserved research note. Original underlying evidence and literature references remain in the adjacent narrative and full bibliography. No values were recalculated during packaging.",
+          "tables_used": [
+            "main.original_markdown_fragments"
+          ],
+          "filters": [
+            "Source: Research_Direction.md; original table 2"
+          ]
+        }
+      },
+      {
+        "id": "table_source_3",
+        "label": "Research note, table 3",
+        "path": "Research_Direction.md",
+        "query": {
+          "engine": "SQLite JSON1",
+          "language": "sql",
+          "sql": "WITH RECURSIVE lines(line_number, line, rest) AS (\n  SELECT 0, '', markdown || char(10) FROM original_markdown_fragments\n  WHERE source_file='Research_Direction.md' AND table_number=3\n  UNION ALL\n  SELECT line_number+1, substr(rest,1,instr(rest,char(10))-1),\n    substr(rest,instr(rest,char(10))+1) FROM lines WHERE rest<>''\n), cells(line_number, column_number, cell, rest) AS (\n  SELECT line_number,0,'',trim(trim(line),'|') || '|' FROM lines WHERE line_number>2 AND line<>''\n  UNION ALL\n  SELECT line_number,column_number+1,trim(substr(rest,1,instr(rest,'|')-1)),\n    substr(rest,instr(rest,'|')+1) FROM cells WHERE rest<>''\n)\nSELECT line_number-2 AS row_order,\n       MAX(CASE WHEN column_number=1 THEN cell END) AS c0,\n       MAX(CASE WHEN column_number=2 THEN cell END) AS c1,\n       MAX(CASE WHEN column_number=3 THEN cell END) AS c2\nFROM cells WHERE column_number>0 GROUP BY line_number ORDER BY line_number",
+          "description": "Verbatim table cells extracted from the preserved research note. Original underlying evidence and literature references remain in the adjacent narrative and full bibliography. No values were recalculated during packaging.",
+          "tables_used": [
+            "main.original_markdown_fragments"
+          ],
+          "filters": [
+            "Source: Research_Direction.md; original table 3"
+          ]
+        }
+      }
+    ],
+    "tables": [
+      {
+        "id": "preserved_table_1",
+        "title": "CPU iteration counts for input and coordinate orderings",
+        "dataset": "preserved_table_1",
+        "sourceId": "table_source_1",
+        "layout": "full",
+        "density": "spacious",
+        "defaultSort": {
+          "field": "row_order",
+          "direction": "asc"
+        },
+        "columns": [
+          {
+            "field": "row_order",
+            "label": "#",
+            "type": "number",
+            "format": "number"
+          },
+          {
+            "field": "c0",
+            "label": "Ordering",
+            "type": "text"
+          },
+          {
+            "field": "c1",
+            "label": "Block size",
+            "type": "text"
+          },
+          {
+            "field": "c2",
+            "label": "Iterations for -chi",
+            "type": "text",
+            "format": "number"
+          },
+          {
+            "field": "c3",
+            "label": "Iterations for 1",
+            "type": "text",
+            "format": "number"
+          }
+        ]
+      },
+      {
+        "id": "preserved_table_2",
+        "title": "Six-row grouping comparison",
+        "dataset": "preserved_table_2",
+        "sourceId": "table_source_2",
+        "layout": "full",
+        "density": "spacious",
+        "defaultSort": {
+          "field": "row_order",
+          "direction": "asc"
+        },
+        "columns": [
+          {
+            "field": "row_order",
+            "label": "#",
+            "type": "number",
+            "format": "number"
+          },
+          {
+            "field": "c0",
+            "label": "Six rows per owner, block size six",
+            "type": "text"
+          },
+          {
+            "field": "c1",
+            "label": "Iterations for -chi",
+            "type": "text",
+            "format": "number"
+          },
+          {
+            "field": "c2",
+            "label": "Iterations for 1",
+            "type": "text",
+            "format": "number"
+          },
+          {
+            "field": "c3",
+            "label": "Total remote inputs",
+            "type": "text",
+            "format": "number"
+          },
+          {
+            "field": "c4",
+            "label": "Worst-owner remote inputs",
+            "type": "text",
+            "format": "number"
+          },
+          {
+            "field": "c5",
+            "label": "Maximum structural bytes",
+            "type": "text",
+            "format": "number"
+          }
+        ]
+      },
+      {
+        "id": "preserved_table_3",
+        "title": "Prior-work comparison",
+        "dataset": "preserved_table_3",
+        "sourceId": "table_source_3",
+        "layout": "full",
+        "density": "spacious",
+        "defaultSort": {
+          "field": "row_order",
+          "direction": "asc"
+        },
+        "columns": [
+          {
+            "field": "row_order",
+            "label": "#",
+            "type": "number",
+            "format": "number"
+          },
+          {
+            "field": "c0",
+            "label": "Prior work",
+            "type": "text"
+          },
+          {
+            "field": "c1",
+            "label": "Relevant overlap",
+            "type": "text"
+          },
+          {
+            "field": "c2",
+            "label": "Remaining distinction to test",
+            "type": "text"
+          }
+        ]
+      }
+    ]
+  },
+  "snapshot": {
+    "version": 1,
+    "status": "ready",
+    "datasets": {
+      "cpu_iterations": [
+        {
+          "configuration": "Input order, b=1",
+          "order_rank": 1,
+          "ordering": "Input order",
+          "block_size": 1,
+          "right_hand_side": "-chi",
+          "iterations": 37,
+          "true_relative_residual": 4.609378547043906e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 484112,
+          "worst_owner_remote_inputs_structural": 1616,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Input order, b=1",
+          "order_rank": 1,
+          "ordering": "Input order",
+          "block_size": 1,
+          "right_hand_side": "ones",
+          "iterations": 29,
+          "true_relative_residual": 4.928546223091022e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 484112,
+          "worst_owner_remote_inputs_structural": 1616,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Input order, b=3",
+          "order_rank": 2,
+          "ordering": "Input order",
+          "block_size": 3,
+          "right_hand_side": "-chi",
+          "iterations": 32,
+          "true_relative_residual": 3.3390986720832843e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 484112,
+          "worst_owner_remote_inputs_structural": 1616,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Input order, b=3",
+          "order_rank": 2,
+          "ordering": "Input order",
+          "block_size": 3,
+          "right_hand_side": "ones",
+          "iterations": 24,
+          "true_relative_residual": 3.967372184570338e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 484112,
+          "worst_owner_remote_inputs_structural": 1616,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Input order, b=6",
+          "order_rank": 3,
+          "ordering": "Input order",
+          "block_size": 6,
+          "right_hand_side": "-chi",
+          "iterations": 31,
+          "true_relative_residual": 4.925753192714958e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 484112,
+          "worst_owner_remote_inputs_structural": 1616,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Input order, b=6",
+          "order_rank": 3,
+          "ordering": "Input order",
+          "block_size": 6,
+          "right_hand_side": "ones",
+          "iterations": 24,
+          "true_relative_residual": 4.6205242082898926e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 484112,
+          "worst_owner_remote_inputs_structural": 1616,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Input order, b=12",
+          "order_rank": 4,
+          "ordering": "Input order",
+          "block_size": 12,
+          "right_hand_side": "-chi",
+          "iterations": 31,
+          "true_relative_residual": 4.704893132577208e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 250,
+          "rows_per_owner_structural": 12,
+          "total_remote_inputs_structural": 389402,
+          "worst_owner_remote_inputs_structural": 2207,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Input order, b=12",
+          "order_rank": 4,
+          "ordering": "Input order",
+          "block_size": 12,
+          "right_hand_side": "ones",
+          "iterations": 24,
+          "true_relative_residual": 4.375792978966762e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 250,
+          "rows_per_owner_structural": 12,
+          "total_remote_inputs_structural": 389402,
+          "worst_owner_remote_inputs_structural": 2207,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Coordinate Morton, b=1",
+          "order_rank": 5,
+          "ordering": "Coordinate Morton",
+          "block_size": 1,
+          "right_hand_side": "-chi",
+          "iterations": 37,
+          "true_relative_residual": 4.609378241526435e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 344507,
+          "worst_owner_remote_inputs_structural": 1072,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Coordinate Morton, b=1",
+          "order_rank": 5,
+          "ordering": "Coordinate Morton",
+          "block_size": 1,
+          "right_hand_side": "ones",
+          "iterations": 29,
+          "true_relative_residual": 4.928546186629476e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 344507,
+          "worst_owner_remote_inputs_structural": 1072,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Coordinate Morton, b=3",
+          "order_rank": 6,
+          "ordering": "Coordinate Morton",
+          "block_size": 3,
+          "right_hand_side": "-chi",
+          "iterations": 40,
+          "true_relative_residual": 4.34851009094678e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 344507,
+          "worst_owner_remote_inputs_structural": 1072,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Coordinate Morton, b=3",
+          "order_rank": 6,
+          "ordering": "Coordinate Morton",
+          "block_size": 3,
+          "right_hand_side": "ones",
+          "iterations": 28,
+          "true_relative_residual": 4.762629280876451e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 344507,
+          "worst_owner_remote_inputs_structural": 1072,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Coordinate Morton, b=6",
+          "order_rank": 7,
+          "ordering": "Coordinate Morton",
+          "block_size": 6,
+          "right_hand_side": "-chi",
+          "iterations": 37,
+          "true_relative_residual": 4.695578573949931e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 344507,
+          "worst_owner_remote_inputs_structural": 1072,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Coordinate Morton, b=6",
+          "order_rank": 7,
+          "ordering": "Coordinate Morton",
+          "block_size": 6,
+          "right_hand_side": "ones",
+          "iterations": 27,
+          "true_relative_residual": 3.846930674331557e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 344507,
+          "worst_owner_remote_inputs_structural": 1072,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Coordinate Morton, b=12",
+          "order_rank": 8,
+          "ordering": "Coordinate Morton",
+          "block_size": 12,
+          "right_hand_side": "-chi",
+          "iterations": 34,
+          "true_relative_residual": 4.2155392748367945e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 250,
+          "rows_per_owner_structural": 12,
+          "total_remote_inputs_structural": 214281,
+          "worst_owner_remote_inputs_structural": 1188,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Coordinate Morton, b=12",
+          "order_rank": 8,
+          "ordering": "Coordinate Morton",
+          "block_size": 12,
+          "right_hand_side": "ones",
+          "iterations": 26,
+          "true_relative_residual": 3.823635538239111e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 250,
+          "rows_per_owner_structural": 12,
+          "total_remote_inputs_structural": 214281,
+          "worst_owner_remote_inputs_structural": 1188,
+          "source_file": "block_pilot/results_v1.json"
+        },
+        {
+          "configuration": "Strength groups, b=6",
+          "order_rank": 9,
+          "ordering": "Strength groups, centroid Morton",
+          "block_size": 6,
+          "right_hand_side": "-chi",
+          "iterations": 28,
+          "true_relative_residual": 4.96912510650761e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 293046,
+          "worst_owner_remote_inputs_structural": 1288,
+          "source_file": "block_pilot/strength_control_results_v1.json"
+        },
+        {
+          "configuration": "Strength groups, b=6",
+          "order_rank": 9,
+          "ordering": "Strength groups, centroid Morton",
+          "block_size": 6,
+          "right_hand_side": "ones",
+          "iterations": 21,
+          "true_relative_residual": 4.9634297813726734e-06,
+          "tolerance": 5e-06,
+          "precision": "FP64 CPU",
+          "initial_guess": "zero",
+          "matrix_rows": 3000,
+          "matrix_nnz": 1259866,
+          "logical_owners_structural": 500,
+          "rows_per_owner_structural": 6,
+          "total_remote_inputs_structural": 293046,
+          "worst_owner_remote_inputs_structural": 1288,
+          "source_file": "block_pilot/strength_control_results_v1.json"
+        }
+      ],
+      "preserved_table_1": [
+        {
+          "row_order": 1,
+          "c0": "Input order",
+          "c1": "1, Jacobi",
+          "c2": "37",
+          "c3": "29"
+        },
+        {
+          "row_order": 2,
+          "c0": "Input order",
+          "c1": "3",
+          "c2": "32",
+          "c3": "24"
+        },
+        {
+          "row_order": 3,
+          "c0": "Input order",
+          "c1": "6",
+          "c2": "31",
+          "c3": "24"
+        },
+        {
+          "row_order": 4,
+          "c0": "Input order",
+          "c1": "12",
+          "c2": "31",
+          "c3": "24"
+        },
+        {
+          "row_order": 5,
+          "c0": "Coordinate Morton",
+          "c1": "1, Jacobi",
+          "c2": "37",
+          "c3": "29"
+        },
+        {
+          "row_order": 6,
+          "c0": "Coordinate Morton",
+          "c1": "3",
+          "c2": "40",
+          "c3": "28"
+        },
+        {
+          "row_order": 7,
+          "c0": "Coordinate Morton",
+          "c1": "6",
+          "c2": "37",
+          "c3": "27"
+        },
+        {
+          "row_order": 8,
+          "c0": "Coordinate Morton",
+          "c1": "12",
+          "c2": "34",
+          "c3": "26"
+        }
+      ],
+      "preserved_table_2": [
+        {
+          "row_order": 1,
+          "c0": "Input order",
+          "c1": "31",
+          "c2": "24",
+          "c3": "484,112",
+          "c4": "1,616",
+          "c5": "28,082"
+        },
+        {
+          "row_order": 2,
+          "c0": "Coordinate Morton",
+          "c1": "37",
+          "c2": "27",
+          "c3": "344,507",
+          "c4": "1,072",
+          "c5": "23,892"
+        },
+        {
+          "row_order": 3,
+          "c0": "Strength-based groups",
+          "c1": "28",
+          "c2": "21",
+          "c3": "293,046",
+          "c4": "1,288",
+          "c5": "25,638"
+        }
+      ],
+      "preserved_table_3": [
+        {
+          "row_order": 1,
+          "c0": "O'Hearn, Alperen and Aktulga, ICS 2019",
+          "c1": "Pipelined CG, approximate-inverse preconditioning, extrapolation and repeated QEq",
+          "c2": "A fixed-SRAM mesh execution policy, evaluated against these numerical baselines"
+        },
+        {
+          "row_order": 2,
+          "c0": "Vecharynski, Saad and Sosonkina",
+          "c1": "Coefficient-aware SPD partitioning for preconditioned iterative solves",
+          "c2": "Actual spatial critical-path and memory constraints beyond cut or convergence alone"
+        },
+        {
+          "row_order": 3,
+          "c0": "Fritzsche et al., SISC 2013",
+          "c1": "Selectively growing overlapping blocks according to coupling strength",
+          "c2": "Resource-priced admission under measured mesh costs, against equal-byte selective growth"
+        },
+        {
+          "row_order": 4,
+          "c0": "PETSc ASM/GASM",
+          "c1": "Numerical subdomains need not coincide with process ownership",
+          "c2": "A specific selection and execution mechanism; decoupling itself is established"
+        },
+        {
+          "row_order": 5,
+          "c0": "Fu et al., JCAM 2014",
+          "c1": "Numerical aggregates and hardware patches balance limited on-chip resources against convergence",
+          "c2": "A specific mesh-critical-path admission mechanism beyond resource-aware block sizing"
+        },
+        {
+          "row_order": 6,
+          "c0": "Azul, MICRO 2024",
+          "c1": "Solver-wide data placement and amortized mapping for repeated sparse solves",
+          "c2": "A concrete WSE mechanism and validated prediction, not solver-wide framing alone"
+        },
+        {
+          "row_order": 7,
+          "c0": "WSE molecular dynamics",
+          "c1": "Spatial atom placement, neighbor exchange, skins and reuse",
+          "c2": "Globally coupled charge convergence and preconditioning costs"
+        },
+        {
+          "row_order": 8,
+          "c0": "Recent Cerebras SpMV work",
+          "c1": "General sparse data paths, distribution and detailed profiling",
+          "c2": "Full verified iterative solves with numerical/resource interaction"
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "id": "reference_1_1",
+      "label": "Reference 1: Call for papers",
+      "href": "https://hpcasia2027.org/2027/pages_submission/call_for_papers.vm",
+      "query": {
+        "description": "HPC Asia 2027. [Call for papers](https://hpcasia2027.org/2027/pages_submission/call_for_papers.vm) and [submission schedule](https://www.hpcasia2027.org/2027/pages_submission/schedule.vm). Official pages checked 9 September 2026. Main deadline 13 September, 23:59 AoE. No revision/rebuttal."
+      }
+    },
+    {
+      "id": "reference_1_2",
+      "label": "Reference 1: submission schedule",
+      "href": "https://www.hpcasia2027.org/2027/pages_submission/schedule.vm",
+      "query": {
+        "description": "HPC Asia 2027. [Call for papers](https://hpcasia2027.org/2027/pages_submission/call_for_papers.vm) and [submission schedule](https://www.hpcasia2027.org/2027/pages_submission/schedule.vm). Official pages checked 9 September 2026. Main deadline 13 September, 23:59 AoE. No revision/rebuttal."
+      }
+    },
+    {
+      "id": "reference_2_1",
+      "label": "Reference 2: ReaxFF water input",
+      "href": "https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/in.water.qeq",
+      "query": {
+        "description": "LAMMPS. [ReaxFF water input](https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/in.water.qeq), [atomic data](https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/data.water), and pinned source files at commit c4fe7a5b. Public-source reconstruction; exact water trajectory qualification outstanding."
+      }
+    },
+    {
+      "id": "reference_2_2",
+      "label": "Reference 2: atomic data",
+      "href": "https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/data.water",
+      "query": {
+        "description": "LAMMPS. [ReaxFF water input](https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/in.water.qeq), [atomic data](https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/examples/reaxff/water/data.water), and pinned source files at commit c4fe7a5b. Public-source reconstruction; exact water trajectory qualification outstanding."
+      }
+    },
+    {
+      "id": "reference_3_1",
+      "label": "Reference 3: DOI",
+      "href": "https://doi.org/10.1145/3330345.3330359",
+      "query": {
+        "description": "O'Hearn, Alperen and Aktulga. *Performance Optimization of Reactive Molecular Dynamics Simulations with Dynamic Charge Distribution Models on Distributed Memory Platforms*. ICS 2019. [DOI](https://doi.org/10.1145/3330345.3330359); [author manuscript](https://par.nsf.gov/servlets/purl/10110353)."
+      }
+    },
+    {
+      "id": "reference_3_2",
+      "label": "Reference 3: author manuscript",
+      "href": "https://par.nsf.gov/servlets/purl/10110353",
+      "query": {
+        "description": "O'Hearn, Alperen and Aktulga. *Performance Optimization of Reactive Molecular Dynamics Simulations with Dynamic Charge Distribution Models on Distributed Memory Platforms*. ICS 2019. [DOI](https://doi.org/10.1145/3330345.3330359); [author manuscript](https://par.nsf.gov/servlets/purl/10110353)."
+      }
+    },
+    {
+      "id": "reference_4_1",
+      "label": "Reference 4: KSPCHEBYSHEV",
+      "href": "https://petsc.org/release/manualpages/KSP/KSPCHEBYSHEV/",
+      "query": {
+        "description": "PETSc. [KSPCHEBYSHEV](https://petsc.org/release/manualpages/KSP/KSPCHEBYSHEV/), current manual and linked implementation. Classical polynomial iteration and spectral-estimation controls."
+      }
+    },
+    {
+      "id": "reference_5_1",
+      "label": "Reference 5: Graph partitioning using matrix values for preconditioning symmetric positive definite systems",
+      "href": "https://arxiv.org/abs/1110.5709",
+      "query": {
+        "description": "Vecharynski, Saad and Sosonkina. [Graph partitioning using matrix values for preconditioning symmetric positive definite systems](https://arxiv.org/abs/1110.5709). Preprint and revisions."
+      }
+    },
+    {
+      "id": "reference_6_1",
+      "label": "Reference 6: DOI",
+      "href": "https://doi.org/10.1137/100803821",
+      "query": {
+        "description": "Fritzsche, Frommer, Shank and Szyld. *Overlapping Blocks by Growing a Partition with Applications to Preconditioning*. SIAM Journal on Scientific Computing, 2013. [DOI](https://doi.org/10.1137/100803821)."
+      }
+    },
+    {
+      "id": "reference_7_1",
+      "label": "Reference 7: PCGASM",
+      "href": "https://petsc.org/release/manualpages/PC/PCGASM/",
+      "query": {
+        "description": "PETSc. [PCGASM](https://petsc.org/release/manualpages/PC/PCGASM/) and [PCASMSetLocalSubdomains](https://petsc.org/release/manualpages/PC/PCASMSetLocalSubdomains/). Distributed and user-defined subdomains."
+      }
+    },
+    {
+      "id": "reference_7_2",
+      "label": "Reference 7: PCASMSetLocalSubdomains",
+      "href": "https://petsc.org/release/manualpages/PC/PCASMSetLocalSubdomains/",
+      "query": {
+        "description": "PETSc. [PCGASM](https://petsc.org/release/manualpages/PC/PCGASM/) and [PCASMSetLocalSubdomains](https://petsc.org/release/manualpages/PC/PCASMSetLocalSubdomains/). Distributed and user-defined subdomains."
+      }
+    },
+    {
+      "id": "reference_8_1",
+      "label": "Reference 8: Paper",
+      "href": "https://yang-yifan.github.io/papers/micro24_azul.pdf",
+      "query": {
+        "description": "*Azul: An Accelerator for Sparse Iterative Solvers*. MICRO 2024. [Paper](https://yang-yifan.github.io/papers/micro24_azul.pdf), solver mapping and repeated-solve amortization sections."
+      }
+    },
+    {
+      "id": "reference_9_1",
+      "label": "Reference 9: Full text",
+      "href": "https://arxiv.org/html/2607.18650v1",
+      "query": {
+        "description": "*Unstructured Hydrodynamics on Spatial Dataflow Architectures: A Joint Code and Data Decomposition Approach*. 2026 preprint. [Full text](https://arxiv.org/html/2607.18650v1)."
+      }
+    },
+    {
+      "id": "reference_10_1",
+      "label": "Reference 10: Preprint",
+      "href": "https://arxiv.org/html/2411.10532",
+      "query": {
+        "description": "*Breaking the mold: overcoming the time constraints of molecular dynamics on general-purpose hardware*. [Preprint](https://arxiv.org/html/2411.10532); Journal of Chemical Physics 162, 072501 (2025), [DOI](https://doi.org/10.1063/5.0249193)."
+      }
+    },
+    {
+      "id": "reference_10_2",
+      "label": "Reference 10: DOI",
+      "href": "https://doi.org/10.1063/5.0249193",
+      "query": {
+        "description": "*Breaking the mold: overcoming the time constraints of molecular dynamics on general-purpose hardware*. [Preprint](https://arxiv.org/html/2411.10532); Journal of Chemical Physics 162, 072501 (2025), [DOI](https://doi.org/10.1063/5.0249193)."
+      }
+    },
+    {
+      "id": "reference_11_1",
+      "label": "Reference 11: Full text",
+      "href": "https://arxiv.org/html/2404.15888v4",
+      "query": {
+        "description": "Luczynski et al. *Near-Optimal Wafer-Scale Reduce*. HPDC 2024. [Full text](https://arxiv.org/html/2404.15888v4)."
+      }
+    },
+    {
+      "id": "reference_12_1",
+      "label": "Reference 12: Poster",
+      "href": "https://www.sc-asia.org/2026/data/poster/post254.pdf",
+      "query": {
+        "description": "Orihara, Sakai and Miyajima. *Towards Acceleration of Sparse Matrix-Vector Multiplication on the Cerebras CS-2*. SCA/HPC Asia 2026 poster. [Poster](https://www.sc-asia.org/2026/data/poster/post254.pdf)."
+      }
+    },
+    {
+      "id": "reference_13_1",
+      "label": "Reference 13: SDK hypersparse SpMV example",
+      "href": "https://raw.githubusercontent.com/Cerebras/sdk-examples/rel-sdk-2.10.0/benchmarks/spmv-hypersparse/README.rst",
+      "query": {
+        "description": "Cerebras. [SDK hypersparse SpMV example](https://raw.githubusercontent.com/Cerebras/sdk-examples/rel-sdk-2.10.0/benchmarks/spmv-hypersparse/README.rst). Version-pinned reference."
+      }
+    },
+    {
+      "id": "reference_14_1",
+      "label": "Reference 14: cerebras-spmv",
+      "href": "https://github.com/hlrs-fcg/cerebras-spmv",
+      "query": {
+        "description": "HLRS Future Computing Group. [cerebras-spmv](https://github.com/hlrs-fcg/cerebras-spmv) and [v1.0 release](https://github.com/hlrs-fcg/cerebras-spmv/releases/tag/v1.0). Release and evolving design documents are distinct evidence."
+      }
+    },
+    {
+      "id": "reference_14_2",
+      "label": "Reference 14: v1.0 release",
+      "href": "https://github.com/hlrs-fcg/cerebras-spmv/releases/tag/v1.0",
+      "query": {
+        "description": "HLRS Future Computing Group. [cerebras-spmv](https://github.com/hlrs-fcg/cerebras-spmv) and [v1.0 release](https://github.com/hlrs-fcg/cerebras-spmv/releases/tag/v1.0). Release and evolving design documents are distinct evidence."
+      }
+    },
+    {
+      "id": "reference_15_1",
+      "label": "Reference 15: Author-hosted paper",
+      "href": "https://users.cs.utah.edu/~kirby/Publications/Kirby-84.pdf",
+      "query": {
+        "description": "Fu, Lewis, Kirby and Whitaker. *Architecting the finite element method pipeline for the GPU*. Journal of Computational and Applied Mathematics 257 (2014), 195–211, online 2013, section 5.2. [Author-hosted paper](https://users.cs.utah.edu/~kirby/Publications/Kirby-84.pdf). Numerical aggregates, hardware patches and GPU resource constraints."
+      }
+    },
+    {
+      "id": "L1",
+      "label": "L1: preserved prior evidence",
+      "query": {
+        "description": "QEq report version 7 and `spmv_profile_v3/README.md`, qualified prior simulator profile and matched whole-solver captures. No new simulator execution in this investigation."
+      }
+    },
+    {
+      "id": "L2_1",
+      "label": "L2: workload_pilot/water3000_reconstruction_v1/reconstruction_metadata_v1.json",
+      "path": "workload_pilot/water3000_reconstruction_v1/reconstruction_metadata_v1.json",
+      "query": {
+        "description": "`water3000_reconstruction_v1/reconstruction_metadata_v1.json`, pinned water source inventory and reconstruction checks. Matrix SHA-256 12b1c99034b8e9a6129cb8883f0bcc491c13878320d6df505b3aea21ff5d35bc."
+      }
+    },
+    {
+      "id": "L3_1",
+      "label": "L3: block_pilot/README.md",
+      "path": "block_pilot/README.md",
+      "query": {
+        "description": "`block_pilot/README.md`, `results_v1.json` and `independent_check_v1.json`, host FP64 block and structural-memory comparisons."
+      }
+    },
+    {
+      "id": "L3_2",
+      "label": "L3: block_pilot/results_v1.json",
+      "path": "block_pilot/results_v1.json",
+      "query": {
+        "description": "`block_pilot/README.md`, `results_v1.json` and `independent_check_v1.json`, host FP64 block and structural-memory comparisons."
+      }
+    },
+    {
+      "id": "L3_3",
+      "label": "L3: block_pilot/independent_check_v1.json",
+      "path": "block_pilot/independent_check_v1.json",
+      "query": {
+        "description": "`block_pilot/README.md`, `results_v1.json` and `independent_check_v1.json`, host FP64 block and structural-memory comparisons."
+      }
+    },
+    {
+      "id": "L4_1",
+      "label": "L4: workload_pilot/pilot_results_v1.json",
+      "path": "workload_pilot/pilot_results_v1.json",
+      "query": {
+        "description": "`workload_pilot/pilot_results_v1.json`, CHO105 trajectory, structural reuse, and warm-start screening."
+      }
+    },
+    {
+      "id": "L5_1",
+      "label": "L5: polynomial_results_v2.json",
+      "path": "polynomial_results_v2.json",
+      "query": {
+        "description": "`polynomial_results_v2.json` and `independent_pilot_review.md`, recurrence, causal-bound failure, exact application accounting, and audit limitations. The failed version-one output and failure explanation are preserved separately."
+      }
+    },
+    {
+      "id": "L5_2",
+      "label": "L5: independent_pilot_review.md",
+      "path": "independent_pilot_review.md",
+      "query": {
+        "description": "`polynomial_results_v2.json` and `independent_pilot_review.md`, recurrence, causal-bound failure, exact application accounting, and audit limitations. The failed version-one output and failure explanation are preserved separately."
+      }
+    },
+    {
+      "id": "L6_1",
+      "label": "L6: water_polynomial_results_v1.json",
+      "path": "water_polynomial_results_v1.json",
+      "query": {
+        "description": "`water_polynomial_results_v1.json`, larger-water auxiliary-residual and operator-count screen. No charge-trajectory or device qualification."
+      }
+    },
+    {
+      "id": "L7_1",
+      "label": "L7: workload_pilot/legacy_review.md",
+      "path": "workload_pilot/legacy_review.md",
+      "query": {
+        "description": "`workload_pilot/legacy_review.md`, bounded review of the preserved coordinated-packing formal assets and their current limitations."
+      }
+    },
+    {
+      "id": "L8_1",
+      "label": "L8: block_pilot/STRENGTH_CONTROL.md",
+      "path": "block_pilot/STRENGTH_CONTROL.md",
+      "query": {
+        "description": "`block_pilot/STRENGTH_CONTROL.md` and `strength_control_results_v1.json`, standard strength-greedy grouping falsification control, including true residuals and tighter-tolerance sensitivity."
+      }
+    },
+    {
+      "id": "L8_2",
+      "label": "L8: block_pilot/strength_control_results_v1.json",
+      "path": "block_pilot/strength_control_results_v1.json",
+      "query": {
+        "description": "`block_pilot/STRENGTH_CONTROL.md` and `strength_control_results_v1.json`, standard strength-greedy grouping falsification control, including true residuals and tighter-tolerance sensitivity."
+      }
+    },
+    {
+      "id": "pilot_comparison",
+      "label": "Reviewed CPU block and strength-group controls",
+      "path": "output/pilot_chart_query.sql",
+      "query": {
+        "engine": "SQLite JSON1",
+        "language": "sql",
+        "sql": "WITH base_records AS (\n  SELECT CAST(r.key AS INTEGER) + 1 AS rank, r.value AS record,\n    json_extract(d.body, '$.rtol') AS tolerance,\n    json_extract(d.body, '$.matrix_shape[0]') AS matrix_rows,\n    json_extract(d.body, '$.matrix_nnz') AS matrix_nnz,\n    d.source_file AS source_file\n  FROM original_json_documents d, json_each(d.body, '$.records') r\n  WHERE d.source_file = 'block_pilot/results_v1.json'\n), baseline AS (\n  SELECT CASE json_extract(record, '$.ordering')\n      WHEN 'identity' THEN 'Input order' ELSE 'Coordinate Morton' END AS ordering,\n    json_extract(record, '$.preconditioner.block_size') AS block_size,\n    rank, tolerance, matrix_rows, matrix_nnz, source_file, s.value AS solve,\n    COALESCE(json_extract(record, '$.six_rows_per_owner_alternative'),\n             json_extract(record, '$.ownership')) AS ownership\n  FROM base_records, json_each(record, '$.solves') s\n), selected AS (\n  SELECT ordering || ', b=' || block_size AS configuration, rank AS order_rank,\n    ordering, block_size,\n    CASE json_extract(solve, '$.rhs') WHEN 'b_s' THEN '-chi' ELSE 'ones' END AS right_hand_side,\n    json_extract(solve, '$.iterations') AS iterations,\n    json_extract(solve, '$.true_relative_residual') AS true_relative_residual,\n    tolerance, 'FP64 CPU' AS precision, 'zero' AS initial_guess,\n    matrix_rows, matrix_nnz,\n    json_extract(ownership, '$.owners') AS logical_owners_structural,\n    json_extract(ownership, '$.rows_per_owner') AS rows_per_owner_structural,\n    json_extract(ownership, '$.unique_remote_inputs_total') AS total_remote_inputs_structural,\n    json_extract(ownership, '$.unique_remote_inputs_max') AS worst_owner_remote_inputs_structural,\n    source_file\n  FROM baseline\n  UNION ALL\n  SELECT 'Strength groups, b=6', 9, 'Strength groups, centroid Morton', 6,\n    CASE json_extract(s.value, '$.rhs') WHEN 'b_s' THEN '-chi' ELSE 'ones' END,\n    json_extract(s.value, '$.iterations'), json_extract(s.value, '$.true_relative_residual'),\n    json_extract(s.value, '$.tolerance'), 'FP64 CPU', 'zero',\n    (SELECT json_extract(body, '$.matrix_shape[0]') FROM original_json_documents WHERE source_file = 'block_pilot/results_v1.json'),\n    (SELECT json_extract(body, '$.matrix_nnz') FROM original_json_documents WHERE source_file = 'block_pilot/results_v1.json'),\n    json_extract(r.value, '$.ownership.owners'),\n    json_extract(r.value, '$.ownership.rows_per_owner'),\n    json_extract(r.value, '$.ownership.unique_remote_inputs_total'),\n    json_extract(r.value, '$.ownership.unique_remote_inputs_max'), d.source_file\n  FROM original_json_documents d, json_each(d.body, '$.records') r, json_each(r.value, '$.solves') s\n  WHERE d.source_file = 'block_pilot/strength_control_results_v1.json'\n    AND json_extract(r.value, '$.ordering') = 'strength_greedy_centroid_morton'\n    AND json_extract(r.value, '$.block_size') = 6\n    AND json_extract(s.value, '$.tolerance') = 0.000005\n)\nSELECT * FROM selected ORDER BY order_rank, right_hand_side",
+        "description": "Eight block-pilot configurations plus the six-row strength-greedy centroid-Morton configuration. Each right-hand side was independently solved and checked. Source files: block_pilot/results_v1.json and block_pilot/strength_control_results_v1.json.",
+        "tables_used": [
+          "main.original_json_documents"
+        ],
+        "filters": [
+          "Water3000 source-faithful reconstruction candidate",
+          "Zero starts; CPU FP64; true relative residual <= 5e-6",
+          "Strength control restricted to centroid-Morton block size 6 at tolerance 5e-6"
+        ],
+        "metric_definitions": {
+          "iterations": "SciPy CG callback count for an individually solved RHS, with independent true relative residual check; no device time or full-solver latency."
+        }
+      }
+    },
+    {
+      "id": "table_source_1",
+      "label": "Research note, table 1",
+      "path": "Research_Direction.md",
+      "query": {
+        "engine": "SQLite JSON1",
+        "language": "sql",
+        "sql": "WITH RECURSIVE lines(line_number, line, rest) AS (\n  SELECT 0, '', markdown || char(10) FROM original_markdown_fragments\n  WHERE source_file='Research_Direction.md' AND table_number=1\n  UNION ALL\n  SELECT line_number+1, substr(rest,1,instr(rest,char(10))-1),\n    substr(rest,instr(rest,char(10))+1) FROM lines WHERE rest<>''\n), cells(line_number, column_number, cell, rest) AS (\n  SELECT line_number,0,'',trim(trim(line),'|') || '|' FROM lines WHERE line_number>2 AND line<>''\n  UNION ALL\n  SELECT line_number,column_number+1,trim(substr(rest,1,instr(rest,'|')-1)),\n    substr(rest,instr(rest,'|')+1) FROM cells WHERE rest<>''\n)\nSELECT line_number-2 AS row_order,\n       MAX(CASE WHEN column_number=1 THEN cell END) AS c0,\n       MAX(CASE WHEN column_number=2 THEN cell END) AS c1,\n       MAX(CASE WHEN column_number=3 THEN cell END) AS c2,\n       MAX(CASE WHEN column_number=4 THEN cell END) AS c3\nFROM cells WHERE column_number>0 GROUP BY line_number ORDER BY line_number",
+        "description": "Verbatim table cells extracted from the preserved research note. Original underlying evidence and literature references remain in the adjacent narrative and full bibliography. No values were recalculated during packaging.",
+        "tables_used": [
+          "main.original_markdown_fragments"
+        ],
+        "filters": [
+          "Source: Research_Direction.md; original table 1"
+        ]
+      }
+    },
+    {
+      "id": "table_source_2",
+      "label": "Research note, table 2",
+      "path": "Research_Direction.md",
+      "query": {
+        "engine": "SQLite JSON1",
+        "language": "sql",
+        "sql": "WITH RECURSIVE lines(line_number, line, rest) AS (\n  SELECT 0, '', markdown || char(10) FROM original_markdown_fragments\n  WHERE source_file='Research_Direction.md' AND table_number=2\n  UNION ALL\n  SELECT line_number+1, substr(rest,1,instr(rest,char(10))-1),\n    substr(rest,instr(rest,char(10))+1) FROM lines WHERE rest<>''\n), cells(line_number, column_number, cell, rest) AS (\n  SELECT line_number,0,'',trim(trim(line),'|') || '|' FROM lines WHERE line_number>2 AND line<>''\n  UNION ALL\n  SELECT line_number,column_number+1,trim(substr(rest,1,instr(rest,'|')-1)),\n    substr(rest,instr(rest,'|')+1) FROM cells WHERE rest<>''\n)\nSELECT line_number-2 AS row_order,\n       MAX(CASE WHEN column_number=1 THEN cell END) AS c0,\n       MAX(CASE WHEN column_number=2 THEN cell END) AS c1,\n       MAX(CASE WHEN column_number=3 THEN cell END) AS c2,\n       MAX(CASE WHEN column_number=4 THEN cell END) AS c3,\n       MAX(CASE WHEN column_number=5 THEN cell END) AS c4,\n       MAX(CASE WHEN column_number=6 THEN cell END) AS c5\nFROM cells WHERE column_number>0 GROUP BY line_number ORDER BY line_number",
+        "description": "Verbatim table cells extracted from the preserved research note. Original underlying evidence and literature references remain in the adjacent narrative and full bibliography. No values were recalculated during packaging.",
+        "tables_used": [
+          "main.original_markdown_fragments"
+        ],
+        "filters": [
+          "Source: Research_Direction.md; original table 2"
+        ]
+      }
+    },
+    {
+      "id": "table_source_3",
+      "label": "Research note, table 3",
+      "path": "Research_Direction.md",
+      "query": {
+        "engine": "SQLite JSON1",
+        "language": "sql",
+        "sql": "WITH RECURSIVE lines(line_number, line, rest) AS (\n  SELECT 0, '', markdown || char(10) FROM original_markdown_fragments\n  WHERE source_file='Research_Direction.md' AND table_number=3\n  UNION ALL\n  SELECT line_number+1, substr(rest,1,instr(rest,char(10))-1),\n    substr(rest,instr(rest,char(10))+1) FROM lines WHERE rest<>''\n), cells(line_number, column_number, cell, rest) AS (\n  SELECT line_number,0,'',trim(trim(line),'|') || '|' FROM lines WHERE line_number>2 AND line<>''\n  UNION ALL\n  SELECT line_number,column_number+1,trim(substr(rest,1,instr(rest,'|')-1)),\n    substr(rest,instr(rest,'|')+1) FROM cells WHERE rest<>''\n)\nSELECT line_number-2 AS row_order,\n       MAX(CASE WHEN column_number=1 THEN cell END) AS c0,\n       MAX(CASE WHEN column_number=2 THEN cell END) AS c1,\n       MAX(CASE WHEN column_number=3 THEN cell END) AS c2\nFROM cells WHERE column_number>0 GROUP BY line_number ORDER BY line_number",
+        "description": "Verbatim table cells extracted from the preserved research note. Original underlying evidence and literature references remain in the adjacent narrative and full bibliography. No values were recalculated during packaging.",
+        "tables_used": [
+          "main.original_markdown_fragments"
+        ],
+        "filters": [
+          "Source: Research_Direction.md; original table 3"
+        ]
+      }
+    }
+  ]
+}

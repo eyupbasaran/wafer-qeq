@@ -1,0 +1,117 @@
+{
+  "abi_version": 5,
+  "changes_from_diagnostic": [
+    {
+      "count": 1,
+      "new": "// L3 full-row 1D resident P2 solver, ABI version 5. One cold solve, at most 200 updates.",
+      "old": "// L3 full-row 1D three-H checkpoint/restart diagnostic, ABI version 4. Not a full solve."
+    },
+    {
+      "count": 1,
+      "new": "// One external start; period16/recursive/cap checkpoints; at most 400 mode0 H calls.",
+      "old": "// One external start; forced checkpoint after update1; at most three mode0 H calls."
+    },
+    {
+      "count": 1,
+      "new": "const PILOT_MAX_H: u32 = 400;",
+      "old": "const PILOT_MAX_H: u32 = 3;"
+    },
+    {
+      "count": 1,
+      "new": "// reason: 1 online candidate (independent audit required); 2 cap; 3 error; 4 zero-RHS failure.",
+      "old": "// reason: 1 probe not exercised (checkpoint accepted); 2 cap; 3 error; 4 zero-RHS failure; 5 probe complete."
+    },
+    {
+      "count": 1,
+      "new": "var pilot_vectors = @zeros([12]u32); // terminal q[3], fresh r[3], last p[3], projected gradient[3]",
+      "old": "var pilot_vectors = @zeros([12]u32); // checkpoint q[3], fresh r[3], restarted p[3], next Hp[3]"
+    },
+    {
+      "count": 1,
+      "new": "// Scalars retain their last writes: den,d,rho,Hq_mean1,eta,qsum,qL1,xi,Hq_mean2,last_s9,last_s10,last_s11.",
+      "old": "// Terminal probe: den,d,rho,Hq_mean1,checkpoint_eta,qsum,qL1,xi,Hq_mean2,prec_c,p_mean1,p_mean2"
+    },
+    {
+      "count": 1,
+      "new": "var pilot_snapshots = @zeros([9]u32); // first Hp[3], last q before checkpoint P2[3], last raw checkpoint Hq[3]",
+      "old": "var pilot_snapshots = @zeros([9]u32); // first Hp[3], pre-checkpoint-P2 q[3], raw checkpoint Hq[3]"
+    },
+    {
+      "count": 1,
+      "new": "",
+      "old": "        if (epoch == 3) { pilot_finish(5); return; }\n"
+    },
+    {
+      "count": 1,
+      "new": "total < 1.0 or total > 4.0",
+      "old": "total < 1.0 or total > 5.0"
+    },
+    {
+      "count": 1,
+      "new": "        if (pilot_status[5] % 16 == 0) { trigger |= 1; }",
+      "old": "        if (pilot_status[5] == 1) { trigger |= 16; }"
+    },
+    {
+      "count": 1,
+      "new": "pilot_status[23] = 5;",
+      "old": "pilot_status[23] = 4;"
+    }
+  ],
+  "checkpoint_projection_passes": 2,
+  "external_starts_max": 1,
+  "files": {
+    "changes-from-ABI4.diff": {
+      "bytes": 5984,
+      "sha256": "43d1d745450aae9da0180fcbd02b3be2e3f5994c08d7b271e538b72a6bcd8d92"
+    },
+    "changes-from-standalone.diff": {
+      "bytes": 26612,
+      "sha256": "3df404c332db573b407fe36b7213882c78478faeda7dbda56c3156e5b7386037"
+    },
+    "kernel.csl": {
+      "bytes": 30312,
+      "sha256": "27a2293de455b5f502927634ae516ecf531663f13f7d119caa3d2c1b717d4734"
+    },
+    "layout.csl": {
+      "bytes": 215481,
+      "sha256": "28df808f9fa738066ba59761d686c138e27941ae13116218af6294ed0d3160d1"
+    },
+    "solver_math.csl": {
+      "bytes": 18812,
+      "sha256": "1db7276b20b33713855701f14a36e3aa229a8d06588d4f220eab28ce4cc21b61"
+    }
+  },
+  "fit_proven": false,
+  "fixed_matrix_and_routes_preserved": true,
+  "generator": {
+    "bytes": 7831,
+    "sha256": "90c3d525d2d0fe99decea6cf22567b482700e579177b13100c75d287aef384f8"
+  },
+  "initial_projection_passes": 2,
+  "inner_policy_matches_existing_P1_host_controls": false,
+  "mathematical_algorithm_changed": false,
+  "maximum_H_calls": 400,
+  "maximum_completed_updates": 200,
+  "native_execution": false,
+  "native_fullsolve_accepted": false,
+  "neutrality": 5.960464477539063e-08,
+  "offline_charge_max": 1e-06,
+  "offline_residual": 1e-06,
+  "online_relative_residual": 5e-07,
+  "operator_parent_manifest_sha256": "3f75ffd76a38a3afec74a645707a559e56523c1ccf3d204736199daa55a6ac98",
+  "performance_claimed": false,
+  "period": 16,
+  "physical_mode": 0,
+  "pilot_abi4_parent_manifest_sha256": "2435ff6bdd22f879898858202e29881c215f31f26566a7b99e63d1af47ef68c0",
+  "residual_projection_passes": 2,
+  "review_required_before_candidate_generation": true,
+  "search_projection_passes": 2,
+  "source_candidate_generated": false,
+  "status": "PASS_LOCAL_FULL_P2_SOURCE_PREVIEW_ONLY",
+  "tests": {
+    "bytes": 451,
+    "sha256": "dedd1af153c9270d4f328d43120a805dfe36543fcbd003d4a79ae95ebab25e58"
+  },
+  "three_H_preview_sha256": "5ca2b9228e21b4c1c48ceb72a02f5d91bde1e16bad18559218a613ddbfd0eb94",
+  "zero_rhs_checkpoint_H_calls": 1
+}

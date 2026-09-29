@@ -1,0 +1,121 @@
+test_authentication_stops_on_first_bad_pin (__main__.Tests.test_authentication_stops_on_first_bad_pin) ... ERROR
+test_cpu_wall_and_absolute_cutoff_fail_closed (__main__.Tests.test_cpu_wall_and_absolute_cutoff_fail_closed) ... ok
+test_exact_prior_import_and_resident_accounting (__main__.Tests.test_exact_prior_import_and_resident_accounting) ... ok
+test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) ... 
+  test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=True) ... ERROR
+  test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=-1) ... ERROR
+  test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=30.0) ... ERROR
+  test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=nan) ... ERROR
+  test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=inf) ... ERROR
+  test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v='1') ... ERROR
+test_no_clobber_and_no_source_access_on_existing_output (__main__.Tests.test_no_clobber_and_no_source_access_on_existing_output) ... ok
+test_pin_failure_preserves_partial_evidence_without_loading_arrays (__main__.Tests.test_pin_failure_preserves_partial_evidence_without_loading_arrays) ... ok
+test_predeclared_counts_steps_and_no_h64_producer (__main__.Tests.test_predeclared_counts_steps_and_no_h64_producer) ... ok
+test_sampled_memory_and_output_limits (__main__.Tests.test_sampled_memory_and_output_limits) ... ok
+
+======================================================================
+ERROR: test_authentication_stops_on_first_bad_pin (__main__.Tests.test_authentication_stops_on_first_bad_pin)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 91, in test_authentication_stops_on_first_bad_pin
+    m.authenticate(g)
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\evaluate.py", line 125, in authenticate
+    require(actual == expected, 'Source hash mismatch: '+name)
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\model.py", line 8, in require
+    raise ValueError(message)
+ValueError: Source hash mismatch: b
+
+======================================================================
+ERROR: test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 53, in test_invalid_priors_rejected_before_source_access
+    self.guard(v, 0.)
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 36, in guard
+    return m.Guard(pw, pc, self.base/'output', wall=lambda:self.wall,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\evaluate.py", line 84, in __init__
+    require(all(type(v) in (int, float) and math.isfinite(v) and 0 <= v < CAP
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\model.py", line 8, in require
+    raise ValueError(message)
+ValueError: Finite nonnegative prior aggregate below cap
+
+======================================================================
+ERROR: test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=-1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 53, in test_invalid_priors_rejected_before_source_access
+    self.guard(v, 0.)
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 36, in guard
+    return m.Guard(pw, pc, self.base/'output', wall=lambda:self.wall,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\evaluate.py", line 84, in __init__
+    require(all(type(v) in (int, float) and math.isfinite(v) and 0 <= v < CAP
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\model.py", line 8, in require
+    raise ValueError(message)
+ValueError: Finite nonnegative prior aggregate below cap
+
+======================================================================
+ERROR: test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=30.0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 53, in test_invalid_priors_rejected_before_source_access
+    self.guard(v, 0.)
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 36, in guard
+    return m.Guard(pw, pc, self.base/'output', wall=lambda:self.wall,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\evaluate.py", line 84, in __init__
+    require(all(type(v) in (int, float) and math.isfinite(v) and 0 <= v < CAP
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\model.py", line 8, in require
+    raise ValueError(message)
+ValueError: Finite nonnegative prior aggregate below cap
+
+======================================================================
+ERROR: test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=nan)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 53, in test_invalid_priors_rejected_before_source_access
+    self.guard(v, 0.)
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 36, in guard
+    return m.Guard(pw, pc, self.base/'output', wall=lambda:self.wall,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\evaluate.py", line 84, in __init__
+    require(all(type(v) in (int, float) and math.isfinite(v) and 0 <= v < CAP
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\model.py", line 8, in require
+    raise ValueError(message)
+ValueError: Finite nonnegative prior aggregate below cap
+
+======================================================================
+ERROR: test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=inf)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 53, in test_invalid_priors_rejected_before_source_access
+    self.guard(v, 0.)
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 36, in guard
+    return m.Guard(pw, pc, self.base/'output', wall=lambda:self.wall,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\evaluate.py", line 84, in __init__
+    require(all(type(v) in (int, float) and math.isfinite(v) and 0 <= v < CAP
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\model.py", line 8, in require
+    raise ValueError(message)
+ValueError: Finite nonnegative prior aggregate below cap
+
+======================================================================
+ERROR: test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v='1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 53, in test_invalid_priors_rejected_before_source_access
+    self.guard(v, 0.)
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\review\harness-v1\test_harness.py", line 36, in guard
+    return m.Guard(pw, pc, self.base/'output', wall=lambda:self.wall,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\evaluate.py", line 84, in __init__
+    require(all(type(v) in (int, float) and math.isfinite(v) and 0 <= v < CAP
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\native_checkpoint_association_v1\model.py", line 8, in require
+    raise ValueError(message)
+ValueError: Finite nonnegative prior aggregate below cap
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.014s
+
+FAILED (errors=7)

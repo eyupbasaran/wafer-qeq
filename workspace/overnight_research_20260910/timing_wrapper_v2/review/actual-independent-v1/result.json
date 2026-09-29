@@ -1,0 +1,2173 @@
+{
+  "status": "PASS_INDEPENDENT_ACTUAL_TINY_TIMING_WRAPPER",
+  "package_identity": {
+    "bytes": 25142,
+    "sha256": "eafbae11638f76b66bb0f1f643df27bebdf83a9492344630c710091e75c0f222"
+  },
+  "retrieval_files_verified": 70,
+  "bounded_returned_bytes": 634847,
+  "excluded_metadata_only": [],
+  "raw_arrays": 18,
+  "raw_words": 312,
+  "epochs": [
+    {
+      "epoch": 1,
+      "add_steps": 0,
+      "timestamp_words": [
+        633,
+        0,
+        0,
+        1998,
+        0,
+        0
+      ],
+      "root_start": 633,
+      "root_end": 1998,
+      "reference_interval_cycles": 1365
+    },
+    {
+      "epoch": 2,
+      "add_steps": 16,
+      "timestamp_words": [
+        633,
+        0,
+        0,
+        2030,
+        0,
+        0
+      ],
+      "root_start": 633,
+      "root_end": 2030,
+      "reference_interval_cycles": 1397
+    },
+    {
+      "epoch": 3,
+      "add_steps": 0,
+      "timestamp_words": [
+        633,
+        0,
+        0,
+        1998,
+        0,
+        0
+      ],
+      "root_start": 633,
+      "root_end": 1998,
+      "reference_interval_cycles": 1365
+    }
+  ],
+  "host_stage_records": 48,
+  "compile_status": {
+    "args": [
+      "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+      "-B",
+      "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc",
+      "--arch=wse3",
+      "./layout_timing.csl",
+      "--params=width:2,height:2",
+      "--fabric-dims=9,4",
+      "--fabric-offsets=4,1",
+      "-o",
+      "/home/ubuntu/qeq-timing-wrapper-20260910-v2/build",
+      "--memcpy",
+      "--channels",
+      "1",
+      "--width-west-buf=0",
+      "--width-east-buf=0"
+    ],
+    "returncode": 0,
+    "timeout": false,
+    "trace_limit_exceeded": false,
+    "trace_limit_bytes": 16777216,
+    "trace_limit_scope": "Sampled termination threshold, not a hard disk quota; shutdown may overshoot",
+    "monitor_error": null,
+    "termination_error": null,
+    "trace_inventory_error": null,
+    "wall_seconds": 3.5246455669403076,
+    "scope": "orchestration duration; not device performance"
+  },
+  "runtime_status": {
+    "args": [
+      "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+      "-B",
+      "/home/ubuntu/qeq-timing-wrapper-20260910-v2/simulator_driver.py",
+      "--build",
+      "/home/ubuntu/qeq-timing-wrapper-20260910-v2/build",
+      "--width",
+      "2",
+      "--height",
+      "2",
+      "--output",
+      "/home/ubuntu/qeq-timing-wrapper-20260910-v2/runtime-output"
+    ],
+    "returncode": 0,
+    "timeout": false,
+    "trace_limit_exceeded": false,
+    "trace_limit_bytes": 16777216,
+    "trace_limit_scope": "Sampled termination threshold, not a hard disk quota; shutdown may overshoot",
+    "monitor_error": null,
+    "termination_error": null,
+    "trace_inventory_error": null,
+    "wall_seconds": 2.715280771255493,
+    "scope": "orchestration duration; not device performance"
+  },
+  "trace_state": {
+    "directory_exists": false,
+    "files": [],
+    "total_bytes": 0
+  },
+  "images": [
+    {
+      "file": "build/bin/out_0_0.elf",
+      "category": "compute",
+      "sha256": "ea6619338acb8aa9a2b74905daeefebe7e135109ac765f6900d277d73743c3da",
+      "sections": [
+        {
+          "name": ".data.lo",
+          "address": 0,
+          "bytes": 88
+        },
+        {
+          "name": ".text",
+          "address": 88,
+          "bytes": 6576
+        },
+        {
+          "name": ".data",
+          "address": 6664,
+          "bytes": 88
+        },
+        {
+          "name": ".bss",
+          "address": 6752,
+          "bytes": 440
+        },
+        {
+          "name": ".task_table",
+          "address": 7200,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 16
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 14
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 19,
+      "low_memory_end": 8224,
+      "maximum_low_load_end": 8224,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 15,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574
+      ]
+    },
+    {
+      "file": "build/bin/out_1_0.elf",
+      "category": "compute",
+      "sha256": "e4645a4080d674b8d30398debd3fd5eec43a69f7f2a19851675d8068d5c8e751",
+      "sections": [
+        {
+          "name": ".data.lo",
+          "address": 0,
+          "bytes": 88
+        },
+        {
+          "name": ".text",
+          "address": 88,
+          "bytes": 6748
+        },
+        {
+          "name": ".data",
+          "address": 6836,
+          "bytes": 88
+        },
+        {
+          "name": ".bss",
+          "address": 6924,
+          "bytes": 452
+        },
+        {
+          "name": ".task_table",
+          "address": 7376,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 16
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 14
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 19,
+      "low_memory_end": 8400,
+      "maximum_low_load_end": 8400,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 15,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574
+      ]
+    },
+    {
+      "file": "build/bin/out_2_0.elf",
+      "category": "compute",
+      "sha256": "489e2a1eff6ae4e01c4090ec01cb9fb4896a08481c49a377e95b1e2504e39de5",
+      "sections": [
+        {
+          "name": ".data.lo",
+          "address": 0,
+          "bytes": 88
+        },
+        {
+          "name": ".text",
+          "address": 88,
+          "bytes": 6748
+        },
+        {
+          "name": ".data",
+          "address": 6836,
+          "bytes": 88
+        },
+        {
+          "name": ".bss",
+          "address": 6924,
+          "bytes": 452
+        },
+        {
+          "name": ".task_table",
+          "address": 7376,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 16
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 14
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 19,
+      "low_memory_end": 8400,
+      "maximum_low_load_end": 8400,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 15,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574
+      ]
+    },
+    {
+      "file": "build/bin/out_3_0.elf",
+      "category": "compute",
+      "sha256": "b9f2ed54016f1e763bf4ed3f3cf963a94c2d82af9d98268b69dd74ad7fcad4c9",
+      "sections": [
+        {
+          "name": ".data.lo",
+          "address": 0,
+          "bytes": 80
+        },
+        {
+          "name": ".text",
+          "address": 80,
+          "bytes": 6836
+        },
+        {
+          "name": ".data",
+          "address": 6916,
+          "bytes": 84
+        },
+        {
+          "name": ".bss",
+          "address": 7000,
+          "bytes": 460
+        },
+        {
+          "name": ".task_table",
+          "address": 7472,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 16
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 14
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 19,
+      "low_memory_end": 8496,
+      "maximum_low_load_end": 8496,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 15,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574
+      ]
+    },
+    {
+      "file": "build/east/bin/out_0_0.elf",
+      "category": "memcpy_or_io_program",
+      "sha256": "9b94276299d05caf27866fabde1cdc191318080a42232830f0aabf7226d11adf",
+      "sections": [
+        {
+          "name": ".data.lo",
+          "address": 0,
+          "bytes": 48
+        },
+        {
+          "name": ".text",
+          "address": 48,
+          "bytes": 712
+        },
+        {
+          "name": ".data",
+          "address": 760,
+          "bytes": 20
+        },
+        {
+          "name": ".bss",
+          "address": 784,
+          "bytes": 32822
+        },
+        {
+          "name": ".task_table",
+          "address": 33616,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".s1ds",
+          "address": 64800,
+          "bytes": 8
+        },
+        {
+          "name": ".dds",
+          "address": 64928,
+          "bytes": 8
+        },
+        {
+          "name": ".xds",
+          "address": 64128,
+          "bytes": 8
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 12
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 4
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 22,
+      "low_memory_end": 34640,
+      "maximum_low_load_end": 34640,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 18,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64128,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574,
+        64800,
+        64928
+      ]
+    },
+    {
+      "file": "build/east/bin/out_1_0.elf",
+      "category": "memcpy_or_io_program",
+      "sha256": "16e6db5e760b71af4a3c82a208cf55854af80df54d8b338b061e153f783a800b",
+      "sections": [
+        {
+          "name": ".data.lo",
+          "address": 0,
+          "bytes": 48
+        },
+        {
+          "name": ".text",
+          "address": 48,
+          "bytes": 712
+        },
+        {
+          "name": ".data",
+          "address": 760,
+          "bytes": 20
+        },
+        {
+          "name": ".bss",
+          "address": 784,
+          "bytes": 32822
+        },
+        {
+          "name": ".task_table",
+          "address": 33616,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".s1ds",
+          "address": 64800,
+          "bytes": 8
+        },
+        {
+          "name": ".dds",
+          "address": 64928,
+          "bytes": 8
+        },
+        {
+          "name": ".xds",
+          "address": 64128,
+          "bytes": 8
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 12
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 4
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 22,
+      "low_memory_end": 34640,
+      "maximum_low_load_end": 34640,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 18,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64128,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574,
+        64800,
+        64928
+      ]
+    },
+    {
+      "file": "build/east/bin/out_2_0.elf",
+      "category": "memcpy_or_io_program",
+      "sha256": "6c5ae64be8f3ed6c55a31aa75d8d6ba8957a803d375eb36a6dc681746644e992",
+      "sections": [
+        {
+          "name": ".text",
+          "address": 0,
+          "bytes": 52
+        },
+        {
+          "name": ".task_table",
+          "address": 64,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 4
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 6
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 19,
+      "low_memory_end": 1088,
+      "maximum_low_load_end": 1088,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 15,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574
+      ]
+    },
+    {
+      "file": "build/east/bin/out_3_0.elf",
+      "category": "memcpy_or_io_program",
+      "sha256": "75139edc97263118d0a98ac133c5365d6acd26baf6e6034e04e74316e2333113",
+      "sections": [
+        {
+          "name": ".data.lo",
+          "address": 0,
+          "bytes": 64
+        },
+        {
+          "name": ".text",
+          "address": 64,
+          "bytes": 508
+        },
+        {
+          "name": ".data",
+          "address": 572,
+          "bytes": 6
+        },
+        {
+          "name": ".bss",
+          "address": 580,
+          "bytes": 72
+        },
+        {
+          "name": ".task_table",
+          "address": 656,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 8
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 10
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 19,
+      "low_memory_end": 1680,
+      "maximum_low_load_end": 1680,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 15,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574
+      ]
+    },
+    {
+      "file": "build/generated/coord.elf",
+      "category": "generated_configuration_or_initialization",
+      "sha256": "a4fb4f74663f689b78e6693120fd0858fa59310608f81b75f32716ab2698603c",
+      "sections": [],
+      "excluded_high_allocated_sections": [],
+      "program_header_count": 14,
+      "low_memory_end": null,
+      "maximum_low_load_end": null,
+      "byte_compatible_low_load_overlap_pairs": 0,
+      "distinct_low_load_destination_tokens": 0,
+      "high_load_segment_count": 13,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63626,
+        63628
+      ]
+    },
+    {
+      "file": "build/generated/default.elf",
+      "category": "generated_configuration_or_initialization",
+      "sha256": "c54f29292b8c02e7b06ab679bc4bd91639dde429ad8e49bea106a0c05f716703",
+      "sections": [],
+      "excluded_high_allocated_sections": [],
+      "program_header_count": 26,
+      "low_memory_end": null,
+      "maximum_low_load_end": 49152,
+      "byte_compatible_low_load_overlap_pairs": 0,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 24,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        62464,
+        62976,
+        63040,
+        63104,
+        63232,
+        63266,
+        63360,
+        63426,
+        63488,
+        63624,
+        63744,
+        64032,
+        64096,
+        64128,
+        64256,
+        64416,
+        64514,
+        64520,
+        64536,
+        64572,
+        64584,
+        64608,
+        64616,
+        64640
+      ]
+    },
+    {
+      "file": "build/generated/MEMCPY_XY_ROUTES.elf",
+      "category": "generated_configuration_or_initialization",
+      "sha256": "25ccab43c347aca5e3ef5bc7741be8653fac2a0743e8ee4de2bc3c2953b83155",
+      "sections": [],
+      "excluded_high_allocated_sections": [],
+      "program_header_count": 6,
+      "low_memory_end": null,
+      "maximum_low_load_end": null,
+      "byte_compatible_low_load_overlap_pairs": 0,
+      "distinct_low_load_destination_tokens": 0,
+      "high_load_segment_count": 5,
+      "high_load_file_size_exceeds_memory_count": 1,
+      "high_load_virtual_addresses": [
+        63488,
+        63498
+      ]
+    },
+    {
+      "file": "build/west/bin/out_0_0.elf",
+      "category": "memcpy_or_io_program",
+      "sha256": "0c92c6eab1339894363c0c6a9afa1624363dc6f456f589c80275890de0cb2e1d",
+      "sections": [
+        {
+          "name": ".data.lo",
+          "address": 0,
+          "bytes": 16
+        },
+        {
+          "name": ".text",
+          "address": 16,
+          "bytes": 780
+        },
+        {
+          "name": ".data",
+          "address": 796,
+          "bytes": 10
+        },
+        {
+          "name": ".bss",
+          "address": 808,
+          "bytes": 42
+        },
+        {
+          "name": ".task_table",
+          "address": 864,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 4
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 2
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 19,
+      "low_memory_end": 1888,
+      "maximum_low_load_end": 1888,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 15,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574
+      ]
+    },
+    {
+      "file": "build/west/bin/out_1_0.elf",
+      "category": "memcpy_or_io_program",
+      "sha256": "2445f3a29e39adc37237a22be5e361ee1c8a5e0a4e5828307c97a1dd256c9469",
+      "sections": [
+        {
+          "name": ".data.lo",
+          "address": 0,
+          "bytes": 16
+        },
+        {
+          "name": ".text",
+          "address": 16,
+          "bytes": 780
+        },
+        {
+          "name": ".data",
+          "address": 796,
+          "bytes": 10
+        },
+        {
+          "name": ".bss",
+          "address": 808,
+          "bytes": 42
+        },
+        {
+          "name": ".task_table",
+          "address": 864,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 4
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 2
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 19,
+      "low_memory_end": 1888,
+      "maximum_low_load_end": 1888,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 15,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574
+      ]
+    },
+    {
+      "file": "build/west/bin/out_2_0.elf",
+      "category": "memcpy_or_io_program",
+      "sha256": "d803501bdfe73c2cb4937a1c5cad3de32513f6c3e32b51a399d94cf5cdbc0ce4",
+      "sections": [
+        {
+          "name": ".data.lo",
+          "address": 0,
+          "bytes": 56
+        },
+        {
+          "name": ".text",
+          "address": 56,
+          "bytes": 472
+        },
+        {
+          "name": ".data",
+          "address": 528,
+          "bytes": 12
+        },
+        {
+          "name": ".bss",
+          "address": 540,
+          "bytes": 66
+        },
+        {
+          "name": ".task_table",
+          "address": 608,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 4
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 6
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 19,
+      "low_memory_end": 1632,
+      "maximum_low_load_end": 1632,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 15,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574
+      ]
+    },
+    {
+      "file": "build/west/bin/out_3_0.elf",
+      "category": "memcpy_or_io_program",
+      "sha256": "c408e8c8f9daf7333c8b7d3ebc3bdd814cd889c4d193db33e15661c9dba0d25c",
+      "sections": [
+        {
+          "name": ".task_table",
+          "address": 0,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 16,
+      "low_memory_end": 1024,
+      "maximum_low_load_end": 1024,
+      "byte_compatible_low_load_overlap_pairs": 0,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 13,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63488,
+        63744,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574
+      ]
+    },
+    {
+      "file": "build/west/bin/out_4_0.elf",
+      "category": "memcpy_or_io_program",
+      "sha256": "ad4c06f53bcd678c75dce5c042767ca44265820a1de76022462885ed9b7cfda2",
+      "sections": [
+        {
+          "name": ".data.lo",
+          "address": 0,
+          "bytes": 56
+        },
+        {
+          "name": ".memcpy_cfg",
+          "address": 56,
+          "bytes": 2
+        },
+        {
+          "name": ".text",
+          "address": 64,
+          "bytes": 960
+        },
+        {
+          "name": ".data",
+          "address": 1024,
+          "bytes": 28
+        },
+        {
+          "name": ".bss",
+          "address": 1056,
+          "bytes": 33864
+        },
+        {
+          "name": ".task_table",
+          "address": 34928,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".s1ds",
+          "address": 64800,
+          "bytes": 16
+        },
+        {
+          "name": ".dds",
+          "address": 64928,
+          "bytes": 16
+        },
+        {
+          "name": ".xds",
+          "address": 64128,
+          "bytes": 16
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 20
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 12
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 22,
+      "low_memory_end": 35952,
+      "maximum_low_load_end": 35952,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 18,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64128,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574,
+        64800,
+        64928
+      ]
+    },
+    {
+      "file": "build/west/bin/out_5_0.elf",
+      "category": "memcpy_or_io_program",
+      "sha256": "4c8237ef799dc0982a5f6c7ead03505de573660dcc0e5e5ffab2a37fb5b22af3",
+      "sections": [
+        {
+          "name": ".data.lo",
+          "address": 0,
+          "bytes": 56
+        },
+        {
+          "name": ".memcpy_cfg",
+          "address": 56,
+          "bytes": 2
+        },
+        {
+          "name": ".text",
+          "address": 64,
+          "bytes": 960
+        },
+        {
+          "name": ".data",
+          "address": 1024,
+          "bytes": 28
+        },
+        {
+          "name": ".bss",
+          "address": 1056,
+          "bytes": 33864
+        },
+        {
+          "name": ".task_table",
+          "address": 34928,
+          "bytes": 1024
+        }
+      ],
+      "excluded_high_allocated_sections": [
+        {
+          "name": ".entry_ival",
+          "address": 64572,
+          "bytes": 2
+        },
+        {
+          "name": ".fpcw",
+          "address": 64536,
+          "bytes": 2
+        },
+        {
+          "name": ".fscale",
+          "address": 64538,
+          "bytes": 2
+        },
+        {
+          "name": ".blocked_ival",
+          "address": 64520,
+          "bytes": 4
+        },
+        {
+          "name": ".active_ival",
+          "address": 64524,
+          "bytes": 4
+        },
+        {
+          "name": ".blocked_ut_ival",
+          "address": 64516,
+          "bytes": 4
+        },
+        {
+          "name": ".s1ds",
+          "address": 64800,
+          "bytes": 16
+        },
+        {
+          "name": ".dds",
+          "address": 64928,
+          "bytes": 16
+        },
+        {
+          "name": ".xds",
+          "address": 64128,
+          "bytes": 16
+        },
+        {
+          "name": ".fabric_routes",
+          "address": 63488,
+          "bytes": 48
+        },
+        {
+          "name": ".fabric_switches",
+          "address": 63744,
+          "bytes": 192
+        },
+        {
+          "name": ".ce_in_q",
+          "address": 63360,
+          "bytes": 20
+        },
+        {
+          "name": ".ce_out_q",
+          "address": 63232,
+          "bytes": 12
+        },
+        {
+          "name": ".prng_state",
+          "address": 64416,
+          "bytes": 16
+        },
+        {
+          "name": ".filters",
+          "address": 63104,
+          "bytes": 96
+        },
+        {
+          "name": ".user_cfg_0",
+          "address": 64528,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_1",
+          "address": 64530,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_2",
+          "address": 64548,
+          "bytes": 2
+        },
+        {
+          "name": ".user_cfg_3",
+          "address": 64574,
+          "bytes": 2
+        }
+      ],
+      "program_header_count": 22,
+      "low_memory_end": 35952,
+      "maximum_low_load_end": 35952,
+      "byte_compatible_low_load_overlap_pairs": 1,
+      "distinct_low_load_destination_tokens": 1,
+      "high_load_segment_count": 18,
+      "high_load_file_size_exceeds_memory_count": 0,
+      "high_load_virtual_addresses": [
+        63104,
+        63232,
+        63360,
+        63488,
+        63744,
+        64128,
+        64416,
+        64516,
+        64520,
+        64524,
+        64528,
+        64530,
+        64536,
+        64548,
+        64572,
+        64574,
+        64800,
+        64928
+      ]
+    }
+  ],
+  "compute_static_end_max": 8496,
+  "review_script_sha256": "361615f075f602d89c2485d5521fff0754419b2956fca6667075c4b007611b9f",
+  "caveats": [
+    "Standalone four-PE wrapper correctness only. Native/custom kernel composition remains unqualified.",
+    "The 32-cycle difference is specific to this tiny body, compiler and wrapper; it is not general addition cost or SpMV speedup.",
+    "Counters are from the same reference PE; no cross-PE clock synchronization or physical-clock conversion is asserted.",
+    "Static sections do not prove stack or complete solver residency.",
+    "V1 did not compile; this independent source review missed its not/! syntax. V2 contains only the reviewed three-negation device correction."
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "arithmetic_contract": "Diagonal seed unchanged; visit slots0..length-1 in ascending order. Each slot applies product_s+=value*vector[column], then product_t+=value*vector[N+column]. Same two accumulators, no reassociation or separate partial sums; odd tail visits exactly one remaining slot.",
+  "compile_parameter": {
+    "allowed": [
+      0,
+      1
+    ],
+    "default": 0,
+    "name": "UNROLL2",
+    "type": "i16"
+  },
+  "generated_sources": {
+    "layout_unroll2.csl": {
+      "bytes": 4094,
+      "sha256": "6703b02c38dad16ad772fb81a0ac7eb875af820d64c929283c29adad534a4503"
+    },
+    "pe_unroll2.csl": {
+      "bytes": 45158,
+      "sha256": "645e6dcc204b9405eee57fad6752b46c658c25638e98ec16d8256de11a63a084"
+    }
+  },
+  "generator_sha256": "f6a2d9caf0617c2021999a625cc0c67d18a4584703efe39442a832cdf9620f6b",
+  "input_sources": {
+    "layout_multirow_control.csl": {
+      "bytes": 3997,
+      "sha256": "6d95092fec3e7de1ebfe7854138cc4e6c13fb815ed80dd950d4285c176800cab"
+    },
+    "pe_multirow_control.csl": {
+      "bytes": 44269,
+      "sha256": "f0d11f33759857b43f7ff41e41541f3a245d365a74f7c58ec5e186c08ae325ea"
+    }
+  },
+  "operations": {
+    "layout_unroll2.csl": [
+      {
+        "label": "default baseline compile-time parameter",
+        "new": "param MAX_GATHER_RECORDS: i16;\nparam UNROLL2: i16 = 0;",
+        "old": "param MAX_GATHER_RECORDS: i16;"
+      },
+      {
+        "label": "layout parameter bounds",
+        "new": "layout {\n  @comptime_assert((UNROLL2 == 0) or (UNROLL2 == 1));",
+        "old": "layout {"
+      },
+      {
+        "label": "separate generated PE filename",
+        "new": "\"pe_unroll2.csl\"",
+        "old": "\"pe_multirow_control.csl\""
+      },
+      {
+        "label": "forward ablation parameter",
+        "new": "        .MAX_GATHER_RECORDS = MAX_GATHER_RECORDS,\n        .UNROLL2 = UNROLL2,",
+        "old": "        .MAX_GATHER_RECORDS = MAX_GATHER_RECORDS,"
+      }
+    ],
+    "pe_unroll2.csl": [
+      {
+        "label": "required compile-time ablation parameter",
+        "new": "param MAX_GATHER_RECORDS: i16;\nparam UNROLL2: i16;",
+        "old": "param MAX_GATHER_RECORDS: i16;"
+      },
+      {
+        "label": "PE parameter bounds",
+        "new": "comptime {\n  @comptime_assert((UNROLL2 == 0) or (UNROLL2 == 1));\n",
+        "old": "comptime {\n"
+      },
+      {
+        "label": "two sequential ELL slots and odd tail; original else loop",
+        "new": "    if (UNROLL2 == 1) {\n      while (slot + 1 < local_length) : (slot += 2) {\n        const column0: i16 = @as(i16, columns[ell_base + slot]);\n        const value0: f32 = values[ell_base + slot];\n        product_s += value0 * vector[column0];\n        product_t += value0 * vector[N + column0];\n        const column1: i16 = @as(i16, columns[ell_base + slot + 1]);\n        const value1: f32 = values[ell_base + slot + 1];\n        product_s += value1 * vector[column1];\n        product_t += value1 * vector[N + column1];\n      }\n      if (slot < local_length) {\n        const column: i16 = @as(i16, columns[ell_base + slot]);\n        const value: f32 = values[ell_base + slot];\n        product_s += value * vector[column];\n        product_t += value * vector[N + column];\n        slot += 1;\n      }\n    } else {\n    while (slot < local_length) : (slot += 1) {\n      const column: i16 = @as(i16, columns[ell_base + slot]);\n      const value: f32 = values[ell_base + slot];\n      product_s += value * vector[column];\n      product_t += value * vector[N + column];\n    }\n    }\n",
+        "old": "    while (slot < local_length) : (slot += 1) {\n      const column: i16 = @as(i16, columns[ell_base + slot]);\n      const value: f32 = values[ell_base + slot];\n      product_s += value * vector[column];\n      product_t += value * vector[N + column];\n    }\n"
+      }
+    ]
+  },
+  "patches": {
+    "layout_unroll2.csl": "--- layout_multirow_control.csl\n+++ layout_unroll2.csl\n@@ -6,6 +6,7 @@\n param REDUCE_COLOR_ID: i16;\n param REPLACE_INTERVAL: i16;\n param MAX_GATHER_RECORDS: i16;\n+param UNROLL2: i16 = 0;\n \n // Control-only ADD reductions retain the qualified color and task allocation.\n const reduce_color: color = @get_color(REDUCE_COLOR_ID);\n@@ -33,6 +34,7 @@\n });\n \n layout {\n+  @comptime_assert((UNROLL2 == 0) or (UNROLL2 == 1));\n   @comptime_assert(width * height * ROWS_PER_PE == N);\n   @comptime_assert(N == 105);\n   @comptime_assert(\n@@ -50,7 +52,7 @@\n   while (py < height) : (py += 1) {\n     var px: i16 = 0;\n     while (px < width) : (px += 1) {\n-      @set_tile_code(px, py, \"pe_multirow_control.csl\", .{\n+      @set_tile_code(px, py, \"pe_unroll2.csl\", .{\n         .memcpy_params = memcpy.get_params(px),\n         .reduce_params = reduce.get_params(px, py),\n         .px = px,\n@@ -62,6 +64,7 @@\n         .MAX_DEGREE = MAX_DEGREE,\n         .REPLACE_INTERVAL = REPLACE_INTERVAL,\n         .MAX_GATHER_RECORDS = MAX_GATHER_RECORDS,\n+        .UNROLL2 = UNROLL2,\n       });\n     }\n   }\n",
+    "pe_unroll2.csl": "--- pe_multirow_control.csl\n+++ pe_unroll2.csl\n@@ -12,6 +12,7 @@\n param MAX_DEGREE: i16;\n param REPLACE_INTERVAL: i16;\n param MAX_GATHER_RECORDS: i16;\n+param UNROLL2: i16;\n \n const sys_mod = @import_module(\"<memcpy/memcpy>\", memcpy_params);\n const timestamp = @import_module(\"<time>\");\n@@ -260,11 +261,31 @@\n     var product_t: f32 = diag[l] * vector[N + owner];\n     const local_length: i16 = @as(i16, row_length[l]);\n     var slot: i16 = 0;\n+    if (UNROLL2 == 1) {\n+      while (slot + 1 < local_length) : (slot += 2) {\n+        const column0: i16 = @as(i16, columns[ell_base + slot]);\n+        const value0: f32 = values[ell_base + slot];\n+        product_s += value0 * vector[column0];\n+        product_t += value0 * vector[N + column0];\n+        const column1: i16 = @as(i16, columns[ell_base + slot + 1]);\n+        const value1: f32 = values[ell_base + slot + 1];\n+        product_s += value1 * vector[column1];\n+        product_t += value1 * vector[N + column1];\n+      }\n+      if (slot < local_length) {\n+        const column: i16 = @as(i16, columns[ell_base + slot]);\n+        const value: f32 = values[ell_base + slot];\n+        product_s += value * vector[column];\n+        product_t += value * vector[N + column];\n+        slot += 1;\n+      }\n+    } else {\n     while (slot < local_length) : (slot += 1) {\n       const column: i16 = @as(i16, columns[ell_base + slot]);\n       const value: f32 = values[ell_base + slot];\n       product_s += value * vector[column];\n       product_t += value * vector[N + column];\n+    }\n     }\n     ap_local[b] = product_s;\n     ap_local[b + 1] = product_t;\n@@ -1386,6 +1407,7 @@\n }\n \n comptime {\n+  @comptime_assert((UNROLL2 == 0) or (UNROLL2 == 1));\n \n   @export_symbol(diag_ptr, \"diag\");\n   @export_symbol(row_length_ptr, \"row_length\");\n"
+  },
+  "pilot_geometry": {
+    "height": 5,
+    "nrows": 105,
+    "physical_pes": 35,
+    "rows_per_pe": 3,
+    "width": 7
+  },
+  "qualification_limit": "Host sequence/FP32 tests do not prove compiler lowering or performance. Compiled fit, original-baseline equivalence and bitwise device scientific parity remain required.",
+  "reversibility": "Reverse ordered substitutions reconstruct normalized frozen source byte-for-byte",
+  "schema": "waferqeq-multirow-unroll2-source-v1",
+  "scope": "R3-only comparison. Source retains frozen R1/R3 geometry assertions. No new state, exports, timestamps, collectives or entrypoints. The UNROLL2=0 else loop retains its original bytes, including indentation.",
+  "source_normalization": "CRLF to LF only before exact anchored edits"
+}

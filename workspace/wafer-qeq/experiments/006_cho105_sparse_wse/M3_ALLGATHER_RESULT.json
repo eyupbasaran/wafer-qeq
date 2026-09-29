@@ -1,0 +1,74 @@
+{
+  "experiment": "006_cho105_sparse_wse_m3_2d_allgather_store",
+  "target": "wse3-fabric-simulator",
+  "status": "passed",
+  "date_utc": "2026-07-19",
+  "dataset_id": "lammps-reaxff-cho105-exact-v1",
+  "source_timestep": 0,
+  "chemistry_payload_sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83",
+  "source_evidence_sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74",
+  "sdk_image_sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a",
+  "sources": {
+    "layout_sha256": "8cd3cbf429f01ad1e18a3a1a77fa3d3db1f8ce04923096cb8af88b53e2b2cd7d",
+    "pe_sha256": "f4b3249160f4cee085984d2e686241336e57e21936d1f073ebbb2bc5753e3c89",
+    "runner_sha256": "bced679add2778992e85c0fd46c6383faeaa5f0a4976fd2932076efd34abc9bc",
+    "commands_sha256": "f67a4f4e22ee4ce61e8db3f627ff7e1201ef6078283c074921e46fd82c0aa12e"
+  },
+  "compiled_tree_sha256": "8bde28c2061af87478707bbbb55e435200caa9a9fcd1a732964e6b9f8d4f17fd",
+  "compiled_tree_hash_method": "from compiled output root: find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum",
+  "rectangle": [15, 7],
+  "n_atoms": 105,
+  "words_per_owner": 2,
+  "global_vector_slots_per_pe": 210,
+  "schedule": {
+    "horizontal_stages": 14,
+    "vertical_stages": 6,
+    "timed_payload_operation": "mov32 store/move; no f32 arithmetic",
+    "completion_allreduce_lanes": 0,
+    "completion_barrier": "blocking portal command-stream completion"
+  },
+  "validation": {
+    "method": "uint32 bitwise equality for every returned f32 slot",
+    "verified_pe_vectors": 105,
+    "verified_f32_slots": 22050,
+    "local_pair_sha256": "420143da4762f69c5cdf4677c843a850cf0b87f373c96f6dab843d6815a424d4",
+    "expected_global_vector_sha256": "a5c95e3397cda88a657dce1b2afce0abaa4a33b8c5d50b7aa9e626f7ba8b232a",
+    "final_phase": 4
+  },
+  "measurement": {
+    "timestamped_simulator_cycles": 6888,
+    "simfab_instruction_trace_suppressed": true,
+    "isolated_working_directory": true
+  },
+  "traffic_control": {
+    "exact_allgather_payload_word_hops": 21840,
+    "m1_vendored_allreduce_link_traversals_per_lane": 1154,
+    "m1_two_rhs_vector_payload_word_hops": 242340,
+    "payload_word_hop_ratio": 11.096153846153847,
+    "payload_word_hop_reduction_percent": 90.9878682842288,
+    "cycle_speedup_inferred": false
+  },
+  "replications": {
+    "description": "two separate deterministic Fabric Simulator replications of the same compiled tree, input, configuration, and no-trace setting",
+    "result_json_sha256": "9affcd9ed2d2fd0d690047e0302769a411217652f5201854bbdb75eeea4d8b90",
+    "result_json_byte_identical": true,
+    "timestamped_cycles_identical": true,
+    "raw_total_simulator_cycles": [141806, 141806],
+    "simconfig_sha256": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+    "run_a_sim_log_sha256": "848a7754496b1334d86c28887f3f09b10d238131e5cf5c8b96d0a2233ba92d0e",
+    "run_b_sim_log_sha256": "a9bb4c4928956c184dfb3277dbf4ffb3b880fc7155c855204f0acc11e58d95c2",
+    "run_a_sim_stats_sha256": "98f64c0711c457563628b0b406aaf93d3ddac70b5fb3ba7781182d5a275f049c",
+    "run_b_sim_stats_sha256": "31877d885a18ac3bc1993a3729d00a30707badeada88cae831cb3b54f6794a10",
+    "raw_difference_scope": "invocation identifier, host wall-rate fields, and idle-shutdown log ordering only; raw total cycles, explicit timestamp cycles, statuses, and all scientific fields are identical"
+  },
+  "matched_allreduce_control": {
+    "status": "passed-two-separate-deterministic-runs",
+    "timestamped_simulator_cycles": 5894,
+    "exact_minus_control_cycles": 994,
+    "exact_over_control_cycle_ratio": 1.1686460807600949,
+    "exact_speedup_observed": false,
+    "control_compact_result_sha256": "0629b272789dc865fc57a57d7114e1ca0da4cd8e444917d7736b552d27b433a6",
+    "interpretation": "the first exact schedule reduces source-counted payload word-hops but takes more implemented-path simulator cycles"
+  },
+  "claim_boundary": "communication-only Fabric Simulator gate for one exact frame-zero two-vector input; the matched control shows no speedup for this exact schedule, this is not a physical WSE-3 result, and the exchange is not yet integrated into PCG"
+}

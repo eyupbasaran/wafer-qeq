@@ -1,0 +1,214 @@
+{
+  "schema": "waferqeq.m4-run002-g16-science-transport-failure-closure.v1",
+  "version": 1,
+  "recorded_utc": "2026-09-03T09:25:08Z",
+  "status": "closed-preclaim-prewrapper-inventory-assertion-failure-no-scientific-result",
+  "attempt": {
+    "series": "activated-run002-science-transport",
+    "number": 3,
+    "endpoint": "ubuntu@13.60.31.131",
+    "remote_namespace_tag": "run002-a2-0cd4f62da6f2-science-v3",
+    "connection_processes_started": 1,
+    "manual_retry_performed": true,
+    "automatic_retry_performed": false,
+    "retry_performed_within_attempt": false,
+    "driver_submitted_via_communicate": true,
+    "remote_full_consumption_proven": false,
+    "ssh_exit_code": 1,
+    "wrapper_invocations": 0,
+    "wrapper_exit_code": null,
+    "terminal_evidence_extraction_started": true,
+    "terminal_evidence_extraction_completed": false,
+    "transport_postvalidation_completed": false,
+    "started_utc": "2026-09-03T08:58:05Z",
+    "ended_utc": "2026-09-03T08:58:25Z",
+    "elapsed_seconds": 19.671000000000276
+  },
+  "source": {
+    "activation_commit": "0cd4f62da6f207b18277af65913c65fb2d396487",
+    "activation_tree": "ecd2e9deba04e11ef018538f6400523c2d374c5a",
+    "qualification_commit": "a18a3485c14223382222d5ec99113ce6c3ba4ae4",
+    "qualification_tree": "8fb1da40cc98b77750ab1b65984d75d4f14fa330",
+    "governance_commit": "dcddfd803a2a4a79b2e5f34eba4057dc243fb36f",
+    "governance_tree": "3880bea4697b3eee88aec33a632a01f5bc4544aa",
+    "bundle": {
+      "path": "wafer-qeq-m4-run002-active-0cd4f62da6f2.bundle",
+      "bytes": 3715914,
+      "sha256": "4732de605fbab2833b1f503f05803117d472f627b481900d4853106f93ad9c57"
+    },
+    "wrapper": {
+      "path": "wafer-qeq-m4/experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh",
+      "bytes": 121648,
+      "sha256": "768f7e2656fca80abcbe29c60c6f921b0a51f9ee598466ce07691b7566673283"
+    },
+    "activation_gate": {
+      "path": "wafer-qeq-m4/experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py",
+      "bytes": 128557,
+      "sha256": "553d4df909422c6b9099f0ab3121e8e39a09ee3095a2171ac69966a900dcc3e8"
+    },
+    "driver_template": {
+      "path": "m4-run002-g16-science-attempt003-driver-v2.template.sh",
+      "bytes": 56058,
+      "sha256": "904178ceb08a36a7bc76b2349d9c0b5c734d86142debdb28382877431c64da9c"
+    },
+    "materialized_driver": {
+      "path": "m4-run002-g16-science-attempt003-driver-v2.materialized.sh",
+      "bytes": 50109501,
+      "sha256": "6dd0e050e99f96b3687a9083b69c1cd186ae35b1c6945fbdc9421ca016046ad9"
+    },
+    "launcher": {
+      "path": "m4-run002-g16-science-attempt003-launch-once-v1.py",
+      "bytes": 38130,
+      "sha256": "740e7070dc638a4316c8ee40d96f953f11f3bdfe11add5d2f1788079b5f9450a"
+    },
+    "manual_retry_authorization": {
+      "path": "m4_run002_g16_science_attempt003_manual_retry_authorization_v1.json",
+      "bytes": 4965,
+      "sha256": "b45fed031c1d52f328ca03314fc4e83ce9dbc9a7bcbfaecf90638acf71605804"
+    }
+  },
+  "transport_payloads": {
+    "dataset": [
+      {
+        "path": "wafer-qeq-m4/data/generated/lammps-reaxff-cho105-exact-v1/arrays.npz",
+        "bytes": 1485578,
+        "sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83"
+      },
+      {
+        "path": "wafer-qeq-m4/data/generated/lammps-reaxff-cho105-exact-v1/manifest.json",
+        "bytes": 7098,
+        "sha256": "2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b"
+      },
+      {
+        "path": "wafer-qeq-m4/data/generated/lammps-reaxff-cho105-exact-v1/source-evidence.npz",
+        "bytes": 1746382,
+        "sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74"
+      }
+    ],
+    "gate_e_archive": {
+      "path": "wafer-qeq-m4/evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+      "bytes": 30082067,
+      "sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f",
+      "frozen_tar_member_count": 1676,
+      "frozen_tar_file_count": 1366,
+      "frozen_tar_directory_count": 310
+    },
+    "checkout_external_files_exactly": 4
+  },
+  "observations": {
+    "stdout_exact": "RUN002_SCIENCE_ATTEMPT003_PREFLIGHT_OK utc=2026-09-03T08:58:08Z old_state=e0d9842bda860292d5e023cfbafa0f74e4a435bd9ddf03a2e6b4e7d8f3764867 home_free_kib=9749764 tmp_free_kib=9749764\n",
+    "stderr_exact": "RUN002_SCIENCE_DRIVER_ERROR: installed Gate-E inventory differs\n",
+    "preflight_passed": true,
+    "prelaunch_marker_observed": false,
+    "terminal_evidence_frame_count": 0,
+    "local_terminal_evidence_archive_exists": false
+  },
+  "failure": {
+    "class": "transport-driver-gate-e-installed-inventory-sort-order-assertion-defect",
+    "stage": "after-gate-e-byte-write-before-postwrite-gate-e-identity-check-and-before-wrapper",
+    "terminal_error": "RUN002_SCIENCE_DRIVER_ERROR: installed Gate-E inventory differs",
+    "root_cause_is_deterministic_local_diagnosis": true,
+    "root_cause": "The driver exported LC_ALL=C, sorted find output, and compared it with a directory-first literal. For the intended two-entry inventory, C byte ordering places the file line first because '/' (0x2f) precedes ':' (0x3a). The expected literal was therefore reversed.",
+    "hardcoded_expected_inventory": "campaign-v4:d\ncampaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz:f",
+    "correct_c_sorted_intended_inventory": "campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz:f\ncampaign-v4:d",
+    "error_alone_does_not_observe_remote_inventory": true,
+    "not_a_missing_or_corrupt_gate_e_finding": true,
+    "not_a_scientific_failure": true,
+    "negative_scientific_outcome": false
+  },
+  "execution_boundary": {
+    "basis": "The captured preflight marker and exact die message are direct remote output. The additional boundary follows from the immutable materialized driver, Bash set -Eeuo pipefail linear control flow, and the absence of any branch to this exact die message before the Gate-E inventory assertion.",
+    "dataset_packaging_completed_and_postwrite_identity_checked": true,
+    "dataset_git_ignore_and_clean_worktree_checks_completed": true,
+    "gate_e_parent_directories_created_and_metadata_checked": true,
+    "gate_e_embedded_payload_identity_checked_before_write": true,
+    "gate_e_archive_created_exclusive_mode_0400_written_fsynced_and_closed": true,
+    "gate_e_postwrite_identity_recheck_executed": false,
+    "gate_e_git_ignore_check_executed": false,
+    "gate_e_tar_audit_executed": false,
+    "bundle_verify_executed": false,
+    "prelaunch_preserved_state_recheck_executed": false,
+    "prelaunch_process_census_executed": false,
+    "wrapper_counter_set_to_one": false,
+    "wrapper_invoked": false,
+    "activation_gate_executed": false,
+    "preclaim_focused_suite_executed": false,
+    "machine_global_run002_claim_created_by_attempt003": false,
+    "campaign_namespace_created_by_attempt003": false,
+    "compiler_executed": false,
+    "materialization_executed": false,
+    "fabric_simulator_executed": false,
+    "qualification_executed": false,
+    "retained_timing_executed": false,
+    "performance_outcome_observed": false,
+    "chemistry_outcome_observed": false
+  },
+  "remote_staging": {
+    "selected_paths_created_by_executed_driver_prefix": [
+      "/home/ubuntu/wafer-qeq-m4-run002-a2-0cd4f62da6f2-science-v3-package",
+      "/home/ubuntu/wafer-qeq-m4-run002-a2-0cd4f62da6f2-science-v3-package/wafer-qeq-m4-a2-0cd4f62da6f2.bundle",
+      "/home/ubuntu/wafer-qeq-m4-run002-a2-0cd4f62da6f2-science-v3-scratch",
+      "/home/ubuntu/wafer-qeq-m4-run002-a2-0cd4f62da6f2-science-v3",
+      "/home/ubuntu/wafer-qeq-m4-run002-a2-0cd4f62da6f2-science-v3/data/generated/lammps-reaxff-cho105-exact-v1",
+      "/home/ubuntu/wafer-qeq-m4-run002-a2-0cd4f62da6f2-science-v3/evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz"
+    ],
+    "selected_path_list_is_exhaustive": false,
+    "expected_to_remain_because_no_cleanup_path_ran": true,
+    "current_remote_presence_postfailure_observed": false,
+    "partial_attempt003_namespace_must_not_be_reused": true,
+    "partial_attempt003_namespace_must_be_preserved_without_new_owner_authorization": true
+  },
+  "preservation": {
+    "prior_attempts_and_q7_state_sha256_before": "e0d9842bda860292d5e023cfbafa0f74e4a435bd9ddf03a2e6b4e7d8f3764867",
+    "prior_state_preflight_checks_passed": true,
+    "prior_attempts_and_q7_state_sha256_after": null,
+    "prior_state_current_remote_equality_observed": false,
+    "no_explicit_prior_namespace_mutation_command_executed": true,
+    "pre_fingerprint_git_read_commands_could_have_incidental_metadata_writes": true,
+    "executed_postfingerprint_prefix_has_no_attempt003_attributed_write_to_prior_namespaces": true,
+    "executed_prefix_has_no_attempt003_attributed_write_to_global_claim_or_campaign": true,
+    "automatic_cleanup_performed": false,
+    "automatic_retry_performed": false
+  },
+  "local_evidence": {
+    "stdout": {
+      "path": "m4-run002-g16-science-attempt003-stdout-v1.bin",
+      "bytes": 182,
+      "sha256": "df0451430b81a5294819bdff4349b83c8244750c9bd343c99bb0efabff0b3082"
+    },
+    "stderr": {
+      "path": "m4-run002-g16-science-attempt003-stderr-v1.bin",
+      "bytes": 64,
+      "sha256": "ac2ac3c7986bc93b40af419b774be6602e826f804b7c1546341cb878069fa912"
+    },
+    "capture": {
+      "path": "m4-run002-g16-science-attempt003-launch-capture-v1.json",
+      "bytes": 8581,
+      "sha256": "98fd8f6ee1875319922c1260ac75f2da9b9d101fe15874cde2ef0e8e17fbac30"
+    },
+    "curated_terminal_evidence": {
+      "path": "m4-run002-g16-science-attempt003-evidence-v1.tar.gz",
+      "exists": false,
+      "reason": "The remote driver exited before its terminal-evidence builder and emitted no evidence frame."
+    }
+  },
+  "authority": {
+    "transport_attempt003_authority_consumed": true,
+    "connection_allowance_consumed": "1/1",
+    "wrapper_allowance_consumed": "0/1",
+    "one_shot_science_campaign_consumed_by_attempt003": false,
+    "one_shot_science_campaign_status": "unconsumed-by-attempt003",
+    "one_shot_science_campaign_current_remote_state_observed": false,
+    "unused_attempt003_wrapper_allowance_reusable": false,
+    "automatic_retry_authorized": false,
+    "retry_within_attempt_authorized": false,
+    "subsequent_manual_retry_authorized": false,
+    "cleanup_authorized": false,
+    "next_network_action_requires_explicit_owner_instruction_after_review_of_this_failure": true
+  },
+  "remediation": {
+    "minimum_code_correction": "Reverse the two expected Gate-E inventory lines, or replace the ordering-sensitive string equality with an exact order-independent set comparison.",
+    "required_offline_regression": "Execute the exact intended two-entry inventory through the same find -printf and LC_ALL=C sort semantics and assert the comparator accepts it.",
+    "remote_action_performed_as_part_of_closure": false
+  }
+}

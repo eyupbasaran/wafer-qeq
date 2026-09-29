@@ -1,0 +1,26 @@
+{
+  "schema": "water3000-sparse-source-qualification-v1",
+  "status": "FAIL",
+  "script_sha256": "ebc32972794a51f8c9c729adb05c4cb6a48ad7615f2e9013eb6c25aa6b9c86e3",
+  "thresholds": {
+    "matrix_entry_atol": 2e-12,
+    "periodic_geometry_atol": 2e-12,
+    "q_algebra_scaled_limit": 5e-12,
+    "charge_sum_atol": 1e-10,
+    "source_residual_rule": "max(1.05*source_tolerance,5e-14)"
+  },
+  "limitations": [
+    "One timestep-zero source frame, not an equilibrated trajectory or chemical-validation claim.",
+    "No positive-definiteness certificate, independent high-accuracy solution, force/energy validation, or device execution.",
+    "Fresh source-weighted residual is distinct from Euclidean relative residual and from LAMMPS's recursive stopping quantity.",
+    "Source matvec counts include the initial residual product; validator sparse products and host checks are separate and not source iteration counts.",
+    "Canonical CSR sums all half-edge and periodic-image contributions; its accumulation order can differ from the serial engine.",
+    "Build/binary provenance and physical non-perturbation outside the captured one-frame fields require the launch evidence.",
+    "Reconstruction match qualifies the saved candidate for this frame; it does not establish generality."
+  ],
+  "exception": {
+    "type": "FileNotFoundError",
+    "message": "[WinError 2] Sistem belirtilen dosyay\u0131 bulam\u0131yor: 'C:\\\\Users\\\\eyupa\\\\Documents\\\\Cerebras 2\\\\water3000_source_qualification_20260909\\\\v1\\\\sparse-validator-tests-tzx1n68_\\\\absent'"
+  },
+  "outputs": {}
+}

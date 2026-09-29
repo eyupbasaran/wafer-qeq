@@ -1,0 +1,263 @@
+{
+  "frozen_inputs": {
+    "layout_m3_pcg_full_solve.csl": {
+      "bytes": 5521,
+      "sha256": "a0c01b2e7f121e9d50006b68a97a493bb69bb28b38185b060144b3a471ad41a9"
+    },
+    "pe_m3_pcg_full_solve.csl": {
+      "bytes": 53184,
+      "sha256": "d96bc008ad785034f5c9f78572afd0778fb7b016173e844b1ab7e476b0ab5411"
+    }
+  },
+  "frozen_package": "package-v1",
+  "frozen_package_manifest_sha256": "24a8868c8548d1b1c855fc9884ffeff6e45ea4db399503e6a4214385bc793155",
+  "generated_files": {
+    "allbuffers.patch": {
+      "bytes": 1833,
+      "sha256": "ef344949c39786c20fa7fef53ec3941e7e5f7429b329c07edfa496bb92cee901"
+    },
+    "layout_m3_pcg_full_solve_allbuffers.csl": {
+      "bytes": 5532,
+      "sha256": "ccb213f05b9364ccd2988e4c636478543bcf9c24a957f1420393034b2e5dd991"
+    },
+    "layout_m3_pcg_full_solve_vector210.csl": {
+      "bytes": 5531,
+      "sha256": "8f662e74e8c1baad2f59fa055b6b314aeb9ab490b65c3de4a3083e15d1d1b0cc"
+    },
+    "pe_m3_pcg_full_solve_allbuffers.csl": {
+      "bytes": 53429,
+      "sha256": "f648c36d7ce3ec62d4eaa17f6d45e024846c1de059a2516a068a55a6f058502e"
+    },
+    "pe_m3_pcg_full_solve_vector210.csl": {
+      "bytes": 53341,
+      "sha256": "bf2d857c49b5f186ce82baac3948283153f87ef2c7a1146b4ec7de9d39289d14"
+    },
+    "vector210.patch": {
+      "bytes": 1518,
+      "sha256": "c3e5dabb45601cf2c0356647cb3bd955417f1c624cdc127e108ab93d5804f32b"
+    }
+  },
+  "generator_sha256": "44f9000180c789fad7d5a2e0ea0ba3dabafe2e0e74ce9d1114a37dd308d91ab7",
+  "required_validation": [
+    "Compile on the same frozen SDK and inspect SRAM/resources.",
+    "Compare solve_control on identical input bytes and fresh simulator processes.",
+    "Require all original scientific and trace gates, bitwise parity, and frozen stats.",
+    "Measure whole-solver cycles; use vector210 versus allbuffers to isolate the 16-lane fill effect."
+  ],
+  "schema": "waferqeq-zero-fill-candidates-v1",
+  "scope": "Uninstrumented M3 SDK-AllReduce control; only synchronous local +0.0 buffer fills change. No measured performance claim.",
+  "variants": {
+    "allbuffers": {
+      "exact_reversibility": true,
+      "layout_file": "layout_m3_pcg_full_solve_allbuffers.csl",
+      "layout_operations": [
+        {
+          "exact_occurrences": 1,
+          "label": "select_distinct_candidate_pe",
+          "new_sha256": "b80ab18261688744fa451255d2c7f46297db64909975573f7612983774847ea2",
+          "new_text": "\"pe_m3_pcg_full_solve_allbuffers.csl\"",
+          "old_sha256": "5de826488359077195c4c124202381cb3684024c3bb727326b5778478fb1c013",
+          "old_text": "\"pe_m3_pcg_full_solve.csl\""
+        }
+      ],
+      "patch_file": "allbuffers.patch",
+      "pe_file": "pe_m3_pcg_full_solve_allbuffers.csl",
+      "pe_operations": [
+        {
+          "exact_occurrences": 1,
+          "label": "declare_local_memory_descriptors",
+          "new_sha256": "46c117a2db8522e2325f34d2a9a50da90593f49315a941f6bf0bdd0ac6bb9e0f",
+          "new_text": "var collective = @zeros([16]f32);\n\n// Synchronous local +0.0 fill; owner insertion follows at the original sites.\nconst global_vector_zero_dsd = @get_dsd(mem1d_dsd, .{\n  .tensor_access = |i|{2 * N} -> global_vector[i],\n});\n\nconst collective_zero_dsd = @get_dsd(mem1d_dsd, .{\n  .tensor_access = |i|{16} -> collective[i],\n});\n",
+          "old_sha256": "609b136ea4682e3321946fbffa668dbf4b0ac9bbff7a36814e9471e8cf051aa9",
+          "old_text": "var collective = @zeros([16]f32);\n"
+        },
+        {
+          "exact_occurrences": 2,
+          "label": "replace_two_vector_clear_loops",
+          "new_sha256": "1c72d857b6a7956d6af2008738d164da9e1317b3c4319a86c55174a23585f39a",
+          "new_text": "  @fmovs(global_vector_zero_dsd, @as(f32, 0.0));",
+          "old_sha256": "5474ff15ea65bd54fcefae6c0346cf25cc36a330b4c17b004a4d30dea3fa973a",
+          "old_text": "  for (@range(i16, 2 * N)) |i| {\n    global_vector[i] = 0.0;\n  }"
+        },
+        {
+          "exact_occurrences": 1,
+          "label": "replace_scalar_collective_clear_loop",
+          "new_sha256": "909ab48c0d9f62fb06c5f76e5bbaca406de199c0deca3df63b6613ddcf6221d6",
+          "new_text": "  @fmovs(collective_zero_dsd, @as(f32, 0.0));",
+          "old_sha256": "d7cc9e2165bf84291ee7f10cb9e9ca9ba59f483329c6f9dce08632cf3aac0010",
+          "old_text": "  for (@range(i16, 16)) |i| {\n    collective[i] = 0.0;\n  }"
+        }
+      ],
+      "scalar_clear_calls_changed_on_frozen_path": 181,
+      "unchanged_semantic_signatures": {
+        "collective_calls": [
+          "reduce_mod.allreduce(2 * N, &global_vector, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(2 * N, &global_vector, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(8, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(7, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(1, &sync_value, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);"
+        ],
+        "entrypoint_signatures": [
+          "fn solve(max_iterations: i16, rtol: f32, atol: f32, total_charge: f32) void {",
+          "fn one_update() void {",
+          "fn one_update_control() void {",
+          "fn one_update_exact() void {",
+          "fn solve_control(\n  max_iterations: i16, rtol: f32, atol: f32, total_charge: f32\n) void {",
+          "fn solve_exact(\n  max_iterations: i16, rtol: f32, atol: f32, total_charge: f32\n) void {"
+        ],
+        "export_symbols": [
+          "@export_symbol(diag_ptr, \"diag\");",
+          "@export_symbol(row_length_ptr, \"row_length\");",
+          "@export_symbol(columns_ptr, \"columns\");",
+          "@export_symbol(values_ptr, \"values\");",
+          "@export_symbol(rhs_local_ptr, \"rhs_local\");",
+          "@export_symbol(x_local_ptr, \"x_local\");",
+          "@export_symbol(q_local_ptr, \"q_local\");",
+          "@export_symbol(r_local_ptr, \"r_local\");",
+          "@export_symbol(z_local_ptr, \"z_local\");",
+          "@export_symbol(p_local_ptr, \"p_local\");",
+          "@export_symbol(ap_local_ptr, \"ap_local\");",
+          "@export_symbol(gathered_p_ptr, \"gathered_p\");",
+          "@export_symbol(diagnostics_ptr, \"diagnostics\");",
+          "@export_symbol(metrics_ptr, \"metrics\");",
+          "@export_symbol(stats_ptr, \"stats\");",
+          "@export_symbol(status_ptr, \"status\");",
+          "@export_symbol(time_words_ptr, \"time_words\");",
+          "@export_symbol(time_ref_ptr, \"time_ref\");",
+          "@export_symbol(gather_time_words_ptr, \"gather_time_words\");",
+          "@export_symbol(fresh_r_local_ptr, \"fresh_r_local\");",
+          "@export_symbol(path_audit_ptr, \"path_audit\");",
+          "@export_symbol(gather_trace_words_ptr, \"gather_trace_words\");",
+          "@export_symbol(p_trace_ptr, \"p_trace\");",
+          "@export_symbol(ap_trace_ptr, \"ap_trace\");",
+          "@export_symbol(active_trace_ptr, \"active_trace\");",
+          "@export_symbol(enable_timer);",
+          "@export_symbol(sync);",
+          "@export_symbol(reference_timestamps);",
+          "@export_symbol(solve);",
+          "@export_symbol(one_update);",
+          "@export_symbol(one_update_control);",
+          "@export_symbol(one_update_exact);",
+          "@export_symbol(solve_control);",
+          "@export_symbol(solve_exact);"
+        ],
+        "owner_assignments": [
+          "  global_vector[rank] = x_local[0];",
+          "  global_vector[N + rank] = x_local[1];",
+          "    global_vector[rank] = p_local[0];",
+          "    global_vector[N + rank] = p_local[1];"
+        ]
+      },
+      "vector_clear_calls_on_frozen_path": 52
+    },
+    "vector210": {
+      "exact_reversibility": true,
+      "layout_file": "layout_m3_pcg_full_solve_vector210.csl",
+      "layout_operations": [
+        {
+          "exact_occurrences": 1,
+          "label": "select_distinct_candidate_pe",
+          "new_sha256": "89269fe7b37c913eda20d8e5c1c036f45bf68b7f451ced6c38ec8078f3b7a9e1",
+          "new_text": "\"pe_m3_pcg_full_solve_vector210.csl\"",
+          "old_sha256": "5de826488359077195c4c124202381cb3684024c3bb727326b5778478fb1c013",
+          "old_text": "\"pe_m3_pcg_full_solve.csl\""
+        }
+      ],
+      "patch_file": "vector210.patch",
+      "pe_file": "pe_m3_pcg_full_solve_vector210.csl",
+      "pe_operations": [
+        {
+          "exact_occurrences": 1,
+          "label": "declare_local_memory_descriptors",
+          "new_sha256": "0edd5548bc163e844f2bb646128b43276ed5005228eff9b4786e9fe62643be9b",
+          "new_text": "var collective = @zeros([16]f32);\n\n// Synchronous local +0.0 fill; owner insertion follows at the original sites.\nconst global_vector_zero_dsd = @get_dsd(mem1d_dsd, .{\n  .tensor_access = |i|{2 * N} -> global_vector[i],\n});\n",
+          "old_sha256": "609b136ea4682e3321946fbffa668dbf4b0ac9bbff7a36814e9471e8cf051aa9",
+          "old_text": "var collective = @zeros([16]f32);\n"
+        },
+        {
+          "exact_occurrences": 2,
+          "label": "replace_two_vector_clear_loops",
+          "new_sha256": "1c72d857b6a7956d6af2008738d164da9e1317b3c4319a86c55174a23585f39a",
+          "new_text": "  @fmovs(global_vector_zero_dsd, @as(f32, 0.0));",
+          "old_sha256": "5474ff15ea65bd54fcefae6c0346cf25cc36a330b4c17b004a4d30dea3fa973a",
+          "old_text": "  for (@range(i16, 2 * N)) |i| {\n    global_vector[i] = 0.0;\n  }"
+        }
+      ],
+      "scalar_clear_calls_changed_on_frozen_path": 0,
+      "unchanged_semantic_signatures": {
+        "collective_calls": [
+          "reduce_mod.allreduce(2 * N, &global_vector, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(2 * N, &global_vector, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(8, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(7, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(1, &sync_value, reduce_mod.TYPE_BINARY_OP.ADD);",
+          "reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);"
+        ],
+        "entrypoint_signatures": [
+          "fn solve(max_iterations: i16, rtol: f32, atol: f32, total_charge: f32) void {",
+          "fn one_update() void {",
+          "fn one_update_control() void {",
+          "fn one_update_exact() void {",
+          "fn solve_control(\n  max_iterations: i16, rtol: f32, atol: f32, total_charge: f32\n) void {",
+          "fn solve_exact(\n  max_iterations: i16, rtol: f32, atol: f32, total_charge: f32\n) void {"
+        ],
+        "export_symbols": [
+          "@export_symbol(diag_ptr, \"diag\");",
+          "@export_symbol(row_length_ptr, \"row_length\");",
+          "@export_symbol(columns_ptr, \"columns\");",
+          "@export_symbol(values_ptr, \"values\");",
+          "@export_symbol(rhs_local_ptr, \"rhs_local\");",
+          "@export_symbol(x_local_ptr, \"x_local\");",
+          "@export_symbol(q_local_ptr, \"q_local\");",
+          "@export_symbol(r_local_ptr, \"r_local\");",
+          "@export_symbol(z_local_ptr, \"z_local\");",
+          "@export_symbol(p_local_ptr, \"p_local\");",
+          "@export_symbol(ap_local_ptr, \"ap_local\");",
+          "@export_symbol(gathered_p_ptr, \"gathered_p\");",
+          "@export_symbol(diagnostics_ptr, \"diagnostics\");",
+          "@export_symbol(metrics_ptr, \"metrics\");",
+          "@export_symbol(stats_ptr, \"stats\");",
+          "@export_symbol(status_ptr, \"status\");",
+          "@export_symbol(time_words_ptr, \"time_words\");",
+          "@export_symbol(time_ref_ptr, \"time_ref\");",
+          "@export_symbol(gather_time_words_ptr, \"gather_time_words\");",
+          "@export_symbol(fresh_r_local_ptr, \"fresh_r_local\");",
+          "@export_symbol(path_audit_ptr, \"path_audit\");",
+          "@export_symbol(gather_trace_words_ptr, \"gather_trace_words\");",
+          "@export_symbol(p_trace_ptr, \"p_trace\");",
+          "@export_symbol(ap_trace_ptr, \"ap_trace\");",
+          "@export_symbol(active_trace_ptr, \"active_trace\");",
+          "@export_symbol(enable_timer);",
+          "@export_symbol(sync);",
+          "@export_symbol(reference_timestamps);",
+          "@export_symbol(solve);",
+          "@export_symbol(one_update);",
+          "@export_symbol(one_update_control);",
+          "@export_symbol(one_update_exact);",
+          "@export_symbol(solve_control);",
+          "@export_symbol(solve_exact);"
+        ],
+        "owner_assignments": [
+          "  global_vector[rank] = x_local[0];",
+          "  global_vector[N + rank] = x_local[1];",
+          "    global_vector[rank] = p_local[0];",
+          "    global_vector[N + rank] = p_local[1];"
+        ]
+      },
+      "vector_clear_calls_on_frozen_path": 52
+    }
+  }
+}

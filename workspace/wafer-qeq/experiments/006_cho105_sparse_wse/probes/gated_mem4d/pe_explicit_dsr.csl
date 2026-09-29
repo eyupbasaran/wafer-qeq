@@ -1,0 +1,117 @@
+param memcpy_params;
+param px: i16;
+param N: i16;
+param width: i16;
+param probe_color: color;
+param DONE_TASK: local_task_id;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+const SOURCE_ROW: i16 = 3;
+const DESTINATION_ROW: i16 = 5;
+const SOURCE_BASE: i16 = SOURCE_ROW * width;
+const DESTINATION_BASE: i16 = DESTINATION_ROW * width;
+const WORDS: i16 = 2 * width;
+
+const iq = @get_input_queue(3);
+const oq = @get_output_queue(3);
+const send_ut: ut_id = @get_ut_id(2);
+
+const dest_dsr_send = @get_dsr(dsr_dest, 2);
+const src1_dsr_send = @get_dsr(dsr_src1, 2);
+const dest_dsr_recv = @get_dsr(dsr_dest, 3);
+const src1_dsr_recv = @get_dsr(dsr_src1, 3);
+const planar_xdsr = @get_xdsr(0);
+const planar_sr0 = @get_sr(0);
+const planar_sr1 = @get_sr(1);
+const planar_sr2 = @get_sr(2);
+
+var buffer = @zeros([2 * N]f32);
+var dummy = @zeros([2 * N]f32);
+var planar_rows = @get_dsd(mem4d_dsd, .{
+  .tensor_access = |rhs, i|{2, width} -> dummy[rhs * N + i],
+});
+
+const fabric_out = @get_dsd(fabout_dsd, .{
+  .extent = WORDS,
+  .output_queue = oq,
+});
+const fabric_in = @get_dsd(fabin_dsd, .{
+  .extent = WORDS,
+  .input_queue = iq,
+});
+
+var status = @zeros([6]u32);
+var buffer_ptr: [*]f32 = &buffer;
+var status_ptr: [*]u32 = &status;
+
+task probe_done() void {
+  status[0] = 1;
+  status[1] = @as(u32, px);
+  status[2] = @as(u32, SOURCE_BASE);
+  status[3] = @as(u32, DESTINATION_BASE);
+  status[4] = @as(u32, width);
+  status[5] = @as(u32, WORDS);
+  sys_mod.unblock_cmd_stream();
+}
+
+fn run_probe() void {
+  for (@range(i16, 6)) |i| {
+    status[i] = 0;
+  }
+
+  if (px == 0) {
+    const source = @ptrcast([*]f32, &buffer[SOURCE_BASE]);
+    planar_rows = @set_dsd_base_addr(planar_rows, source);
+    @load_to_dsr(dest_dsr_send, fabric_out, .{
+      .async = true,
+      .activate = DONE_TASK,
+      .ut_id = send_ut,
+    });
+    @load_to_dsr_xdsr_sr(
+      src1_dsr_send,
+      planar_xdsr,
+      .{planar_sr0, planar_sr1, planar_sr2},
+      planar_rows
+    );
+    @mov32(dest_dsr_send, src1_dsr_send, .{
+      .async = true,
+      .ut_id = send_ut,
+    });
+  } else {
+    const destination = @ptrcast([*]f32, &buffer[DESTINATION_BASE]);
+    planar_rows = @set_dsd_base_addr(planar_rows, destination);
+    @load_to_dsr_xdsr_sr(
+      dest_dsr_recv,
+      planar_xdsr,
+      .{planar_sr0, planar_sr1, planar_sr2},
+      planar_rows
+    );
+    @load_to_dsr(src1_dsr_recv, fabric_in, .{
+      .async = true,
+      .activate = DONE_TASK,
+    });
+    @mov32(dest_dsr_recv, src1_dsr_recv, .{ .async = true });
+  }
+}
+
+comptime {
+  @bind_local_task(probe_done, DONE_TASK);
+  @export_symbol(buffer_ptr, "buffer");
+  @export_symbol(status_ptr, "status");
+  @export_symbol(run_probe);
+}
+
+comptime {
+  if (px == 0) {
+    @set_local_color_config(probe_color, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{EAST} },
+    });
+    @initialize_queue(oq, .{ .color = probe_color });
+  } else {
+    @set_local_color_config(probe_color, .{
+      .routes = .{ .rx = .{WEST}, .tx = .{RAMP} },
+    });
+    @initialize_queue(iq, .{ .color = probe_color });
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "atom_count": 17,
+  "dataset_id": "lammps-reaxff-cho-pentane-17-v1",
+  "frame_count": 16,
+  "frames_consecutive": true,
+  "license": {
+    "generated_dataset_redistribution_status": "local-only-pending-review",
+    "source_artifacts_spdx": "GPL-2.0-only"
+  },
+  "objective": "chi^T q + 0.5 q^T H q",
+  "operator": "dense",
+  "payload": "arrays.npz",
+  "payload_sha256": "13b8885ad78ebbfe7044285bd66bf162807bde44fbb8b446c77f1d55e75cd0e8",
+  "schema": "waferqeq.chemistry-trajectory",
+  "schema_version": 1,
+  "source": {
+    "engine": {
+      "build": "traditional-make serial with REAXFF package",
+      "commit": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+      "name": "LAMMPS"
+    },
+    "exporter": {
+      "name": "WaferQEq analytical LAMMPS QEq reconstruction",
+      "script_sha256": "5fd7a442f52e33a5afb270c9a94375f87aab6cf470af9f4f26002076174cbcbf",
+      "version": 1
+    },
+    "force_field": {
+      "citation": "Chenoweth, van Duin, Goddard, JPC A 112 (2008)",
+      "name": "official LAMMPS ffield.reax.cho",
+      "sha256": "c7f3893219a7808028c94ec8c3567c4f1c238f8a9d564ff788ff4a6f85949713",
+      "source_path": "examples/reaxff/CHO/ffield.reax.cho"
+    },
+    "input": {
+      "equilibration_steps": 100,
+      "official_data_path": "examples/reaxff/CHO/data.CHO",
+      "official_data_sha256": "c99bf5d142fc881d8bb80bc0f16360ec7d4a8f2abb81bc1897e78475f141f068",
+      "raw_input_sha256": "2e4538aa4f7fb059f12ab456a05867cd5baf32d4b345de416674e9ed21f68749",
+      "raw_log_sha256": "71621b6103a5cf428f0daf8d51503ec3eeebf11cf6af1314363f9ef828c85379",
+      "seed": 20260719,
+      "selected_atom_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "temperature_kelvin": 500.0,
+      "timestep_femtosecond": 0.25
+    },
+    "qeq": {
+      "cuthi_angstrom": 10.0,
+      "cutlo_angstrom": 0.0,
+      "max_iterations": 1000,
+      "parameter_file_sha256": "bfbf20a458d8a976589d4004e1fbb526279b4b634d2605ca6cc1de9ed7dc2f95",
+      "style": "qeq/reaxff",
+      "tolerance": 1e-12
+    }
+  },
+  "units": {
+    "cell": "angstrom",
+    "charge": "elementary_charge",
+    "electronegativity": "eV_per_elementary_charge",
+    "energy": "eV",
+    "hessian": "eV_per_elementary_charge_squared",
+    "position": "angstrom",
+    "time": "femtosecond"
+  }
+}

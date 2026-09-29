@@ -1,0 +1,30 @@
+EE.
+======================================================================
+ERROR: test_actual_complete_scalar_custody (__main__.Tests.test_actual_complete_scalar_custody)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\descriptor_packing_compile_v1\test_control.py", line 17, in test_actual_complete_scalar_custody
+    p=d.predecessor(d.PRIOR_RECEIPT);self.assertEqual(p['complete_scalar_cases'],14);self.assertEqual(p['operation_returncode'],0)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\descriptor_packing_compile_v1\derive.py", line 59, in predecessor
+    proof=ackmodule.verify_local(receipt);need(proof['receipt_sha256']==receipt and proof['operation_returncode']==0
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\descriptor_packing_compile_v1\derive.py", line 16, in need
+    if not v:raise ValueError(s)
+             ^^^^^^^^^^^^^^^^^^^
+ValueError: Preserved successful scalar operation
+
+======================================================================
+ERROR: test_generated_sources_and_bootstrap (__main__.Tests.test_generated_sources_and_bootstrap)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\descriptor_packing_compile_v1\test_control.py", line 9, in test_generated_sources_and_bootstrap
+    made=d.outputs();r={};exec(made['remote.py'],r)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 5, in <module>
+NameError: name '__file__' is not defined
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.168s
+
+FAILED (errors=2)

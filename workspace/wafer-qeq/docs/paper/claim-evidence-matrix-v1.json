@@ -1,0 +1,370 @@
+{
+  "schema": "waferqeq-claim-evidence-matrix-v1",
+  "version": 1,
+  "evidence_cutoff": "2026-07-25",
+  "source_of_truth": "this JSON file",
+  "authoritative_archive": {
+    "path": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+    "sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f",
+    "result_member": "m3-geometry-batching-campaign-v4/result.json",
+    "manifest_member": "m3-geometry-batching-campaign-v4/ARTIFACTS.sha256",
+    "verification_member": "m3-geometry-batching-campaign-v4/postrun-validator-correction/campaign-verification.json"
+  },
+  "claims": [
+    {
+      "claim_id": "E-CHEM-001",
+      "exact_claim_text": "Gate E-A used source-exact CHO105 frame-zero QEq evidence from dataset lammps-reaxff-cho105-exact-v1.",
+      "status": "supported",
+      "evidence_class": [
+        "chemistry-provenance",
+        "functional"
+      ],
+      "scope": {
+        "dataset_id": "lammps-reaxff-cho105-exact-v1",
+        "source_timestep": 0,
+        "n_atoms": 105,
+        "composition": "H60/C25/O20"
+      },
+      "primary_artifact": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz#m3-geometry-batching-campaign-v4/result.json",
+      "artifact_sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f",
+      "json_pointers": [
+        "/dataset_id",
+        "/source_timestep",
+        "/n_atoms",
+        "/provenance/common_inputs"
+      ],
+      "verification": "Archive hash and campaign verification pass; common chemistry, source-evidence, frame, sparse-row, and solver-input hashes are recorded.",
+      "allowed_wording": "source-exact LAMMPS/ReaxFF-derived CHO105 QEq frame",
+      "forbidden_extrapolations": [
+        "chemistry-family generalization",
+        "trajectory generalization",
+        "production ReaxFF implementation"
+      ],
+      "paper_locations": [
+        "method",
+        "experimental setup",
+        "artifact appendix"
+      ]
+    },
+    {
+      "claim_id": "E-PROV-001",
+      "exact_claim_text": "All six geometries qualified, all 54 retained arm invocations completed, and all campaign correctness and provenance gates passed.",
+      "status": "supported",
+      "evidence_class": [
+        "functional",
+        "numerical",
+        "simulator-provenance"
+      ],
+      "scope": {
+        "geometry_count": 6,
+        "retained_arm_invocation_count": 54,
+        "target": "wse3-fabric-simulator"
+      },
+      "primary_artifact": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz#m3-geometry-batching-campaign-v4/result.json",
+      "artifact_sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f",
+      "json_pointers": [
+        "/correctness_and_provenance_status",
+        "/geometry_count",
+        "/retained_arm_invocation_count",
+        "/retained_invocation_ledger",
+        "/provenance"
+      ],
+      "supporting_artifacts": [
+        "m3-geometry-batching-campaign-v4/geometries/r1/verification.json",
+        "m3-geometry-batching-campaign-v4/geometries/r2/verification.json",
+        "m3-geometry-batching-campaign-v4/geometries/r3/verification.json",
+        "m3-geometry-batching-campaign-v4/geometries/r4/verification.json",
+        "m3-geometry-batching-campaign-v4/geometries/r5/verification.json",
+        "m3-geometry-batching-campaign-v4/geometries/r6/verification.json"
+      ],
+      "verification": "Each per-geometry result was byte-exactly regenerated in a fresh process; all six verification hashes are bound in the campaign result.",
+      "allowed_wording": "a fail-closed six-geometry qualification and 54-invocation retained Fabric Simulator campaign",
+      "forbidden_extrapolations": [
+        "54 independent statistical samples",
+        "hardware reproducibility",
+        "hardware variability"
+      ],
+      "paper_locations": [
+        "methodology",
+        "artifact appendix"
+      ]
+    },
+    {
+      "claim_id": "E-BATCH-001",
+      "exact_claim_text": "Batched exact transfer reduced cycles per implemented gather relative to split exact transfer in every one of the six preregistered nondegenerate CHO105 factor rectangles.",
+      "status": "supported",
+      "evidence_class": [
+        "fabric-simulator-timing",
+        "controlled-ablation"
+      ],
+      "scope": {
+        "rectangles": [
+          "3x35",
+          "35x3",
+          "5x21",
+          "21x5",
+          "7x15",
+          "15x7"
+        ],
+        "primary_definition": "D_worst=max_r median_b[(G_B-G_S)/K_r]",
+        "support_rule": "D_worst < 0",
+        "D_worst_cycles_per_implemented_gather": -335.0,
+        "worst_geometry": "r2"
+      },
+      "primary_artifact": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz#m3-geometry-batching-campaign-v4/result.json",
+      "artifact_sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f",
+      "json_pointers": [
+        "/primary"
+      ],
+      "verification": "The preregistered all-six support rule passed with D_worst=-335 cycles per implemented gather and no inconclusive geometry.",
+      "allowed_wording": "universal finite-grid benefit over all six preregistered nondegenerate CHO105 factor rectangles on the WSE-3 Fabric Simulator",
+      "forbidden_extrapolations": [
+        "all WSE rectangles",
+        "arbitrary atom counts",
+        "physical WSE-3 speedup",
+        "batched transfer beats the SDK control"
+      ],
+      "paper_locations": [
+        "motivation result",
+        "finite geometry ablation"
+      ]
+    },
+    {
+      "claim_id": "E-BATCH-002",
+      "exact_claim_text": "Across the six Gate E-A geometries, batched exact transfer improved summed gather cycles by 3.20% to 37.23% and complete-solve cycles by 0.95% to 16.37% relative to split exact transfer.",
+      "status": "supported",
+      "evidence_class": [
+        "fabric-simulator-timing",
+        "descriptive"
+      ],
+      "scope": {
+        "gather_split_denominator_percent_range": [
+          -37.2309708078087,
+          -3.204821582320865
+        ],
+        "full_solve_split_denominator_percent_range": [
+          -16.374436215848913,
+          -0.9472444656335022
+        ],
+        "negative_means_batched_faster": true
+      },
+      "primary_artifact": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz#m3-geometry-batching-campaign-v4/result.json",
+      "artifact_sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f",
+      "json_pointers": [
+        "/geometries/r1/sum_gather_envelope_cycles/split_denominator_percentage_change/median",
+        "/geometries/r2/sum_gather_envelope_cycles/split_denominator_percentage_change/median",
+        "/geometries/r3/sum_gather_envelope_cycles/split_denominator_percentage_change/median",
+        "/geometries/r4/sum_gather_envelope_cycles/split_denominator_percentage_change/median",
+        "/geometries/r5/sum_gather_envelope_cycles/split_denominator_percentage_change/median",
+        "/geometries/r6/sum_gather_envelope_cycles/split_denominator_percentage_change/median",
+        "/geometries/r1/full_solve_cycles/split_denominator_percentage_change/median",
+        "/geometries/r2/full_solve_cycles/split_denominator_percentage_change/median",
+        "/geometries/r3/full_solve_cycles/split_denominator_percentage_change/median",
+        "/geometries/r4/full_solve_cycles/split_denominator_percentage_change/median",
+        "/geometries/r5/full_solve_cycles/split_denominator_percentage_change/median",
+        "/geometries/r6/full_solve_cycles/split_denominator_percentage_change/median"
+      ],
+      "verification": "All arm values and paired differences were deterministic within the retained three-block schedule.",
+      "allowed_wording": "finite observed range over the six preregistered geometries",
+      "forbidden_extrapolations": [
+        "confidence interval",
+        "population effect",
+        "aspect-ratio regression"
+      ],
+      "paper_locations": [
+        "motivation result"
+      ]
+    },
+    {
+      "claim_id": "E-TRAFFIC-001",
+      "exact_claim_text": "The split and batched exact arms had identical source-counted payload word-hops and used 71.82% to 74.81% fewer modeled payload word-hops than the control, yet the batched arm remained slower than the SDK control on every geometry.",
+      "status": "supported",
+      "evidence_class": [
+        "source-derived-traffic-model",
+        "fabric-simulator-timing",
+        "negative-result"
+      ],
+      "scope": {
+        "traffic_reduction_control_denominator_percent_range": [
+          71.8166459815823,
+          74.81320814089405
+        ],
+        "batched_minus_control_gather_cycles_positive_all_geometries": true,
+        "batched_minus_control_full_solve_cycles_positive_all_geometries": true
+      },
+      "primary_artifact": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz#m3-geometry-batching-campaign-v4/result.json",
+      "artifact_sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f",
+      "json_pointers": [
+        "/geometries/r1/traffic",
+        "/geometries/r2/traffic",
+        "/geometries/r3/traffic",
+        "/geometries/r4/traffic",
+        "/geometries/r5/traffic",
+        "/geometries/r6/traffic",
+        "/geometries/r1/sum_gather_envelope_cycles/median_deltas/batched_minus_control",
+        "/geometries/r2/sum_gather_envelope_cycles/median_deltas/batched_minus_control",
+        "/geometries/r3/sum_gather_envelope_cycles/median_deltas/batched_minus_control",
+        "/geometries/r4/sum_gather_envelope_cycles/median_deltas/batched_minus_control",
+        "/geometries/r5/sum_gather_envelope_cycles/median_deltas/batched_minus_control",
+        "/geometries/r6/sum_gather_envelope_cycles/median_deltas/batched_minus_control"
+      ],
+      "verification": "Traffic is a source-counted payload-link model; timing is taken from corrected Fabric Simulator cycle envelopes.",
+      "allowed_wording": "traffic-minimal was not latency-minimal in this finite implemented-path experiment",
+      "forbidden_extrapolations": [
+        "measured network bytes",
+        "measured bandwidth",
+        "hardware latency",
+        "traffic is irrelevant"
+      ],
+      "paper_locations": [
+        "problem motivation",
+        "performance-model motivation"
+      ]
+    },
+    {
+      "claim_id": "E-ORIENT-001",
+      "exact_claim_text": "In all three reciprocal pairs, the tall orientation showed a larger batched-versus-split benefit than the wide orientation.",
+      "status": "supported_descriptive_only",
+      "evidence_class": [
+        "fabric-simulator-timing",
+        "descriptive-orientation-contrast"
+      ],
+      "scope": {
+        "tall_minus_wide_cycles_per_gather": {
+          "3x35_minus_35x3": -7130.941176470588,
+          "5x21_minus_21x5": -3680.0,
+          "7x15_minus_15x7": -1912.9019607843138
+        }
+      },
+      "primary_artifact": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz#m3-geometry-batching-campaign-v4/result.json",
+      "artifact_sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f",
+      "json_pointers": [
+        "/secondary_orientation_contrasts_tall_minus_wide",
+        "/secondary_arm_specific_transpose_cycles_tall_minus_wide"
+      ],
+      "verification": "Contrasts are preregistered finite paired-layout descriptions.",
+      "allowed_wording": "descriptive reciprocal-orientation contrast",
+      "forbidden_extrapolations": [
+        "pure orientation coefficient",
+        "aspect-ratio law",
+        "statistical generalization"
+      ],
+      "paper_locations": [
+        "motivation result",
+        "model feature selection"
+      ]
+    },
+    {
+      "claim_id": "E-CORR-001",
+      "exact_claim_text": "The post-run campaign correction changed only two compile-provenance validator expectations and did not modify data, timings, per-geometry results, compiler outputs, the hypothesis, endpoint, or support rule.",
+      "status": "supported_with_mandatory_disclosure",
+      "evidence_class": [
+        "provenance-correction"
+      ],
+      "scope": {
+        "correction_id": "gate-e-a-campaign-v4-combiner-compile-provenance-20260725",
+        "correction_record_sha256": "f6aa1f1fab53f0e78a9ca1427e583bdfe92b2e74442e9acebdf8045a4a7d67a8"
+      },
+      "primary_artifact": "post_run_corrections/m3_geometry_batching_campaign_v4/validator_correction.json",
+      "artifact_sha256": "f6aa1f1fab53f0e78a9ca1427e583bdfe92b2e74442e9acebdf8045a4a7d67a8",
+      "json_pointers": [
+        "/post_run_validator_correction"
+      ],
+      "supporting_artifacts": [
+        "post_run_corrections/m3_geometry_batching_campaign_v4/README.md",
+        "m3-geometry-batching-campaign-v4/postrun-validator-correction/campaign-verification.json"
+      ],
+      "verification": "The correction rehashed 1,352 pre-correction files, all manifest entries, all six results, all six verifications, and regenerated the final campaign JSON byte-exactly.",
+      "allowed_wording": "post-run validator-only provenance correction, disclosed separately from prospective amendments",
+      "forbidden_extrapolations": [
+        "preregistration amendment 4",
+        "data correction",
+        "rerun",
+        "analysis-rule change"
+      ],
+      "paper_locations": [
+        "limitations",
+        "artifact appendix",
+        "reproducibility statement"
+      ]
+    },
+    {
+      "claim_id": "F-SPARSE-001",
+      "exact_claim_text": "Graph-selective dual-RHS neighbor exchange reduces complete QEq solve cost relative to the strongest WSE collective baseline on representative larger chemistry systems.",
+      "status": "unproven_planned",
+      "evidence_class": [
+        "future-fabric-simulator",
+        "future-hardware"
+      ],
+      "scope": {
+        "minimum_microkernel_improvement": "10%",
+        "minimum_complete_solver_geomean_speedup": "1.25x",
+        "target_complete_solver_geomean_speedup": "1.5x",
+        "required_case_coverage": "at least 80% of preregistered larger workload/size pairs"
+      },
+      "primary_artifact": null,
+      "artifact_sha256": null,
+      "json_pointers": [],
+      "verification": "Requires a new prospective graph-sparse experiment and physical WSE-3 validation.",
+      "allowed_wording": "planned hypothesis only until a new claim-matrix version binds evidence",
+      "forbidden_extrapolations": [
+        "supported by Gate E-A",
+        "current result",
+        "hardware speedup"
+      ],
+      "paper_locations": [
+        "future main result"
+      ]
+    },
+    {
+      "claim_id": "F-MODEL-001",
+      "exact_claim_text": "A schedule-aware analytical model predicts the crossover among SDK collective, planar exact, and graph-selective sparse exchange on held-out mappings and system sizes.",
+      "status": "unproven_planned",
+      "evidence_class": [
+        "future-performance-model"
+      ],
+      "scope": {
+        "maximum_held_out_simulator_mape": "10%",
+        "maximum_hardware_median_error": "15%",
+        "minimum_simulator_hardware_rank_correlation": 0.9
+      },
+      "primary_artifact": null,
+      "artifact_sha256": null,
+      "json_pointers": [],
+      "verification": "Requires orthogonal calibration microbenchmarks, frozen model parameters, and held-out simulator and hardware cohorts.",
+      "allowed_wording": "planned hypothesis only until a new claim-matrix version binds evidence",
+      "forbidden_extrapolations": [
+        "Gate E orientation contrasts constitute a predictive model",
+        "traffic alone predicts latency"
+      ],
+      "paper_locations": [
+        "future model",
+        "future main result"
+      ]
+    },
+    {
+      "claim_id": "H-WSE3-001",
+      "exact_claim_text": "WaferQEq performance direction, scaling, and the schedule-aware model are validated on physical WSE-3 hardware.",
+      "status": "unproven_no_hardware_access",
+      "evidence_class": [
+        "future-physical-wse3"
+      ],
+      "scope": {
+        "required": true
+      },
+      "primary_artifact": null,
+      "artifact_sha256": null,
+      "json_pointers": [],
+      "verification": "Requires a frozen simulator-to-hardware protocol and retained physical WSE-3 runs.",
+      "allowed_wording": "not currently eligible",
+      "forbidden_extrapolations": [
+        "Fabric Simulator cycles are hardware runtime",
+        "simulator host wall time is WSE runtime",
+        "hardware energy claim"
+      ],
+      "paper_locations": [
+        "future hardware evaluation"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "schema": "dense-abi27-cooperative-timeout-targeted-tests-v1",
+  "status": "PASS_LOCAL_SYNTHETIC_ONLY",
+  "platform": "Windows, Python 3.11",
+  "production": {
+    "adapter.py": "0108d324782116a5b22d3e806cfa15d69e53953db94f0b354e60eafe2d3e9dd6",
+    "process_support.py": "6fc94275189a1a6b2623d43df3e45a186ea3f0e7c0228bd18f4ff793f4d2b1ef",
+    "provenance.py": "de730283fb98e338f63c7d07a3ee6c3375f704bdaa07da93d407844dd9a9d2a9"
+  },
+  "tests": [
+    {
+      "source": "test_process_support.py",
+      "source_sha256": "de0a137fd26e114afb9ec070fc13e84c8a7cba11704c1bffd8426f5dbe4abbf8",
+      "groups": 20,
+      "passed": true,
+      "test_report_seconds": 0.084,
+      "process_wall_seconds": 0.3439473,
+      "returncode": 0,
+      "exec_output_chunk": "63a93d",
+      "covers": [
+        "three namespace-local simulator-log locations and aggregate 1 MiB cap",
+        "late fatal and oversize records after fake child termination",
+        "new allowed logs between bounded inventory passes",
+        "dedicated expiry propagated from signal, census and reap",
+        "existing bootstrap failure recorder reached without normal receipt",
+        "ordinary termination body AST-identical after removing three expiry guards"
+      ]
+    },
+    {
+      "source": "test_adapter.py",
+      "source_sha256": "74a78a7779a11a94bc6e178de4612b7e3bc8cc7357363d4a333273f8e217f716",
+      "groups": 17,
+      "passed": true,
+      "test_report_seconds": 0.111,
+      "process_wall_seconds": 0.4715773,
+      "returncode": 0,
+      "exec_output_chunk": "6a7331",
+      "covers": [
+        "explicit future policy and full-operation reservation",
+        "exact final consumed-bootstrap hash before single transport",
+        "one shared remaining fallback deadline without per-group reset",
+        "exact authenticated helper exception before termination",
+        "closed ABI27 payload envelope and postruntime output-only reader"
+      ]
+    }
+  ],
+  "capture_note": "Summarizes observed local exec_command results; it is not a remote/runtime receipt.",
+  "network_and_real_child_creation_blocked_inside_tests": true,
+  "actual_scientific_payload_created": false,
+  "actual_future_window_or_trust_created": false,
+  "sdk_or_native_science_executed": false,
+  "linux_execution_verified": false,
+  "future_authorization_granted": false
+}

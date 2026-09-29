@@ -1,0 +1,86 @@
+{
+  "arm_ids": {
+    "B": "batched",
+    "C": "control",
+    "S": "split"
+  },
+  "blocks": [
+    {
+      "arm_order": [
+        "control",
+        "split",
+        "batched"
+      ],
+      "block": "a",
+      "geometry_order": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6"
+      ]
+    },
+    {
+      "arm_order": [
+        "split",
+        "batched",
+        "control"
+      ],
+      "block": "b",
+      "geometry_order": [
+        "r4",
+        "r3",
+        "r6",
+        "r5",
+        "r2",
+        "r1"
+      ]
+    },
+    {
+      "arm_order": [
+        "batched",
+        "control",
+        "split"
+      ],
+      "block": "c",
+      "geometry_order": [
+        "r5",
+        "r6",
+        "r1",
+        "r2",
+        "r3",
+        "r4"
+      ]
+    }
+  ],
+  "expansion_rule": "For each block in listed order, visit geometries in geometry_order and invoke arms in arm_order. Every invocation uses one fresh process, runtime directory, and capture path.",
+  "geometries": {
+    "r1": {
+      "height": 35,
+      "width": 3
+    },
+    "r2": {
+      "height": 3,
+      "width": 35
+    },
+    "r3": {
+      "height": 21,
+      "width": 5
+    },
+    "r4": {
+      "height": 5,
+      "width": 21
+    },
+    "r5": {
+      "height": 15,
+      "width": 7
+    },
+    "r6": {
+      "height": 7,
+      "width": 15
+    }
+  },
+  "invocation_count": 54,
+  "schema": "waferqeq-m3-geometry-batching-schedule-v1"
+}

@@ -1,0 +1,140 @@
+{
+  "schema": "complete-cho105-two-cold-native-sum-host-controls-v1",
+  "cases": [
+    "strict_p2",
+    "residual_update"
+  ],
+  "case_order": [
+    "strict_p2",
+    "residual_update"
+  ],
+  "n": 105,
+  "nnz": 4239,
+  "width": 7,
+  "height": 5,
+  "rows_per_owner": 3,
+  "identity_order": true,
+  "cold_start": true,
+  "online_tolerance": 5e-07,
+  "offline_residual_tolerance": 1e-06,
+  "offline_charge_tolerance": 1e-06,
+  "neutrality_tolerance": 5.960464477539063e-08,
+  "period": 16,
+  "maxiter": 200,
+  "outer_seconds": 120,
+  "cooperative_seconds": 110,
+  "scientific_attempts_total": 2,
+  "scientific_attempts_per_case": 1,
+  "automatic_retry": false,
+  "Hp": "forward naive separate-product FP32",
+  "Hq": "full-row Neumaier separate-product FP32",
+  "reduction": "local (a0+a1)+a2; row own x6 then x0..5; column own y4 then y0..3",
+  "inputs": {
+    "h32_csr.npz": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\cho105_full_v1\\fixture_tools\\fixture-v1\\solver-only\\h32_csr.npz",
+      "bytes": 14733,
+      "sha256": "fdefd849a2f73adbbdfc28be034c2e28eda330e95c5b6bffc54acf70f10742c0"
+    },
+    "solver-inputs.npz": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\cho105_full_v1\\fixture_tools\\fixture-v1\\solver-only\\solver-inputs.npz",
+      "bytes": 624,
+      "sha256": "df42296c6d2953396bce2be9b24ef57116606f33f96c40abae58397f265acade"
+    },
+    "permutation.npz": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\cho105_full_v1\\fixture_tools\\fixture-v1\\solver-only\\permutation.npz",
+      "bytes": 790,
+      "sha256": "ee05dea138625e0b8dca2a6e0fe61e964e3b175e7bf029da0d0266f1cb694a98"
+    }
+  },
+  "local_files": {
+    "prepare.py": {
+      "bytes": 5695,
+      "sha256": "20afa32c41497a7cb804c85212b7391b8c8c0ace8d1c281a2ada65a9fcd6b55e"
+    },
+    "run_case.py": {
+      "bytes": 5978,
+      "sha256": "ee9a9d4e03d489193a589c30cb35086757db9c093f454cb0ebc460b1213544cf"
+    },
+    "test_control.py": {
+      "bytes": 2416,
+      "sha256": "9c15524bef327e1ad10d6f79fb67d6db243cdc733ae899f3585740a610037160"
+    },
+    "PROTOCOL.md": {
+      "bytes": 1923,
+      "sha256": "c3c4a93b4c0ff26ef18661bd0d15c4734b63e56efc974ea46c969fef5dd39df7"
+    }
+  },
+  "reference_read_by_solver": false,
+  "native_execution": false,
+  "native_prediction": false,
+  "performance_claimed": false,
+  "model_scope": "Full genuine CHO105 frame0, established constrained-CG method versus retained P2, same host FP32 products/source SUM association; no native division/sqrt/task prediction.",
+  "core_modules": {
+    "core.py": {
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\code\\core.py",
+      "bytes": 14979,
+      "sha256": "b809648c7b8f53dd1e1be172478243d6e296e0b236bbb5768046212932c37e6f"
+    },
+    "blocked_model.py": {
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\code\\blocked_model.py",
+      "bytes": 6248,
+      "sha256": "743b7ceb692ad9705dd3108a663a3f3125a1bf845e6707bade36eb6b9ce25144"
+    },
+    "kahan_model.py": {
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\code\\kahan_model.py",
+      "bytes": 2119,
+      "sha256": "a6d7c36e15cd46718dd8100aee9f692f97d032c291bc9bfe7e9859fdac90b0bc"
+    }
+  },
+  "dependencies": {
+    "derive": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\constraint_residual_update_host_v1\\derive.py",
+      "bytes": 2487,
+      "sha256": "a556ce010de5b479c795ebd5d0c7c90873c1aaa45dd1978718dfddf0c302f22c"
+    },
+    "adapter": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\constraint_residual_update_host_v1\\adapter.py",
+      "bytes": 2282,
+      "sha256": "e0a440159affbb2d552ba1dbed1e1ea598ebb078cd40aa288afb745628ec1093"
+    },
+    "H_adapter": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\adapter.py",
+      "bytes": 2179,
+      "sha256": "0d28e0ebe67d3e040930c597d5fd678571a5d94ea40996753d6eb08cf243dce3"
+    },
+    "fullrow_model": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\fullrow_solver_screen_v1\\model.py",
+      "bytes": 1262,
+      "sha256": "9d7afb5a1767edc926b191d091df96dffde499dc7475bb201db6313e55ef179b"
+    },
+    "fp32_primitives": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\parallel_checkpoint_screen_v1\\compensation_local_v1\\model.py",
+      "bytes": 10156,
+      "sha256": "a9b31fa9d2e4d6a6b78ec3c7f3da6e6f5bc9ffb1845e2a10a64616be01322612"
+    },
+    "native_sum": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\cho105_full_v1\\source_tools\\native_sum.py",
+      "bytes": 1510,
+      "sha256": "c045bd0d482ff8957d796502733ae3265bac0fdcf4bf77d616d8858d453eeae0"
+    }
+  },
+  "core_identity": {
+    "strict_p2": {
+      "bytes": 14979,
+      "sha256": "b809648c7b8f53dd1e1be172478243d6e296e0b236bbb5768046212932c37e6f"
+    },
+    "residual_update": {
+      "bytes": 15363,
+      "sha256": "a51bf32b14ec766c26861f4bbbe67922e2a88e8f6711cd6c056e348e2f4ed631"
+    }
+  },
+  "audit_inputs_identity": {
+    "bytes": 1891,
+    "sha256": "db383c47496fcc682ae119bdfb45399a5abf2fbc9146b35d0a28db86ebc166c3"
+  },
+  "tests": {
+    "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\cho105_full_v1\\host_tools\\tests-v2\\result.json",
+    "bytes": 468,
+    "sha256": "745fab4a64ac1d642c4454d6ab0eddc917d529b97277d740e64ba9fb851afc93"
+  }
+}

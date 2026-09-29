@@ -1,0 +1,318 @@
+// Source-only local packing microkernel. No NoC, SpMV or solver.
+// Host streams one source band per step; every output is read before reuse.
+param memcpyParams;
+param cases: u16;
+param capacity: u16;
+const sys_mod = @import_module("<memcpy/memcpy>", memcpyParams);
+const timestamp = @import_module("<time>");
+const POISON: u32 = 0xdeadbeef;
+const ROW: u16 = 120;
+var run_config = @zeros([8]u32); // case,owner,rhs,epoch,step,source_y,0,0
+var local_masks = @zeros([100]u32);
+var farther_masks = @zeros([104]u32);
+var rank_prefix = @zeros([26]u32);
+var incoming_counts = @zeros([25]u32); // own source band is zero
+var outgoing_counts = @zeros([26]u32);
+var row_bits = @zeros([240]u32);
+var rx_bits = @zeros([241]u32);
+var tx0 = @zeros([241]u32);
+var tx1 = @zeros([241]u32);
+var compact_bits = @zeros([capacity * 2]u32);
+var valid_bits = @zeros([40]u32);
+// case,step,owner,rhs,epoch,errors,total_calls,stored_slots,received_entries,
+// forwarded_entries,source_y,begin_calls,step_calls,metadata_validated,slots,done,ABI,0,0,0.
+var status = @zeros([20]u32);
+// Five pairs of 48-bit clocks. begin: validate/reset/own/initial0/initial1.
+// step: validate/reset/(scatter+forward)/unused/unused.
+var time_words = @zeros([30]u16);
+var time_tmp = @zeros([3]u16);
+var case_id: u16 = 0;
+var owner: u16 = 0;
+var py: u16 = 0;
+var rhs: u16 = 0;
+var step: u16 = 0;
+var sticky_error: bool = false;
+var done: bool = true;
+
+fn error() void { sticky_error = true; status[5] += 1; }
+fn regular(v: u32) bool {
+    const a: u32 = v & 0x7fffffff;
+    return (v & 0x7f800000) != 0x7f800000 and (a == 0 or a >= 0x00800000);
+}
+fn has(words: [*]u32, sy: u16, j: u16) bool {
+    return (words[4 * sy + j / 32] & (@as(u32, 1) << @as(u32, j % 32))) != 0;
+}
+fn count(words: [*]u32, sy: u16) u16 {
+    var n: u16 = 0; var j: u16 = 0;
+    while (j < ROW) : (j += 1) { if (has(words, sy, j)) { n += 1; } }
+    return n;
+}
+fn stamp(at: u16) void {
+    timestamp.get_timestamp(&time_tmp);
+    for (@range(u16, 3)) |j| { time_words[3 * at + j] = time_tmp[j]; }
+}
+fn header(sy: u16, n: u16) u32 {
+    return 0x80000000 | (@as(u32, case_id) << 14) | (@as(u32, rhs - 1) << 13) |
+           (@as(u32, sy) << 8) | @as(u32, n);
+}
+fn next_band(index: u16) u16 {
+    var at: u16 = 0; var k: u16 = 0;
+    while (k < 24) : (k += 1) {
+        if (py > k) { at += 1; if (at == index) { return py - k - 1; } }
+        if (py + k + 1 < 25) { at += 1; if (at == index) { return py + k + 1; } }
+    }
+    error(); return 65535;
+}
+fn reset_clocks() void { for (@range(u16, 30)) |j| { time_words[j] = 0; } }
+fn reset_tx() void { for (@range(u16, 241)) |j| { tx0[j] = POISON; tx1[j] = POISON; } }
+fn validate_metadata() void {
+    if (rank_prefix[0] != 0 or rank_prefix[25] > @as(u32, capacity)) { error(); return; }
+    for (@range(u16, 25)) |sy| {
+        if ((local_masks[4 * sy + 3] & 0xff000000) != 0 or
+            (farther_masks[4 * sy + 3] & 0xff000000) != 0) { error(); }
+        const n: u16 = count(&local_masks, sy);
+        if (rank_prefix[sy + 1] != rank_prefix[sy] + @as(u32, n) or
+            outgoing_counts[sy] != @as(u32, count(&farther_masks, sy))) { error(); }
+        var union_count: u16 = 0;
+        for (@range(u16, ROW)) |j| { if (has(&local_masks, sy, j) or has(&farther_masks, sy, j)) { union_count += 1; } }
+        if (incoming_counts[sy] != (if (sy == py) @as(u32, 0) else @as(u32, union_count))) { error(); }
+    }
+    if ((farther_masks[103] & 0xff000000) != 0 or
+        outgoing_counts[25] != @as(u32, count(&farther_masks, 25))) { error(); }
+    if ((py == 0 and outgoing_counts[25] != 0) or (py == 24 and outgoing_counts[py] != 0)) { error(); }
+    for (@range(u16, 3)) |j| { if (!has(&local_masks, py, 3 * (owner % 40) + j)) { error(); } }
+    for (@range(u16, ROW)) |j| {
+        for (@range(u16, 2)) |lane| {
+            const v: u32 = row_bits[2 * j + lane];
+            if (lane < rhs) { if (!regular(v) or v == 0x80000000) { error(); } }
+            else if (v != POISON) { error(); }
+        }
+    }
+    if (!sticky_error) { status[13] = 1; status[14] = rank_prefix[25]; }
+}
+// Added descriptor transport state. No actual descriptor capacity is selected here.
+param descriptor_capacity: u16;
+var descriptor_words = @zeros([descriptor_capacity * 3]u16);
+var descriptor_offsets = @zeros([54]u16);
+const copy_dst_dsr = @get_dsr(dsr_dest, 2);
+const copy_src_dsr = @get_dsr(dsr_src1, 2);
+
+// Validate the exact ordered pair map, including every entry in every run.
+// This is paid in begin_case's metadata interval; no mask check is discarded.
+fn expect_pair(di: *u16, within: *u16, end: u16, source: u16, destination: u16) void {
+    if (di.* >= end or di.* >= descriptor_capacity) { error(); return; }
+    const n: u16 = descriptor_words[3 * di.* + 2];
+    if (n == 0 or n > ROW or within.* >= n or
+        @as(u32, descriptor_words[3 * di.*]) + @as(u32, within.*) != @as(u32, source) or
+        @as(u32, descriptor_words[3 * di.* + 1]) + @as(u32, within.*) != @as(u32, destination)) { error(); return; }
+    within.* += 1;
+    if (within.* == n) { within.* = 0; di.* += 1; }
+}
+fn validate_descriptors() void {
+    if (descriptor_offsets[0] != 0 or descriptor_offsets[53] > descriptor_capacity) { error(); return; }
+    for (@range(u16, 53)) |group| {
+        if (descriptor_offsets[group] > descriptor_offsets[group + 1]) { error(); return; }
+    }
+    var unused: u16 = descriptor_offsets[53];
+    while (unused < descriptor_capacity) : (unused += 1) {
+        if (descriptor_words[3 * unused] != 0 or descriptor_words[3 * unused + 1] != 0 or
+            descriptor_words[3 * unused + 2] != 0) { error(); }
+    }
+    for (@range(u16, 53)) |group| {
+        var di: u16 = descriptor_offsets[group]; var within: u16 = 0;
+        const end: u16 = descriptor_offsets[group + 1];
+        var at: u16 = 0; var rank: u16 = 0; var out: u16 = 0;
+        if (group == 0) {
+            for (@range(u16, ROW)) |j| {
+                if (has(&local_masks, py, j)) {
+                    expect_pair(&di, &within, end, j, @as(u16, rank_prefix[py]) + rank); rank += 1;
+                }
+            }
+        } else if (group < 3) {
+            const index: u16 = if (group == 1) py else @as(u16, 25);
+            for (@range(u16, ROW)) |j| {
+                if (has(&farther_masks, index, j)) { expect_pair(&di, &within, end, j, out); out += 1; }
+            }
+        } else {
+            const sy: u16 = if (group < 28) group - 3 else group - 28;
+            if (sy != py) {
+                for (@range(u16, ROW)) |j| {
+                    const local_needed: bool = has(&local_masks, sy, j);
+                    const forward_needed: bool = has(&farther_masks, sy, j);
+                    if (local_needed or forward_needed) {
+                        if (group < 28 and local_needed) {
+                            expect_pair(&di, &within, end, at, @as(u16, rank_prefix[sy]) + rank);
+                        } else if (group >= 28 and forward_needed) {
+                            expect_pair(&di, &within, end, at, out); out += 1;
+                        }
+                        at += 1;
+                    }
+                    if (local_needed) { rank += 1; }
+                }
+            }
+        }
+        if (di != end or within != 0) { error(); }
+    }
+}
+
+// Synchronous integer word copy. Source and destination are disjoint arrays.
+// Reload both DSRs on every run. RHS2 coalesces each pair into contiguous words.
+fn copy_run(source: [*]u32, source_at: u16, source_stride: i8,
+            destination: [*]u32, destination_at: u16, destination_stride: i8,
+            entries: u16) void {
+    const words: u16 = if (rhs == 2) 2 * entries else entries;
+    const ss: i8 = if (rhs == 2) @as(i8, 1) else source_stride;
+    const ds: i8 = if (rhs == 2) @as(i8, 1) else destination_stride;
+    const sd = @get_dsd(mem1d_dsd, .{ .base_address = &source[source_at], .extent = words, .stride = ss });
+    const dd = @get_dsd(mem1d_dsd, .{ .base_address = &destination[destination_at], .extent = words, .stride = ds });
+    @load_to_dsr(copy_dst_dsr, dd);
+    @load_to_dsr(copy_src_dsr, sd);
+    @mov32(copy_dst_dsr, copy_src_dsr);
+}
+fn copy_group(group: u16, source: [*]u32, source_words: u16, source_base: u16, source_stride: u16,
+              destination: [*]u32, destination_words: u16, destination_base: u16, destination_stride: u16,
+              is_store: bool) u16 {
+    if (sticky_error or group >= 53) { return 0; }
+    var di: u16 = descriptor_offsets[group]; const end: u16 = descriptor_offsets[group + 1];
+    if (di > end or end > descriptor_capacity) { error(); return 0; }
+    var copied: u16 = 0;
+    while (di < end) : (di += 1) {
+        const src: u16 = descriptor_words[3 * di]; const dst: u16 = descriptor_words[3 * di + 1];
+        const n: u16 = descriptor_words[3 * di + 2];
+        if (n == 0 or n > ROW or copied > ROW - n) { error(); return copied; }
+        // Wide endpoint arithmetic precedes all pointer/address narrowing.
+        const source_last: u32 = @as(u32, source_base) + (@as(u32, src) + @as(u32, n) - 1) * @as(u32, source_stride) + @as(u32, rhs) - 1;
+        const destination_last: u32 = @as(u32, destination_base) + (@as(u32, dst) + @as(u32, n) - 1) * @as(u32, destination_stride) + @as(u32, rhs) - 1;
+        if (source_last >= @as(u32, source_words) or destination_last >= @as(u32, destination_words)) { error(); return copied; }
+        var j: u16 = 0;
+        while (j < n) : (j += 1) {
+            if (is_store) {
+                const slot: u16 = dst + j;
+                if (@as(u32, slot) >= rank_prefix[25] or slot >= capacity) { error(); return copied; }
+                const word: u16 = slot / 32; const flag: u32 = @as(u32, 1) << @as(u32, slot % 32);
+                if ((valid_bits[word] & flag) != 0) { error(); return copied; }
+                for (@range(u16, 2)) |lane| {
+                    if (lane < rhs) {
+                        const v: u32 = source[source_base + (src + j) * source_stride + lane];
+                        if (!regular(v) or v == POISON) { error(); return copied; }
+                    }
+                }
+            }
+        }
+        copy_run(source, source_base + src * source_stride, @as(i8, source_stride),
+                 destination, destination_base + dst * destination_stride, @as(i8, destination_stride), n);
+        if (is_store) {
+            j = 0;
+            while (j < n) : (j += 1) {
+                const slot: u16 = dst + j;
+                valid_bits[slot / 32] |= @as(u32, 1) << @as(u32, slot % 32); status[7] += 1;
+            }
+        }
+        copied += n;
+    }
+    return copied;
+}
+fn scatter_own() void {
+    const copied: u16 = copy_group(0, &row_bits, 240, 0, 2, &compact_bits, capacity * 2, 0, 2, true);
+    if (@as(u32, copied) != rank_prefix[py + 1] - rank_prefix[py]) { error(); }
+}
+fn pack_initial(dst: [*]u32, index: u16) void {
+    const n: u16 = @as(u16, outgoing_counts[index]); if (n == 0) { return; }
+    dst[0] = header(py, n);
+    const group: u16 = if (index == 25) @as(u16, 2) else @as(u16, 1);
+    const copied: u16 = copy_group(group, &row_bits, 240, 0, 2, dst, 241, 1, rhs, false);
+    if (copied != n) { error(); } status[9] += @as(u32, copied);
+}
+fn scatter_packet(sy: u16) void {
+    const n: u16 = @as(u16, incoming_counts[sy]); if (n == 0) { return; }
+    if (rx_bits[0] != header(sy, n)) { error(); return; }
+    const copied: u16 = copy_group(3 + sy, &rx_bits, 1 + n * rhs, 1, rhs, &compact_bits, capacity * 2, 0, 2, true);
+    if (@as(u32, copied) != rank_prefix[sy + 1] - rank_prefix[sy]) { error(); }
+    status[8] += @as(u32, n);
+}
+fn pack_forward(sy: u16) void {
+    const n: u16 = @as(u16, outgoing_counts[sy]); if (n == 0) { return; }
+    const incoming: u16 = @as(u16, incoming_counts[sy]);
+    if (rx_bits[0] != header(sy, incoming)) { error(); return; }
+    tx0[0] = header(sy, n);
+    const copied: u16 = copy_group(28 + sy, &rx_bits, 1 + incoming * rhs, 1, rhs, &tx0, 1 + n * rhs, 1, rhs, false);
+    if (copied != n) { error(); } status[9] += @as(u32, copied);
+}
+
+fn finish() void { status[6] += 1; sys_mod.unblock_cmd_stream(); }
+fn begin_case() void {
+    if (sticky_error) { finish(); return; }
+    timestamp.enable_tsc(); reset_clocks(); stamp(0);
+    if (!done or run_config[0] != @as(u32, case_id + 1) or run_config[0] > @as(u32, cases) or
+        run_config[1] >= 1000 or run_config[2] < 1 or run_config[2] > 2 or
+        run_config[3] != run_config[0] or run_config[4] != 0 or run_config[5] != 65535 or
+        run_config[6] != 0 or run_config[7] != 0) { error(); stamp(1); finish(); return; }
+    case_id = @as(u16, run_config[0]); owner = @as(u16, run_config[1]); py = owner / 40;
+    rhs = @as(u16, run_config[2]); step = 0; done = false;
+    for (@range(u16, 20)) |j| { if (j != 6) { status[j] = 0; } }
+    status[0] = @as(u32, case_id); status[2] = @as(u32, owner); status[3] = @as(u32, rhs);
+    status[4] = @as(u32, case_id); status[10] = 65535; status[11] = 1; status[16] = 2;
+    validate_metadata();
+    if (!sticky_error) { validate_descriptors(); }
+    stamp(1);
+    if (sticky_error) { finish(); return; }
+    stamp(2);
+    for (@range(u16, capacity * 2)) |j| { compact_bits[j] = POISON; }
+    for (@range(u16, 40)) |j| { valid_bits[j] = 0; }
+    reset_tx(); stamp(3);
+    stamp(4); scatter_own(); stamp(5);
+    stamp(6); pack_initial(&tx0, py); stamp(7);
+    stamp(8); pack_initial(&tx1, 25); stamp(9); finish();
+}
+fn step_band() void {
+    reset_clocks(); stamp(0);
+    if (sticky_error or done or step >= 24 or run_config[0] != @as(u32, case_id) or
+        run_config[1] != @as(u32, owner) or run_config[2] != @as(u32, rhs) or
+        run_config[3] != @as(u32, case_id) or run_config[4] != @as(u32, step + 1) or
+        run_config[6] != 0 or run_config[7] != 0) { error(); stamp(1); finish(); return; }
+    const sy: u16 = next_band(step + 1);
+    if (sy >= 25 or run_config[5] != @as(u32, sy)) { error(); stamp(1); finish(); return; }
+    const n: u16 = @as(u16, incoming_counts[sy]);
+    const used: u16 = if (n == 0) @as(u16, 0) else 1 + n * rhs;
+    for (@range(u16, 241)) |j| { if (j >= used and rx_bits[j] != POISON) { error(); } }
+    stamp(1); if (sticky_error) { finish(); return; }
+    stamp(2); reset_tx(); stamp(3);
+    stamp(4); scatter_packet(sy); pack_forward(sy); stamp(5);
+    step += 1; status[1] = @as(u32, step); status[10] = @as(u32, sy); status[12] += 1;
+    if (step == 24) {
+        if (status[7] != rank_prefix[25]) { error(); }
+        done = !sticky_error; status[15] = if (done) @as(u32, 1) else @as(u32, 0);
+    }
+    finish();
+}
+var descriptor_ptr: [*]u16 = &descriptor_words;
+var descriptor_offsets_ptr: [*]u16 = &descriptor_offsets;
+var config_ptr: [*]u32 = &run_config;
+var local_ptr: [*]u32 = &local_masks;
+var far_ptr: [*]u32 = &farther_masks;
+var rank_ptr: [*]u32 = &rank_prefix;
+var in_ptr: [*]u32 = &incoming_counts;
+var out_ptr: [*]u32 = &outgoing_counts;
+var row_ptr: [*]u32 = &row_bits;
+var rx_ptr: [*]u32 = &rx_bits;
+var tx0_ptr: [*]u32 = &tx0;
+var tx1_ptr: [*]u32 = &tx1;
+var compact_ptr: [*]u32 = &compact_bits;
+var valid_ptr: [*]u32 = &valid_bits;
+var status_ptr: [*]u32 = &status;
+var time_ptr: [*]u16 = &time_words;
+comptime {
+    @comptime_assert(@is_arch("wse3"));
+    @comptime_assert(cases == 14 and capacity == 1276);
+    @comptime_assert(descriptor_capacity > 0 and descriptor_capacity <= 6120);
+    @export_symbol(descriptor_ptr, "descriptor_words");
+    @export_symbol(descriptor_offsets_ptr, "descriptor_offsets");
+    @export_symbol(config_ptr, "run_config"); @export_symbol(local_ptr, "local_masks");
+    @export_symbol(far_ptr, "farther_masks"); @export_symbol(rank_ptr, "rank_prefix");
+    @export_symbol(in_ptr, "incoming_counts"); @export_symbol(out_ptr, "outgoing_counts");
+    @export_symbol(row_ptr, "row_bits"); @export_symbol(rx_ptr, "rx_bits");
+    @export_symbol(tx0_ptr, "tx0"); @export_symbol(tx1_ptr, "tx1");
+    @export_symbol(compact_ptr, "compact_bits"); @export_symbol(valid_ptr, "valid_bits");
+    @export_symbol(status_ptr, "status"); @export_symbol(time_ptr, "time_words");
+    @export_symbol(begin_case); @export_symbol(step_band);
+}

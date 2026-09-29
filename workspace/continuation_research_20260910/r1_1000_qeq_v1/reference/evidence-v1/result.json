@@ -1,0 +1,135 @@
+{
+  "schema": "r1-1000-represented-h32-reference-v1",
+  "case_id": "R1_1000",
+  "status": "PASS_REPRESENTED_H32_REFERENCE",
+  "script_sha256": "948a7e54511fea2682f7d5f1ef8e7d5dd416a638c56f49d64c87e7aa1ba0a0e8",
+  "source_validation_sha256": "2da42c8091d97fd843e19d27552f918caea0f4e76427ae90ccd72fca29671d1c",
+  "plan_sha256": "87c67cf4856aa5fd08b2d138964cf9dc3632c4e0e614104547ab9cc6e3c2ced3",
+  "thresholds": {
+    "aux_relative_l2": 1e-11,
+    "projected_eta": 1e-11,
+    "neutrality_abs": 1e-10,
+    "cross_q_scaled": 1e-10,
+    "saved_kkt_full_relative_l2": 1e-11
+  },
+  "scope": "One new represented-H32 reference; no trajectory or device execution",
+  "numpy_version": "2.4.4",
+  "scipy_version": "1.17.1",
+  "source_outputs": {
+    "source_hessian_csr.npz": {
+      "bytes": 10458588,
+      "sha256": "4e9055a9eb921715fcc81092bfee8bc3f91a689844e46306e78f0c0a2d3cfa94"
+    },
+    "source_vectors.npz": {
+      "bytes": 20666262,
+      "sha256": "d44f7fb25f3780e1a1ebdce3587cf871860a4dcafc6c8eb2f2367054ed2cb016"
+    }
+  },
+  "source_validation_path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\validation\\evidence-v1\\validation.json",
+  "source_metadata": {
+    "lammps_commit": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+    "timestep": "0",
+    "fix_id": "1",
+    "qeq_length_unit": "angstrom",
+    "qeq_energy_unit": "electron_volt",
+    "qeq_charge_unit": "elementary_charge",
+    "cell_representation": "lammps_restricted_triclinic",
+    "box_origin": "0 0 0",
+    "cell_a": "31.043045599999999 0 0",
+    "cell_b": "0 31.043045599999999 0",
+    "cell_c": "0 0 31.043045599999999",
+    "periodic": "1 1 1",
+    "triclinic": "0",
+    "triclinic_general": "0",
+    "cutoff_lower": "0",
+    "cutoff_upper": "10",
+    "solver_tolerance": "9.9999999999999995e-07",
+    "external_field": "0",
+    "dual_enabled": "0",
+    "matrix_free": "0",
+    "max_iterations": "400",
+    "history_depth": "4",
+    "matvecs_s": "39",
+    "matvecs_t": "31",
+    "n_atoms": "3000",
+    "n_offdiag_entries": "628301"
+  },
+  "quantization": {
+    "coordinate_pattern_exact": true,
+    "coefficient_max_abs": 8.148193373358481e-07,
+    "coefficient_frobenius": 5.468607959257016e-05,
+    "coefficient_operator_inf": 7.383512688734711e-06,
+    "chi_max_abs": 1.0986328113915533e-07,
+    "stored_zero_coefficients_after_cast": 0,
+    "H64_charge_reference_computed": false
+  },
+  "geometry": {
+    "n": 3000,
+    "nnz": 1259602,
+    "maximum_row_nnz": 449
+  },
+  "metrics": {
+    "auxiliary_relative_residuals": [
+      2.5414075853443477e-15,
+      8.658766906166578e-16
+    ],
+    "true_projected_eta_aux": 6.547057487324849e-15,
+    "true_projected_eta_kkt": 6.272662317734968e-15,
+    "charge_sum_aux_abs": 1.4432899320127035e-15,
+    "charge_sum_kkt_abs": 1.3655743202889425e-14,
+    "q_aux_kkt_max_abs": 4.6629367034256575e-15,
+    "q_aux_kkt_limit": 1e-10,
+    "kkt_equation_linf": 6.039613253960852e-14,
+    "kkt_full_relative_l2": 2.448644480987662e-15,
+    "lambda_plus_u_abs": 0.0,
+    "canonical_projected_rhs_l2": 123.29513099540685
+  },
+  "gates": {
+    "auxiliary_relative_residuals": true,
+    "true_projected_stationarity_aux": true,
+    "true_projected_stationarity_kkt": true,
+    "neutrality_aux": true,
+    "neutrality_kkt": true,
+    "auxiliary_kkt_charge_agreement": true,
+    "saved_kkt_full_relative_residual": true
+  },
+  "failed_gates": [],
+  "limitations": [
+    "Reference applies to stored H32/chi32 interpreted in FP64, not the original H64 system.",
+    "Independent factorizations cross-check equations; successful LU is not an SPD proof or forward-error bound.",
+    "No physical equilibrium, chemical accuracy, solver convergence or device performance claim.",
+    "Solver-only artifacts contain no H64 or reference values."
+  ],
+  "counts": {
+    "factorizations_started": 2,
+    "factorizations_completed": 2,
+    "solve_calls_started": 2,
+    "solve_calls_completed": 2,
+    "scalar_rhs_solutions_completed": 3,
+    "validation_scalar_H_applications": 4
+  },
+  "outputs": {
+    "solver-only/h32_csr.npz": {
+      "bytes": 5605346,
+      "sha256": "4c447576dd27d9e70f67880770ff960e7ba67f81a2be8e3bd66a8246bd8809bf"
+    },
+    "solver-only/manifest.json": {
+      "bytes": 396,
+      "sha256": "2075f20d2e319856d97a676a228f39acbf4c258348b06b97add1f5bd147683b5"
+    },
+    "solver-only/solver-inputs.npz": {
+      "bytes": 744,
+      "sha256": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+    },
+    "reference/reference-vectors.npz": {
+      "bytes": 90980,
+      "sha256": "683a81d1dc709624be51ac9da34f4cfd8dd25a4a00b784c33d74dbddc4c122f6"
+    }
+  },
+  "resources": {
+    "active_wall_seconds": 3.812999999994645,
+    "process_cpu_seconds": 3.640625,
+    "budget_seconds": 120.0,
+    "parent_hard_process_bound_required": true
+  }
+}

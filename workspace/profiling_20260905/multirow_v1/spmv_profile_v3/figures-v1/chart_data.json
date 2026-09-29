@@ -1,0 +1,1186 @@
+{
+  "analysis_path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\profiling_20260905\\multirow_v1\\spmv_profile_v3\\analysis-v1\\analysis.json",
+  "analysis_sha256": "36f7994db2b9f7d2daf817fc3dbde694d17f9f750ec6c127e42d350409a71b00",
+  "comparison": {
+    "all_attribution_gates_pass": true,
+    "assessment": "share-with-caveats",
+    "attribution_gates": {
+      "cross_geometry_slowdown_shift_within_2_percentage_points": true,
+      "r1_off_vs_original_within_1_percent": true,
+      "r1_on_vs_off_within_5_percent": true,
+      "r3_off_vs_original_within_1_percent": true,
+      "r3_on_vs_off_within_5_percent": true
+    },
+    "caveats": [
+      "CHO105 frame zero, frozen ownership and two simulator geometries; no scale or hardware claim.",
+      "Two repeats check determinism and do not estimate a timing distribution.",
+      "Matched source, SDK, settings, all scientific fields and evidence identity require separate caller gates.",
+      "An ON phase fraction is not automatically a fraction of the OFF or original whole duration.",
+      "No timestamp-cost subtraction, pure-network attribution or causal critical-path inference is made.",
+      "R1/R3 changes PE count, row ownership, local arithmetic grouping and collective topology together.",
+      "A failed interpretation gate permits a limited diagnostic report, not an automatic follow-up run."
+    ],
+    "cross_geometry": {
+      "absolute_shift_exact_denominator": 687111217098,
+      "absolute_shift_exact_numerator": 406538333500,
+      "absolute_slowdown_shift_percentage_points": 0.5916630719798263,
+      "off_r3_extra_cycles_percent_vs_r1": 18.73562348577393,
+      "on_r3_extra_cycles_percent_vs_r1": 18.143960413794105
+    },
+    "overhead": {
+      "r1": {
+        "off_vs_original": {
+          "baseline_cycles": 832521,
+          "candidate_cycles": 832521,
+          "delta_cycles": 0,
+          "percent": 0.0
+        },
+        "on_vs_off": {
+          "baseline_cycles": 832521,
+          "candidate_cycles": 825338,
+          "delta_cycles": -7183,
+          "percent": -0.8628010584717983
+        },
+        "on_vs_original": {
+          "baseline_cycles": 832521,
+          "candidate_cycles": 825338,
+          "delta_cycles": -7183,
+          "percent": -0.8628010584717983
+        }
+      },
+      "r3": {
+        "off_vs_original": {
+          "baseline_cycles": 988488,
+          "candidate_cycles": 988499,
+          "delta_cycles": 11,
+          "percent": 0.0011128106765079596
+        },
+        "on_vs_off": {
+          "baseline_cycles": 988499,
+          "candidate_cycles": 975087,
+          "delta_cycles": -13412,
+          "percent": -1.3568046098175113
+        },
+        "on_vs_original": {
+          "baseline_cycles": 988488,
+          "candidate_cycles": 975087,
+          "delta_cycles": -13401,
+          "percent": -1.3557068978075606
+        }
+      }
+    },
+    "parent_cycles": {
+      "r1": [
+        832521,
+        832521
+      ],
+      "r3": [
+        988488,
+        988488
+      ]
+    },
+    "repetitions": {
+      "r1-off": {
+        "captures": [
+          "0-r1-off",
+          "7-r1-off"
+        ],
+        "cycles": [
+          832521,
+          832521
+        ],
+        "normalized_timing_and_profile_equal": true
+      },
+      "r1-on": {
+        "captures": [
+          "3-r1-on",
+          "4-r1-on"
+        ],
+        "cycles": [
+          825338,
+          825338
+        ],
+        "normalized_timing_and_profile_equal": true
+      },
+      "r3-off": {
+        "captures": [
+          "1-r3-off",
+          "6-r3-off"
+        ],
+        "cycles": [
+          988499,
+          988499
+        ],
+        "normalized_timing_and_profile_equal": true
+      },
+      "r3-on": {
+        "captures": [
+          "2-r3-on",
+          "5-r3-on"
+        ],
+        "cycles": [
+          975087,
+          975087
+        ],
+        "normalized_timing_and_profile_equal": true
+      }
+    },
+    "run_order": [
+      "0-r1-off",
+      "1-r3-off",
+      "2-r3-on",
+      "3-r1-on",
+      "4-r1-on",
+      "5-r3-on",
+      "6-r3-off",
+      "7-r1-off"
+    ],
+    "schema": "qeq-multirow-spmv-raw-profile-comparison-v2",
+    "status": "validated",
+    "threshold_policy": {
+      "arithmetic": "exact integer inequalities, inclusive threshold boundaries",
+      "cross_geometry_slowdown_shift_percentage_points": 2,
+      "kind": "predeclared interpretation thresholds, separate from scientific accuracy gates",
+      "off_vs_original_absolute_percent": 1,
+      "on_vs_off_absolute_percent": 5
+    }
+  },
+  "independent_path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\profiling_20260905\\multirow_v1\\spmv_profile_v3\\analysis-v1\\independent-recheck-v1.json",
+  "independent_sha256": "4aacfe45e550aa4e498a7cbf58ad144a3dc0fae123a4165ddade061fcd0eaefa",
+  "rows": [
+    {
+      "capture": "3-r1-on",
+      "geometry": "r1",
+      "mean_whole_local_cycles": 825317.9904761905,
+      "on_off_percent": -0.8628010584717983,
+      "parts": {
+        "other": {
+          "mean_cycles_per_pe": 473940.5619047619,
+          "percent_of_summed_pe_duration": 57.425206692914635,
+          "sum_cycles": 49763759
+        },
+        "p_gather": {
+          "mean_cycles_per_pe": 271446.0,
+          "percent_of_summed_pe_duration": 32.88986828499662,
+          "sum_cycles": 28501830
+        },
+        "spmv": {
+          "mean_cycles_per_pe": 79931.42857142857,
+          "percent_of_summed_pe_duration": 9.684925022088745,
+          "sum_cycles": 8392800
+        }
+      },
+      "per_pe": [
+        {
+          "other": 506622,
+          "p_gather": 271446,
+          "rank": 0,
+          "spmv": 47252,
+          "whole_local_cycles": 825320
+        },
+        {
+          "other": 506620,
+          "p_gather": 271446,
+          "rank": 1,
+          "spmv": 47252,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 512557,
+          "p_gather": 271446,
+          "rank": 2,
+          "spmv": 41312,
+          "whole_local_cycles": 825315
+        },
+        {
+          "other": 496720,
+          "p_gather": 271446,
+          "rank": 3,
+          "spmv": 57152,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 506620,
+          "p_gather": 271446,
+          "rank": 4,
+          "spmv": 47252,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 492760,
+          "p_gather": 271446,
+          "rank": 5,
+          "spmv": 61112,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 508600,
+          "p_gather": 271446,
+          "rank": 6,
+          "spmv": 45272,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 512560,
+          "p_gather": 271446,
+          "rank": 7,
+          "spmv": 41312,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 514540,
+          "p_gather": 271446,
+          "rank": 8,
+          "spmv": 39332,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 510580,
+          "p_gather": 271446,
+          "rank": 9,
+          "spmv": 43292,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 508600,
+          "p_gather": 271446,
+          "rank": 10,
+          "spmv": 45272,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 512560,
+          "p_gather": 271446,
+          "rank": 11,
+          "spmv": 41312,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 500680,
+          "p_gather": 271446,
+          "rank": 12,
+          "spmv": 53192,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 506620,
+          "p_gather": 271446,
+          "rank": 13,
+          "spmv": 47252,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 502660,
+          "p_gather": 271446,
+          "rank": 14,
+          "spmv": 51212,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 508600,
+          "p_gather": 271446,
+          "rank": 15,
+          "spmv": 45272,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 500680,
+          "p_gather": 271446,
+          "rank": 16,
+          "spmv": 53192,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 514540,
+          "p_gather": 271446,
+          "rank": 17,
+          "spmv": 39332,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 512560,
+          "p_gather": 271446,
+          "rank": 18,
+          "spmv": 41312,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 510580,
+          "p_gather": 271446,
+          "rank": 19,
+          "spmv": 43292,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 512560,
+          "p_gather": 271446,
+          "rank": 20,
+          "spmv": 41312,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 500680,
+          "p_gather": 271446,
+          "rank": 21,
+          "spmv": 53192,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 498700,
+          "p_gather": 271446,
+          "rank": 22,
+          "spmv": 55172,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 498700,
+          "p_gather": 271446,
+          "rank": 23,
+          "spmv": 55172,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 498700,
+          "p_gather": 271446,
+          "rank": 24,
+          "spmv": 55172,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 498700,
+          "p_gather": 271446,
+          "rank": 25,
+          "spmv": 55172,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 498700,
+          "p_gather": 271446,
+          "rank": 26,
+          "spmv": 55172,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 484840,
+          "p_gather": 271446,
+          "rank": 27,
+          "spmv": 69032,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 476920,
+          "p_gather": 271446,
+          "rank": 28,
+          "spmv": 76952,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 486820,
+          "p_gather": 271446,
+          "rank": 29,
+          "spmv": 67052,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 478900,
+          "p_gather": 271446,
+          "rank": 30,
+          "spmv": 74972,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 469000,
+          "p_gather": 271446,
+          "rank": 31,
+          "spmv": 84872,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 478900,
+          "p_gather": 271446,
+          "rank": 32,
+          "spmv": 74972,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 478900,
+          "p_gather": 271446,
+          "rank": 33,
+          "spmv": 74972,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 459100,
+          "p_gather": 271446,
+          "rank": 34,
+          "spmv": 94772,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 453160,
+          "p_gather": 271446,
+          "rank": 35,
+          "spmv": 100712,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 439300,
+          "p_gather": 271446,
+          "rank": 36,
+          "spmv": 114572,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 469000,
+          "p_gather": 271446,
+          "rank": 37,
+          "spmv": 84872,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 459100,
+          "p_gather": 271446,
+          "rank": 38,
+          "spmv": 94772,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 469000,
+          "p_gather": 271446,
+          "rank": 39,
+          "spmv": 84872,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 459100,
+          "p_gather": 271446,
+          "rank": 40,
+          "spmv": 94772,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 449200,
+          "p_gather": 271446,
+          "rank": 41,
+          "spmv": 104672,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 445240,
+          "p_gather": 271446,
+          "rank": 42,
+          "spmv": 108632,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 449200,
+          "p_gather": 271446,
+          "rank": 43,
+          "spmv": 104672,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 451180,
+          "p_gather": 271446,
+          "rank": 44,
+          "spmv": 102692,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 451180,
+          "p_gather": 271446,
+          "rank": 45,
+          "spmv": 102692,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 457120,
+          "p_gather": 271446,
+          "rank": 46,
+          "spmv": 96752,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 445240,
+          "p_gather": 271446,
+          "rank": 47,
+          "spmv": 108632,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 443260,
+          "p_gather": 271446,
+          "rank": 48,
+          "spmv": 110612,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 435340,
+          "p_gather": 271446,
+          "rank": 49,
+          "spmv": 118532,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 445240,
+          "p_gather": 271446,
+          "rank": 50,
+          "spmv": 108632,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 500680,
+          "p_gather": 271446,
+          "rank": 51,
+          "spmv": 53192,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 488800,
+          "p_gather": 271446,
+          "rank": 52,
+          "spmv": 65072,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 498700,
+          "p_gather": 271446,
+          "rank": 53,
+          "spmv": 55172,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 506620,
+          "p_gather": 271446,
+          "rank": 54,
+          "spmv": 47252,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 490780,
+          "p_gather": 271446,
+          "rank": 55,
+          "spmv": 63092,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 488800,
+          "p_gather": 271446,
+          "rank": 56,
+          "spmv": 65072,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 482860,
+          "p_gather": 271446,
+          "rank": 57,
+          "spmv": 71012,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 469000,
+          "p_gather": 271446,
+          "rank": 58,
+          "spmv": 84872,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 463060,
+          "p_gather": 271446,
+          "rank": 59,
+          "spmv": 90812,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 467020,
+          "p_gather": 271446,
+          "rank": 60,
+          "spmv": 86852,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 453160,
+          "p_gather": 271446,
+          "rank": 61,
+          "spmv": 100712,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 445240,
+          "p_gather": 271446,
+          "rank": 62,
+          "spmv": 108632,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 445240,
+          "p_gather": 271446,
+          "rank": 63,
+          "spmv": 108632,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 441280,
+          "p_gather": 271446,
+          "rank": 64,
+          "spmv": 112592,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 433360,
+          "p_gather": 271446,
+          "rank": 65,
+          "spmv": 120512,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 435340,
+          "p_gather": 271446,
+          "rank": 66,
+          "spmv": 118532,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 439300,
+          "p_gather": 271446,
+          "rank": 67,
+          "spmv": 114572,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 423460,
+          "p_gather": 271446,
+          "rank": 68,
+          "spmv": 130412,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 423460,
+          "p_gather": 271446,
+          "rank": 69,
+          "spmv": 130412,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 427420,
+          "p_gather": 271446,
+          "rank": 70,
+          "spmv": 126452,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 423460,
+          "p_gather": 271446,
+          "rank": 71,
+          "spmv": 130412,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 431380,
+          "p_gather": 271446,
+          "rank": 72,
+          "spmv": 122492,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 433360,
+          "p_gather": 271446,
+          "rank": 73,
+          "spmv": 120512,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 441280,
+          "p_gather": 271446,
+          "rank": 74,
+          "spmv": 112592,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 427420,
+          "p_gather": 271446,
+          "rank": 75,
+          "spmv": 126452,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 433360,
+          "p_gather": 271446,
+          "rank": 76,
+          "spmv": 120512,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 429400,
+          "p_gather": 271446,
+          "rank": 77,
+          "spmv": 124472,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 435340,
+          "p_gather": 271446,
+          "rank": 78,
+          "spmv": 118532,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 443260,
+          "p_gather": 271446,
+          "rank": 79,
+          "spmv": 110612,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 435340,
+          "p_gather": 271446,
+          "rank": 80,
+          "spmv": 118532,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 441280,
+          "p_gather": 271446,
+          "rank": 81,
+          "spmv": 112592,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 451180,
+          "p_gather": 271446,
+          "rank": 82,
+          "spmv": 102692,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 447220,
+          "p_gather": 271446,
+          "rank": 83,
+          "spmv": 106652,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 437320,
+          "p_gather": 271446,
+          "rank": 84,
+          "spmv": 116552,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 435340,
+          "p_gather": 271446,
+          "rank": 85,
+          "spmv": 118532,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 421480,
+          "p_gather": 271446,
+          "rank": 86,
+          "spmv": 132392,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 532360,
+          "p_gather": 271446,
+          "rank": 87,
+          "spmv": 21512,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 530380,
+          "p_gather": 271446,
+          "rank": 88,
+          "spmv": 23492,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 463060,
+          "p_gather": 271446,
+          "rank": 89,
+          "spmv": 90812,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 459100,
+          "p_gather": 271446,
+          "rank": 90,
+          "spmv": 94772,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 469000,
+          "p_gather": 271446,
+          "rank": 91,
+          "spmv": 84872,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 470980,
+          "p_gather": 271446,
+          "rank": 92,
+          "spmv": 82892,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 492760,
+          "p_gather": 271446,
+          "rank": 93,
+          "spmv": 61112,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 484840,
+          "p_gather": 271446,
+          "rank": 94,
+          "spmv": 69032,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 506620,
+          "p_gather": 271446,
+          "rank": 95,
+          "spmv": 47252,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 496720,
+          "p_gather": 271446,
+          "rank": 96,
+          "spmv": 57152,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 478900,
+          "p_gather": 271446,
+          "rank": 97,
+          "spmv": 74972,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 470980,
+          "p_gather": 271446,
+          "rank": 98,
+          "spmv": 82892,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 474940,
+          "p_gather": 271446,
+          "rank": 99,
+          "spmv": 78932,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 496720,
+          "p_gather": 271446,
+          "rank": 100,
+          "spmv": 57152,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 528400,
+          "p_gather": 271446,
+          "rank": 101,
+          "spmv": 25472,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 522460,
+          "p_gather": 271446,
+          "rank": 102,
+          "spmv": 31412,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 502660,
+          "p_gather": 271446,
+          "rank": 103,
+          "spmv": 51212,
+          "whole_local_cycles": 825318
+        },
+        {
+          "other": 504640,
+          "p_gather": 271446,
+          "rank": 104,
+          "spmv": 49232,
+          "whole_local_cycles": 825318
+        }
+      ],
+      "physical_pes": 105,
+      "summed_pe_local_whole_cycles": 86658389
+    },
+    {
+      "capture": "2-r3-on",
+      "geometry": "r3",
+      "mean_whole_local_cycles": 975077.6571428571,
+      "on_off_percent": -1.3568046098175113,
+      "parts": {
+        "other": {
+          "mean_cycles_per_pe": 551883.2857142857,
+          "percent_of_summed_pe_duration": 56.5989059098531,
+          "sum_cycles": 19315915
+        },
+        "p_gather": {
+          "mean_cycles_per_pe": 154652.0,
+          "percent_of_summed_pe_duration": 15.860480328629063,
+          "sum_cycles": 5412820
+        },
+        "spmv": {
+          "mean_cycles_per_pe": 268542.3714285714,
+          "percent_of_summed_pe_duration": 27.540613761517836,
+          "sum_cycles": 9398983
+        }
+      },
+      "per_pe": [
+        {
+          "other": 651872,
+          "p_gather": 154652,
+          "rank": 0,
+          "spmv": 168551,
+          "whole_local_cycles": 975075
+        },
+        {
+          "other": 633465,
+          "p_gather": 154652,
+          "rank": 1,
+          "spmv": 186960,
+          "whole_local_cycles": 975077
+        },
+        {
+          "other": 676743,
+          "p_gather": 154652,
+          "rank": 2,
+          "spmv": 143680,
+          "whole_local_cycles": 975075
+        },
+        {
+          "other": 672418,
+          "p_gather": 154652,
+          "rank": 3,
+          "spmv": 148008,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 648614,
+          "p_gather": 154652,
+          "rank": 4,
+          "spmv": 171812,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 663762,
+          "p_gather": 154652,
+          "rank": 5,
+          "spmv": 156664,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 676746,
+          "p_gather": 154652,
+          "rank": 6,
+          "spmv": 143680,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 635630,
+          "p_gather": 154652,
+          "rank": 7,
+          "spmv": 184796,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 633466,
+          "p_gather": 154652,
+          "rank": 8,
+          "spmv": 186960,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 581530,
+          "p_gather": 154652,
+          "rank": 9,
+          "spmv": 238896,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 557726,
+          "p_gather": 154652,
+          "rank": 10,
+          "spmv": 262700,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 518774,
+          "p_gather": 154652,
+          "rank": 11,
+          "spmv": 301652,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 492806,
+          "p_gather": 154652,
+          "rank": 12,
+          "spmv": 327620,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 503626,
+          "p_gather": 154652,
+          "rank": 13,
+          "spmv": 316800,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 469002,
+          "p_gather": 154652,
+          "rank": 14,
+          "spmv": 351424,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 477658,
+          "p_gather": 154652,
+          "rank": 15,
+          "spmv": 342768,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 445198,
+          "p_gather": 154652,
+          "rank": 16,
+          "spmv": 375228,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 624810,
+          "p_gather": 154652,
+          "rank": 17,
+          "spmv": 195616,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 622646,
+          "p_gather": 154652,
+          "rank": 18,
+          "spmv": 197780,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 544742,
+          "p_gather": 154652,
+          "rank": 19,
+          "spmv": 275684,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 490642,
+          "p_gather": 154652,
+          "rank": 20,
+          "spmv": 329784,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 440870,
+          "p_gather": 154652,
+          "rank": 21,
+          "spmv": 379556,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 417065,
+          "p_gather": 154652,
+          "rank": 22,
+          "spmv": 403360,
+          "whole_local_cycles": 975077
+        },
+        {
+          "other": 391098,
+          "p_gather": 154652,
+          "rank": 23,
+          "spmv": 429328,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 425722,
+          "p_gather": 154652,
+          "rank": 24,
+          "spmv": 394704,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 408410,
+          "p_gather": 154652,
+          "rank": 25,
+          "spmv": 412016,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 434378,
+          "p_gather": 154652,
+          "rank": 26,
+          "spmv": 386048,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 462510,
+          "p_gather": 154652,
+          "rank": 27,
+          "spmv": 357916,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 412738,
+          "p_gather": 154652,
+          "rank": 28,
+          "spmv": 407688,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 665926,
+          "p_gather": 154652,
+          "rank": 29,
+          "spmv": 154500,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 527430,
+          "p_gather": 154652,
+          "rank": 30,
+          "spmv": 292996,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 620482,
+          "p_gather": 154652,
+          "rank": 31,
+          "spmv": 199944,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 579366,
+          "p_gather": 154652,
+          "rank": 32,
+          "spmv": 241060,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 637794,
+          "p_gather": 154652,
+          "rank": 33,
+          "spmv": 182632,
+          "whole_local_cycles": 975078
+        },
+        {
+          "other": 670250,
+          "p_gather": 154652,
+          "rank": 34,
+          "spmv": 150172,
+          "whole_local_cycles": 975074
+        }
+      ],
+      "physical_pes": 35,
+      "summed_pe_local_whole_cycles": 34127718
+    }
+  ]
+}

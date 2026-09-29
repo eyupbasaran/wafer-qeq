@@ -1,0 +1,251 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,microtype}
+\usepackage[margin=17mm,top=16mm,bottom=17mm]{geometry}
+\usepackage{booktabs,tabularx,array,enumitem,tikz,fancyhdr}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks=true,linkcolor=blueink,urlcolor=blueink]{hyperref}
+\definecolor{blueink}{HTML}{37678A}
+\definecolor{muted}{HTML}{50565C}
+\definecolor{rulegray}{HTML}{D5D9DD}
+\definecolor{lightblue}{HTML}{E9F0F5}
+\hypersetup{pdftitle={QEq (Charge equilibration) on Cerebras},pdfauthor={Eyup Ahmet Basaran},pdfsubject={Research update: ownership, component measurements and accuracy-qualified solver controls}}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{muted}Eyup Ahmet Basaran\quad /\quad 10 September 2026}
+\fancyfoot[R]{\footnotesize\color{muted}\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\setlength{\footskip}{22pt}
+\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.15}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\sect}[1]{\par\vspace{7pt}{\large\bfseries #1}\par\vspace{2pt}}
+\newcommand{\captext}[1]{{\footnotesize\color{muted}#1\par}}
+\newcommand{\one}{\mathbf{1}}\newcommand{\T}{^{\mathsf T}}
+\begin{document}
+
+{\fontsize{22}{26}\selectfont\bfseries QEq (Charge equilibration) on Cerebras\par}
+{\small\color{muted}Research update\quad |\quad 10 September 2026\par}
+
+\textbf{The SDK-derived two-dimensional SpMV is the stronger current component
+baseline.} On the same 192-row matrix and row-owned vector interface, it takes
+34,564 simulator cycles, including input redistribution, versus
+161,770--164,859 for our selective row-halo implementation. Separate full-source
+CPU tests also favor a conventional strength-based preconditioner over our
+other saved mappings. These results change the implementation direction;
+they establish no new solver algorithm or complete QEq speedup.
+
+\sect{1\quad The charge problem and the two experimental scopes}
+QEq assigns a partial charge $q_i$ to each atom while preserving total charge.
+The model balances electronegativity $\chi_i$, a local charging cost and
+electrostatic coupling between atoms:
+\[
+  \min_q\;\chi\T q+\tfrac12 q\T Hq,
+  \qquad \one\T q=Q,\qquad Q=0\text{ in these tests}.
+\]
+$H$ is the symmetric charge Hessian: its diagonal contains self terms, and
+off-diagonal entries couple interacting atoms. The exported model uses shielded,
+tapered interactions with a 10\,\AA\ cutoff. Matrix dependencies are electrostatic
+interactions; they are not a chemical bond list. This work solves the charge
+subproblem, excluding the rest of a molecular-dynamics step.
+
+\begin{tabularx}{\linewidth}{@{}p{0.23\linewidth}YY@{}}
+\toprule
+ & \textbf{Full-source numerical tests} & \textbf{Device component tests}\\
+\midrule
+Input & Initial 3,000-atom water frame: 2,000 H and 1,000 O & Exact 192-row principal submatrix of the same source Hessian\\
+Matrix & $3{,}000\times3{,}000$; 1,259,866 stored entries & $192\times192$; 7,180 stored entries\\
+Execution & FP64 CPU solver trajectories & FP32 SDK Fabric Simulator; 64 compute PEs, $8\times8$\\
+Question & Work to the same charge-quality target & Cost and correctness of one resident scalar $y=Hx$\\
+\bottomrule
+\end{tabularx}
+\captext{The 192-row slice qualifies implementation mechanics. It is not a separate physical molecule or a completed 3,000-atom charge solve. The source frame is timestep zero, without trajectory or force/energy validation.}
+
+\sect{2\quad The matrix distribution changes what each PE computes}
+Both timed implementations begin and end with three vector entries per PE.
+For PE $(x,y)$ and lane $\ell=0,1,2$, the canonical vector index is
+$24y+3x+\ell$. Their matrix ownership differs:
+
+\begin{center}
+\begin{tikzpicture}[x=0.40cm,y=-0.40cm,font=\footnotesize]
+ \node[anchor=west,font=\bfseries] at (0,-0.7) {Complete-row ownership};
+ \fill[blueink] (0,5.25) rectangle (8,5.375);
+ \draw[step=1,rulegray,thin] (0,0) grid (8,8);
+ \draw[muted] (0,0) rectangle (8,8);
+ \node[anchor=north,align=center] at (4,8.35) {PE $(2,5)$ stores rows 126--128\\across all 192 columns};
+ \begin{scope}[xshift=6.3cm]
+  \node[anchor=west,font=\bfseries] at (0,-0.7) {Two-dimensional ownership};
+  \fill[lightblue] (2,5) rectangle (3,6);
+  \draw[step=1,rulegray,thin] (0,0) grid (8,8);
+  \draw[blueink,thick] (2,5) rectangle (3,6);
+  \draw[muted] (0,0) rectangle (8,8);
+  \node[anchor=north,align=center] at (4,8.35) {PE $(2,5)$ stores rows 120--143\\and columns 48--71};
+ \end{scope}
+\end{tikzpicture}
+\end{center}
+\captext{Matrix ownership on the actual $8\times8$ rectangle. Each grid cell spans 24 rows and 24 columns. Shading identifies ownership regions; only their stored nonzero coefficients are held.}
+
+The row-halo path gathers the remote inputs referenced by its three rows and
+computes those outputs locally. The SDK-derived path streams input segments
+along columns, computes partial products, then combines them along rows. It
+returns the same three canonical output entries per PE. Before each native
+product, input owner $(x,y)$ sends its triplet to $(y,x)$: 56 messages move
+168 scalar values; the eight diagonal PEs copy locally. This conversion is
+included in the measured interval.
+
+\newpage
+\sect{3\quad The paid-interface native component is substantially faster}
+The comparison fixes the represented FP32 matrix, two input vectors, $8\times8$
+compute rectangle and row-owned input/output interface. Each build executes
+the sequence $s,t,s,t$ between two wrapper-only controls. All four products
+are retained. The matrix is resident before timing.
+
+\begin{center}
+\begin{tikzpicture}[x=0.000064cm,y=0.85cm,font=\small]
+ \node[anchor=west,font=\bfseries] at (-39000,3.1) {Scalar SpMV interval};
+ \node[anchor=west,font=\footnotesize,text=muted] at (-39000,2.65) {Simulator cycles; lower is better; all four calls shown};
+ \foreach \v in {0,40000,80000,120000,160000}{
+  \draw[rulegray,thin] (\v,0.35)--(\v,2.20);
+  \node[anchor=north,font=\footnotesize,text=muted] at (\v,0.26) {\pgfmathprintnumber[fixed,1000 sep={\,}]{\v}};
+ }
+ \node[anchor=east,align=right] at (-4500,1.8) {Custom\\row-halo};
+ \node[anchor=east,align=right] at (-4500,0.8) {SDK-derived\\2-D + transpose};
+ \fill[muted!22] (0,1.62) rectangle (161770,1.98);
+ \draw[muted] (0,1.62) rectangle (161770,1.98);
+ \foreach \y in {1.69,1.80,1.91}{\draw[fill=white,muted] (161770,\y) circle[x radius=900,y radius=0.045];}
+ \fill[muted] (164859,1.80) circle[x radius=1050,y radius=0.055];
+ \node[anchor=west,font=\footnotesize] at (166500,1.8) {161,770--164,859};
+ \fill[lightblue] (0,0.62) rectangle (34564,0.98);
+ \draw[blueink] (0,0.62) rectangle (34564,0.98);
+ \foreach \y in {0.66,0.755,0.85,0.945}{\fill[blueink] (34564,\y) circle[x radius=900,y radius=0.040];}
+ \node[anchor=west,font=\footnotesize] at (38000,0.8) {34,564 in every call};
+ \draw[muted] (0,0.35)--(165000,0.35);
+\end{tikzpicture}
+\end{center}
+\captext{Figure 2. The custom/native interval ratio is 4.68--4.77. Markers retain the individual calls, including the slower first custom call. This fixed sequence establishes repeatability here; it does not estimate hardware variability.}
+
+\textbf{Timing boundary.} The reference PE $(7,7)$ records its clock immediately
+before READY broadcast and before DONE broadcast, after the completion gather.
+Both intervals include their actual initialization, reset, communication,
+arithmetic, validation and completion work. The native arm also pays message-
+passing initialization, input conversion and two phase-completion collectives.
+Host transfers, initial matrix distribution and final acknowledgment are outside
+the interval. No cross-PE timestamp subtraction is used.
+
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\textbf{Complete observed interval} & \textbf{Custom row-halo} & \textbf{SDK-derived row interface}\\
+\midrule
+First scalar call, $s$ & 164,859 & 34,564\\
+Next calls, $t,s,t$ & 161,770 each & 34,564 each\\
+Wrapper-only controls & 7,621 each & 4,278 each\\
+Largest static compute-image end & 25,696 B & 26,320 B\\
+\bottomrule
+\end{tabularx}
+\captext{Wrapper-only intervals are reported separately and are not subtracted into a pure kernel time. Static section ends include code/data; they do not certify dynamic stack use or complete-solver memory.}
+
+\textbf{What was verified.} Independent checks cover all 64 PEs, matrix/input
+custody, input redistribution, packet tags, completion counts and numerical
+outputs. All 768 scalar outputs in each numerical arm pass their original
+source-derived rounding bounds. Native outputs are bit-identical across repeated
+inputs and against its earlier uninstrumented correctness build.
+
+\textbf{What the difference means.} The result favors using the SDK-derived
+2-D component in the next solver implementation. The two paths have different
+legal FP32 arithmetic orders, packet handling and validation work. The observed
+ratio describes these implementations together; it does not isolate a routing
+effect. The baseline contains disclosed porting and row-transfer corrections,
+so it is not an untouched stock-SDK result.
+
+\sect{4\quad Profiling has answered the earlier question in a limited scope}
+The historical CHO105 replicated-vector solver already has calibrated whole-loop
+and local-SpMV profiling. Those measurements remain valid for that small
+implementation. The new sparse/native backend currently has qualified component
+timing, not a complete resident QEq profile.
+
+The new custom component's two largest repeated-call phase windows are 28,679
+and 33,000 cycles. They include protocol, synchronization and other work;
+they are not pure network durations. Summing or subtracting maxima from different
+PEs would not produce a valid communication fraction. Full-loop measurements
+must next include preconditioning, vector updates, reductions, stopping checks
+and charge reconstruction in the same new implementation.
+
+\newpage
+\sect{5\quad Charge accuracy changes the solver comparison}
+An auxiliary residual tolerance does not directly specify charge error. The
+full-source CPU screen compares the first simultaneous crossing of three
+quantities, using the same FP64 Hessian and independent KKT charge reference:
+\[
+ P=I-\frac{\one\one\T}{N},\qquad
+ \eta=\frac{\|P(Hq+\chi)\|_2}{\|P\chi\|_2},\qquad
+ \epsilon_q=\|q-q_{\rm ref}\|_\infty,\qquad
+ \epsilon_Q=|\one\T q|.
+\]
+The primary gate is $\eta\le10^{-6}$, $\epsilon_q\le10^{-6}$ e and
+$\epsilon_Q\le10^{-10}$ e. A sensitivity gate tightens the first two to
+$10^{-8}$. These are development tolerances against a numerical reference,
+not validated force/energy requirements or a deployment stopping policy.
+
+\input{solver-results.tex}
+
+\sect{6\quad The next question concerns the complete accepted solve}
+The current evidence supports a conventional 2-D component baseline and
+quality-matched solver controls. Selective halo exchange, block Jacobi and
+projected CG are established methods; their implementation alone is not a
+research contribution.
+
+The next falsifiable question is whether a direct charge-constrained solver
+reduces total resident cost relative to dual PCG at the same true charge
+accuracy, after paying for preconditioning, reductions, numerical stabilization
+and certification. A fixed competent baseline must remain in that comparison.
+The required evidence is a complete resident solve, followed by source-qualified
+held-out systems or frames. A single conventional winner on one frame would
+remain an application/baseline finding. A useful new method or predictive rule
+must demonstrate an advantage beyond that default.
+
+\newpage
+\sect{Appendix\quad Interpretation and implementation limits}
+\textbf{Three rows per PE is an implementation choice.} It was selected for
+memory headroom in the generic row-halo prototype. Six-row ownership is not
+universally excluded; it leaves less code/runtime budget. A different backend
+or matrix distribution changes that tradeoff.
+
+With 3,000 rows split into 1,000 triples, at most 3,000 of the source graph's
+628,433 undirected off-diagonal edges can be internal to owners. Therefore at
+least 99.5226\% of off-diagonal dependencies use remotely owned values under
+this contract, before replication or caching. This elementary capacity bound
+does not bound unique-input sharing, network routes or preconditioner quality.
+Strength grouping can reduce repeated subscriptions even when almost all
+coefficients still refer to remote values.
+
+\textbf{Standard partitioning remains incompletely tested.} Two fixed METIS
+edge-cut cases returned valid partitions with 65 empty, 740 three-row and
+195 four-row owners. They failed our exact-three backend eligibility condition.
+The first volume case reached its 120-second bound; three later cases were
+unrun. No returned METIS partition was used in the numerical comparison. These
+outcomes do not establish that standard partitioning is inferior.
+
+\textbf{Full-source device execution remains open.} The 3,000-row custom kernel
+compiled and passed a static-image check on 1,000 compute PEs. Its bounded
+simulator run returned no completed numerical product. That is incomplete
+execution evidence, not a device performance sample or proof of deadlock.
+
+\textbf{Single precision needs a separate numerical qualification.} Earlier
+FP32 controls reached recursive residual targets while missing fresh residual
+targets. Standard projected-solver repairs passed selected $10^{-6}$ checks,
+but included FP64 host certification; tight $10^{-8}$ cases hit their iteration
+cap. Those experiments used a different roundoff-scaled neutrality contract
+and cannot be substituted for the FP64 joint gates on page 3. They establish
+neither a stable fully resident FP32 method nor chemical accuracy.
+
+\textbf{Solver assumptions remain explicit.} The CPU trajectories check
+positive finite search-direction curvature and preconditioned residual
+products. Their success is not a global positive-definiteness certificate.
+The source is one unequilibrated initial water frame. Trajectory behavior,
+chemical tolerances and physical Cerebras timing remain untested.
+
+\textbf{Evidence and reproducibility.} Every result cited here has preserved
+source, captured outputs and a separate numerical/custody audit. Exact evidence
+paths, hashes, formulas, failed cases and chart inputs are retained in the
+accompanying source notes. This update is a new version; the earlier CHO105
+report and all presentation versions are preserved.
+\end{document}

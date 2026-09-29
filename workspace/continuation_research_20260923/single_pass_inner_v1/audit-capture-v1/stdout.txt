@@ -1,0 +1,141 @@
+{
+  "status": "PASS_SINGLE_PASS_ENDPOINT_LEDGER_AND_VECTOR_REPLAY",
+  "endpoint": {
+    "projected_relative_residual": 3.1612108744380543e-07,
+    "charge_max_abs_error": 2.768105957784428e-07,
+    "charge_sum": -6.258487701416016e-07,
+    "scaled_neutrality": 4.261354493215963e-10,
+    "old_absolute_neutrality_pass": false,
+    "offline_joint_pass": true
+  },
+  "checkpoints": [
+    {
+      "step": 16,
+      "online_pass": false,
+      "restart": true,
+      "projected_relative_residual": 0.00445101413991913,
+      "charge_max_abs_error": 0.002059200055072097,
+      "charge_sum": -2.8312206268310547e-06,
+      "scaled_neutrality": 1.927758768517541e-09,
+      "old_absolute_neutrality_pass": false,
+      "offline_joint_pass": false
+    },
+    {
+      "step": 32,
+      "online_pass": false,
+      "restart": true,
+      "projected_relative_residual": 4.084049383318329e-05,
+      "charge_max_abs_error": 1.9423029901322053e-05,
+      "charge_sum": -6.377696990966797e-06,
+      "scaled_neutrality": 4.342530210791423e-09,
+      "old_absolute_neutrality_pass": false,
+      "offline_joint_pass": false
+    },
+    {
+      "step": 48,
+      "online_pass": false,
+      "restart": true,
+      "projected_relative_residual": 9.746034651185843e-07,
+      "charge_max_abs_error": 5.28357507523225e-07,
+      "charge_sum": -6.198883056640625e-06,
+      "scaled_neutrality": 4.220770253012813e-09,
+      "old_absolute_neutrality_pass": false,
+      "offline_joint_pass": true
+    },
+    {
+      "step": 52,
+      "online_pass": false,
+      "restart": true,
+      "projected_relative_residual": 5.768933574254738e-07,
+      "charge_max_abs_error": 3.454556929405328e-07,
+      "charge_sum": -4.9173831939697266e-06,
+      "scaled_neutrality": 3.3482071262717954e-09,
+      "old_absolute_neutrality_pass": false,
+      "offline_joint_pass": true
+    },
+    {
+      "step": 54,
+      "online_pass": false,
+      "restart": true,
+      "projected_relative_residual": 5.599836213842403e-07,
+      "charge_max_abs_error": 2.768105957784428e-07,
+      "charge_sum": -2.652406692504883e-06,
+      "scaled_neutrality": 1.8060026204591124e-09,
+      "old_absolute_neutrality_pass": false,
+      "offline_joint_pass": true
+    },
+    {
+      "step": 55,
+      "online_pass": true,
+      "restart": false,
+      "projected_relative_residual": 3.1612108744380543e-07,
+      "charge_max_abs_error": 2.768105957784428e-07,
+      "charge_sum": -6.258487701416016e-07,
+      "scaled_neutrality": 4.261354493215963e-10,
+      "old_absolute_neutrality_pass": false,
+      "offline_joint_pass": true
+    }
+  ],
+  "replay": {
+    "updates": 55,
+    "checkpoints": 6,
+    "restarts": 5,
+    "total_H": 61,
+    "logical_scalar_reductions": 486,
+    "formula": "8*completed_updates + 4 + 7*checkpoints",
+    "per_purpose_sums": {
+      "projection_initial": 2,
+      "recursive_denominator": 1,
+      "constraint_setup": 1,
+      "constraint": 55,
+      "rho": 55,
+      "projection_search": 55,
+      "pHp": 55,
+      "projection_operator": 55,
+      "pPHp": 55,
+      "projection_residual": 55,
+      "recursive_norm": 55,
+      "projection_charge_checkpoint": 12,
+      "projection_replacement": 12,
+      "online_norm": 6,
+      "online_charge": 6,
+      "online_abs_charge": 6
+    },
+    "vector_scalar_recurrence_replayed": true,
+    "changed_search_and_residual_projections_bitwise_verified": true,
+    "checkpoint_projection_and_online_gate_bits_verified": true,
+    "all_floating_operations_independently_replayed": false,
+    "H_products_independently_replayed": false,
+    "scope": "FP32 vector/scalar replay conditional on saved Hp and Hq; no solver rerun."
+  },
+  "kkt_relative_residual": 2.3309544755895975e-15,
+  "baseline": {
+    "updates": 55,
+    "checkpoints": 6,
+    "logical_scalar_reductions": 596
+  },
+  "literal_reduction_change": -110,
+  "source_case_result": {
+    "bytes": 75075,
+    "sha256": "7cbe32432063c497b81d62f89bf2143402f43c6461a0b6eeecb4f38a042425e7"
+  },
+  "source_case_vectors": {
+    "bytes": 6560992,
+    "sha256": "beb78be1c41f4f88941c286e18bf8a134f15644967b6a44dfef1d2c5065e3a59"
+  },
+  "plan": {
+    "bytes": 3264,
+    "sha256": "5ceda552b77c96167a8f37d5b05f037df4ae8fba90bf9b3ee8de4b1696539039"
+  },
+  "original_auditor_sha256": "0cb71b84c63f840d5e08c9b86eb22ea6f9de01985237e9638e2a32ed6f268085",
+  "cpu_only": true,
+  "native_prediction": false,
+  "performance_claimed": false,
+  "all_floating_operations_independently_replayed": false,
+  "native_rounding_or_convergence_proven": false,
+  "elapsed_seconds_operational": 0.125,
+  "auditor": {
+    "bytes": 17799,
+    "sha256": "52a27909518b42af8cc36d1e175ef4c5976c6b198f4ba5a3def82756ded40484"
+  }
+}

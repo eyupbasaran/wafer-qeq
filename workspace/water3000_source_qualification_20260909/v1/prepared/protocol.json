@@ -1,0 +1,32 @@
+{
+  "pinned_lammps_commit": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+  "inputs_original_sha256": {
+    "in.water.qeq": "65f498f8c5f0490bd8f71c221c4a133460da93329f454afef5606ce92673fc87",
+    "data.water": "6838a18d795410012ddc4810c4efdf615154de9eff75d807ed481f4a697f7f3f",
+    "qeq_ff.water": "526dea2d55d748caed94734139dda66064e194f74f46eee9b0f511eead38b7d1",
+    "LICENSE": "be38e38d9482c2beae35408e413045b4363e0e067b0d9f31549047948637a7ed"
+  },
+  "shared_changes": [
+    "Normalize derived input line endings to LF; preserve original bytes separately",
+    "Replace run 20 with run 0; no integrated MD steps",
+    "Add identical sorted id/type/x/y/z/q state dump with 17 significant digits"
+  ],
+  "arm_difference": "Untouched stock binary with qeq/reaxff; pinned exporter binary with qeq/reaxff/export",
+  "native_qeq_tolerance": 1e-06,
+  "max_iterations": 400,
+  "stock_environment_export_variable_absent": true,
+  "validation_thresholds": {
+    "source_weighted_residual": "max(1.05 * source_tolerance, 5e-14)",
+    "charge_algebra": "5e-12 * max(1,max(abs(q)))",
+    "candidate_matrix_max_absolute": 2e-12,
+    "candidate_positions_and_cell_absolute": 2e-12,
+    "stock_exporter_dump": "byte-identical and parsed identical"
+  },
+  "restrictions": [
+    "No Cerebras compiler/simulator/hardware",
+    "No optimization campaign",
+    "No retry",
+    "No old path modification or cleanup",
+    "Single setup frame is not a validated trajectory"
+  ]
+}

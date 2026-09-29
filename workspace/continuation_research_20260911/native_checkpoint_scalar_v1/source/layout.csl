@@ -1,0 +1,48 @@
+// Fresh post-Hq scalar suffix. No matrix or SpMV module is instantiated.
+param pcols: u16;
+param prows: u16;
+param nrows: u32;
+param local_size: u16;
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+    .width = pcols, .height = prows,
+});
+const reduce = @import_module("third_party/cerebras_allreduce/layout.csl", .{
+    .colors = [1]color{@get_color(7)},
+    .entrypoints = [4]local_task_id{
+        @get_local_task_id(8), @get_local_task_id(9),
+        @get_local_task_id(22), @get_local_task_id(23),
+    },
+    .width = @as(i16, pcols), .height = @as(i16, prows),
+});
+
+layout {
+    @comptime_assert(pcols == 8 and prows == 8);
+    @comptime_assert(nrows == 3000 and local_size == 47);
+    @set_rectangle(pcols, prows);
+    for (@range(u16, pcols)) |x| {
+        for (@range(u16, prows)) |y| {
+            @set_tile_code(x, y, "kernel.csl", .{
+                .memcpyParams = memcpy.get_params(x),
+                .reduceParams = reduce.get_params(@as(i16, x), @as(i16, y)),
+                .px = x, .py = y, .nrows = nrows, .local_size = local_size,
+            });
+        }
+    }
+    @export_name("input_bits", [*]u32, true);
+    @export_name("run_config", [*]u32, true);
+    @export_name("input_echo_bits", [*]u32, true);
+    @export_name("vector_bits", [*]u32, true);
+    @export_name("local_sum_bits", [*]u32, true);
+    @export_name("global_sum_bits", [*]u32, true);
+    @export_name("scalar_bits", [*]u32, true);
+    @export_name("gate_status", [*]u32, true);
+    @export_name("body_status", [*]u32, true);
+    @export_name("wrapper_status", [*]u32, true);
+    @export_name("time_words", [*]u32, true);
+    @export_name("cumulative_errors", [*]u32, true);
+    @export_name("precheck_result", [*]f32, true);
+    @export_name("ready_result", [*]f32, true);
+    @export_name("done_result", [*]f32, true);
+    @export_name("start", fn()void);
+}

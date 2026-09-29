@@ -1,0 +1,290 @@
+name: Experiment016 D0 source qualification v3 pretag
+
+on:
+  push:
+    branches:
+      - agent/private-d0-exp016-source-v3
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: exp016-d0-source-v3-pretag-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  qualify-d0-source-pretag:
+    name: Exact D0 source v3 pretag replica ${{ matrix.replica }}
+    if: >-
+      ${{
+        github.repository == 'eyupbasaran/wafer-qeq' &&
+        github.event_name == 'push' &&
+        github.ref_type == 'branch' &&
+        github.ref == 'refs/heads/agent/private-d0-exp016-source-v3' &&
+        github.ref_name == 'agent/private-d0-exp016-source-v3' &&
+        github.run_attempt == 1
+      }}
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        replica:
+          - 1
+          - 2
+          - 3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      TZ: UTC
+      PYTHONHASHSEED: "0"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONNOUSERSITE: "1"
+      PYTHONUTF8: "1"
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+      PIP_CONFIG_FILE: /dev/null
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PIP_NO_INPUT: "1"
+      PIP_NO_CACHE_DIR: "1"
+      PIP_INDEX_URL: https://pypi.org/simple
+      PIP_EXTRA_INDEX_URL: ""
+      PIP_FIND_LINKS: ""
+      PIP_TRUSTED_HOST: ""
+      REPLICA_ID: ${{ matrix.replica }}
+      EVIDENCE_STEM: exp016-d0-source-v3
+      ARTIFACT_NAME: >-
+        exp016-d0-source-v3-pretag-replica-${{ matrix.replica }}-${{
+        github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    steps:
+      - name: Check out the exact branch event commit without credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+          lfs: false
+          submodules: false
+          show-progress: false
+          set-safe-directory: false
+
+      - name: Normalize the exact credential-free origin representation
+        run: |
+          set -euo pipefail
+          expected_origin='https://github.com/eyupbasaran/wafer-qeq.git'
+          git remote set-url origin "${expected_origin}"
+          test "$(git remote get-url origin)" = "${expected_origin}"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+
+      - name: Verify exact branch event and qualified parent custody
+        run: |
+          set -euo pipefail
+          branch='agent/private-d0-exp016-source-v3'
+          parent_ref='refs/tags/private-g1-exp016-source-v4'
+          parent_object='1954d4da2979b12153c5404548ad7753a5a7e402'
+          parent_commit='6690c1571445c067ae705d8c18ea8cb67495e21b'
+          parent_tree='3fabe660644a0c54d6e4ff2752fbf107105d2e6d'
+          repair_parent_commit='21509899c06e5c7de04e7535b368f2ba3db80915'
+          repair_parent_tree='a3315c8e968577f5d90b85390b857e97cca77e0b'
+
+          test "${GITHUB_REPOSITORY}" = 'eyupbasaran/wafer-qeq'
+          test "${GITHUB_EVENT_NAME}" = 'push'
+          test "${GITHUB_REF_TYPE}" = 'branch'
+          test "${GITHUB_REF}" = "refs/heads/${branch}"
+          test "${GITHUB_REF_NAME}" = "${branch}"
+          test "${GITHUB_RUN_ATTEMPT}" = '1'
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          test "$(git rev-parse "${GITHUB_SHA}^")" = "${repair_parent_commit}"
+          test "$(git rev-parse "${repair_parent_commit}^{tree}")" = "${repair_parent_tree}"
+          test -z "$(git symbolic-ref -q HEAD || true)"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          test "$(git cat-file -t "${parent_ref}")" = 'tag'
+          test "$(git rev-parse "${parent_ref}")" = "${parent_object}"
+          test "$(git rev-parse "${parent_ref}^{commit}")" = "${parent_commit}"
+          test "$(git rev-parse "${parent_ref}^{tree}")" = "${parent_tree}"
+          if git show-ref --verify --quiet \
+            refs/tags/private-d0-exp016-source-v2; then
+            exit 1
+          fi
+          if git show-ref --verify --quiet \
+            refs/tags/private-d0-exp016-qualified-v2; then
+            exit 1
+          fi
+          git merge-base --is-ancestor "${parent_commit}" "${GITHUB_SHA}"
+
+      - name: Set up exact CPython 3.12.3
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12.3"
+          architecture: x64
+          check-latest: false
+
+      - name: Verify exact dependency lock bytes
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = 'x86_64'
+          grep -qx 'ID=ubuntu' /etc/os-release
+          grep -qx 'VERSION_ID="24.04"' /etc/os-release
+          python -I -c 'import platform, sys; assert platform.python_implementation() == "CPython"; assert sys.version_info[:3] == (3, 12, 3)'
+          printf '%s  %s\n' \
+            '6d0f2d3600b25e7feaa2283dc2ef03cb598ce94cb88b0586da46f938602ed51b' \
+            'requirements/linux-py312-dev-formal.txt' \
+            '9942c5707c1486dad29df31f73910ae72c559caa2e44fc2c246d66e4202dc62e' \
+            'requirements/linux-py312-runtime-constraints.txt' \
+            | sha256sum --check --strict -
+
+      - name: Install the hash-locked source-gate closure in a fresh venv
+        run: |
+          set -euo pipefail
+          python -I -m venv "${RUNNER_TEMP}/exp016-d0-source-venv"
+          "${RUNNER_TEMP}/exp016-d0-source-venv/bin/python" -I -m pip install \
+            --require-hashes \
+            --only-binary=:all: \
+            --no-cache-dir \
+            --no-deps \
+            -r requirements/linux-py312-dev-formal.txt
+          "${RUNNER_TEMP}/exp016-d0-source-venv/bin/python" -I -m pip check
+
+      - name: Capture nonqualifying host and package provenance
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          evidence_dir="${RUNNER_TEMP}/${ARTIFACT_NAME}"
+          install -d -m 700 "${evidence_dir}"
+          {
+            printf 'SCHEMA=waferqeq.exp016.d0-source-host-provenance.v1\n'
+            printf 'QUALIFYING=false\n'
+            printf 'MATRIX_REPLICA=%s\n' "${REPLICA_ID}"
+            printf 'GITHUB_REPOSITORY=%s\n' "${GITHUB_REPOSITORY:-}"
+            printf 'GITHUB_EVENT_NAME=%s\n' "${GITHUB_EVENT_NAME:-}"
+            printf 'GITHUB_REF=%s\n' "${GITHUB_REF:-}"
+            printf 'GITHUB_REF_NAME=%s\n' "${GITHUB_REF_NAME:-}"
+            printf 'GITHUB_REF_TYPE=%s\n' "${GITHUB_REF_TYPE:-}"
+            printf 'GITHUB_SHA=%s\n' "${GITHUB_SHA:-}"
+            printf 'GITHUB_RUN_ID=%s\n' "${GITHUB_RUN_ID:-}"
+            printf 'GITHUB_RUN_ATTEMPT=%s\n' "${GITHUB_RUN_ATTEMPT:-}"
+            printf 'GITHUB_WORKFLOW_REF=%s\n' "${GITHUB_WORKFLOW_REF:-}"
+            printf 'GITHUB_WORKFLOW_SHA=%s\n' "${GITHUB_WORKFLOW_SHA:-}"
+            printf 'RUNNER_OS=%s\n' "${RUNNER_OS:-}"
+            printf 'RUNNER_ARCH=%s\n' "${RUNNER_ARCH:-}"
+            uname -a
+            cat /etc/os-release
+            python -VV
+            git --version
+            printf 'GIT_HEAD=%s\n' "$(git rev-parse HEAD)"
+            printf '%s\n' 'GIT_STATUS_PORCELAIN_BEGIN'
+            git status --porcelain=v1 --untracked-files=all
+            printf '%s\n' 'GIT_STATUS_PORCELAIN_END'
+          } > "${evidence_dir}/exp016-d0-source-host-provenance.txt" 2>&1
+
+          if test -x "${RUNNER_TEMP}/exp016-d0-source-venv/bin/python"; then
+            "${RUNNER_TEMP}/exp016-d0-source-venv/bin/python" -I -m pip \
+              list --format=freeze \
+              | LC_ALL=C sort \
+              > "${evidence_dir}/exp016-d0-source-installed-packages.txt"
+          else
+            printf '%s\n' 'fresh venv unavailable' \
+              > "${evidence_dir}/exp016-d0-source-installed-packages.txt"
+          fi
+
+      - name: Run the sole D0 source-only pretag gate
+        id: source_gate
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence_dir="${RUNNER_TEMP}/${ARTIFACT_NAME}"
+          "${RUNNER_TEMP}/exp016-d0-source-venv/bin/python" -I -B \
+            tools/run_exp016_d0_source_gate.py \
+            --workspace "${GITHUB_WORKSPACE}" \
+            --contract \
+              provenance/d0/exp016-d0-compiler-observation-contract-v3.json \
+            --receipt \
+              "${evidence_dir}/${EVIDENCE_STEM}.receipt.json" \
+            --mode pretag
+
+      - name: Independently verify the source receipt and live workspace
+        id: outer_verify
+        if: ${{ always() && steps.source_gate.outcome != 'skipped' }}
+        run: |
+          set -euo pipefail
+          evidence_dir="${RUNNER_TEMP}/${ARTIFACT_NAME}"
+          "${RUNNER_TEMP}/exp016-d0-source-venv/bin/python" -I -B \
+            tools/verify_exp016_d0_source_receipt.py \
+            --receipt "${evidence_dir}/${EVIDENCE_STEM}.receipt.json" \
+            --workspace "${GITHUB_WORKSPACE}" \
+            > "${evidence_dir}/${EVIDENCE_STEM}.outer-result.json"
+
+      - name: Close exact source evidence digests once
+        id: close_evidence
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence_dir="${RUNNER_TEMP}/${ARTIFACT_NAME}"
+          install -d -m 700 "${evidence_dir}"
+
+          evidence_names=(
+            exp016-d0-source-v3.receipt.json
+            exp016-d0-source-v3.junit.xml
+            exp016-d0-source-v3.stdout.txt
+            exp016-d0-source-v3.stderr.txt
+            exp016-d0-source-v3.outer-result.json
+            exp016-d0-source-host-provenance.txt
+            exp016-d0-source-installed-packages.txt
+          )
+          test "${#evidence_names[@]}" -eq 7
+          for name in "${evidence_names[@]}"; do
+            path="${evidence_dir}/${name}"
+            if ! test -e "${path}" && ! test -L "${path}"; then
+              # Post-verification transport placeholder; never qualifying.
+              (set -o noclobber; : > "${path}")
+            fi
+            test ! -L "${path}"
+            test -f "${path}"
+          done
+
+          digest_names=(
+            exp016-d0-source-v3.receipt.json
+            exp016-d0-source-v3.junit.xml
+            exp016-d0-source-v3.stdout.txt
+            exp016-d0-source-v3.stderr.txt
+            exp016-d0-source-v3.outer-result.json
+          )
+          test "${#digest_names[@]}" -eq 5
+          digest_path="${evidence_dir}/exp016-d0-source-v3.external.sha256"
+          test ! -e "${digest_path}"
+          test ! -L "${digest_path}"
+          (set -o noclobber; : > "${digest_path}")
+          for name in "${digest_names[@]}"; do
+            (cd "${evidence_dir}" && sha256sum -- "${name}") >> \
+              "${digest_path}"
+          done
+          test "$(wc -l < "${digest_path}" | tr -d '[:space:]')" -eq 5
+
+      - name: Always upload the exact eight-file source evidence set
+        if: ${{ always() && steps.close_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: |
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-v3.receipt.json
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-v3.junit.xml
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-v3.stdout.txt
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-v3.stderr.txt
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-v3.outer-result.json
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-v3.external.sha256
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-host-provenance.txt
+            ${{ runner.temp }}/${{ env.ARTIFACT_NAME }}/exp016-d0-source-installed-packages.txt
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+          include-hidden-files: true
+          overwrite: false

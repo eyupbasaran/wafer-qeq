@@ -1,0 +1,718 @@
+// One cold setup and exactly two complete H applications. No solver claim.
+param memcpyParams;
+param reduceParams;
+param px: u16;
+param py: u16;
+param initialization_module;
+const frozen = @import_module(initialization_module);
+const sys_mod = @import_module("<memcpy/memcpy>", memcpyParams);
+const timestamp = @import_module("<time>");
+const N: u16 = 3000;
+const CAP: u16 = 1327;
+const OWNER: u16 = 40 * py + px;
+const IS_ROOT: bool = px == 39 and py == 24;
+const POISON: u32 = 0x7fc00000;
+var csr_values: [CAP]f32 = frozen.csr_values;
+var csr_columns: [CAP]u16 = frozen.csr_columns;
+var csr_rowptr: [4]u32 = frozen.csr_rowptr;
+var owner_tag: [1]u32 = frozen.owner_tag;
+var input_bits = @zeros([6]u32);
+var output_bits = @zeros([6]u32);
+var run_config = @zeros([2]u32);
+var status = @zeros([40]u32);
+var lifecycle = @zeros([4]u32);
+var time_words = @zeros([30]u16);
+var root_time = @zeros([6]u16);
+var clock = @zeros([3]u16);
+var collective = @zeros([4]f32);
+var precheck_result = @zeros([4]f32);
+var ready_result = @zeros([4]f32);
+var done_result = @zeros([4]f32);
+const BOOT: u32 = 0;
+const SETUP: u32 = 1;
+const READY: u32 = 2;
+const GATHER: u32 = 3;
+const DONE: u32 = 4;
+const IDLE: u32 = 5;
+var phase: u32 = IDLE;
+var active: bool = false;
+var epoch: u16 = 0;
+fn error() void {
+    if (status[2] < 65535) { status[2] += 1; }
+    if (lifecycle[3] < 65535) { lifecycle[3] += 1; }
+}
+fn regular(v: f32) bool {
+    const bits: u32 = @bitcast(u32, v);
+    const magnitude: u32 = bits & 0x7fffffff;
+    return (bits & 0x7f800000) != 0x7f800000 and (magnitude == 0 or magnitude >= 0x00800000);
+}
+fn canonical(v: u32) u32 { return if ((v & 0x7fffffff) == 0) @as(u32, 0) else v; }
+fn checked(v: f32) f32 { if (!regular(v)) { error(); return 0.0; } return v; }
+fn stamp(index: u16) void {
+    timestamp.get_timestamp(&clock);
+    for (@range(u16, 3)) |j| { time_words[3 * index + j] = clock[j]; }
+}
+fn fp_add(a: f32, b: f32) f32 {
+    const value: f32 = a + b;
+    return checked(value);
+}
+fn fp_sub(a: f32, b: f32) f32 { return fp_add(a, @bitcast(f32, @bitcast(u32, b) ^ 0x80000000)); }
+fn fp_mul(a: f32, b: f32) f32 {
+    const value: f32 = a * b;
+    return checked(value);
+}
+fn abs(v: f32) f32 { return @bitcast(f32, @bitcast(u32, v) & 0x7fffffff); }
+
+const ROW: u16 = 120;
+const VECTOR_SIZE: u16 = frozen.COMPACT;
+const descriptor_capacity: u16 = 203;
+var compact_bits = @zeros([VECTOR_SIZE]u32);
+var valid_bits = @zeros([(VECTOR_SIZE + 31) / 32]u32);
+var row_bits = @zeros([120]u32);
+var row_valid = @zeros([4]u32);
+var local_masks: [100]u32 = frozen.local_masks;
+var farther_masks: [104]u32 = frozen.farther_masks;
+var rank_prefix: [26]u16 = frozen.local_rank_prefix;
+var incoming_counts: [24]u16 = frozen.incoming_counts;
+var outgoing_counts: [26]u16 = frozen.outgoing_counts;
+var descriptor_words: [descriptor_capacity * 3]u16 = frozen.descriptor_words;
+var descriptor_offsets: [54]u16 = frozen.descriptor_offsets;
+var tx0 = @zeros([121]u32);
+var tx1 = @zeros([121]u32);
+var rx0 = @zeros([121]u32);
+var rx1 = @zeros([121]u32);
+var tx_len = @zeros([2]u16);
+var rx_len = @zeros([2]u16);
+var tx_source = @zeros([2]u16);
+var rx_source = @zeros([2]u16);
+var axis: u16 = 0;
+var stage: u16 = 0;
+var send_state: u16 = 0;
+var recv_state: u16 = 0;
+var send_retired: bool = false;
+var recv_retired: bool = false;
+var stage_pending: bool = false;
+var busy: bool = false;
+var send_in_flight: bool = false;
+var recv_in_flight: bool = false;
+fn vector_value(index: u16) f32 { return @bitcast(f32, compact_bits[index]); }
+fn bit(j: u16) u32 { return @as(u32, 1) << @as(u32, j % 32); }
+fn has(words: [*]u32, sy: u16, j: u16) bool { return (words[4 * sy + j / 32] & bit(j)) != 0; }
+fn rx_count(sy: u16) u16 {
+    if (sy >= 25 or sy == py) { error(); return 0; }
+    return incoming_counts[if (sy < py) sy else sy - 1];
+}
+fn header(sy: u16, count: u16) u32 {
+    return 0x80000000 | (@as(u32, epoch + 1) << 14) | (@as(u32, sy) << 8) | @as(u32, count);
+}
+fn transport_setup() void {
+    // Full immutable plan proof is required by the host all-owner admission.
+    if (rank_prefix[0] != 0 or rank_prefix[25] != VECTOR_SIZE or
+        descriptor_offsets[0] != 0 or descriptor_offsets[53] > descriptor_capacity) { error(); }
+}
+
+fn expect_pair(di: *u16, within: *u16, end: u16, source: u16, destination: u16) void {
+    if (di.* >= end or di.* >= descriptor_capacity) { error(); return; }
+    const n: u16 = descriptor_words[3 * di.* + 2];
+    if (n == 0 or n > ROW or within.* >= n or
+        @as(u32, descriptor_words[3 * di.*]) + @as(u32, within.*) != @as(u32, source) or
+        @as(u32, descriptor_words[3 * di.* + 1]) + @as(u32, within.*) != @as(u32, destination)) { error(); return; }
+    within.* += 1;
+    if (within.* == n) { within.* = 0; di.* += 1; }
+}
+fn validate_descriptors() void {
+    if (descriptor_offsets[0] != 0 or descriptor_offsets[53] > descriptor_capacity) { error(); return; }
+    for (@range(u16, 53)) |group| {
+        if (descriptor_offsets[group] > descriptor_offsets[group + 1]) { error(); return; }
+    }
+    var unused: u16 = descriptor_offsets[53];
+    while (unused < descriptor_capacity) : (unused += 1) {
+        if (descriptor_words[3 * unused] != 0 or descriptor_words[3 * unused + 1] != 0 or
+            descriptor_words[3 * unused + 2] != 0) { error(); }
+    }
+    for (@range(u16, 53)) |group| {
+        var di: u16 = descriptor_offsets[group]; var within: u16 = 0;
+        const end: u16 = descriptor_offsets[group + 1];
+        var at: u16 = 0; var rank: u16 = 0; var out: u16 = 0;
+        if (group == 0) {
+            for (@range(u16, ROW)) |j| {
+                if (has(&local_masks, py, j)) {
+                    expect_pair(&di, &within, end, j, @as(u16, rank_prefix[py]) + rank); rank += 1;
+                }
+            }
+        } else if (group < 3) {
+            const index: u16 = if (group == 1) py else @as(u16, 25);
+            for (@range(u16, ROW)) |j| {
+                if (has(&farther_masks, index, j)) { expect_pair(&di, &within, end, j, out); out += 1; }
+            }
+        } else {
+            const sy: u16 = if (group < 28) group - 3 else group - 28;
+            if (sy != py) {
+                for (@range(u16, ROW)) |j| {
+                    const local_needed: bool = has(&local_masks, sy, j);
+                    const forward_needed: bool = has(&farther_masks, sy, j);
+                    if (local_needed or forward_needed) {
+                        if (group < 28 and local_needed) {
+                            expect_pair(&di, &within, end, at, @as(u16, rank_prefix[sy]) + rank);
+                        } else if (group >= 28 and forward_needed) {
+                            expect_pair(&di, &within, end, at, out); out += 1;
+                        }
+                        at += 1;
+                    }
+                    if (local_needed) { rank += 1; }
+                }
+            }
+        }
+        if (di != end or within != 0) { error(); }
+    }
+}
+
+const copy_dst_dsr = @get_dsr(dsr_dest, 2);
+const copy_src_dsr = @get_dsr(dsr_src1, 2);
+fn copy_run(source: [*]u32, source_at: u16, destination: [*]u32, destination_at: u16, count: u16) void {
+    const sd = @get_dsd(mem1d_dsd, .{ .base_address = &source[source_at], .extent = count, .stride = @as(i8, 1) });
+    const dd = @get_dsd(mem1d_dsd, .{ .base_address = &destination[destination_at], .extent = count, .stride = @as(i8, 1) });
+    @load_to_dsr(copy_dst_dsr, dd); @load_to_dsr(copy_src_dsr, sd); @mov32(copy_dst_dsr, copy_src_dsr);
+}
+fn range_available(start: u16, count: u16) bool {
+    if (count == 0 or start >= VECTOR_SIZE) { return false; }
+    if (count > VECTOR_SIZE - start) { return false; }
+    var at: u16 = start; var remaining: u16 = count;
+    while (remaining != 0) {
+        const offset: u16 = at % 32; const room: u16 = 32 - offset;
+        const take: u16 = if (remaining < room) remaining else room;
+        const mask: u32 = if (take == 32) @as(u32, 0xffffffff) else ((@as(u32, 1) << @as(u32, take)) - 1) << @as(u32, offset);
+        if ((valid_bits[at / 32] & mask) != 0) { return false; }
+        at += take; remaining -= take;
+    }
+    return true;
+}
+fn mark_range(start: u16, count: u16) void {
+    var at: u16 = start; var remaining: u16 = count;
+    while (remaining != 0) {
+        const offset: u16 = at % 32; const room: u16 = 32 - offset;
+        const take: u16 = if (remaining < room) remaining else room;
+        const mask: u32 = if (take == 32) @as(u32, 0xffffffff) else ((@as(u32, 1) << @as(u32, take)) - 1) << @as(u32, offset);
+        valid_bits[at / 32] |= mask;
+        at += take; remaining -= take;
+    }
+}
+fn copy_group(group: u16, source: [*]u32, source_words: u16, source_base: u16,
+              destination: [*]u32, destination_words: u16, destination_base: u16, is_store: bool) u16 {
+    if (group >= 53 or send_in_flight or recv_in_flight) { error(); return 0; }
+    var di: u16 = descriptor_offsets[group]; const end: u16 = descriptor_offsets[group + 1];
+    if (di > end or end > descriptor_capacity) { error(); return 0; }
+    var copied: u16 = 0;
+    while (di < end) : (di += 1) {
+        const src: u16 = descriptor_words[3 * di]; const dest: u16 = descriptor_words[3 * di + 1];
+        const count: u16 = descriptor_words[3 * di + 2];
+        if (count == 0 or count > ROW or copied > ROW - count) { error(); return copied; }
+        if (@as(u32, source_base) + @as(u32, src) + @as(u32, count) > @as(u32, source_words) or
+            @as(u32, destination_base) + @as(u32, dest) + @as(u32, count) > @as(u32, destination_words)) { error(); return copied; }
+        if (is_store) {
+            if (destination_base != 0 or destination_words != VECTOR_SIZE or !range_available(dest, count)) { error(); return copied; }
+        }
+        copy_run(source, source_base + src, destination, destination_base + dest, count);
+        if (is_store) {
+            mark_range(dest, count); status[28] += @as(u32, count);
+        }
+        copied += count;
+    }
+    return copied;
+}
+fn scatter_own_band() void {
+    if (row_valid[0] != 0xffffffff or row_valid[1] != 0xffffffff or row_valid[2] != 0xffffffff or row_valid[3] != 0xffffff) { error(); }
+    const copied: u16 = copy_group(0, &row_bits, ROW, 0, &compact_bits, VECTOR_SIZE, 0, true);
+    if (copied != rank_prefix[py + 1] - rank_prefix[py]) { error(); }
+}
+fn pack_row(destination: [*]u32, source_x: u16) void {
+    for (@range(u16, 3)) |j| {
+        const at: u16 = 3 * source_x + j;
+        if ((row_valid[at / 32] & bit(at)) == 0) { error(); }
+        destination[j] = row_bits[at];
+    }
+}
+fn scatter_row(source: [*]u32, source_x: u16) void {
+    for (@range(u16, 3)) |j| {
+        const at: u16 = 3 * source_x + j;
+        if ((row_valid[at / 32] & bit(at)) != 0) { error(); }
+        row_bits[at] = source[j]; row_valid[at / 32] |= bit(at);
+    }
+}
+fn pack_initial(destination: [*]u32, index: u16) void {
+    const count: u16 = outgoing_counts[index]; if (count == 0) { return; }
+    destination[0] = header(py, count);
+    const group: u16 = if (index == 25) @as(u16, 2) else @as(u16, 1);
+    if (copy_group(group, &row_bits, ROW, 0, destination, 121, 1, false) != count) { error(); }
+}
+fn scatter_packet(source: [*]u32, sy: u16) void {
+    const count: u16 = rx_count(sy);
+    if (count == 0 or source[0] != header(sy, count)) { error(); return; }
+    status[27] += 1;
+    if (copy_group(3 + sy, source, count + 1, 1, &compact_bits, VECTOR_SIZE, 0, true) != rank_prefix[sy + 1] - rank_prefix[sy]) { error(); }
+}
+fn pack_forward(destination: [*]u32, source: [*]u32, sy: u16) void {
+    const count: u16 = outgoing_counts[sy]; if (count == 0) { return; }
+    const incoming: u16 = rx_count(sy);
+    if (source[0] != header(sy, incoming)) { error(); }
+    destination[0] = header(sy, count);
+    if (copy_group(28 + sy, source, incoming + 1, 1, destination, count + 1, 1, false) != count) { error(); }
+}
+fn transport_reset() void {
+    if (!transport_idle()) { error(); return; }
+    var counter: u16 = 16; while (counter < 38) : (counter += 1) { status[counter] = 0; }
+    for (@range(u16, VECTOR_SIZE)) |j| { compact_bits[j] = POISON; }
+    for (@range(u16, (VECTOR_SIZE + 31) / 32)) |j| { valid_bits[j] = 0; }
+    for (@range(u16, 120)) |j| { row_bits[j] = POISON; }
+    for (@range(u16, 4)) |j| { row_valid[j] = 0; }
+    send_retired = false; recv_retired = false; stage_pending = false;
+}
+fn transport_begin() void {
+    for (@range(u16, 3)) |j| {
+        const at: u16 = 3 * px + j; row_valid[at / 32] |= bit(at);
+        row_bits[at] = canonical(input_bits[3 * epoch + j]);
+    }
+    busy = true; axis = 1; stage = 0; start_stage();
+}
+fn transport_idle() bool { return !busy and !send_in_flight and !recv_in_flight and axis == 0; }
+fn transport_finish() void {
+    if (!transport_idle() or status[16] != 39 or status[17] != 24 or status[28] != @as(u32, VECTOR_SIZE) or
+        status[18] != status[19] or status[20] != status[21]) { error(); }
+    for (@range(u16, VECTOR_SIZE)) |j| {
+        if ((valid_bits[j / 32] & bit(j)) == 0 or !regular(@bitcast(f32, compact_bits[j]))) { error(); }
+    }
+    var rank: u16 = rank_prefix[py];
+    for (@range(u16, 120)) |j| {
+        if (has(&local_masks, py, j)) {
+            if (j >= 3 * px and j < 3 * px + 3) {
+                if (compact_bits[rank] != canonical(input_bits[3 * epoch + j - 3 * px])) { error(); }
+                status[14] += 1;
+            }
+            rank += 1;
+        }
+    }
+}
+
+
+fn validate_matrix() void {
+    // Full immutable CSR proof is required by the host all-owner admission.
+    if (owner_tag[0] != @as(u32, OWNER) or csr_rowptr[0] != 0 or csr_rowptr[3] > @as(u32, CAP)) { error(); }
+}
+fn complete_rows() void {
+    for (@range(u16, 3)) |r| {
+        var sum: f32 = 0.0; var correction: f32 = 0.0;
+        var k: u16 = @as(u16, csr_rowptr[r]); const end: u16 = @as(u16, csr_rowptr[r + 1]);
+        while (k < end) : (k += 1) {
+            const product: f32 = fp_mul(csr_values[k], vector_value(csr_columns[k]));
+            const updated: f32 = fp_add(sum, product);
+            var delta: f32 = 0.0;
+            if (abs(sum) >= abs(product)) { delta = fp_add(fp_sub(sum, updated), product); }
+            else { delta = fp_add(fp_sub(product, updated), sum); }
+            correction = fp_add(correction, delta); sum = updated;
+            status[10] += 1;
+        }
+        output_bits[3 * epoch + r] = @bitcast(u32, fp_add(sum, correction)); status[9] += 1;
+    }
+}
+fn finish_gather() void {
+    transport_finish();
+    status[8] += 1; stamp(4 + 3 * epoch);
+    if (status[2] == 0) { complete_rows(); }
+    stamp(5 + 3 * epoch); begin_done();
+}
+
+const c_recv_west = if (px % 2 == 0) @get_color(1) else @get_color(0);
+const c_send_east = if (px % 2 == 0) @get_color(0) else @get_color(1);
+const c_recv_east = if (px % 2 == 0) @get_color(2) else @get_color(3);
+const c_send_west = if (px % 2 == 0) @get_color(3) else @get_color(2);
+const c_recv_south = if (py % 2 == 0) @get_color(4) else @get_color(5);
+const c_send_north = if (py % 2 == 0) @get_color(5) else @get_color(4);
+const c_recv_north = if (py % 2 == 0) @get_color(8) else @get_color(6);
+const c_send_south = if (py % 2 == 0) @get_color(6) else @get_color(8);
+const SEND_TASK = @get_local_task_id(14);
+const RECV_TASK = @get_local_task_id(15);
+const STAGE_TASK = @get_local_task_id(16);
+const iq_recv_west = @get_input_queue(2);
+const iq_recv_east = @get_input_queue(4);
+const iq_recv_south = @get_input_queue(5);
+const iq_recv_north = @get_input_queue(6);
+const oq_send_east = @get_output_queue(2);
+const oq_send_west = @get_output_queue(3);
+const oq_send_north = @get_output_queue(4);
+const oq_send_south = @get_output_queue(5);
+const exchange_out_ut = @get_ut_id(2);
+const exchange_in_ut = @get_ut_id(4);
+const exchange_dest_dsr_send = @get_dsr(dsr_dest, 2);
+const exchange_src1_dsr_send = @get_dsr(dsr_src1, 2);
+const exchange_dest_dsr_recv = @get_dsr(dsr_dest, 3);
+const exchange_src1_dsr_recv = @get_dsr(dsr_src1, 3);
+
+const fab_send_east = @get_dsd(fabout_dsd, .{ .extent = 121, .output_queue = oq_send_east });
+const mem_send_east = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{121} -> tx0[i] });
+fn send_east(length: u16) void {
+    if (length == 0 or length > 121) { error(); return; }
+    const mem = @set_dsd_length(mem_send_east, length);
+    const fab = @set_dsd_length(fab_send_east, length);
+    @load_to_dsr(exchange_dest_dsr_send, fab, .{ .async = true, .activate = SEND_TASK, .ut_id = exchange_out_ut });
+    @load_to_dsr(exchange_src1_dsr_send, mem);
+    @mov32(exchange_dest_dsr_send, exchange_src1_dsr_send, .{ .async = true, .ut_id = exchange_out_ut });
+}
+const fab_send_west = @get_dsd(fabout_dsd, .{ .extent = 121, .output_queue = oq_send_west });
+const mem_send_west = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{121} -> tx1[i] });
+fn send_west(length: u16) void {
+    if (length == 0 or length > 121) { error(); return; }
+    const mem = @set_dsd_length(mem_send_west, length);
+    const fab = @set_dsd_length(fab_send_west, length);
+    @load_to_dsr(exchange_dest_dsr_send, fab, .{ .async = true, .activate = SEND_TASK, .ut_id = exchange_out_ut });
+    @load_to_dsr(exchange_src1_dsr_send, mem);
+    @mov32(exchange_dest_dsr_send, exchange_src1_dsr_send, .{ .async = true, .ut_id = exchange_out_ut });
+}
+const fab_send_south = @get_dsd(fabout_dsd, .{ .extent = 121, .output_queue = oq_send_south });
+const mem_send_south = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{121} -> tx0[i] });
+fn send_south(length: u16) void {
+    if (length == 0 or length > 121) { error(); return; }
+    const mem = @set_dsd_length(mem_send_south, length);
+    const fab = @set_dsd_length(fab_send_south, length);
+    @load_to_dsr(exchange_dest_dsr_send, fab, .{ .async = true, .activate = SEND_TASK, .ut_id = exchange_out_ut });
+    @load_to_dsr(exchange_src1_dsr_send, mem);
+    @mov32(exchange_dest_dsr_send, exchange_src1_dsr_send, .{ .async = true, .ut_id = exchange_out_ut });
+}
+const fab_send_north = @get_dsd(fabout_dsd, .{ .extent = 121, .output_queue = oq_send_north });
+const mem_send_north = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{121} -> tx1[i] });
+fn send_north(length: u16) void {
+    if (length == 0 or length > 121) { error(); return; }
+    const mem = @set_dsd_length(mem_send_north, length);
+    const fab = @set_dsd_length(fab_send_north, length);
+    @load_to_dsr(exchange_dest_dsr_send, fab, .{ .async = true, .activate = SEND_TASK, .ut_id = exchange_out_ut });
+    @load_to_dsr(exchange_src1_dsr_send, mem);
+    @mov32(exchange_dest_dsr_send, exchange_src1_dsr_send, .{ .async = true, .ut_id = exchange_out_ut });
+}
+const fab_recv_west = @get_dsd(fabin_dsd, .{ .extent = 121, .input_queue = iq_recv_west });
+const mem_recv_west = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{121} -> rx0[i] });
+fn recv_west(length: u16) void {
+    if (length == 0 or length > 121) { error(); return; }
+    const mem = @set_dsd_length(mem_recv_west, length);
+    const fab = @set_dsd_length(fab_recv_west, length);
+    @load_to_dsr(exchange_dest_dsr_recv, mem);
+    @load_to_dsr(exchange_src1_dsr_recv, fab, .{ .async = true, .activate = RECV_TASK, .ut_id = exchange_in_ut });
+    @mov32(exchange_dest_dsr_recv, exchange_src1_dsr_recv, .{ .async = true, .ut_id = exchange_in_ut });
+}
+const fab_recv_east = @get_dsd(fabin_dsd, .{ .extent = 121, .input_queue = iq_recv_east });
+const mem_recv_east = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{121} -> rx1[i] });
+fn recv_east(length: u16) void {
+    if (length == 0 or length > 121) { error(); return; }
+    const mem = @set_dsd_length(mem_recv_east, length);
+    const fab = @set_dsd_length(fab_recv_east, length);
+    @load_to_dsr(exchange_dest_dsr_recv, mem);
+    @load_to_dsr(exchange_src1_dsr_recv, fab, .{ .async = true, .activate = RECV_TASK, .ut_id = exchange_in_ut });
+    @mov32(exchange_dest_dsr_recv, exchange_src1_dsr_recv, .{ .async = true, .ut_id = exchange_in_ut });
+}
+const fab_recv_north = @get_dsd(fabin_dsd, .{ .extent = 121, .input_queue = iq_recv_north });
+const mem_recv_north = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{121} -> rx0[i] });
+fn recv_north(length: u16) void {
+    if (length == 0 or length > 121) { error(); return; }
+    const mem = @set_dsd_length(mem_recv_north, length);
+    const fab = @set_dsd_length(fab_recv_north, length);
+    @load_to_dsr(exchange_dest_dsr_recv, mem);
+    @load_to_dsr(exchange_src1_dsr_recv, fab, .{ .async = true, .activate = RECV_TASK, .ut_id = exchange_in_ut });
+    @mov32(exchange_dest_dsr_recv, exchange_src1_dsr_recv, .{ .async = true, .ut_id = exchange_in_ut });
+}
+const fab_recv_south = @get_dsd(fabin_dsd, .{ .extent = 121, .input_queue = iq_recv_south });
+const mem_recv_south = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{121} -> rx1[i] });
+fn recv_south(length: u16) void {
+    if (length == 0 or length > 121) { error(); return; }
+    const mem = @set_dsd_length(mem_recv_south, length);
+    const fab = @set_dsd_length(fab_recv_south, length);
+    @load_to_dsr(exchange_dest_dsr_recv, mem);
+    @load_to_dsr(exchange_src1_dsr_recv, fab, .{ .async = true, .activate = RECV_TASK, .ut_id = exchange_in_ut });
+    @mov32(exchange_dest_dsr_recv, exchange_src1_dsr_recv, .{ .async = true, .ut_id = exchange_in_ut });
+}
+
+
+fn prepare_stage() void {
+    // Called only before first transfers or after BOTH streams have retired.
+    // Pack both next TX buffers before arming either RX; RX transit bytes remain valid.
+    for (@range(u16, 2)) |d| { tx_len[d] = 0; rx_len[d] = 0; tx_source[d] = 65535; rx_source[d] = 65535; }
+    if (axis == 1) {
+        if (px < 39 and stage <= px) { tx_source[0] = px - stage; tx_len[0] = 3; pack_row(&tx0, tx_source[0]); }
+        if (px > 0 and px + stage < 40) { tx_source[1] = px + stage; tx_len[1] = 3; pack_row(&tx1, tx_source[1]); }
+        if (px > stage) { rx_source[0] = px - stage - 1; rx_len[0] = 3; }
+        if (px + stage + 1 < 40) { rx_source[1] = px + stage + 1; rx_len[1] = 3; }
+    } else if (axis == 2) {
+        if (py < 24 and stage <= py) {
+            const sy: u16 = py - stage; const count: u16 = outgoing_counts[sy];
+            if (count > 0) {
+                tx_source[0] = sy; tx_len[0] = 1 + count;
+                if (stage == 0) { pack_initial(&tx0, py); } else { pack_forward(&tx0, &rx0, sy); }
+            }
+        }
+        if (py > 0 and py + stage < 25) {
+            const sy: u16 = py + stage; const index: u16 = if (stage == 0) @as(u16, 25) else sy;
+            const count: u16 = outgoing_counts[index];
+            if (count > 0) {
+                tx_source[1] = sy; tx_len[1] = 1 + count;
+                if (stage == 0) { pack_initial(&tx1, 25); } else { pack_forward(&tx1, &rx1, sy); }
+            }
+        }
+        if (py > stage) { const sy: u16 = py - stage - 1; const count: u16 = rx_count(sy); if (count > 0) { rx_source[0] = sy; rx_len[0] = 1 + count; } }
+        if (py + stage + 1 < 25) { const sy: u16 = py + stage + 1; const count: u16 = rx_count(sy); if (count > 0) { rx_source[1] = sy; rx_len[1] = 1 + count; } }
+    } else { error(); }
+    for (@range(u16, 2)) |d| { if (tx_len[d] > 121 or rx_len[d] > 121) { error(); } }
+}
+fn start_stage() void {
+    if (!busy or send_in_flight or recv_in_flight) { error(); return; }
+    prepare_stage();
+    send_state = 0; recv_state = 0; send_retired = false; recv_retired = false; stage_pending = false;
+    @activate(SEND_TASK); @activate(RECV_TASK);
+}
+fn retire(send: bool) void {
+    // The opposite stream may still be in flight: only this stream must be idle.
+    if (!busy or stage_pending or (send and send_in_flight) or (!send and recv_in_flight)) { error(); return; }
+    if (send) { if (send_retired or send_state != 2) { error(); return; } send_retired = true; }
+    else { if (recv_retired or recv_state != 2) { error(); return; } recv_retired = true; }
+    if (send_retired and recv_retired) { stage_pending = true; @activate(STAGE_TASK); }
+}
+task send_task() void {
+    if (!busy or send_retired or stage_pending) { error(); return; }
+    if (send_in_flight) { send_in_flight = false; status[19] += 1; }
+    if (send_state < 2) {
+        const d: u16 = send_state; send_state += 1;
+        if (tx_len[d] == 0) { status[24] += 1; @activate(SEND_TASK); return; }
+        status[18] += 1; status[22] += @as(u32, tx_len[d]);
+        if (axis == 2) { status[26] += 1; }
+        send_in_flight = true;
+        if (axis == 1) { if (d == 0) { send_east(tx_len[d]); } else { send_west(tx_len[d]); } }
+        else { if (d == 0) { send_south(tx_len[d]); } else { send_north(tx_len[d]); } }
+    } else if (send_state == 2) { retire(true); } else { error(); }
+}
+task recv_task() void {
+    if (!busy or recv_retired or stage_pending) { error(); return; }
+    if (recv_in_flight) { recv_in_flight = false; status[21] += 1; }
+    if (recv_state < 2) {
+        const d: u16 = recv_state; recv_state += 1;
+        if (rx_len[d] == 0) { status[25] += 1; @activate(RECV_TASK); return; }
+        status[20] += 1; status[23] += @as(u32, rx_len[d]); recv_in_flight = true;
+        if (axis == 1) { if (d == 0) { recv_west(rx_len[d]); } else { recv_east(rx_len[d]); } }
+        else { if (d == 0) { recv_north(rx_len[d]); } else { recv_south(rx_len[d]); } }
+    } else if (recv_state == 2) { retire(false); } else { error(); }
+}
+task stage_task() void {
+    if (!busy or !stage_pending or !send_retired or !recv_retired or send_in_flight or recv_in_flight) { error(); return; }
+    if (axis == 1) {
+        if (rx_len[0] > 0) { scatter_row(&rx0, rx_source[0]); }
+        if (rx_len[1] > 0) { scatter_row(&rx1, rx_source[1]); }
+        status[16] += 1; stage += 1;
+        if (stage == 39) { scatter_own_band(); axis = 2; stage = 0; }
+        start_stage();
+    } else if (axis == 2) {
+        if (rx_len[0] > 0) { scatter_packet(&rx0, rx_source[0]); }
+        if (rx_len[1] > 0) { scatter_packet(&rx1, rx_source[1]); }
+        status[17] += 1; stage += 1;
+        if (stage == 24) {
+            busy = false; axis = 0; stage_pending = false;
+            finish_gather();
+        } else { start_stage(); }
+    } else { error(); }
+}
+
+comptime {
+    @bind_local_task(send_task, SEND_TASK);
+    @bind_local_task(recv_task, RECV_TASK);
+    @bind_local_task(stage_task, STAGE_TASK);
+}
+comptime {
+  if (px == 0) {
+    @set_local_color_config(c_send_east, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{EAST} },
+    });
+  } else if (px == 39) {
+    @set_local_color_config(c_recv_west, .{
+      .routes = .{ .rx = .{WEST}, .tx = .{RAMP} },
+    });
+  } else {
+    @set_local_color_config(c_recv_west, .{
+      .routes = .{ .rx = .{WEST}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_east, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{EAST} },
+    });
+  }
+
+  if (px == 0) {
+    @set_local_color_config(c_recv_east, .{
+      .routes = .{ .rx = .{EAST}, .tx = .{RAMP} },
+    });
+  } else if (px == 39) {
+    @set_local_color_config(c_send_west, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{WEST} },
+    });
+  } else {
+    @set_local_color_config(c_recv_east, .{
+      .routes = .{ .rx = .{EAST}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_west, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{WEST} },
+    });
+  }
+
+  if (py == 0) {
+    @set_local_color_config(c_recv_south, .{
+      .routes = .{ .rx = .{SOUTH}, .tx = .{RAMP} },
+    });
+  } else if (py == 24) {
+    @set_local_color_config(c_send_north, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{NORTH} },
+    });
+  } else {
+    @set_local_color_config(c_recv_south, .{
+      .routes = .{ .rx = .{SOUTH}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_north, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{NORTH} },
+    });
+  }
+
+  if (py == 0) {
+    @set_local_color_config(c_send_south, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{SOUTH} },
+    });
+  } else if (py == 24) {
+    @set_local_color_config(c_recv_north, .{
+      .routes = .{ .rx = .{NORTH}, .tx = .{RAMP} },
+    });
+  } else {
+    @set_local_color_config(c_recv_north, .{
+      .routes = .{ .rx = .{NORTH}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_south, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{SOUTH} },
+    });
+  }
+
+  @initialize_queue(iq_recv_west, .{ .color = c_recv_west });
+  @initialize_queue(iq_recv_east, .{ .color = c_recv_east });
+  @initialize_queue(iq_recv_south, .{ .color = c_recv_south });
+  @initialize_queue(iq_recv_north, .{ .color = c_recv_north });
+  if (@is_arch("wse3")) {
+    @initialize_queue(oq_send_east, .{ .color = c_send_east });
+    @initialize_queue(oq_send_west, .{ .color = c_send_west });
+    @initialize_queue(oq_send_north, .{ .color = c_send_north });
+    @initialize_queue(oq_send_south, .{ .color = c_send_south });
+  }
+}
+
+
+
+
+fn before_root_broadcast() void {
+    if (!active or !IS_ROOT) { error(); return; }
+    if (phase == BOOT or (phase == DONE and epoch == 1)) {
+        timestamp.get_timestamp(&clock);
+        const at: u16 = if (phase == BOOT) @as(u16, 0) else @as(u16, 3);
+        for (@range(u16, 3)) |j| { root_time[at + j] = clock[j]; }
+    }
+}
+fn external_completion() bool { return false; }
+fn census_ok() bool {
+    return collective[0] == 1000.0 and collective[1] == 1000.0 * @as(f32, epoch + 1) and
+        collective[2] == 0.0 and collective[3] == 0.0;
+}
+fn agreement() void {
+    collective[0] = 1.0; collective[1] = @as(f32, epoch + 1); collective[2] = @as(f32, run_config[1]);
+    collective[3] = if (status[2] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    status[39] += 1;
+    reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+fn begin_epoch() void {
+    stamp(3 + 3 * epoch);
+    for (@range(u16, 3)) |r| { if (!regular(@bitcast(f32, input_bits[3 * epoch + r]))) { error(); } }
+    transport_reset(); phase = READY; status[3] = phase; agreement();
+}
+fn begin_done() void { phase = DONE; status[3] = phase; agreement(); }
+fn barrier_done() void {
+    if (!active) { error(); return; }
+    if (!census_ok()) { error(); }
+    if (phase == BOOT) {
+        stamp(0); validate_matrix(); transport_setup(); stamp(1);
+        phase = SETUP; status[3] = phase; agreement(); return;
+    }
+    if (phase == SETUP) {
+        status[6] += 1; for (@range(u16, 4)) |j| { precheck_result[j] = collective[j]; }
+        stamp(2);
+        if (status[2] != 0) { begin_done(); return; }
+        begin_epoch(); return;
+    }
+    if (phase == READY) {
+        status[7] += 1; for (@range(u16, 4)) |j| { ready_result[j] = collective[j]; }
+        if (status[2] != 0) { begin_done(); return; }
+        phase = GATHER; status[3] = phase; transport_begin(); return;
+    }
+    if (phase == DONE) {
+        status[11] += 1; for (@range(u16, 4)) |j| { done_result[j] = collective[j]; }
+        if (!transport_idle()) { error(); }
+        if (status[2] == 0) { lifecycle[1] += 1; lifecycle[2] = @as(u32, epoch + 1); }
+        if (epoch == 0 and status[2] == 0) { epoch = 1; begin_epoch(); return; }
+        stamp(9); status[1] = 1; active = false; phase = IDLE; status[3] = phase;
+        status[4] = @as(u32, epoch + 1); status[5] = run_config[1];
+        status[38] = if (transport_idle()) @as(u32, 1) else @as(u32, 0);
+        sys_mod.unblock_cmd_stream(); return;
+    }
+    error();
+}
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+    .reduce_params = reduceParams, .f_callback = barrier_done,
+    .f_before_root_broadcast = before_root_broadcast, .f_external_completion = external_completion,
+    .input_queues = [1]u16{3}, .output_queues = [1]u16{6},
+    .dest_dsr_ids = [1]u16{1}, .src0_dsr_ids = [1]u16{1}, .src1_dsr_ids = [1]u16{1},
+});
+fn start() void {
+    if (active or lifecycle[0] != 0) { error(); sys_mod.unblock_cmd_stream(); return; }
+    timestamp.enable_tsc(); lifecycle[0] = 1; active = true; status[0] = 1; status[15] = 26;
+    if (run_config[0] != 1 or run_config[1] != 0) { error(); }
+    for (@range(u16, 6)) |j| { output_bits[j] = POISON; }
+    phase = BOOT; status[3] = phase; agreement();
+}
+var input_ptr: [*]u32 = &input_bits;
+var config_ptr: [*]u32 = &run_config;
+var output_ptr: [*]u32 = &output_bits;
+var status_ptr: [*]u32 = &status;
+var lifecycle_ptr: [*]u32 = &lifecycle;
+var time_ptr: [*]u16 = &time_words;
+var root_time_ptr: [*]u16 = &root_time;
+var precheck_ptr: [*]f32 = &precheck_result;
+var ready_ptr: [*]f32 = &ready_result;
+var done_ptr: [*]f32 = &done_result;
+comptime {
+    @comptime_assert(@is_arch("wse3")); @comptime_assert(px < 40 and py < 25);
+    @export_symbol(input_ptr, "input_bits"); @export_symbol(config_ptr, "run_config");
+    @export_symbol(output_ptr, "output_bits"); @export_symbol(status_ptr, "status");
+    @export_symbol(lifecycle_ptr, "lifecycle"); @export_symbol(time_ptr, "time_words");
+    @export_symbol(root_time_ptr, "root_time");
+    @export_symbol(precheck_ptr, "precheck_result"); @export_symbol(ready_ptr, "ready_result");
+    @export_symbol(done_ptr, "done_result"); @export_symbol(start);
+}
+
+var retained_csr_columns_ptr: [*]u16 = &csr_columns;
+var retained_csr_rowptr_ptr: [*]u32 = &csr_rowptr;
+var retained_csr_values_ptr: [*]f32 = &csr_values;
+var retained_descriptor_offsets_ptr: [*]u16 = &descriptor_offsets;
+var retained_descriptor_words_ptr: [*]u16 = &descriptor_words;
+var retained_farther_masks_ptr: [*]u32 = &farther_masks;
+var retained_incoming_counts_ptr: [*]u16 = &incoming_counts;
+var retained_local_masks_ptr: [*]u32 = &local_masks;
+var retained_outgoing_counts_ptr: [*]u16 = &outgoing_counts;
+var retained_owner_tag_ptr: [*]u32 = &owner_tag;
+var retained_rank_prefix_ptr: [*]u16 = &rank_prefix;
+comptime {
+    @export_symbol(retained_csr_columns_ptr, "csr_columns");
+    @export_symbol(retained_csr_rowptr_ptr, "csr_rowptr");
+    @export_symbol(retained_csr_values_ptr, "csr_values");
+    @export_symbol(retained_descriptor_offsets_ptr, "descriptor_offsets");
+    @export_symbol(retained_descriptor_words_ptr, "descriptor_words");
+    @export_symbol(retained_farther_masks_ptr, "farther_masks");
+    @export_symbol(retained_incoming_counts_ptr, "incoming_counts");
+    @export_symbol(retained_local_masks_ptr, "local_masks");
+    @export_symbol(retained_outgoing_counts_ptr, "outgoing_counts");
+    @export_symbol(retained_owner_tag_ptr, "owner_tag");
+    @export_symbol(retained_rank_prefix_ptr, "rank_prefix");
+}

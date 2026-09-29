@@ -1,0 +1,59 @@
+// Fixed 2x2 correctness fixture. No solver, profiling, or scalable schedule.
+param width: i16 = 2;
+param height: i16 = 2;
+
+const reduce = @import_module("third_party/cerebras_allreduce/layout.csl", .{
+  .colors = [1]color{@get_color(8)},
+  .entrypoints = [4]local_task_id{
+    @get_local_task_id(17), @get_local_task_id(18),
+    @get_local_task_id(19), @get_local_task_id(20),
+  },
+  .width = width,
+  .height = height,
+});
+const memcpy = @import_module("<memcpy/get_params>", .{
+  .width = width,
+  .height = height,
+});
+
+layout {
+  @comptime_assert(width == 2 and height == 2);
+  @set_rectangle(width, height);
+  for (@range(i16, height)) |py| {
+    for (@range(i16, width)) |px| {
+      @set_tile_code(px, py, "pe_halo.csl", .{
+        .memcpy_params = memcpy.get_params(px),
+        .reduce_params = reduce.get_params(px, py),
+        .px = px,
+        .py = py,
+      });
+    }
+  }
+  @export_name("config", [*]u32, true);
+  @export_name("send_count", [*]u32, true);
+  @export_name("send_local_slot", [*]u32, true);
+  @export_name("send_destination_slot", [*]u32, true);
+  @export_name("recv_count", [*]u32, true);
+  @export_name("expected_source", [*]u32, true);
+  @export_name("owned_bits", [*]u32, true);
+  @export_name("csr_rowptr", [*]u32, true);
+  @export_name("csr_slots", [*]u32, true);
+  @export_name("csr_value_bits", [*]u32, true);
+  @export_name("local_history", [*]f32, true);
+  @export_name("remote_history", [*]f32, true);
+  @export_name("combined_history", [*]f32, true);
+  @export_name("csr_order_history", [*]f32, true);
+  @export_name("spmv_counts", [*]u32, true);
+  @export_name("halo_bits_history", [*]u32, true);
+  @export_name("seen_history", [*]u32, true);
+  @export_name("error_history", [*]u32, true);
+  @export_name("barrier_history", [*]f32, true);
+  @export_name("config_result", [*]f32, true);
+  @export_name("tx_history", [*]u32, true);
+  @export_name("rx_history", [*]u32, true);
+  @export_name("phase_history", [*]u32, true);
+  @export_name("arrival_history", [*]u32, true);
+  @export_name("arrival_source", [*]u32, true);
+  @export_name("status", [*]u32, true);
+  @export_name("start", fn()void);
+}

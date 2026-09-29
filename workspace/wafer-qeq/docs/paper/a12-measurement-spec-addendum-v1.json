@@ -1,0 +1,577 @@
+{
+  "schema": "waferqeq.a12-measurement-spec-addendum",
+  "version": 1,
+  "measurement_spec_id": "a12-work-and-structural-ledger-v1",
+  "document_status": "freeze-candidate-not-externally-timestamped",
+  "date": "2026-07-26",
+  "purpose": "Resolve the work-counter event, scope, simultaneous-lifetime, aggregation, numeric, failure, and evidence ambiguities in Experiment 014 before authoritative instrumentation or registered results.",
+  "effective_status_rule": "This byte-exact JSON becomes effective only when its SHA-256 is bound to a repository commit and an independently verifiable external timestamp before any conforming Experiment 014 registered result is generated or inspected. The timestamp receipt is a separate artifact and must not modify this file.",
+  "parent_protocol": {
+    "path": "docs/paper/a12-e1-preregistration-v1.json",
+    "sha256": "67bb022487be0bf673d74abe7e75a42213d59889e0206d1f4587c9c96da2ccbf",
+    "human_path": "docs/paper/A12_E1_PREREGISTRATION_2026-07-26.md",
+    "human_sha256": "27dafd993f962b48d4bbc8118be91003e0a2c26dd5d19801a68998c318ea789d",
+    "relationship": "Retains and interprets all 17 parent-required work counters and all eight structural peaks, and prospectively adds three mandatory primary counters for previously uncounted size-dependent loop work under the parent's pre-result missing-counter rule. It does not change a workload, size, policy, horizon rule, growth gate, or claim boundary.",
+    "prospective_primary_counter_extensions": [
+      "index_record_visits",
+      "matching_node_scans",
+      "matching_edge_scans"
+    ],
+    "extension_authority": "The parent aggregate-work definition permits a newly discovered counter only when it is added to every size in both numerator and denominator. These extensions are declared while this addendum is unfrozen and before any conforming registered result."
+  },
+  "reviewed_design_context": {
+    "path": "docs/compiler/A12_REMEDIATION_DESIGN_2026-07-26.md",
+    "sha256": "bc79244d2b4c37d406cdb17089607cb2cc62939d9e0a2f2ca7756c3ddf7da101"
+  },
+  "reviewed_non_authoritative_diagnostic_context": [
+    {
+      "path": "src/waferqeq_compiler/work_counters_a12.py",
+      "sha256": "15a7cf353fbe600a2c6cac76cceaa78be632cff8c65214e06e4bd7fcb8751199"
+    },
+    {
+      "path": "tests/test_work_counters_a12.py",
+      "sha256": "302f0d1a4652fd0683981ffa82a7204035640a59044d280a60302237e380defb"
+    }
+  ],
+  "claim_boundary": {
+    "applies_to": "Experiment 014 deterministic host abstract scheduler work and logical structural-record measurements only.",
+    "does_not_apply_to": [
+      "Experiment 015 exact-solver internal work",
+      "host elapsed time, process RSS, or tracemalloc diagnostics",
+      "Fabric Simulator cycles",
+      "physical WSE-3 cycles or performance",
+      "the existing diagnostic-only Experiment 014 probe"
+    ],
+    "existing_diagnostic_probe_status": "nonconforming development evidence that may not be merged into a registered Experiment 014 record"
+  },
+  "canonical_measurement_scope": {
+    "unit": "one registered case, one PYTHONHASHSEED, and one complete invocation of the frozen A1.2 compiler portfolio",
+    "preparation": "The workload, trees, abstract profile, canonical operation table, and dependency CSR are prepared once. Preparation work is counted once and immutable operation records remain live until the complete portfolio and required verification traversals finish.",
+    "attempt_plan": "Before execution, materialize a canonical ordered attempt plan covering both frozen policies and all frozen secondary-slack horizons. Bind its canonical SHA-256. Count every attempt actually entered under the frozen stop rule, including failed attempts.",
+    "attempt_order": "Attempts execute serially. Mutable state from one attempt is fully released before the next attempt starts. An implementation that overlaps attempts is nonconforming to version 1.",
+    "attempt_scope": "Each attempt receives its own phase subledger. Preparation totals are not copied into attempt subledgers. A preflight rejection that never creates mutable attempt state has zero attempt-initialization, ready, deadline, frontier, packing, matching, greedy, and verifier events.",
+    "verification_scope": "Exactly one counted independent-verifier presentation is required for every attempt that emits a schedule candidate, before that candidate can participate in portfolio comparison or selection. This includes a candidate later rejected by the verifier or not selected by the portfolio. A failed attempt that emits no schedule has no verifier presentation. The selected candidate is not counted a second time unless the frozen algorithm explicitly emits a distinct schedule candidate.",
+    "hash_seed_scope": "Seeds 0, 1, and 777 are replicate executions, not additive work. Each must produce byte-identical canonical records. Growth uses the one common canonical metric; work is never summed across seeds.",
+    "host_diagnostic_scope": "Warmups and five host diagnostic repetitions are outside canonical work and structural aggregation. They must replay the same canonical ledger digest but are summarized only by the parent's diagnostic rules."
+  },
+  "measurement_layer_distinction": {
+    "work_counters": "Work counters count the logical algorithm events declared below. They are representation-independent where a conceptual convention is stated; for example, one residual capacity connection materialization contributes two directed logical edge records even if one direction is stored implicitly.",
+    "structural_counters": "Structural counters count simultaneously live stored records in the concrete frozen implementation, not logical work events. Every counted concrete type or occupied container-entry type must appear in the frozen structural-record registry. Allocator spare capacity and raw bytes are excluded, but a separately stored duplicate, snapshot entry, residual edge, tombstone, or dense bucket cell is included under its registered type.",
+    "non_substitution": "A work-counter total may not be reused as a structural count, and an independent per-type structural maximum may not be summed to construct the simultaneous peak."
+  },
+  "numeric_contract": {
+    "logical_type": "checked unsigned 128-bit integer",
+    "minimum_inclusive": "0",
+    "maximum_inclusive": "340282366920938463463374607431768211455",
+    "unsigned_serialization": "Every counter, structural live count, aggregate, peak, event ordinal, and work-event delta is serialized as a canonical base-10 string with no sign, leading zero, exponent, decimal point, or surrounding whitespace; zero is the single digit 0.",
+    "structural_delta_type": "signed magnitude whose absolute value is a checked unsigned 128-bit integer",
+    "structural_delta_serialization": "A structural birth delta uses the unsigned form. A structural death delta is a minus sign followed by a nonzero unsigned form. A registered zero-net in-place replacement is the single digit 0. A plus sign and negative zero are prohibited.",
+    "arithmetic": "Increment, sum, live-vector update, peak comparison, and sort-proxy multiplication use exact integer arithmetic. Stored counters and live-vector components are range-checked as unsigned 128-bit values after every operation; structural deltas are magnitude-checked before application.",
+    "overflow": "Never wrap, saturate, use a floating-point approximation, or omit an overflowing field. Stop the case at the first overflow, retain the exact ledger prefix and last valid summary, emit counter-overflow with the counter or aggregate name and event ordinal, set canonical_measurement_complete=false, fail the case gate, and do not form any growth ratio incident to the case."
+  },
+  "event_ledger": {
+    "event_order": "A single zero-based ordinal orders all preparation, attempt, lifetime, verifier, release, and failure events in actual canonical execution order.",
+    "work_event_fields": [
+      "ordinal",
+      "scope_id",
+      "phase",
+      "counter_name",
+      "delta",
+      "event_kind"
+    ],
+    "structural_event_fields": [
+      "ordinal",
+      "scope_id",
+      "phase",
+      "record_type",
+      "delta",
+      "event_kind",
+      "pre_event_live_vector",
+      "pre_event_live_sum",
+      "post_event_live_vector",
+      "post_event_live_sum"
+    ],
+    "encoding": "canonical-jsonl-v1: one JSON object per line, UTF-8, Unicode NFC strings, keys sorted lexicographically, arrays in declared order, no insignificant whitespace, no floats, and LF line termination",
+    "work_event_rule": "Every listed logical increment emits one positive-delta work event. Coalescing is permitted only for a contiguous deterministic bulk event of one kind and scope; its delta must equal the number of constituent logical events and its event_kind must end in -bulk.",
+    "structural_event_rule": "Every stored-record birth or death emits a signed structural delta. Death may not make a live count negative. The complete eight-component vector and its sum are recorded immediately before and immediately after every structural mutation. Each pre-event vector must equal the preceding event's post-event vector.",
+    "digest_rule": "Record SHA-256 of the exact canonical JSONL byte stream, its byte count, and its event count. Work and structural events may share one stream if their schemas remain distinguishable.",
+    "retention_rule": "Retain the full event stream, not only its digest, for every completed case and every gracefully failed case."
+  },
+  "required_work_counters": [
+    {
+      "name": "tree_operation_records_built",
+      "unit": "one canonical TreeOperation-equivalent logical record",
+      "increment_events": [
+        "operation-record-created: add 1 immediately after one validated canonical operation record is created during the single preparation"
+      ],
+      "exclusions": [
+        "references to an existing operation from ready, deadline, frontier, packing, matching, failure, or verifier structures",
+        "operation records from a second preparation, because a conforming compile prepares exactly once"
+      ]
+    },
+    {
+      "name": "dependency_arcs_visited",
+      "unit": "one logical read of one parent-child CSR dependency entry in a counted phase",
+      "required_phase_subtotals": [
+        "preparation_csr_reads",
+        "attempt_parent_commit_reads"
+      ],
+      "increment_events": [
+        "preparation-csr-read: add 1 once per dependency entry when the finalized CSR is traversed to initialize or validate canonical child counts",
+        "attempt-parent-commit-read: add 1 when a scheduled child commits at epoch end and its unique parent dependency entry is read to decrement the parent's unscheduled-child count"
+      ],
+      "exclusions": [
+        "writing a dependency entry during CSR construction",
+        "failure-trace formatting and independent-verifier reads",
+        "same-epoch parent visibility, which is prohibited"
+      ]
+    },
+    {
+      "name": "ready_queue_pushes",
+      "unit": "one successful absent-to-present logical ready-index membership transition",
+      "increment_events": [
+        "initial-leaf-ready-insert: add 1 for each leaf operation inserted during attempt initialization",
+        "parent-ready-insert: add 1 after epoch commit when the last unscheduled child is removed and the still-unscheduled parent is inserted"
+      ],
+      "exclusions": [
+        "duplicate insertion attempts, index rebalancing, cache references, and copies of a ready snapshot",
+        "an operation remaining ready across slots or epochs"
+      ]
+    },
+    {
+      "name": "ready_queue_pops",
+      "unit": "one successful present-to-absent logical ready-index membership transition caused by scheduling",
+      "increment_events": [
+        "selected-ready-remove: add 1 when a selected operation is removed from its persistent ready index"
+      ],
+      "exclusions": [
+        "peek, scan, pack inspection, rejected candidate, stale-heap cleanup, attempt teardown, and failure cleanup"
+      ]
+    },
+    {
+      "name": "frontier_record_visits",
+      "unit": "one active directed-link frontier record admitted to one slot evaluation",
+      "increment_events": [
+        "slot-frontier-link-visit: add 1 for every active-link record in the canonical slot-frontier snapshot, whether its pack is recomputed or obtained from a valid cache and whether it is accepted or rejected"
+      ],
+      "exclusions": [
+        "failure-trace enumeration",
+        "incremental maintenance of the active-link index outside a slot evaluation",
+        "multiple field reads from the same frontier record during one slot evaluation"
+      ]
+    },
+    {
+      "name": "frontier_rebuilds",
+      "unit": "one complete construction of a frontier from all current ready memberships",
+      "increment_events": [
+        "attempt-initial-frontier-built: add 1 after a mutable attempt initializes its complete frontier, including an empty frontier",
+        "full-frontier-reconstruction: add 1 whenever an implementation discards and reconstructs the complete frontier from all current ready memberships"
+      ],
+      "exclusions": [
+        "single-link insert, delete, activation, deactivation, or cache invalidation",
+        "slot-frontier snapshot traversal without reconstruction",
+        "a preflight rejection before mutable attempt initialization"
+      ]
+    },
+    {
+      "name": "deadline_bucket_updates",
+      "unit": "one declared mutation or monotone-query-cursor step in the logical deadline index",
+      "required_event_subtotals": [
+        "entry_insertions",
+        "entry_deletions",
+        "nonempty_transitions",
+        "query_cursor_steps"
+      ],
+      "increment_events": [
+        "deadline-entry-inserted: add 1 per unscheduled operation inserted during attempt initialization; the associated bucket-count increment is the same event and is not counted twice",
+        "deadline-entry-deleted: add 1 per scheduled operation removed; the associated bucket-count decrement is the same event and is not counted twice",
+        "deadline-bucket-became-nonempty: add 1 for each 0-to-positive transition",
+        "deadline-bucket-became-empty: add 1 for each positive-to-0 transition",
+        "deadline-query-cursor-step: add 1 for each integer deadline coordinate crossed by the monotone query cursor, including an empty coordinate"
+      ],
+      "exclusions": [
+        "reading the current bucket count without changing membership or cursor",
+        "zero-filling a language-specific dense allocation",
+        "hash-table, tree, or allocator maintenance"
+      ]
+    },
+    {
+      "name": "index_record_visits",
+      "unit": "one concrete scheduler-index record or occupied cell access or movement not assigned to a more specific primary counter",
+      "increment_events": [
+        "index-record-read-or-compared: add 1 whenever ready, active-link, payload, deadline, cache, matching priority-queue or ordered-worklist, or auxiliary scheduler-index lookup, insertion, deletion, rebalancing, heap maintenance, or canonical iteration reads or compares one concrete record or occupied direct-address cell",
+        "index-record-moved-or-rewritten: add 1 whenever one existing index record or occupied cell is shifted, copied, relinked, rotated, or rewritten as index maintenance"
+      ],
+      "exclusions": [
+        "the logical ready push or pop transition itself, which retains its parent-required counter",
+        "a deadline membership mutation or cursor step already counted as deadline_bucket_updates",
+        "a ready item payload or priority read already counted as packing_item_inspections",
+        "a slot-admission active-link record read already counted as frontier_record_visits",
+        "record birth counted only by a structural ledger unless existing records are also accessed or moved"
+      ],
+      "opaque_index_rule": "An opaque library index is conforming only if exact deterministic per-operation record-access and movement counts are exposed. Average-case complexity, wall time, or one logical push standing in for an unobserved linear shift is not acceptable."
+    },
+    {
+      "name": "packing_item_inspections",
+      "unit": "one ready-index entry yielded or read by bounded pack-view construction",
+      "increment_events": [
+        "bounded-pack-view-item-read: add 1 each time the canonical view iterator reads one ready item to decide inclusion, exclusion, or termination; repeated visits are counted repeatedly"
+      ],
+      "exclusions": [
+        "DP-state transitions, candidate-field reads, and cache hits that materialize no new bounded view",
+        "ready-index comparisons that do not yield or read an item record"
+      ]
+    },
+    {
+      "name": "packing_dp_transitions",
+      "unit": "one exact-DP item/state pair considered",
+      "increment_events": [
+        "exact-dp-transition-considered: add 1 before capacity rejection or representative comparison for every current item and every committed DP state in that item's immutable iteration snapshot"
+      ],
+      "exclusions": [
+        "fallback-greedy item visits, which must be reported as fallback diagnostics and cannot satisfy the zero-fallback gate",
+        "creation, replacement, or sorting of a state outside the item/state consideration itself"
+      ]
+    },
+    {
+      "name": "packing_candidates_materialized",
+      "unit": "one concrete pack-candidate record constructed",
+      "increment_events": [
+        "pack-candidate-created: add 1 when a concrete candidate record with its operation IDs, payload, and priority is constructed, including a record later truncated or discarded"
+      ],
+      "exclusions": [
+        "a DP state that never becomes a candidate",
+        "a frontier summary referencing an existing candidate",
+        "candidate reads, ranking comparisons, and serialization"
+      ]
+    },
+    {
+      "name": "packing_sort_proxy_units",
+      "unit": "n*ceil(log2(max(2,n))) proxy units per explicit measured-compiler sort of n records",
+      "increment_events": [
+        "explicit-sort: for every comparison-key sort or full ordered materialization in preparation, attempt control, ready/frontier handling, packing, matching, failure-trace construction, or canonical schedule construction, add n*ceil(log2(max(2,n)))"
+      ],
+      "exclusions": [
+        "iteration already guaranteed canonical by a persistent ordered index",
+        "constant-size tuple field comparison, heap push/pop, radix/counting bucket traversal, independent-verifier internals, evidence serialization, and host diagnostics"
+      ],
+      "formula_details": "n is the complete input record count, including n=0. The proxy is 0 for n=0, 1 for n=1, 2 for n=2, and uses exact integer arithmetic. The legacy counter name does not restrict this counter to packing sorts."
+    },
+    {
+      "name": "matching_nodes_materialized",
+      "unit": "one logical node created in one matching-query graph",
+      "increment_events": [
+        "matching-node-created: add 1 for every source, sink, PE, split, resource, candidate, or auxiliary node that the declared matching graph model creates"
+      ],
+      "exclusions": [
+        "array slots or labels attached to an already materialized node",
+        "nodes reused without reconstruction inside the same declared query"
+      ]
+    },
+    {
+      "name": "matching_node_scans",
+      "unit": "one logical matching node or node-label record inspection in one query or canonicalization step",
+      "increment_events": [
+        "matching-node-scanned: add 1 whenever a matching search, initialization, label reset, queue or stack processing step, potential update, component traversal, alternating reachability step, canonical feasibility-fixing step, resource-assignment step, or predecessor replay reads or inspects one node or node-label record",
+        "matching-full-node-sweep: add the exact node count for a bulk sweep that initializes, resets, filters, or updates every matching node"
+      ],
+      "exclusions": [
+        "initial node construction counted as matching_nodes_materialized when no existing node or label is read",
+        "edge inspection counted as matching_edge_scans",
+        "allocator capacity and evidence serialization"
+      ]
+    },
+    {
+      "name": "matching_edges_materialized",
+      "unit": "one logical directed residual adjacency record",
+      "increment_events": [
+        "matching-residual-connection-created: add 2 for every conceptual capacity connection, one forward and one reverse directed residual record, even if the implementation stores one direction implicitly"
+      ],
+      "exclusions": [
+        "capacity or cost updates to an existing residual record",
+        "candidate relations eliminated before graph materialization by a proved exact reduction"
+      ],
+      "convention": "Forward and reverse residual records are separate. A new matching representation must publish a deterministic mapping to conceptual residual connections before source closure; it may not assign zero edges merely because adjacency is implicit."
+    },
+    {
+      "name": "matching_edge_scans",
+      "unit": "one directed conceptual matching or residual adjacency relation inspection",
+      "increment_events": [
+        "matching-edge-scanned: add 1 every time BFS, DFS, Dijkstra, blocking-flow construction, alternating reachability, SCC or component analysis, lexicographic feasibility fixing, predecessor replay, residual update, resource assignment, or any other matching subroutine reads or yields one directed conceptual adjacency relation",
+        "matching-bulk-edge-sweep: add the exact number of directed conceptual relations inspected by a bulk filter, reset, or traversal"
+      ],
+      "inclusions": [
+        "capacity-zero, inadmissible, rejected, nonrelaxing, and already-seen edges",
+        "the same edge once per repeated inspection and once per query that inspects it",
+        "an implicitly generated relation whenever it is yielded or tested",
+        "each edge on predecessor-path replay or residual update when that edge is read again"
+      ],
+      "exclusions": [
+        "edge construction alone, counted as matching_edges_materialized",
+        "an accepted label change additionally counted as matching_edge_relaxations",
+        "an applied complete alternating update additionally counted once as matching_augmentations"
+      ],
+      "required_invariant": "matching_edge_relaxations must be less than or equal to matching_edge_scans in every matching query, attempt, and compile total"
+    },
+    {
+      "name": "matching_edge_relaxations",
+      "unit": "one accepted distance/predecessor-label improvement",
+      "increment_events": [
+        "matching-label-improved: add 1 whenever a scanned admissible directed edge causes the canonical label state to replace its distance, predecessor, or canonical tie key"
+      ],
+      "exclusions": [
+        "edge scans with no accepted label change",
+        "potential updates, heap operations, and predecessor-path replay"
+      ]
+    },
+    {
+      "name": "matching_augmentations",
+      "unit": "one applied canonical alternating path or cycle update",
+      "increment_events": [
+        "matching-alternating-update-applied: add 1 for each source-to-sink augmenting path or cardinality-preserving alternating path/cycle whose edge state is applied"
+      ],
+      "blocking_flow_rule": "A blocking-flow phase is deterministically decomposed into canonical positive-flow paths and adds 1 per applied path, not 1 per phase and not 1 per integer flow unit. One path pushing capacity greater than one still adds 1.",
+      "exclusions": [
+        "failed path search, reachability query with no applied exchange, and replay of an already applied path"
+      ]
+    },
+    {
+      "name": "greedy_admission_candidate_visits",
+      "unit": "one greedy candidate feasibility test",
+      "increment_events": [
+        "greedy-candidate-tested: add 1 when the greedy admission loop tests one candidate against sender, receiver, and named-resource capacity, whether accepted or rejected"
+      ],
+      "exclusions": [
+        "candidate sorting, pack construction, matching-policy candidates, and output serialization"
+      ]
+    },
+    {
+      "name": "verifier_batch_value_checks",
+      "unit": "one schedule (batch,value_id) pair presented to the counted independent-verifier adapter",
+      "increment_events": [
+        "verifier-schedule-presented: at adapter entry add exactly sum(len(batch.value_ids) for batch in canonical_batches), before the independent verifier runs"
+      ],
+      "exclusions": [
+        "repeated internal verifier passes over the same pair",
+        "tree-only preflight verification",
+        "an attempt that emits no ScheduleIR candidate",
+        "an unregistered diagnostic re-verification"
+      ],
+      "failure_rule": "The full presented-pair count is retained even if the independent verifier rejects or raises after adapter entry."
+    }
+  ],
+  "work_aggregation": {
+    "parent_required_counter_order": [
+      "tree_operation_records_built",
+      "dependency_arcs_visited",
+      "ready_queue_pushes",
+      "ready_queue_pops",
+      "frontier_record_visits",
+      "frontier_rebuilds",
+      "deadline_bucket_updates",
+      "packing_item_inspections",
+      "packing_dp_transitions",
+      "packing_candidates_materialized",
+      "packing_sort_proxy_units",
+      "matching_nodes_materialized",
+      "matching_edges_materialized",
+      "matching_edge_relaxations",
+      "matching_augmentations",
+      "greedy_admission_candidate_visits",
+      "verifier_batch_value_checks"
+    ],
+    "prospective_extension_counter_order": [
+      "index_record_visits",
+      "matching_node_scans",
+      "matching_edge_scans"
+    ],
+    "required_counter_order": [
+      "tree_operation_records_built",
+      "dependency_arcs_visited",
+      "ready_queue_pushes",
+      "ready_queue_pops",
+      "frontier_record_visits",
+      "frontier_rebuilds",
+      "deadline_bucket_updates",
+      "index_record_visits",
+      "packing_item_inspections",
+      "packing_dp_transitions",
+      "packing_candidates_materialized",
+      "packing_sort_proxy_units",
+      "matching_nodes_materialized",
+      "matching_node_scans",
+      "matching_edges_materialized",
+      "matching_edge_scans",
+      "matching_edge_relaxations",
+      "matching_augmentations",
+      "greedy_admission_candidate_visits",
+      "verifier_batch_value_checks"
+    ],
+    "per_counter_total": "For each name, checked sum of every event delta in preparation plus every entered attempt plus every required verifier presentation in the canonical compile.",
+    "compile_once_formula": "For each counter i, compile_total_i = preparation_i + checked_sum(attempt_i over the ordered entered attempt plan) + checked_sum(required_verifier_presentation_i). Preparation_i occurs exactly once and is never multiplied by the attempt count.",
+    "aggregate_work": "Checked sum of all 20 compile_total_i values in required_counter_order: the unchanged 17 parent-required counters plus all three prospective extensions. Every extension is measured at every registered size and appears symmetrically in every adjacent numerator and denominator. No weight, normalization, maximum, subtraction, diagnostic counter, or independently repeated hash-seed run is included.",
+    "phase_reconciliation": "Preparation total plus ordered attempt totals plus required-verifier totals must exactly equal every per-counter total. The event stream must reconcile to the summary.",
+    "growth_input": "Use aggregate_work only when canonical_measurement_complete=true and every parent correctness/quality prerequisite for that case is recorded. Partial work is never a substitute for a completed metric.",
+    "zero_denominator": "The parent's undefined-metric failed-gate rule remains unchanged."
+  },
+  "dominant_loop_coverage": {
+    "red_team_finding": "matching_edge_relaxations counts only successful label changes and can remain small while an exact matching implementation repeatedly scans a superlinear number of rejected or saturated edges. Graph materialization counts construction once, not repeated traversal. Without matching_edge_scans, aggregate_work is gameable and cannot support the registered scalability interpretation.",
+    "matching_coverage": "matching_node_scans and matching_edge_scans cover repeated full-label resets, BFS, DFS, Dijkstra, blocking-flow, SCC, alternating reachability, lexicographic feasibility queries, potential updates, path replay, and residual updates. Materialization, successful relaxation, and applied augmentation remain separate parent-required events.",
+    "index_coverage": "index_record_visits prevents a logical ready push, pop, bounded-view lookup, or matching heap operation from hiding linear searches, array shifts, collision probes, heap comparisons or moves, or repeated tree traversal. More specific parent counters retain their semantics and the extension counts otherwise unrepresented internal index work.",
+    "matching_numeric_width_gate": "Every cost, distance, potential, priority, rank, capacity, and tie-label scalar used by the registered matching path must fit a checked unsigned or signed 128-bit representation whose operation cost is independent of candidate count. Candidate-count-width big integers, exponentially weighted costs, and variable-width bitsets are prohibited unless a new pre-result counter and numbered addendum count every fixed-width limb operation.",
+    "packing_bound_justification": "Within the frozen matrix, payload capacity and priority arity are fixed. packing_item_inspections counts bounded-view item reads, packing_dp_transitions counts every item-state pair, index_record_visits counts index probes, and packing_sort_proxy_units covers explicit sorts. A variable-capacity future claim requires a separate bit/component-work audit.",
+    "other_loop_audit": "Deadline cursor motion, explicit sorting, greedy candidate tests, verifier batch-value presentations, dependency commits, frontier link admission, and canonical index maintenance now each have a size-dependent event counter. Fixed-field arithmetic and fixed-capacity packing tie comparisons are bounded constants for the registered matrix.",
+    "opaque_library_gate": "A matching or index library that exposes only a result or elapsed time is nonconforming. It must expose the exact logical node-scan, edge-scan, and index-record event stream or be replaced by an instrumentable implementation before registered execution.",
+    "future_gap_rule": "Any newly discovered loop whose iteration count can grow with operation count, horizon, active links, candidates, matching nodes, or matching edges and is not injectively charged to an existing event is a failed pre-authoritative-run gate. Resolve it in a new numbered pre-result addendum; do not run or reinterpret the matrix first."
+  },
+  "structural_measurement": {
+    "interpretation": "Simultaneously live stored structural records in the concrete frozen implementation, not logical work events, raw bytes, allocator spare capacity, RSS, or the sum of independent per-type peaks.",
+    "structural_record_registry": "Before source closure, publish a canonical registry mapping every counted concrete record class and occupied container-entry class to exactly one of the eight types. Bind its SHA-256 in every summary. A stored record not mapped by the registry is a failed instrumentation gate; a semantic reference with no separately stored record is not counted.",
+    "record_types": [
+      {
+        "name": "peak_live_operation_records",
+        "live_definition": "One per stored immutable canonical operation record from its preparation birth through final compile teardown. A reference does not duplicate it, but a separately stored full or partial operation-record copy registered as an operation record does."
+      },
+      {
+        "name": "peak_ready_queue_entries",
+        "live_definition": "One per occupied stored ready-index entry from birth through removal or attempt teardown. If one ready operation is represented by entries in multiple concrete indexes, each stored entry counts. A heap tombstone counts until physically or logically reclaimed by the algorithm. Allocator spare capacity does not count."
+      },
+      {
+        "name": "peak_frontier_records",
+        "live_definition": "One per active directed-link summary in the current slot frontier, born as that link summary is materialized and retained through slot admission; released after admission returns and selected IDs are captured, before epoch commit."
+      },
+      {
+        "name": "peak_deadline_bucket_entries",
+        "live_definition": "One per occupied stored deadline membership, bucket cell or header, or other deadline-index entry mapped by the frozen registry, distinct from the immutable operation record. Every addressable cell of an allocated dense deadline array counts while the array is live, including a zero cell; a sparse implementation counts only stored keys or entries. A scalar cursor is excluded unless stored as a registered deadline entry."
+      },
+      {
+        "name": "peak_packing_dp_states",
+        "live_definition": "One per stored DP-state or DP-snapshot or update entry mapped by the frozen registry. The zero-payload base state counts. If a snapshot materializes occupied entries separate from the committed table, those entries count even when they reference the same semantic representative. Final states remain live until released by the implementation; any overlap with candidate materialization is measured by before and after mutation snapshots."
+      },
+      {
+        "name": "peak_packing_candidates",
+        "live_definition": "One per concrete pack-candidate record from construction through release. Candidates later truncated count while live. Returned candidates remain live through ranking and frontier-summary capture for that link, then are released; the frontier summary is counted only as a frontier record."
+      },
+      {
+        "name": "peak_matching_nodes",
+        "live_definition": "One per stored matching-node record mapped by the frozen registry from birth through graph release. Conceptual nodes represented only by arithmetic and no stored node record do not count. Sequential due and residual queries do not overlap."
+      },
+      {
+        "name": "peak_matching_edges",
+        "live_definition": "One per actually stored directed matching-edge or residual-adjacency record mapped by the frozen registry from birth through graph release. A stored forward and stored reverse record each count. An implicit reverse relation contributes to matching_edges_materialized logical work but does not contribute to peak_matching_edges unless a reverse record is actually stored."
+      }
+    ],
+    "event_boundaries": [
+      "initial all-zero ledger",
+      "immediately before and immediately after every individual or declared bulk stored-record birth",
+      "immediately before and immediately after every individual or declared bulk stored-record death",
+      "completion of immutable preparation",
+      "completion of attempt initialization",
+      "after every ready insert or selected-delete transaction",
+      "after a bounded packing view is materialized",
+      "after each DP representative create, replace, or release",
+      "after each pack-candidate create, truncate-release, or final release",
+      "after the complete slot frontier is materialized",
+      "after each matching graph is complete",
+      "after each matching graph is released and before selected operations commit",
+      "after slot-frontier release",
+      "after the epoch parent-commit transaction",
+      "at counted verifier adapter entry and exit",
+      "after attempt teardown",
+      "after final compile teardown"
+    ],
+    "mutation_snapshot_rule": "For event k, pre_vector[k] must equal post_vector[k-1], post_vector[k] must equal pre_vector[k] plus the typed delta, and both vectors are peak candidates. Birth-before-release implementations must expose the intermediate overlap as two events. A truly in-place replacement with no simultaneously stored duplicate may use one zero-net mutation event, with its concrete type and operation registered. Mutations may not be reordered solely to lower the peak.",
+    "bulk_structural_event_rule": "A bulk birth or death is allowed only when every constituent stored record has the same registered concrete type, structural type, scope, phase, and lifetime endpoint. Its delta is the exact constituent count. A mixed birth or death replacement is not a bulk event.",
+    "individual_peaks": "For each record type, record the maximum over every pre-event and post-event live count over the entire canonical compile.",
+    "aggregate_structural_peak": "At every pre-event and post-event boundary, checked-sum the eight live counts. Record the maximum of those simultaneous sums.",
+    "peak_witness": "Record the earliest event ordinal attaining aggregate_structural_peak, its scope_id, phase, and complete eight-component live vector. The vector sum must equal aggregate_structural_peak.",
+    "attempt_teardown_invariant": "After each attempt teardown, all seven mutable record counts are zero; immutable operation records alone remain live. After final compile teardown, all eight counts are zero.",
+    "overlap_rules": [
+      "An operation referenced by both the immutable table, ready index, and deadline index counts as one operation record plus one ready entry plus one deadline entry.",
+      "A separately stored snapshot or duplicate index entry counts according to the frozen structural registry even if it references the same semantic operation or DP representative.",
+      "DP-state and candidate overlap is determined by the actual frozen mutation order and its mandatory before and after snapshots, not by independent maxima.",
+      "Slot frontier records overlap with the active matching graph until matching result extraction and graph release.",
+      "Packing candidates for one link do not remain live after its frontier summary is captured.",
+      "No mutable structures from distinct attempts overlap."
+    ]
+  },
+  "failure_accounting": {
+    "general": "Every negative result, fallback, truncation, timeout, memory failure, verifier rejection, exception, and capped attempt remains in evidence. No failure is silently omitted or converted into infeasibility.",
+    "bounded_scheduler_failure": "Retain all work and peak events through failure detection. Count scheduler-side explicit sorts used to materialize the canonical failure trace. Failure-trace reads are not frontier visits. Emit the failure facts, release mutable structures with structural events, and set attempt_complete=true if teardown and evidence finalization succeed.",
+    "fallback_or_truncation": "Continue counting the actual path, record the reason and event ordinal, and apply the parent's zero-unexpected-fallback/truncation gates. A fallback path does not emit exact-DP transitions it did not perform.",
+    "verifier_rejection": "Retain the full adapter presentation count and all prior events, record the rejection, prevent portfolio acceptance, and fail the correctness gate.",
+    "graceful_exception_or_counter_overflow": "Finalize the exact prefix, emit a typed failure, release what can be released, set canonical_measurement_complete=false, and fail the case.",
+    "external_timeout_or_memory_kill": "A supervisor record binds the case inputs, attempt plan, source closure, cap, exit reason, and any durable exact ledger prefix. The case metric is null, every incident growth comparison is undefined and failed, and partial counters are diagnostic only.",
+    "retry_rule": "The first externally timestamped authoritative run remains the registered run. A retry after inspecting any corresponding result is diagnostic unless a predeclared infrastructure-retry rule applies; no such additional rule is introduced by this addendum."
+  },
+  "canonical_summary_requirements": {
+    "required_fields": [
+      "measurement_spec_id",
+      "measurement_spec_sha256",
+      "parent_protocol_sha256",
+      "repository_commit",
+      "external_timestamp_receipt_sha256",
+      "source_closure_sha256",
+      "counter_implementation_closure_sha256",
+      "structural_record_registry_sha256",
+      "prepared_problem_sha256",
+      "workload_sha256",
+      "fixed_tree_set_sha256",
+      "abstract_profile_sha256",
+      "compile_configuration_sha256",
+      "attempt_plan_sha256",
+      "matching_policy_identity",
+      "python_hash_seed",
+      "canonical_measurement_complete",
+      "attempt_records",
+      "work_counter_totals",
+      "aggregate_work",
+      "structural_individual_peaks",
+      "aggregate_structural_peak",
+      "aggregate_structural_peak_witness",
+      "event_ledger_sha256",
+      "event_ledger_bytes",
+      "event_ledger_event_count",
+      "fallback_records",
+      "truncation_records",
+      "failure_records",
+      "verifier_records"
+    ],
+    "canonical_json": "UTF-8, Unicode NFC strings, object keys sorted lexicographically, arrays in declared semantic order, no insignificant whitespace, no floats, and one LF terminator.",
+    "hash_seed_equality": "After excluding only the parent protocol's canonical evidence exclusions and the literal python_hash_seed field, the complete canonical summary and event ledger must be byte-identical for seeds 0, 1, and 777."
+  },
+  "pre_authoritative_run_gates": [
+    "The byte-exact addendum SHA-256 is committed and independently externally timestamped.",
+    "The implementation emits all 20 counters (all 17 parent counters plus all three prospective extensions), all four required deadline subtotals, both dependency phase subtotals, all eight live vectors, and the simultaneous peak witness.",
+    "Hand-audited matching traces prove that every repeated node or edge inspection, including a rejected or capacity-zero edge and a predecessor-path replay, increments the new scan counters and that relaxations never exceed edge scans.",
+    "Synthetic hand-audited event traces cover success, bounded failure, fallback, truncation, verifier rejection, overflow, empty operation set, due-plus-residual matching, and greedy admission.",
+    "Focused tests, full tests, Ruff, sealed evidence replay, and hash-seed equality pass.",
+    "Source closure, counter implementation closure, matching identity, attempt plan, and canonical manifest are frozen before any registered case executes."
+  ],
+  "amendment_boundary": {
+    "clarifications_frozen_here": [
+      "preparation and multi-attempt aggregation scope",
+      "dependency-arc phase accounting",
+      "deadline initialization, transition, deletion, and cursor accounting",
+      "global measured-compiler sort-proxy scope",
+      "scheduler-index internal record-visit accounting",
+      "forward-plus-reverse matching-edge convention",
+      "matching node-scan and edge-scan accounting",
+      "fixed-width matching arithmetic gate",
+      "path-level matching augmentation convention",
+      "all-emitted-schedule verifier presentation scope",
+      "logical record lifetimes and simultaneous peak event boundaries",
+      "checked integer, overflow, failure, ledger, and hash rules"
+    ],
+    "does_not_authorize": [
+      "a changed policy or tie break",
+      "a changed generator, size, horizon, M4 input, or quality gate",
+      "family-specific tuning",
+      "removal or weighting of a required counter",
+      "replacement of a failed registered result",
+      "a scalability, simulator, or physical-hardware claim"
+    ],
+    "future_change_rule": "Before any conforming registered result is generated or inspected, a necessary change requires a new numbered addendum freeze candidate. After any corresponding result is generated or inspected, a change requires a new numbered protocol/addendum and invalidates that result for confirmatory use under the parent policy.",
+    "new_primary_counter_rule": "This still-unfrozen version prospectively adds index_record_visits, matching_node_scans, and matching_edge_scans under the parent rule and requires them at every size in numerator and denominator. Any further missing primitive requires a new numbered pre-result addendum and may not be folded retrospectively into this version."
+  }
+}

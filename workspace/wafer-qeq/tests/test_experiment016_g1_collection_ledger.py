@@ -1,0 +1,318 @@
+"""Source-only tests for the prospective G1 testcase-ledger collector."""
+
+from __future__ import annotations
+
+import importlib
+import json
+from types import SimpleNamespace
+
+import pytest
+
+
+COLLECT = importlib.import_module("tools.collect_exp016_g1_testcase_ledger")
+MANIFEST = importlib.import_module("tools.build_exp016_g1_source_manifest")
+
+
+def _record(classname: str, name: str, nodeid: str) -> dict[str, str]:
+    return {
+        "schema": COLLECT.LEDGER_ENTRY_SCHEMA,
+        "classname": classname,
+        "name": name,
+        "nodeid": nodeid,
+    }
+
+
+def test_identity_derivation_matches_pytest_xunit2_for_function_class_and_params():
+    from _pytest.junitxml import bin_xml_escape, mangle_test_address
+
+    assert COLLECT.MAX_TESTCASE_TEXT_CHARS == 32_768
+    cases = {
+        "tests/test_alpha.py::test_plain": ("tests.test_alpha", "test_plain"),
+        "tests/test_alpha.py::TestGroup::test_member": (
+            "tests.test_alpha.TestGroup",
+            "test_member",
+        ),
+        "tests/test_alpha.py::test_param[a::b]": (
+            "tests.test_alpha",
+            "test_param[a::b]",
+        ),
+    }
+    for nodeid, expected in cases.items():
+        assert (
+            COLLECT.testcase_identity(
+                nodeid,
+                mangle=mangle_test_address,
+                escape_name=bin_xml_escape,
+            )
+            == expected
+        )
+
+    long_name_prefix = "test_request_utf8_depth_and_size_are_bounded["
+    long_name = (
+        long_name_prefix
+        + "x" * (16_443 - len(long_name_prefix) - 1)
+        + "]"
+    )
+    long_nodeid = (
+        "tests/test_experiment016_runtime_production.py::" + long_name
+    )
+    assert len(long_name) == 16_443
+    assert len(long_nodeid) == 16_491
+    assert COLLECT.testcase_identity(
+        long_nodeid,
+        mangle=mangle_test_address,
+        escape_name=bin_xml_escape,
+    ) == ("tests.test_experiment016_runtime_production", long_name)
+
+    boundary_prefix = "tests/test_alpha.py::"
+    boundary_nodeid = boundary_prefix + "x" * (
+        COLLECT.MAX_TESTCASE_TEXT_CHARS - len(boundary_prefix)
+    )
+    assert len(boundary_nodeid) == COLLECT.MAX_TESTCASE_TEXT_CHARS
+    COLLECT.testcase_identity(
+        boundary_nodeid,
+        mangle=mangle_test_address,
+        escape_name=bin_xml_escape,
+    )
+    unsafe_nodeids = (
+        "",
+        "tests/test_alpha.py::test_bad\tvalue",
+        "tests/test_alpha.py::test_bad\x7fvalue",
+        "tests/test_alpha.py::test_bad\ud800value",
+        "x" * (COLLECT.MAX_TESTCASE_TEXT_CHARS + 1),
+    )
+    for nodeid in unsafe_nodeids:
+        with pytest.raises(COLLECT.CollectionError, match="absent or unsafe"):
+            COLLECT.testcase_identity(
+                nodeid,
+                mangle=mangle_test_address,
+                escape_name=bin_xml_escape,
+            )
+
+
+def test_ledger_is_canonical_sorted_self_describing_and_digest_bound():
+    records = [
+        _record("tests.alpha", "test_a", "tests/alpha.py::test_a"),
+        _record("tests.beta", "test_b[x]", "tests/beta.py::test_b[x]"),
+    ]
+    payload = COLLECT.render_ledger(
+        records,
+        test_files=("tests/alpha.py", "tests/beta.py"),
+        deselected_nodes=("tests/alpha.py::test_no_windows",),
+        suite_name="exp016-g1-source-v1",
+    )
+    assert payload.endswith(b"\n")
+    assert b"\r" not in payload
+    lines = payload.decode("ascii").splitlines()
+    header = json.loads(lines[0])
+    assert header == {
+        "schema": COLLECT.LEDGER_HEADER_SCHEMA,
+        "version": 1,
+        "collection_mode": "pytest-collect-only-no-test-call-v1",
+        "entry_count": 2,
+        "tuple_digest_scope": COLLECT.DIGEST_SCOPE,
+        "tuple_sha256": COLLECT.testcase_tuple_digest(records),
+        "nodeid_digest_scope": COLLECT.NODEID_DIGEST_SCOPE,
+        "nodeid_sha256": COLLECT.nodeid_digest(records),
+        "pytest_version": COLLECT.EXPECTED_PYTEST,
+        "suite_name": "exp016-g1-source-v1",
+        "test_files": ["tests/alpha.py", "tests/beta.py"],
+        "deselected_nodes": ["tests/alpha.py::test_no_windows"],
+        "marker_expression": "not artifact_required",
+    }
+    assert [json.loads(line) for line in lines[1:]] == records
+    assert (
+        payload
+        == b"\n".join(COLLECT._canonical_json_bytes(json.loads(line)) for line in lines)
+        + b"\n"
+    )
+
+    boundary_prefix = "tests/alpha.py::"
+    boundary_record = _record(
+        "c" * COLLECT.MAX_TESTCASE_TEXT_CHARS,
+        "n" * COLLECT.MAX_TESTCASE_TEXT_CHARS,
+        boundary_prefix
+        + "x" * (COLLECT.MAX_TESTCASE_TEXT_CHARS - len(boundary_prefix)),
+    )
+    COLLECT.render_ledger(
+        [boundary_record],
+        test_files=("tests/alpha.py",),
+        deselected_nodes=(),
+        suite_name="g1",
+    )
+    unsafe_values = (
+        "",
+        "x" * (COLLECT.MAX_TESTCASE_TEXT_CHARS + 1),
+        "bad\x00value",
+        "bad\x7fvalue",
+        "bad\ud800value",
+    )
+    for field in ("classname", "name", "nodeid"):
+        for value in unsafe_values:
+            unsafe_record = _record(
+                "tests.alpha",
+                "test_a",
+                "tests/alpha.py::test_a",
+            )
+            unsafe_record[field] = value
+            with pytest.raises(
+                COLLECT.CollectionError,
+                match="absent or unsafe",
+            ):
+                COLLECT.render_ledger(
+                    [unsafe_record],
+                    test_files=("tests/alpha.py",),
+                    deselected_nodes=(),
+                    suite_name="g1",
+                )
+
+
+@pytest.mark.parametrize(
+    "records",
+    (
+        [],
+        [
+            _record("tests.alpha", "test_a", "tests/alpha.py::test_a"),
+            _record("tests.alpha", "test_a", "tests/other.py::test_a"),
+        ],
+        [
+            _record("tests.beta", "test_b", "tests/beta.py::test_b"),
+            _record("tests.alpha", "test_a", "tests/alpha.py::test_a"),
+        ],
+    ),
+)
+def test_empty_duplicate_or_unsorted_ledgers_are_rejected(records):
+    with pytest.raises(COLLECT.CollectionError):
+        COLLECT.render_ledger(
+            records,
+            test_files=("tests/alpha.py",),
+            deselected_nodes=(),
+            suite_name="g1",
+        )
+
+
+def test_collection_argv_is_outcome_free_and_uses_the_runner_selection(tmp_path):
+    runner = SimpleNamespace(
+        TEST_FILES=("tests/a.py", "tests/b.py"),
+        DESELECTED_NODES=("tests/a.py::test_windows",),
+    )
+    workspace = tmp_path / "workspace"
+    arguments = COLLECT._collection_args(runner, workspace, tmp_path / "basetemp")
+    assert "--collect-only" in arguments
+    assert not any(argument.startswith("--junitxml=") for argument in arguments)
+    assert arguments[-2:] == ["tests/a.py", "tests/b.py"]
+    assert "--deselect=tests/a.py::test_windows" in arguments
+    assert arguments[:2] == ["-c", "/dev/null"]
+    assert "--noconftest" in arguments
+    assert "not artifact_required" in arguments
+
+
+def test_collection_outputs_must_be_external_fresh_paths(tmp_path, monkeypatch):
+    workspace = tmp_path / "workspace"
+    (workspace / "src").mkdir(parents=True)
+    monkeypatch.setattr(COLLECT, "_require_host", lambda: None)
+    with pytest.raises(COLLECT.CollectionError, match="outside the workspace"):
+        COLLECT.collect_ledger(
+            workspace=workspace,
+            ledger_path=workspace / "ledger.jsonl",
+            receipt_path=tmp_path / "receipt.json",
+        )
+
+
+def test_cli_rejection_is_bounded_and_traceback_free(tmp_path, capsys):
+    status = COLLECT.main(
+        [
+            "--workspace",
+            str(tmp_path / "absent"),
+            "--ledger",
+            str(tmp_path / "ledger.jsonl"),
+            "--receipt",
+            str(tmp_path / "receipt.json"),
+        ]
+    )
+    captured = capsys.readouterr()
+    assert status == 2
+    assert captured.out == ""
+    assert captured.err.startswith("G1 collection rejected: ")
+    assert "Traceback" not in captured.err
+    assert len(captured.err) <= 540
+
+
+def test_source_manifest_exactly_rebuilds_workspace_and_excludes_control_cycle(
+    tmp_path,
+):
+    workspace = tmp_path / "workspace"
+    (workspace / "src").mkdir(parents=True)
+    (workspace / "src" / "alpha.py").write_text("value = 1\n", encoding="utf-8")
+    (workspace / "README.md").write_text("source\n", encoding="utf-8")
+    (workspace / ".git").mkdir()
+    (workspace / ".git" / "config").write_text("ignored\n", encoding="utf-8")
+    contract = "provenance/g1/exp016-g1-linux-source-gate-v2.json"
+    manifest = "provenance/g1/exp016-g1-source-manifest-v1.jsonl"
+    (workspace / contract).parent.mkdir(parents=True)
+    (workspace / contract).write_text("excluded contract\n", encoding="utf-8")
+    (workspace / manifest).write_text("excluded manifest\n", encoding="utf-8")
+
+    payload, header = MANIFEST.build_manifest_bytes(
+        workspace,
+        contract_path=contract,
+        manifest_path=manifest,
+    )
+    parsed_header, records = MANIFEST.parse_manifest_bytes(payload)
+    assert parsed_header == header
+    assert [record["path"] for record in records] == ["README.md", "src/alpha.py"]
+    assert all(record["sha256"] == record["sha256"].lower() for record in records)
+    verification = MANIFEST.verify_workspace(workspace, payload)
+    assert verification["entry_count"] == 2
+    assert verification["records_sha256"] == header["records_sha256"]
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    (
+        lambda payload: payload.replace(b'"version":1', b'"version":true', 1),
+        lambda payload: payload.replace(b'"size_bytes":', b'"size_bytes":-', 1),
+        lambda payload: payload.replace(b'"sha256":"', b'"sha256":"A', 1),
+        lambda payload: payload.replace(b"\n", b"\r\n", 1),
+    ),
+)
+def test_source_manifest_rejects_noncanonical_or_invalid_mutations(tmp_path, mutation):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / "a.txt").write_text("source\n", encoding="utf-8")
+    payload, _header = MANIFEST.build_manifest_bytes(
+        workspace,
+        contract_path="contract.json",
+        manifest_path="manifest.jsonl",
+    )
+    with pytest.raises(MANIFEST.ManifestError):
+        MANIFEST.parse_manifest_bytes(mutation(payload))
+
+
+def test_source_manifest_detects_file_mutation_and_symlink_where_supported(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    source = workspace / "a.txt"
+    source.write_text("one\n", encoding="utf-8")
+    payload, _header = MANIFEST.build_manifest_bytes(
+        workspace,
+        contract_path="contract.json",
+        manifest_path="manifest.jsonl",
+    )
+    source.write_text("two\n", encoding="utf-8")
+    with pytest.raises(MANIFEST.ManifestError, match="inventory differs"):
+        MANIFEST.verify_workspace(workspace, payload)
+
+    target = workspace / "target.txt"
+    target.write_text("target\n", encoding="utf-8")
+    link = workspace / "link.txt"
+    try:
+        link.symlink_to(target)
+    except OSError as error:
+        pytest.skip(f"symlink creation is unavailable: {error}")
+    with pytest.raises(MANIFEST.ManifestError, match="symlinks are forbidden"):
+        MANIFEST.build_manifest_bytes(
+            workspace,
+            contract_path="contract.json",
+            manifest_path="manifest.jsonl",
+        )

@@ -1,0 +1,444 @@
+QEq (Charge equilibration) on Cerebras
+We solve a charge-equilibration problem with two PCG streams. Each processing element (PE) owns complete
+matrix rows and the corresponding vector entries. The measured implementations replicate both input vectors
+on every PE. Selective delivery is a proposed next step. Current results show implementation improvements
+on one small system; the external-baseline comparison is unfinished.
+
+1   From atomic charges to a linear system
+Charge equilibration (QEq) assigns a partial charge qi to each atom while preserving the total charge Q. These
+charges enter electrostatic energies and forces and change as atoms move. Electronegativity χi favors charge
+transfer; hardness sets the local charging cost, and electrostatic terms couple charges on different atoms. We
+use the established ReaxFF/QEq model [1], with Q = 0:
+
+                                 min E(q) = χT q + 21 q T Hq,         subject to     1T q = Q.                               (1)
+                                    q
+
+Here Hii is the self term and Hij is a shielded, tapered electrostatic coupling between atoms i and j. The
+exported cutoff is 10 Å; absent interactions give zeros. This is an electrostatic dependency graph, distinct from
+a chemical bond list.
+The constrained minimum is obtained from two systems with the same matrix:
+
+                                                                                        1T s − Q
+                              Hs = −χ,           Ht = 1,       q = s − λt,         λ=            .                           (2)
+                                                                                          1T t
+λ is the charge-constraint Lagrange multiplier. The auxiliary solutions s and t are combined into the physical
+charges q.
+
+                    Atomic input               QEq system          Two PCG solves            Atomic charges
+                   positions, types             H, χ, Q                  s and t               q = s − λt
+
+                 Host preparation                                 Measured device solver
+
+
+Figure 1. Timings cover the device solver, including charge reconstruction and checks. They exclude a complete molecular-dynamics
+step.
+
+Object                      Meaning in this implementation
+H, χ, Q                     H is 105 × 105, χ has 105 entries, and Q is a scalar. They stay fixed during a solve.
+p, v, r, z                  For each right-hand side: search direction p, product v = Hp, residual r, and
+                            preconditioned residual z = M −1 r.
+M , α, β                    Jacobi preconditioner M = diag(H). Each solve has its own update scalars and
+                            stopping state.
+PCG requires a symmetric positive-definite H, checked on the host for this input. The two solves share matrix
+and index loads but retain independent scalar recurrences. This is a fused implementation of two PCG streams,
+not block CG.
+
+
+
+
+Eyup Ahmet Basaran      /   9 September 2026                                                                                   1
+2   What each PE owns, receives and computes
+Rows follow the original atom-ID order. R1 assigns one row per PE on a 15 × 7 rectangle (105 PEs); R3
+assigns three consecutive rows per PE on a 7 × 5 rectangle (35 PEs). For zero-based row i and R rows per PE,
+
+                                                  owner(i) = ⌊i/R⌋,         local row(i) = i mod R.
+
+PE rank k maps to logical coordinates (k mod W, ⌊k/W ⌋) for rectangle width W . This is contiguous row
+assignment, with no graph partitioning. Atom coordinates do not determine mesh coordinates.
+Each PE initially stores its matrix coefficients, column indices and diagonal, plus its owned entries of x, r, z
+and p for both solves (x = s or t).
+                                                                  P
+For one right-hand side, row i computes vi = j Hij pj . It needs only the entries pj referenced by nonzeros in
+that row. The following example makes the required inputs explicit.
+
+                            input column j
+                           0 1 2 3 4 5                    Illustrative six-row system: two rows per PE
+                       0
+                                                                  Initially owns             Needs remotely            Computes
+        output row i
+
+
+
+
+                       1
+                       2                                  PE 0 Rows 0, 1; p0 , p1            p2 , p3                   v0 , v1
+                       3                                  PE 1 Rows 2, 3; p2 , p3            p0 , p1 , p4 , p5         v2 , v3
+                       4                                  PE 2 Rows 4, 5; p4 , p5            p2 , p3                   v4 , v5
+                       5
+                                                          For example, v0 = H00 p0 + H01 p1 + H02 p2 . PE 0 needs p2 , p3 , owned by PE 1;
+                           local input                    PE 1 needs p0 , p1 , owned by PE 0. The matrix rows remain on their owners.
+                           remote input
+
+
+Figure 2. Colored cells are nonzeros in an illustrative pattern, not a CHO105 submatrix. Local means that the input entry and
+output row have the same owner.
+                                                                                                                       (s)   (t)
+Both solves use the same input indices. The logical input at index j is the FP32 pair (pj , pj ); its packing
+depends on the exchange path. In the measured paths, every PE receives all pairs, including entries unused by
+its rows. After the multiplication, it holds only its owned entries of each output vector.
+Exchange path                          How input values are distributed                                           Inputs available
+Measured control       Zero-fill 210 FP32 slots, insert the 2R owned values, then use SDK                         All 105 pairs on every PE.
+                       example-library ADD AllReduce. Unique ownership makes the
+                       sum a gather.
+Measured custom route Collect owner values horizontally, then exchange row blocks                                 The same 105 pairs on ev-
+family (“exact”)       vertically. The later co-packed variant combines the two RHS                               ery PE.
+                       blocks per direction.
+Proposed selective ex- Send entries only to PEs whose rows use them (halo exchange).                              Local entries and required
+change                 No validated speed result yet.                                                             remote pairs.
+
+
+                                                Row reduction          Column reduction
+                                 Control                                                         Rectangle broadcast
+                                                    east                    south
+                                                 Horizontal                 Vertical             Full vectors on every PE
+                                Custom          pair collection       row-block collection       without a final broadcast
+
+
+Communication sequence. Appendix C shows the mesh paths, reduction endpoints and store-and-forward steps. Logical input
+owners can be several physical hops away.
+
+Full replication uses 840 bytes of vector payload per PE, before other buffers and solver state. “Exact” names
+the owner-value route; it does not mean exact arithmetic or selective delivery. Only search-direction gathers
+use this custom route. Initialization, residual-refresh and final-solution gathers retain SDK AllReduce, as do
+scalar reductions. Appendix B gives the workload.
+
+Eyup Ahmet Basaran                 /      9 September 2026                                                                                2
+3   Measurements and what they establish
+These are FP32 Fabric Simulator results for CHO105 frame zero. The whole-solver interval includes device-side
+numerical checks and recording; it excludes compilation, host transfers, matrix construction and schedule
+preparation. Each variant has two identical captures. This checks deterministic repeatability and gives no
+hardware timing distribution.
+
+                  AllReduce-based controls: whole-solver cycles
+                           R1: 105 PEs                                                       832,521
+
+                           R3: 35 PEs                                                                  988,488
+
+                  R3 unrolled: 35 PEs                                                             925,451
+
+                                         0                         500,000                      1,000,000
+
+
+Figure 3. All bars use the SDK-AllReduce vector gather, including unrolled R3. All finish in 46 updates at common tolerances and
+pass the same chemistry gates. The R1 comparison to unrolled R3 is historical. Lower is better.
+
+Two-slot loop unrolling reduces R3 latency by 6.38%, from 988,488 to 925,451 cycles. R1 remains the fastest
+measured option here: the unrolled R3 result uses one third as many compute PEs but takes 11.16% more
+cycles. Changing R1 to R3 also changes the rectangle, local work and reduction grouping; these results do not
+isolate a single cause or measure energy or throughput.
+In the matched R1/R3 test, each of the 46 cross-PE search-direction gather envelopes falls from 5,921 to 3,372
+cycles (−43.05%), while the whole solve grows by 18.73%. Each envelope spans the earliest PE launch to the
+latest PE callback, including scheduling and waiting. Preparation, scalar reductions and local arithmetic are
+excluded. This is not a pure network-time measurement or a complete phase breakdown.
+Separate controlled test              Baseline → candidate cycles            Supported result
+Vector and scalar buffer clearing     1,196,301 → 781,717                    34.66% lower latency in the earlier 43-update
+                                                                             configuration.
+Optimized control vs. legacy exact 781,717 → 822,868                         Legacy split is 5.26% slower. This test does not
+(split)                                                                      evaluate the later co-packed variant.
+R3 two-slot loop unrolling         988,488 → 925,451                         6.38% lower latency; all 22 non-timing output
+                                                                             fields remain bitwise identical.
+
+The percentages use different baselines and cannot be compounded. Buffer clearing and loop unrolling are
+standard optimizations. The evidence supports an implementation improvement on this input. It does not yet
+establish an algorithmic advance or an application speedup over a mature external solver.
+Profiling separates the main solver stages
+Stage profiling adds 0.642% R1 and 0.522% R3 overhead. In R3, P-gathers save 116,794 mean cycles/PE; the
+remaining product/update stage adds 259,516. A separate calibrated profile assigns 9.7% of R1 and 27.5% of
+R3 summed PE-local time to local SpMV call envelopes. Other time includes PCG updates, collectives, checks
+and waiting. All numerical, repeat and calibration checks pass. Instrumentation still changes execution, so
+these shares describe the measured images. Appendix D gives the boundaries and signed timing changes.
+
+
+
+
+Eyup Ahmet Basaran     /   9 September 2026                                                                                     3
+Appendix A                            The input matrix and row assignment
+The input is an exact LAMMPS ReaxFF/QEq export: 105 atoms (60 H, 25 C, 20 O) in a periodic 25 Å cubic
+cell. Sixteen consecutive frames are available; frame zero is timed. The storage structure is prepared offline
+from the union of all 16 known frames, including later frames. Online structure updates for unseen trajectories
+have not been demonstrated.
+
+                      Frame-zero nonzero pattern                         Remote peers needed by each row
+                              0                                          R1: mean 39.37, maximum 65 of 104 peers
+
+                                                                          Rows in each bin
+                             25                                                    32
+          Output row index
+
+
+
+
+                                                                                                      26
+
+                             50
+                                                                                         15     15
+                                                                                                              11
+                             75
+                                                                            6
+
+                                                                                                                   0
+                    104                                                  10–19 20–29 30–39 40–49 50–59 60–69 70–79
+                                  0    25      50     75      104
+                                       Input column index                         Required remote owners per row
+
+
+Figure A1. Actual preserved frame-zero structure, in original atom order. Each mark is a nonzero; gold marks the diagonal. There
+are 4,239 nonzeros including 105 diagonals (38.45% density). Histogram counts sum to 105 rows.
+
+Stored sparse representation
+The device uses fixed-width ELL storage: a separate diagonal and capacity for 66 off-diagonal FP32 values
+and unsigned 32-bit column indices per row, plus a row length. The loops traverse 4,148 active union slots
+across all rows. Fourteen of these slots have value zero in frame zero. Thus capacity, union slots and current
+numerical nonzeros are different counts.
+Frame-zero ownership                                                            R1 original    R3 original     R3 with RCM
+Rows per PE / compute PEs                                                            1 / 105         3 / 35                3 / 35
+Remote input indices per PE: mean / max                                           39.37 / 65     46.94 / 84            47.57 / 72
+Remote owner PEs: mean / max                                                      39.37 / 65     19.43 / 32            18.97 / 27
+Total required remote input copies                                                     4,134          1,643                 1,665
+
+These are graph counts for one vector, not measured traffic or cycles. Each remote input index is counted
+once per destination PE, even if several local rows use it. RCM (symmetric reverse Cuthill–McKee ordering)
+reduces the largest R3 input demand but raises total demand. It has only been evaluated offline; the narrower
+band does not establish a faster implementation.
+With three rows per PE, 289 of 4,239 nonzeros (6.82%) use locally owned input entries. Those products are
+candidates for overlap with remote-vector transfer. This coefficient fraction is neither a measured time share
+nor a speedup bound.
+Limits of this input
+CHO105 is a small, relatively dense atomic system. Sixteen frames of it do not constitute 16 independent
+systems. Supporting larger inputs requires validated storage, routing and per-PE memory choices, together
+with their preparation costs. Enlarging the PE rectangle alone is insufficient.
+
+
+
+
+Eyup Ahmet Basaran                     /   9 September 2026                                                                    4
+Appendix B         Solver work, checks and related work
+For each right-hand side, x denotes s or t, b is −χ or 1, and ρ = rT z. Both streams share a matrix traversal and exchange
+values together; each retains its own recurrence and stopping state.
+
+Step                   Local computation                                               Communication
+Form product           v = Hp for owned rows                                           Exchange both search directions.
+Update solution        α = ρ/(pT v); x ← x + αp; r ← r − αv                            Reduce pT v and rT r, with error
+                                                                                       flags.
+Update direction       z = M −1 r; β = ρnew /ρold ; p ← z + βp                         Reduce rT z and direction-error
+                                                                                       flags.
+Refresh / finish       Recompute r = b − Hx; reconstruct q                             Additional gathers, products and
+                                                                                       scalar reductions.
+Zero initial guesses, at most 128 updates, and residual replacement every eight updates and on apparent convergence are
+used. A fresh residual is checked at the end. The stopping rule is
+
+                                             ∥b − Hx∥2 ≤ 10−7 + 5 × 10−6 ∥b∥2 .
+
+The 46-update configuration executes 55 full-vector exchanges, 55 dual-RHS SpMVs and 193 scalar-collective calls,
+including initialization, refresh and final checks. Pre-timer synchronization is excluded. These are software call counts,
+not measured link traffic.
+Custom-route detail. On the 15 × 7 mesh, owner values propagate through 14 horizontal and six vertical row-block
+stages. Co-packing replaces two 15-word RHS transfers per direction with one 30-word transfer. Only the search-direction
+gather changes; other vector gathers and scalar reductions keep SDK AllReduce.
+Checking the final charges
+We compare the charges with independent references, verify total charge, and check the constrained energy minimum.
+The references are a dense FP64 bordered-KKT solve of the FP32-rounded device problem, exported LAMMPS charges,
+and ordered FP32 host PCG for each layout. They are correctness references; no CPU performance comparison is made.
+
+Acceptance quantity                             Limit         Acceptance quantity                           Limit
+Max charge error vs. KKT                        10−4 e    Max charge error vs. LAMMPS                       10−4 e
+Total-charge error                              2×10−5 e  Stationarity infinity norm                        5×10−4 eV/e
+Scaled stationarity                             5×10−6    QEq energy error                                  2×10−4 eV
+Dipole error norm                               5×10−4 eÅ
+
+Stationarity is g = Hq + χ + λ1; its scaled error is ∥g∥∞ /(∥H∥∞ ∥q∥∞ + ∥χ∥∞ + |λ|). R1 and R3 attain 1.9303 × 10−6
+and 1.8379 × 10−6 , respectively. Neutrality is checked separately. The energy criterion uses the QEq quadratic energy in
+Eq. (1).
+What is established, and what this study adds
+QEq and the two auxiliary solves are established [1]. The SDK hypersparse kernel uses a 2-D matrix-block and vector
+layout [2]; our measured control owns whole rows and gathers vectors through AllReduce. Standard distributed SpMV
+separates local and remote contributions [3]. Wafer-scale collective research studies Reduce and AllReduce algorithms and
+models [4]. Our current work is an application-specific implementation and controlled case study. Broader algorithmic
+novelty remains an open question. Appendix C compares the relevant partitioning and communication approaches.
+[1] LAMMPS: fix qeq/reaxff, QEq formulation and dual option.
+[2] Cerebras SDK 2.10: hypersparse SpMV example.
+[3] PETSc: MatMult_MPIAIJ, local and remote product contributions.
+[4] Luczynski et al., Near-Optimal Wafer-Scale Reduce, HPDC 2024.
+
+
+
+
+Eyup Ahmet Basaran    /   9 September 2026                                                                              5
+Appendix C              Communication paths and related work
+The diagrams show an illustrative 3 × 3 mesh, numbered in row-major order. Each PE initially owns one logical pair
+  (s) (t)
+(pj , pj ). Arrows denote physical link directions; numbers identify PEs. Both measured paths ultimately replicate all
+nine pairs. The actual R1 mesh is 15 × 7.
+Control: full-buffer ADD reduction, then broadcast. Each PE inserts its pair into a zero-filled buffer. Routers
+forward incoming buffers; additions occur at the marked row/column endpoints. The column phase runs in every column.
+Only the bottom-right result contains all owners; the broadcast overwrites the other partial results.
+
+              1. Row reduction                           2. Column reduction                           3. Broadcast
+
+                    0        1        2 +                        0       1       2                      0     1      2
+
+
+                    3        4        5 +                        3       4       5                      3     4      5
+
+
+                    6        7        8 +                        6       7       8                      6     7      8
+                                                                 +       +       +
+        Row’s input values at east endpoint                  Full result at PE 8                    Full result on every PE
+
+          Custom: horizontal                             Custom: vertical
+                                                                                             Every hop ends in PE
+                0        1        2                          0       1       2               memory.
+                                                                                             Later rounds forward
+                3        4        5                          3       4       5               saved values.
+                                                                                             No addition or final broad-
+                6        7        8                          6       7       8               cast.
+         Two rounds: collect each row                  Two rounds: collect all rows
+
+
+Figure C1. Source-derived phase connectivity. Blue “+” marks endpoint addition; custom transfers copy values into neighboring
+PE memory. The broadcast is one routed phase with north/west fan-out, not two separate collective calls.
+Custom: copy and forward. Horizontal rounds exchange owners’ pairs, then forward saved pairs until each PE has
+its row’s input values. Vertical rounds repeat this with row blocks. The 15 × 7 case has 14 horizontal and six vertical
+stages, without global barriers between rounds. Split sends the two RHS blocks separately; co-packing sends one s-then-t
+block, not interleaved pairs. Neither measured route prunes transfers according to sparse consumer requirements.
+Relevant methods and what remains to compare
+
+Work / method                     Partition and communication                         Relevance and limit
+Our measured QEq paths            Complete rows per PE; two RHS share ELL      Validated solver comparisons on CHO105.
+                                  traversal. Both paths fully gather the inputs;
+                                                                               Whole-row ownership and RHS fusion alone
+                                  products stay with row owners.               establish no novelty.
+Cerebras hypersparse              2-D matrix blocks. Input segments move       Official generic-matrix comparator. Compare
+SpMV [2]                          along columns; sparse partial outputs        two native calls plus PCG input
+                                  combine along rows.                          redistribution. Compilation is complete;
+                                                                               numerical/timing qualification is pending.
+PETSc MPIAIJ [3]                  Owned rows split by local versus remote      Selective exchange and overlap are
+                                  input columns. Start scatter, compute the    established methods. Useful design baseline;
+                                  local block, finish scatter, add the remote  no measured WSE advantage follows from
+                                  block.                                       this reference.
+Near-Optimal                      Dense PE-vector reductions; wafer-scale cost Applies to scalar collectives and the
+Wafer-Scale Reduce [4]            model, Two-Phase algorithms and runtime      AllReduce control. No QEq or sparse halo
+                                  bounds.                                      evaluation; no measured comparison here.
+Here “local block” includes every coefficient whose input column is owned locally, not just Hii . For a selective
+implementation, the next controlled test should retain ownership and numerical checks, replace full gathering, then test
+overlap separately. References [1]–[4] are listed in Appendix B.
+
+
+
+Eyup Ahmet Basaran           /   9 September 2026                                                                             6
+Appendix D         Profiling evidence and calibration
+The macro-stage profile locates the largest increase in the product/update stage. These measurements cover the
+AllReduce-based R1 and R3 controls, using the same CHO105 frame, precision, 46-update stopping path and chemistry
+checks. They do not profile the custom route or the official generic SDK SpMV kernel.
+
+Macro stages: qualified with measurement caveats
+Each PE’s local solve is partitioned into 101 non-overlapping intervals. The existing 46 P-gathers lie inside the
+product/update intervals. Subtracting each PE’s gather time from its own product/update time gives the remainder
+below. The table reports mean cycles across physical PEs, including all calls of a stage.
+
+Macro-profile region                                                    R1 mean cycles/PE         R3 mean cycles/PE
+Setup and input checks                                                                 5,017.02                 10,244.77
+Initial x stage                                                                          10,543                    13,692
+P gather, 46 calls                                                                      271,446                   154,652
+Product and solution/residual update, excluding P gather                                299,227                   558,743
+Residual-refresh x stages, 7 calls                                                       69,909                    94,381
+Direction-update stages, 45 calls                                                       169,771                   147,237
+Final x and charge checks                                                                11,930                    14,701
+Mean PE-local solve duration                                                        837,843.02                993,650.77
+
+R3’s P-gather region is shorter by 116,794 mean cycles/PE, while the remaining product/update work grows by 259,516.
+The full stage therefore grows by 142,722 mean cycles/PE. The remainder includes buffer preparation, local Hp,
+solution/residual updates and two scalar collectives per update (pT Hp and the residual norm, with guards). The separate
+direction stage forms the next p: 45 rT z reductions and 45 direction-error-flag reductions. The latter are validation
+communication, not additional PCG dot products. The P-gather interval includes scheduling and waiting as well as
+transfer. The x stages include buffer preparation, gathering, local Hx and subsequent scalar/check processing; their
+durations cover the complete stage.
+Local duration and whole-solve envelope have different definitions. For PE k, local duration is Tk = tend,k −tstart,k .
+The table averages Tk across the 105 R1 or 35 R3 PEs. The whole-solve envelope is maxk tend,k − mink tstart,k . The stage
+rows sum to the local mean, not to that envelope. No sum of per-stage maxima is used, and no causal critical path is
+inferred.
+
+Macro-profile whole-solve calibration
+The ON/OFF comparison measures the total perturbation from instrumentation. OFF also checks continuity with the
+preserved uninstrumented control. All values below are whole-solve envelope cycles; both captures of each arm give the
+listed value.
+Macro calibration                                                                                          R1        R3
+Preserved control                                                                                      832,521 988,488
+Profiling OFF                                                                                          832,521 988,499
+Profiling ON                                                                                           837,863 993,660
+ON/OFF overhead                                                                                        0.642% 0.522%
+OFF/control difference                                                                                     0% 0.001%
+
+The prespecified limits are 1% for OFF versus control, 5% for ON versus OFF, and two percentage points for the change
+in R3’s slowdown relative to R1. The macro comparison shifts from 18.736% OFF to 18.595% ON, an absolute change
+of 0.141 percentage points. All five calibration gates pass. Small whole-run overhead does not bound each region’s
+individual error.
+All eight captures pass the unchanged numerical checks, same-geometry bitwise parity of 22 scientific fields, and exact
+normalized timing/profile repeat checks. Two identical simulator repeats establish determinism here; they do not estimate
+hardware timing variability. Timestamp costs are not subtracted, and ON shares are not applied to OFF duration.
+
+
+
+
+Eyup Ahmet Basaran    /   9 September 2026                                                                             7
+Appendix D             Local-SpMV profiling
+The separate call-site profile records 55 local dual-RHS SpMV envelopes: one initial product, 46 search-direction products,
+seven refresh products and one final product. Timestamps surround the original synchronous SpMV call. Loads, indexing,
+loop control, call/return and timed helper boundaries are included. Vector gathering is outside the envelope. The six
+record stores follow its end timestamp and remain in the whole-solve duration.
+
+
+                       Local SpMV envelope            P-vector gather    Other work / waiting
+           R1                                                                                          825,318
+                      9.7%                32.9%                         57.4%                          mean cycles/PE
+      105 PEs
+            R3                                                                                         975,078
+                                 27.5%            15.9%                 56.6%                          mean cycles/PE
+        35 PEs
+                 0%                       25%               50%            75%                  100%
+
+
+Figure D1. Composition of instrumented PE-local solve time. Each bar is normalized to 100%; the mean total duration is shown
+at right. The 55 SpMV envelopes and 46 P-gathers are disjoint. Other includes the nine x-gathers and all scalar collectives.
+Mean summed SpMV envelopes are 79,931 cycles/PE for R1 and 268,542 for R3. The means use 105 and 35 physical
+PEs, respectively. These are elapsed local durations, including loads and control work.
+
+Calibration and repeat checks
+
+Call-site SpMV calibration                                                                                   R1         R3
+Profiling OFF, whole-solve cycles                                                                        832,521 988,499
+Profiling ON, whole-solve cycles                                                                         825,338 975,087
+Signed ON/OFF change                                                                                    −0.863% −1.357%
+Both repetitions give the listed cycles. All eight captures preserve the 22 scientific fields bitwise against their same-
+geometry control, and the normalized timing profiles repeat exactly. A separate raw-data checker agrees with the primary
+analysis. All five calibration gates on the preceding page pass: the R3/R1 slowdown shifts by 0.592 percentage points,
+below the fixed two-point limit. The earlier probe’s shift was 2.465 points.
+ON is faster than OFF in both geometries. This is a change induced by instrumentation, with compiler-image differences
+confirmed; its detailed cause is unresolved. It is not counted as a new solver optimization result.
+How to interpret these measurements
+Shares divide summed region cycles by summed PE-local solve cycles within the same capture. The remainder contains
+other PCG computation, collectives, checks, recording and waiting. It does not measure the remaining chemistry or
+molecular-dynamics workload. Matrix construction and the rest of a full MD step are outside the measured solver.
+Macro and SpMV profiles use separate instrumented images. Their durations are not combined into one decomposition.
+Small whole-run timing changes do not establish a per-region error bound or a causal critical path.
+Earlier probe retained as a limited diagnostic
+The preceding in-function SpMV probe passed correctness checks but changed the R3/R1 slowdown by 2.465 percentage
+points, exceeding the fixed two-point limit. Its breakdown remains diagnostic-only. The call-site probe preserves the
+complete SpMV function source, while compiler and scheduling effects still require calibration. The earlier roughly
+19%-overhead cumulative profiler is also excluded from the qualified macro-stage table.
+
+
+
+
+Eyup Ahmet Basaran           /    9 September 2026                                                                        8
+

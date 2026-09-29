@@ -1,0 +1,123 @@
+test_combined_budget_changes_allowance_and_stops (__main__.BatchTests.test_combined_budget_changes_allowance_and_stops) ... ok
+test_completed_cap_is_preserved_and_can_continue (__main__.BatchTests.test_completed_cap_is_preserved_and_can_continue) ... ok
+test_exclusive_output_stops_before_process (__main__.BatchTests.test_exclusive_output_stops_before_process) ... ok
+test_good_status_identity_and_rc_continue (__main__.BatchTests.test_good_status_identity_and_rc_continue) ... ok
+test_launch_failure_preserves_ledger (__main__.BatchTests.test_launch_failure_preserves_ledger) ... FAIL
+test_malformed_result_preserved_stop (__main__.BatchTests.test_malformed_result_preserved_stop) ... FAIL
+test_nondict_result_preserved_stop (__main__.BatchTests.test_nondict_result_preserved_stop) ... FAIL
+test_nonzero_even_with_good_result_stops (__main__.BatchTests.test_nonzero_even_with_good_result_stops) ... ok
+test_rc_zero_failure_status_stops (__main__.BatchTests.test_rc_zero_failure_status_stops) ... FAIL
+test_rc_zero_missing_identity_stops (__main__.BatchTests.test_rc_zero_missing_identity_stops) ... FAIL
+test_rc_zero_missing_result_stops (__main__.BatchTests.test_rc_zero_missing_result_stops) ... FAIL
+test_rc_zero_wrong_case_stops (__main__.BatchTests.test_rc_zero_wrong_case_stops) ... FAIL
+test_rc_zero_wrong_preparation_stops (__main__.BatchTests.test_rc_zero_wrong_preparation_stops) ... FAIL
+test_timeout_preserves_partial_and_stops (__main__.BatchTests.test_timeout_preserves_partial_and_stops) ... ok
+test_case_order_rejected (__main__.CustodyTests.test_case_order_rejected) ... ok
+test_changed_captured_bytes_rejected (__main__.CustodyTests.test_changed_captured_bytes_rejected) ... ok
+test_escaping_path_rejected (__main__.CustodyTests.test_escaping_path_rejected) ... ok
+test_inconsistent_shared_ledger_rejected (__main__.CustodyTests.test_inconsistent_shared_ledger_rejected) ... ok
+test_required_file_omission_rejected (__main__.CustodyTests.test_required_file_omission_rejected) ... ok
+test_retry_count_rejected (__main__.CustodyTests.test_retry_count_rejected) ... ok
+test_synthetic_sealed_six_ineligible_capture_accepted (__main__.CustodyTests.test_synthetic_sealed_six_ineligible_capture_accepted) ... ok
+test_wrong_objective_rejected (__main__.CustodyTests.test_wrong_objective_rejected) ... ok
+
+======================================================================
+FAIL: test_launch_failure_preserves_ledger (__main__.BatchTests.test_launch_failure_preserves_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 68, in test_launch_failure_preserves_ledger
+    def test_launch_failure_preserves_ledger(self):self.assert_stopped('launch_error')
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 44, in assert_stopped
+    self.assertIsNone(error,repr(error));self.assertEqual(code,2);self.assertEqual(len(calls),1)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: OSError('synthetic launch error') is not None : OSError('synthetic launch error')
+
+======================================================================
+FAIL: test_malformed_result_preserved_stop (__main__.BatchTests.test_malformed_result_preserved_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 66, in test_malformed_result_preserved_stop
+    def test_malformed_result_preserved_stop(self):self.assert_stopped('malformed')
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 44, in assert_stopped
+    self.assertIsNone(error,repr(error));self.assertEqual(code,2);self.assertEqual(len(calls),1)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: JSONDecodeError('Expecting property name enclosed in double quotes: line 1 column 2 (char 1)') is not None : JSONDecodeError('Expecting property name enclosed in double quotes: line 1 column 2 (char 1)')
+
+======================================================================
+FAIL: test_nondict_result_preserved_stop (__main__.BatchTests.test_nondict_result_preserved_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 67, in test_nondict_result_preserved_stop
+    def test_nondict_result_preserved_stop(self):self.assert_stopped('nondict')
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 44, in assert_stopped
+    self.assertIsNone(error,repr(error));self.assertEqual(code,2);self.assertEqual(len(calls),1)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: TypeError('list indices must be integers or slices, not str') is not None : TypeError('list indices must be integers or slices, not str')
+
+======================================================================
+FAIL: test_rc_zero_failure_status_stops (__main__.BatchTests.test_rc_zero_failure_status_stops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 62, in test_rc_zero_failure_status_stops
+    def test_rc_zero_failure_status_stops(self):self.assert_stopped('failed_status')
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 44, in assert_stopped
+    self.assertIsNone(error,repr(error));self.assertEqual(code,2);self.assertEqual(len(calls),1)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_rc_zero_missing_identity_stops (__main__.BatchTests.test_rc_zero_missing_identity_stops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 65, in test_rc_zero_missing_identity_stops
+    def test_rc_zero_missing_identity_stops(self):self.assert_stopped('missing_identity')
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 44, in assert_stopped
+    self.assertIsNone(error,repr(error));self.assertEqual(code,2);self.assertEqual(len(calls),1)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_rc_zero_missing_result_stops (__main__.BatchTests.test_rc_zero_missing_result_stops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 61, in test_rc_zero_missing_result_stops
+    def test_rc_zero_missing_result_stops(self):self.assert_stopped('missing')
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 44, in assert_stopped
+    self.assertIsNone(error,repr(error));self.assertEqual(code,2);self.assertEqual(len(calls),1)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_rc_zero_wrong_case_stops (__main__.BatchTests.test_rc_zero_wrong_case_stops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 63, in test_rc_zero_wrong_case_stops
+    def test_rc_zero_wrong_case_stops(self):self.assert_stopped('wrong_case')
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 44, in assert_stopped
+    self.assertIsNone(error,repr(error));self.assertEqual(code,2);self.assertEqual(len(calls),1)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_rc_zero_wrong_preparation_stops (__main__.BatchTests.test_rc_zero_wrong_preparation_stops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 64, in test_rc_zero_wrong_preparation_stops
+    def test_rc_zero_wrong_preparation_stops(self):self.assert_stopped('wrong_prep')
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_solver_v1\test_orchestration.py", line 44, in assert_stopped
+    self.assertIsNone(error,repr(error));self.assertEqual(code,2);self.assertEqual(len(calls),1)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.501s
+
+FAILED (failures=8)

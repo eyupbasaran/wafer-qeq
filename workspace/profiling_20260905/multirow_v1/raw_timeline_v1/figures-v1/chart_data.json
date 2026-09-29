@@ -1,0 +1,336 @@
+{
+  "comparison": {
+    "all_attribution_gates_pass": true,
+    "assessment": "share-with-caveats",
+    "attribution_gates": {
+      "cross_geometry_slowdown_shift_within_2_percentage_points": true,
+      "r1_off_vs_original_within_1_percent": true,
+      "r1_on_vs_off_within_5_percent": true,
+      "r3_off_vs_original_within_1_percent": true,
+      "r3_on_vs_off_within_5_percent": true
+    },
+    "caveats": [
+      "CHO105 frame zero, frozen ownership and two simulator geometries; no scale or hardware claim.",
+      "Two repeats check determinism and do not estimate a timing distribution.",
+      "Matched source, SDK, settings, all scientific fields and evidence identity require separate caller gates.",
+      "An ON phase fraction is not automatically a fraction of the OFF or original whole duration.",
+      "No timestamp-cost subtraction, pure-network attribution or causal critical-path inference is made.",
+      "R1/R3 changes PE count, row ownership, local arithmetic grouping and collective topology together.",
+      "A failed interpretation gate permits a limited diagnostic report, not an automatic follow-up run."
+    ],
+    "cross_geometry": {
+      "absolute_shift_exact_denominator": 697538542623,
+      "absolute_shift_exact_numerator": 98392077700,
+      "absolute_slowdown_shift_percentage_points": 0.14105611616816155,
+      "off_r3_extra_cycles_percent_vs_r1": 18.73562348577393,
+      "on_r3_extra_cycles_percent_vs_r1": 18.59456736960577
+    },
+    "overhead": {
+      "r1": {
+        "off_vs_original": {
+          "baseline_cycles": 832521,
+          "candidate_cycles": 832521,
+          "delta_cycles": 0,
+          "percent": 0.0
+        },
+        "on_vs_off": {
+          "baseline_cycles": 832521,
+          "candidate_cycles": 837863,
+          "delta_cycles": 5342,
+          "percent": 0.6416654955250378
+        },
+        "on_vs_original": {
+          "baseline_cycles": 832521,
+          "candidate_cycles": 837863,
+          "delta_cycles": 5342,
+          "percent": 0.6416654955250378
+        }
+      },
+      "r3": {
+        "off_vs_original": {
+          "baseline_cycles": 988488,
+          "candidate_cycles": 988499,
+          "delta_cycles": 11,
+          "percent": 0.0011128106765079596
+        },
+        "on_vs_off": {
+          "baseline_cycles": 988499,
+          "candidate_cycles": 993660,
+          "delta_cycles": 5161,
+          "percent": 0.522104726459005
+        },
+        "on_vs_original": {
+          "baseline_cycles": 988488,
+          "candidate_cycles": 993660,
+          "delta_cycles": 5172,
+          "percent": 0.5232233471726515
+        }
+      }
+    },
+    "parent_cycles": {
+      "r1": [
+        832521,
+        832521
+      ],
+      "r3": [
+        988488,
+        988488
+      ]
+    },
+    "repetitions": {
+      "r1-off": {
+        "captures": [
+          "0-r1-off",
+          "7-r1-off"
+        ],
+        "cycles": [
+          832521,
+          832521
+        ],
+        "normalized_timing_and_profile_equal": true
+      },
+      "r1-on": {
+        "captures": [
+          "3-r1-on",
+          "4-r1-on"
+        ],
+        "cycles": [
+          837863,
+          837863
+        ],
+        "normalized_timing_and_profile_equal": true
+      },
+      "r3-off": {
+        "captures": [
+          "1-r3-off",
+          "6-r3-off"
+        ],
+        "cycles": [
+          988499,
+          988499
+        ],
+        "normalized_timing_and_profile_equal": true
+      },
+      "r3-on": {
+        "captures": [
+          "2-r3-on",
+          "5-r3-on"
+        ],
+        "cycles": [
+          993660,
+          993660
+        ],
+        "normalized_timing_and_profile_equal": true
+      }
+    },
+    "run_order": [
+      "0-r1-off",
+      "1-r3-off",
+      "2-r3-on",
+      "3-r1-on",
+      "4-r1-on",
+      "5-r3-on",
+      "6-r3-off",
+      "7-r1-off"
+    ],
+    "schema": "qeq-multirow-raw-timeline-comparison-v1",
+    "status": "validated",
+    "threshold_policy": {
+      "arithmetic": "exact integer inequalities, inclusive threshold boundaries",
+      "cross_geometry_slowdown_shift_percentage_points": 2,
+      "kind": "predeclared interpretation thresholds, separate from scientific accuracy gates",
+      "off_vs_original_absolute_percent": 1,
+      "on_vs_off_absolute_percent": 5
+    }
+  },
+  "regions": {
+    "r1": {
+      "capture": "3-r1-on",
+      "mean_whole_local_cycles": 837843.0190476191,
+      "regions": [
+        {
+          "category": "setup",
+          "label": "Setup and input checks",
+          "max_cycles_per_pe": 5019,
+          "mean_cycles_per_pe": 5017.019047619047,
+          "min_cycles_per_pe": 5017,
+          "physical_pes": 105,
+          "share_of_summed_pe_duration_percent": 0.5988017962269259,
+          "summed_cycles": 526787,
+          "summed_whole_cycles": 87973517
+        },
+        {
+          "category": "initial_x",
+          "label": "Initial x stage",
+          "max_cycles_per_pe": 10543,
+          "mean_cycles_per_pe": 10543.0,
+          "min_cycles_per_pe": 10543,
+          "physical_pes": 105,
+          "share_of_summed_pe_duration_percent": 1.2583502828470527,
+          "summed_cycles": 1107015,
+          "summed_whole_cycles": 87973517
+        },
+        {
+          "category": "p_gather",
+          "label": "P gather (nested interval)",
+          "max_cycles_per_pe": 271446,
+          "mean_cycles_per_pe": 271446.0,
+          "min_cycles_per_pe": 271446,
+          "physical_pes": 105,
+          "share_of_summed_pe_duration_percent": 32.3981931971641,
+          "summed_cycles": 28501830,
+          "summed_whole_cycles": 87973517
+        },
+        {
+          "category": "p_remainder",
+          "label": "Remaining P-update work",
+          "max_cycles_per_pe": 299227,
+          "mean_cycles_per_pe": 299227.0,
+          "min_cycles_per_pe": 299227,
+          "physical_pes": 105,
+          "share_of_summed_pe_duration_percent": 35.7139694665157,
+          "summed_cycles": 31418835,
+          "summed_whole_cycles": 87973517
+        },
+        {
+          "category": "refresh_x",
+          "label": "Residual-refresh x stages",
+          "max_cycles_per_pe": 69909,
+          "mean_cycles_per_pe": 69909.0,
+          "min_cycles_per_pe": 69909,
+          "physical_pes": 105,
+          "share_of_summed_pe_duration_percent": 8.343925820312492,
+          "summed_cycles": 7340445,
+          "summed_whole_cycles": 87973517
+        },
+        {
+          "category": "direction",
+          "label": "Direction-update stages",
+          "max_cycles_per_pe": 169771,
+          "mean_cycles_per_pe": 169771.0,
+          "min_cycles_per_pe": 169771,
+          "physical_pes": 105,
+          "share_of_summed_pe_duration_percent": 20.26286501652537,
+          "summed_cycles": 17825955,
+          "summed_whole_cycles": 87973517
+        },
+        {
+          "category": "final_x",
+          "label": "Final x and charge checks",
+          "max_cycles_per_pe": 11930,
+          "mean_cycles_per_pe": 11930.0,
+          "min_cycles_per_pe": 11930,
+          "physical_pes": 105,
+          "share_of_summed_pe_duration_percent": 1.42389442040836,
+          "summed_cycles": 1252650,
+          "summed_whole_cycles": 87973517
+        }
+      ]
+    },
+    "r3": {
+      "capture": "2-r3-on",
+      "mean_whole_local_cycles": 993650.7714285714,
+      "regions": [
+        {
+          "category": "setup",
+          "label": "Setup and input checks",
+          "max_cycles_per_pe": 10245,
+          "mean_cycles_per_pe": 10244.771428571428,
+          "min_cycles_per_pe": 10241,
+          "physical_pes": 35,
+          "share_of_summed_pe_duration_percent": 1.0310233457417362,
+          "summed_cycles": 358567,
+          "summed_whole_cycles": 34777777
+        },
+        {
+          "category": "initial_x",
+          "label": "Initial x stage",
+          "max_cycles_per_pe": 13692,
+          "mean_cycles_per_pe": 13692.0,
+          "min_cycles_per_pe": 13692,
+          "physical_pes": 35,
+          "share_of_summed_pe_duration_percent": 1.3779489126058861,
+          "summed_cycles": 479220,
+          "summed_whole_cycles": 34777777
+        },
+        {
+          "category": "p_gather",
+          "label": "P gather (nested interval)",
+          "max_cycles_per_pe": 154652,
+          "mean_cycles_per_pe": 154652.0,
+          "min_cycles_per_pe": 154652,
+          "physical_pes": 35,
+          "share_of_summed_pe_duration_percent": 15.564019517406187,
+          "summed_cycles": 5412820,
+          "summed_whole_cycles": 34777777
+        },
+        {
+          "category": "p_remainder",
+          "label": "Remaining P-update work",
+          "max_cycles_per_pe": 558743,
+          "mean_cycles_per_pe": 558743.0,
+          "min_cycles_per_pe": 558743,
+          "physical_pes": 35,
+          "share_of_summed_pe_duration_percent": 56.23132553871974,
+          "summed_cycles": 19556005,
+          "summed_whole_cycles": 34777777
+        },
+        {
+          "category": "refresh_x",
+          "label": "Residual-refresh x stages",
+          "max_cycles_per_pe": 94381,
+          "mean_cycles_per_pe": 94381.0,
+          "min_cycles_per_pe": 94381,
+          "physical_pes": 35,
+          "share_of_summed_pe_duration_percent": 9.498407560667262,
+          "summed_cycles": 3303335,
+          "summed_whole_cycles": 34777777
+        },
+        {
+          "category": "direction",
+          "label": "Direction-update stages",
+          "max_cycles_per_pe": 147237,
+          "mean_cycles_per_pe": 147237.0,
+          "min_cycles_per_pe": 147237,
+          "physical_pes": 35,
+          "share_of_summed_pe_duration_percent": 14.81778148154783,
+          "summed_cycles": 5153295,
+          "summed_whole_cycles": 34777777
+        },
+        {
+          "category": "final_x",
+          "label": "Final x and charge checks",
+          "max_cycles_per_pe": 14701,
+          "mean_cycles_per_pe": 14701.0,
+          "min_cycles_per_pe": 14701,
+          "physical_pes": 35,
+          "share_of_summed_pe_duration_percent": 1.4794936433113595,
+          "summed_cycles": 514535,
+          "summed_whole_cycles": 34777777
+        }
+      ]
+    }
+  },
+  "source": {
+    "analysis_path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\profiling_20260905\\multirow_v1\\raw_timeline_v1\\analysis-v1\\analysis.json",
+    "analysis_sha256": "9aeea5630945915a78e0e80361d53bc3bc42b5d4d15abdce240bba6998e9d5fd",
+    "independent_path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\profiling_20260905\\multirow_v1\\raw_timeline_v1\\analysis-v1\\independent-recheck-v1.json",
+    "independent_sha256": "04ee07ab9684a6603392434bcf0e8aa7326e46ccf0da40f0121e3fcc2597d476"
+  },
+  "whole": {
+    "r1": {
+      "off": 832521,
+      "off_original_percent": 0.0,
+      "on": 837863,
+      "on_off_percent": 0.6416654955250378,
+      "original": 832521
+    },
+    "r3": {
+      "off": 988499,
+      "off_original_percent": 0.0011128106765079596,
+      "on": 993660,
+      "on_off_percent": 0.522104726459005,
+      "original": 988488
+    }
+  }
+}

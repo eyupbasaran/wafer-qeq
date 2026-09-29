@@ -1,0 +1,188 @@
+{
+  "schema": "waferqeq.m4-run002-g16-science-attempt004-failure-closure.v1",
+  "version": 1,
+  "recorded_utc": "2026-09-03T11:18:43Z",
+  "status": "closed-postclaim-postcompile-compiled-tree-audit-symbol-selector-failure-no-scientific-result",
+  "attempt": {
+    "series": "activated-run002-science-transport",
+    "number": 4,
+    "endpoint": "ubuntu@13.60.31.131",
+    "remote_namespace_tag": "run002-a2-0cd4f62da6f2-science-v4",
+    "connection_processes_started": 1,
+    "manual_retry_performed": true,
+    "automatic_retry_performed": false,
+    "retry_performed_within_attempt": false,
+    "driver_submitted_via_communicate": true,
+    "remote_full_consumption_proven": true,
+    "ssh_exit_code": 2,
+    "wrapper_invocations": 1,
+    "wrapper_exit_code": 2,
+    "transport_postvalidation_status": 0,
+    "started_utc": "2026-09-03T11:04:41Z",
+    "ended_utc": "2026-09-03T11:06:36Z",
+    "elapsed_seconds": 114.51599999999962
+  },
+  "source": {
+    "activation_commit": "0cd4f62da6f207b18277af65913c65fb2d396487",
+    "activation_tree": "ecd2e9deba04e11ef018538f6400523c2d374c5a",
+    "bundle": {
+      "path": "wafer-qeq-m4-run002-active-0cd4f62da6f2.bundle",
+      "bytes": 3715914,
+      "sha256": "4732de605fbab2833b1f503f05803117d472f627b481900d4853106f93ad9c57"
+    },
+    "wrapper": {
+      "path": "wafer-qeq-m4/experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh",
+      "bytes": 121648,
+      "sha256": "768f7e2656fca80abcbe29c60c6f921b0a51f9ee598466ce07691b7566673283"
+    },
+    "compile_auditor": {
+      "path": "wafer-qeq-m4/experiments/006_cho105_sparse_wse/m4_compiled_v2_audit.py",
+      "bytes": 32289,
+      "sha256": "a5bc0f1c027c2bada987f1456240ce505854e8e0fe287edd43130811385f05a6"
+    },
+    "driver_template": {
+      "path": "m4-run002-g16-science-attempt004-driver-v2.template.sh",
+      "bytes": 70741,
+      "sha256": "668196c9da0ed29e41c3e650cb62fb275f558e7ea2cfa8f6ce784bd6fa9f3bef"
+    },
+    "materialized_driver": {
+      "path": "m4-run002-g16-science-attempt004-driver-v2.materialized.sh",
+      "bytes": 50153109,
+      "sha256": "6b8d74d977329fb4b0282f2f9b63823ce806f2cc87afb454a2487cdfa71e7a28"
+    },
+    "launcher": {
+      "path": "m4-run002-g16-science-attempt004-launch-once-v2.py",
+      "bytes": 53919,
+      "sha256": "60a5cbc184d80ae4da0da00066fd5f19c1588a7eb3dc8e21a606ed267edfcf11"
+    },
+    "manual_retry_authorization": {
+      "path": "m4_run002_g16_science_attempt004_manual_retry_authorization_v2.json",
+      "bytes": 10554,
+      "sha256": "cc9f5b0c178097f4f62d84ee169b2f7d80c5dd966bd9f9e9ddedc6a708c105db"
+    }
+  },
+  "passed_boundaries": {
+    "attempts_001_through_003_read_only_verified_and_preserved": true,
+    "prior_state_sha256_before": "b755b660f9e1e3d842594aadbfbd7f129d496fe9171f3b9dffa7879d249f08ea",
+    "prior_state_sha256_after": "b755b660f9e1e3d842594aadbfbd7f129d496fe9171f3b9dffa7879d249f08ea",
+    "gate_e_tar_audit": {
+      "passed": true,
+      "members": 1676,
+      "files": 1366,
+      "directories": 310,
+      "artifacts": 1365
+    },
+    "bundle_verification_passed": true,
+    "activation_gate_passed": true,
+    "claim_created": true,
+    "claim_created_utc": "2026-09-03T11:05:21Z",
+    "campaign_id": "m4-v2-run-002",
+    "cslc_invocations": 1,
+    "cslc_arch": "wse3",
+    "compilation_reported_success": true
+  },
+  "failure": {
+    "class": "compiled-tree-audit-wrong-task-symbol-selector",
+    "stage": "postclaim-postcompile-before-materialization",
+    "terminal_wrapper_error": "ERROR: Campaign step failed: compile-audit",
+    "python_exception": "M4CompileAuditError: M4 PE rank 0 task 'reduce_mod.f_send_ctrl' is not at exact slot 17",
+    "composite_assertion": {
+      "expected_symbol": "reduce_mod.f_send_ctrl",
+      "expected_task_id": 17,
+      "predicates": [
+        "binding == 0",
+        "symbol_type == 2",
+        "section_index == task_table.index",
+        "symbol.value == task_table.address + 17 * 16",
+        "size_bytes == 16"
+      ],
+      "at_least_one_predicate_failed": true,
+      "message_does_not_prove_actual_slot_differs": true,
+      "attempt004_observed_failing_predicate": null,
+      "attempt004_observed_task_slot": null
+    },
+    "rank0_elf_inventory_identity": {
+      "path": "compiled-v2/bin/out_0_0.elf",
+      "bytes": 54248,
+      "sha256": "29f0dc1ebbe85e5578ead629e0cf76948b27f2322b58290c05b5b4272548c722",
+      "bytes_present_in_local_curated_archive": false,
+      "remote_namespace_preserved": true
+    },
+    "root_cause_of_wrapper_failure": "The auditor selects unprefixed reduce_mod implementation-function symbols when it intends to validate task-table trampolines. The exact task-table symbols use the trampoline.reduce_mod prefix in authenticated same-SDK evidence.",
+    "not_a_chemistry_failure": true,
+    "negative_scientific_outcome": false
+  },
+  "offline_diagnosis": {
+    "elf_parser": {
+      "path": "wafer-qeq-m4/experiments/016_generic_csl_backend/compiler_facts_v2.py",
+      "bytes": 70113,
+      "sha256": "c8af884a1f98ea6948228a7b137f789ae8a1e14eb33e253400f9a5967c1fade0"
+    },
+    "gate_e_archive": {
+      "path": "wafer-qeq-m4/evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+      "bytes": 30082067,
+      "sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f"
+    },
+    "same_sdk_sif_sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a",
+    "authenticated_gate_e_program_elfs_checked": 630,
+    "corrected_task_symbol_assertions_checked": 4410,
+    "corrected_task_symbol_assertions_failed": 0,
+    "gate_e_r2_current_unprefixed_selector_failures": "105/105",
+    "slot17_task_table_symbol": "trampoline.reduce_mod.f_send_ctrl",
+    "slot17_implementation_symbol": "reduce_mod.f_send_ctrl",
+    "minimum_correction": "Change only the four reduce task-table selectors for slots 17 through 20 to trampoline.reduce_mod.*; preserve task IDs and all five exact predicates.",
+    "attempt004_exact_elf_directly_rechecked": false
+  },
+  "execution_boundary": {
+    "compiler_executed": true,
+    "compiled_tree_audit_passed": false,
+    "materialization_executed": false,
+    "fabric_simulator_executed": false,
+    "qualification_executed": false,
+    "retained_timing_executed": false,
+    "scientific_entrypoints_executed": false,
+    "performance_outcome_observed": false,
+    "chemistry_outcome_observed": false,
+    "physical_wse3_executed": false,
+    "scientific_result_exists": false
+  },
+  "local_evidence": {
+    "stdout": {
+      "path": "m4-run002-g16-science-attempt004-stdout-v2.bin",
+      "bytes": 178108,
+      "sha256": "4a84e2b2c17837a905018c490591c3dad88d91dba7b650cc28a65408ab0c5d6d"
+    },
+    "stderr": {
+      "path": "m4-run002-g16-science-attempt004-stderr-v2.bin",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "capture": {
+      "path": "m4-run002-g16-science-attempt004-launch-capture-v2.json",
+      "bytes": 12080,
+      "sha256": "7ae3e6bc460b257514fce9451f6d9eb351b5a7e85e6fb053dee5a407021866e7"
+    },
+    "curated_terminal_evidence": {
+      "path": "m4-run002-g16-science-attempt004-evidence-v2.tar.gz",
+      "bytes": 56867,
+      "sha256": "597ef73b2622f21046141893bc6205234373987ced3d8049894a06b37f9b7346",
+      "archive_members": 42,
+      "evidence_manifest_entries": 41,
+      "campaign_inventory_entries": 160
+    }
+  },
+  "authority": {
+    "attempt004_transport_authority_consumed": true,
+    "connection_allowance_consumed": "1/1",
+    "wrapper_allowance_consumed": "1/1",
+    "one_shot_science_campaign_consumed": true,
+    "machine_global_run002_claim_consumed": true,
+    "automatic_retry_authorized": false,
+    "retry_within_attempt_authorized": false,
+    "subsequent_manual_retry_authorized": false,
+    "cleanup_authorized": false,
+    "no_cleanup_performed": true,
+    "next_network_action_requires_explicit_owner_instruction": true,
+    "additional_science_campaign_requires_explicit_owner_authorization": true
+  }
+}

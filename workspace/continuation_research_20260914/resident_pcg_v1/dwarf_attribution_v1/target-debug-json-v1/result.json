@@ -1,0 +1,50 @@
+{
+  "status": "FAIL_TARGET_DEBUG_CAPTURE",
+  "ssh_processes": 1,
+  "retry": false,
+  "ssh_returncode": 2,
+  "capture": {
+    "kind": "TARGET_DEBUG_JSON_ONLY",
+    "command": {
+      "args": [
+        "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+        "-B",
+        "-c",
+        "\nimport base64,hashlib,json,os,pathlib,selectors,signal,subprocess,time\nP=pathlib.Path\ndef need(ok,message):\n    if not ok: raise RuntimeError(message)\ndef sha(path):\n    h=hashlib.sha256()\n    with P(path).open('rb') as f:\n        for block in iter(lambda:f.read(4*1024*1024),b''): h.update(block)\n    return h.hexdigest()\ndef members(pgid):\n    live=[]\n    for p in P('/proc').glob('[0-9]*/stat'):\n        try:\n            raw=p.read_text(); fields=raw[raw.rfind(')')+2:].split()\n            if int(fields[2])==pgid and fields[0]!='Z': live.append(int(p.parent.name))\n        except (FileNotFoundError,ProcessLookupError): pass\n    return live\ndef bounded(args,seconds,cap,**kwargs):\n    tick=time.monotonic(); deadline=tick+seconds\n    proc=subprocess.Popen(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,\n                          start_new_session=True,**kwargs)\n    sel=None; buffers={'stdout':bytearray(),'stderr':bytearray()}\n    fault=None; killed=[]\n    try:\n        sel=selectors.DefaultSelector()\n        for name,pipe in [('stdout',proc.stdout),('stderr',proc.stderr)]:\n            os.set_blocking(pipe.fileno(),False); sel.register(pipe,selectors.EVENT_READ,name)\n        while sel.get_map():\n            if time.monotonic()>=deadline:\n                fault='deadline'; break\n            for key,_ in sel.select(min(0.1,max(0,deadline-time.monotonic()))):\n                chunk=os.read(key.fileobj.fileno(),min(16384,cap+1))\n                if not chunk: sel.unregister(key.fileobj); continue\n                remaining=cap-sum(len(b) for b in buffers.values())\n                buffers[key.data].extend(chunk[:remaining])\n                if len(chunk)>remaining: fault='output_limit'; break\n            if fault: break\n        if proc.poll() is None and not fault:\n            try: proc.wait(timeout=max(0.01,deadline-time.monotonic()))\n            except subprocess.TimeoutExpired: fault=fault or 'deadline'\n    except BaseException as exc: fault=repr(exc)\n    finally:\n        if proc.poll() is None or members(proc.pid):\n            for sig in (signal.SIGTERM,signal.SIGKILL):\n                try: os.killpg(proc.pid,sig); killed.append(int(sig))\n                except ProcessLookupError: pass\n                until=time.monotonic()+2\n                while time.monotonic()<until:\n                    proc.poll()\n                    if not members(proc.pid): break\n                    time.sleep(0.05)\n                if not members(proc.pid): break\n        try: proc.wait(timeout=1)\n        except subprocess.TimeoutExpired: fault=fault or 'reap_timeout'\n        if sel is not None: sel.close()\n        proc.stdout.close(); proc.stderr.close()\n    live=members(proc.pid)\n    out=dict(args=args,returncode=proc.returncode,fault=fault,signals=killed,\n             known_terminated=proc.returncode is not None and not live,\n             live_group=live,wall_seconds=time.monotonic()-tick)\n    for name,buf in buffers.items():\n        out[name+'_base64']=base64.b64encode(buf).decode()\n        out[name+'_sha256']=hashlib.sha256(buf).hexdigest()\n        out[name+'_bytes']=len(buf)\n    out['passed']=out['returncode']==0 and out['known_terminated'] and not fault and not killed\n    return out\n\nimport resource\nresource.setrlimit(resource.RLIMIT_CORE,(0,0))\nresource.setrlimit(resource.RLIMIT_FSIZE,(4*1024*1024,4*1024*1024))\nobj=P('/home/ubuntu/qeq-resident-pcg-outline-reduce-20260914-compile-v1/objects/pilot/bdadb15733c04af1ab5a41c526d5018ab9f28be6a5b35d1cb61423f07234acc9.o')\nneed(sha(obj)=='bdadb15733c04af1ab5a41c526d5018ab9f28be6a5b35d1cb61423f07234acc9','Exact input object')\ntool=P('/cb/toolchains/llvm/cerebras/202602052146-6014-df837627/bin/elf2jsondebug')\nneed(tool.is_file() and not tool.is_symlink() and sha(tool)=='9d29fe4fcfc7761ed7f0a56d7ed75374f3f4e0cfe7bbc597f4625d8ecadf10ac','Pinned target JSON decoder')\nout=P.cwd()/'owner519.debug.json'\nneed(not out.exists() and not out.is_symlink(),'New metadata output')\nr=bounded([str(tool),'-o='+str(out),str(obj)],20,256*1024)\nresult=dict(status='FAIL_TARGET_DEBUG_DECODE',command=r,object=str(obj),object_sha256=sha(obj),\n            tool_sha256=sha(tool),compile_operations=0,runtime_sessions=0,source_bytes_attributed=False)\nif out.exists():\n    need(not out.is_symlink() and out.is_file() and out.stat().st_size<=4*1024*1024,'Bounded JSON output')\n    raw=out.read_bytes()\n    result.update(output_bytes=len(raw),output_sha256=hashlib.sha256(raw).hexdigest(),output_base64=base64.b64encode(raw).decode())\n    try:\n        data=json.loads(raw)\n        result['json_type']=type(data).__name__\n        if isinstance(data,dict): result['json_keys']=list(data)\n        if r['passed']: result['status']='PASS_TARGET_DEBUG_JSON_CAPTURE'\n    except Exception as exc: result['parse_error']=repr(exc)\nneed(sha(obj)=='bdadb15733c04af1ab5a41c526d5018ab9f28be6a5b35d1cb61423f07234acc9','Input object unchanged')\nprint(json.dumps(result))\nraise SystemExit(0 if result['status']=='PASS_TARGET_DEBUG_JSON_CAPTURE' else 2)\n"
+      ],
+      "returncode": 2,
+      "fault": null,
+      "signals": [],
+      "known_terminated": true,
+      "live_group": [],
+      "wall_seconds": 0.8209479380002449,
+      "stdout_base64": "eyJzdGF0dXMiOiAiRkFJTF9UQVJHRVRfREVCVUdfREVDT0RFIiwgImNvbW1hbmQiOiB7ImFyZ3MiOiBbIi9jYi90b29sY2hhaW5zL2xsdm0vY2VyZWJyYXMvMjAyNjAyMDUyMTQ2LTYwMTQtZGY4Mzc2MjcvYmluL2VsZjJqc29uZGVidWciLCAiLW89L2hvbWUvdWJ1bnR1L3FlcS1yZXNpZGVudC1wY2ctMjAyNjA5MTQtdGFyZ2V0LWRlYnVnLWpzb24tdjEvb3duZXI1MTkuZGVidWcuanNvbiIsICIvaG9tZS91YnVudHUvcWVxLXJlc2lkZW50LXBjZy1vdXRsaW5lLXJlZHVjZS0yMDI2MDkxNC1jb21waWxlLXYxL29iamVjdHMvcGlsb3QvYmRhZGIxNTczM2MwNGFmMWFiNWE0MWM1MjZkNTAxOGFiOWYyOGJlNmE1YjM1ZDFjYjYxNDIzZjA3MjM0YWNjOS5vIl0sICJyZXR1cm5jb2RlIjogMSwgImZhdWx0IjogbnVsbCwgInNpZ25hbHMiOiBbXSwgImtub3duX3Rlcm1pbmF0ZWQiOiB0cnVlLCAibGl2ZV9ncm91cCI6IFtdLCAid2FsbF9zZWNvbmRzIjogMC41MTk5NDEwNjkwMDAxOTY5LCAic3Rkb3V0X2Jhc2U2NCI6ICIiLCAic3Rkb3V0X3NoYTI1NiI6ICJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwgInN0ZG91dF9ieXRlcyI6IDAsICJzdGRlcnJfYmFzZTY0IjogIlpXeG1NbXB6YjI1a1pXSjFaem9nWlhKeWIzSTZJR1Y0Y0dWamRHVmtJR1Y0WldOMWRHRmliR1VnUlV4R0NnPT0iLCAic3RkZXJyX3NoYTI1NiI6ICI5ZGI1OGY2YzhmMjgyNmJjOGMwYTJjMGRlMDk5YWQ3ZjM1NzA0MGU0YzE2MjVkZmE1Yjc4YTMwNjFjNDQ4OTFkIiwgInN0ZGVycl9ieXRlcyI6IDQ2LCAicGFzc2VkIjogZmFsc2V9LCAib2JqZWN0IjogIi9ob21lL3VidW50dS9xZXEtcmVzaWRlbnQtcGNnLW91dGxpbmUtcmVkdWNlLTIwMjYwOTE0LWNvbXBpbGUtdjEvb2JqZWN0cy9waWxvdC9iZGFkYjE1NzMzYzA0YWYxYWI1YTQxYzUyNmQ1MDE4YWI5ZjI4YmU2YTViMzVkMWNiNjE0MjNmMDcyMzRhY2M5Lm8iLCAib2JqZWN0X3NoYTI1NiI6ICJiZGFkYjE1NzMzYzA0YWYxYWI1YTQxYzUyNmQ1MDE4YWI5ZjI4YmU2YTViMzVkMWNiNjE0MjNmMDcyMzRhY2M5IiwgInRvb2xfc2hhMjU2IjogIjlkMjlmZTRmY2ZjNzc2MWVkN2YwYTU2ZDdlZDc1Mzc0ZjNmNGUwY2ZlN2JiYzU5N2Y0NjI1ZDhlY2FkZjEwYWMiLCAiY29tcGlsZV9vcGVyYXRpb25zIjogMCwgInJ1bnRpbWVfc2Vzc2lvbnMiOiAwLCAic291cmNlX2J5dGVzX2F0dHJpYnV0ZWQiOiBmYWxzZSwgIm91dHB1dF9ieXRlcyI6IDAsICJvdXRwdXRfc2hhMjU2IjogImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCAib3V0cHV0X2Jhc2U2NCI6ICIiLCAicGFyc2VfZXJyb3IiOiAiSlNPTkRlY29kZUVycm9yKCdFeHBlY3RpbmcgdmFsdWU6IGxpbmUgMSBjb2x1bW4gMSAoY2hhciAwKScpIn0K",
+      "stdout_sha256": "bf10003ebe142c8d45131de089068bdfb3bced1dc99fa37fcb7371170af293d3",
+      "stdout_bytes": 1446,
+      "stderr_base64": "G1szNG1bSU5GT10bWzBtID09PSBDYWxsaW5nIGNvbnRhaW5lci1ob3N0ZWQgcHl0aG9uID09PQobWzM0bVtJTkZPXRtbMG0gVXNpbmcgU0lGOiAvaG9tZS91YnVudHUvc29mdHdhcmUvY2VyZWJyYXMvc2RrL2NzX3Nkay9zZGstY2Jjb3JlLTIuMTAuMC1zZGstMjAyNjA0MTAxNDM1LTQ1ODZkM2YwZDguc2lmCldBUk5JTkc6IFdoaWxlIGJpbmQgbW91bnRpbmcgJy9ob21lL3VidW50dS9xZXEtcmVzaWRlbnQtcGNnLTIwMjYwOTE0LXRhcmdldC1kZWJ1Zy1qc29uLXYxOi9ob21lL3VidW50dS9xZXEtcmVzaWRlbnQtcGNnLTIwMjYwOTE0LXRhcmdldC1kZWJ1Zy1qc29uLXYxJzogZGVzdGluYXRpb24gaXMgYWxyZWFkeSBpbiB0aGUgbW91bnQgcG9pbnQgbGlzdAo=",
+      "stderr_sha256": "2a18234763466e422b9106a996de3e51a08e6abc2c7dc9ade9bf21851927e503",
+      "stderr_bytes": 374,
+      "passed": false
+    },
+    "namespace": "/home/ubuntu/qeq-resident-pcg-20260914-target-debug-json-v1",
+    "preserved_files_checked": [
+      "generation-manifest.json",
+      "logs/pilot.status.json",
+      "objects/pilot/50c413e0f5dac9362d128ce6c31678dea26fc0fc77bd9cd74f9b7591dff848a6.o",
+      "objects/pilot/7841ddef79dd009f471321c370b1083bb5b8b478222ed3f05c24945c957c1604.o",
+      "objects/pilot/bdadb15733c04af1ab5a41c526d5018ab9f28be6a5b35d1cb61423f07234acc9.o",
+      "objects/pilot/capture-manifest.json",
+      "objects/pilot/d640e1d2681748dabf3447b2894231e999717eef6616099c983deed5d557a768.o",
+      "pilot/source/kernel.csl"
+    ],
+    "guard_unchanged": true,
+    "compile_operations": 0,
+    "runtime_sessions": 0,
+    "object_inputs": 1
+  },
+  "decode_status": "FAIL_TARGET_DEBUG_DECODE",
+  "output_bytes": 0,
+  "json_keys": null,
+  "error": "RuntimeError('Target decoder failed; no retry')",
+  "transport_wall_seconds": 4.952999999979511
+}

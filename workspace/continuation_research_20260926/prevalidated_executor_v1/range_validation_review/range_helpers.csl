@@ -1,0 +1,58 @@
+// Proposed helpers, NOT compiler-qualified. Review in the actual kernel context.
+// Existing descriptor checks must establish count > 0, count <= ROW and both
+// complete source/destination extents before these helpers are called.
+// For is_store: destination must be compact_bits and destination_base == 0.
+// No asynchronous operation or other bitmap writer may interleave these passes.
+
+fn compact_range_clear(start: u16, count: u16) bool {
+    if (count == 0 or count > ROW or count > VECTOR_SIZE) { return false; }
+    if (start > VECTOR_SIZE - count) { return false; }
+    var at: u16 = start;
+    var left: u16 = count;
+    while (left != 0) {
+        const offset: u16 = at % 32;
+        const room: u16 = 32 - offset;
+        const take: u16 = if (left < room) left else room;
+        var low: u32 = 0xffffffff;
+        if (take != 32) { low = (@as(u32, 1) << @as(u32, take)) - 1; }
+        const mask: u32 = low << @as(u32, offset);
+        if ((valid_bits[at / 32] & mask) != 0) { return false; }
+        at += take;
+        left -= take;
+    }
+    return true;
+}
+
+fn compact_range_commit(start: u16, count: u16) void {
+    // Precondition: a successful complete compact_range_clear pass, followed by
+    // the synchronous copy_run, with the same immutable start/count arguments.
+    var at: u16 = start;
+    var left: u16 = count;
+    while (left != 0) {
+        const offset: u16 = at % 32;
+        const room: u16 = 32 - offset;
+        const take: u16 = if (left < room) left else room;
+        var low: u32 = 0xffffffff;
+        if (take != 32) { low = (@as(u32, 1) << @as(u32, take)) - 1; }
+        const mask: u32 = low << @as(u32, offset);
+        valid_bits[at / 32] |= mask;
+        at += take;
+        left -= take;
+    }
+    status[28] += @as(u32, count);
+}
+
+// Replacement inside copy_group, after the existing descriptor/range checks:
+// if (is_store) {
+//     if (destination_base != 0 or !compact_range_clear(dest, count)) {
+//         error(); return copied;
+//     }
+// }
+// copy_run(source, source_base + src, destination, destination_base + dest, count);
+// if (is_store) { compact_range_commit(dest, count); }
+// copied += count;
+//
+// Retain transport_finish's COMPLETE bitmap+regularity scan before complete_rows.
+// Delete only the earlier per-copy regularity scan; it is checked later, not
+// waived for successful execution. Packet headers/counters and all source and
+// destination bounds remain required. The error timing/fault model is different.

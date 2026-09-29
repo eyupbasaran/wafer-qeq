@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "linear-q-evaluation-products",
+  "queryId": "qualified-linear-q-comparison",
+  "title": "16 değerlendirme adımındaki H uygulamaları",
+  "height": 280,
+  "chart": {
+    "type": "stackedBar",
+    "x": "method",
+    "y": "products",
+    "series": "operation",
+    "showXAxisLabel": false,
+    "yLabel": "Matris-vektör çarpımı sayısı",
+    "startAtZero": true,
+    "showValues": true
+  },
+  "rows": [
+    {"method": "Önceki yük", "operation": "Krylov", "products": 706},
+    {"method": "Önceki yük", "operation": "Doğruluk kontrolü", "products": 97},
+    {"method": "Doğrusal tahmin", "operation": "Krylov", "products": 649},
+    {"method": "Doğrusal tahmin", "operation": "Doğruluk kontrolü", "products": 96}
+  ],
+  "source": {
+    "label": "Water3000 R1: kalite eşlenmiş çözümler",
+    "files": [{"label": "linear_q_v1/comparison-v1.json"}],
+    "filters": ["MD adımları: 1001–1016", "Sistem: water3000 R1"],
+    "caveats": [
+      "Başlangıç doğruluk kontrolleri sayıya dahildir. Dört bootstrap adımı grafiğin dışında ayrıca hesaplanmıştır.",
+      "Kahan kontrolü ve Krylov çarpımının aritmetik maliyetleri farklıdır; bu grafik cihaz süresini göstermez.",
+      "Tahmin aritmetiği, geçmiş kopyaları ve matris hazırlığı bu H uygulaması ölçüsünün dışındadır."
+    ]
+  },
+  "theme": "codex-classic"
+}

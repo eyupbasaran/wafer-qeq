@@ -1,0 +1,40 @@
+test_prepared_contents_preserve_centered_inputs_and_closed_source (__main__.Tests.test_prepared_contents_preserve_centered_inputs_and_closed_source) ... ERROR
+test_preview_explicit_hash_required (__main__.Tests.test_preview_explicit_hash_required) ... ok
+
+======================================================================
+ERROR: test_prepared_contents_preserve_centered_inputs_and_closed_source (__main__.Tests.test_prepared_contents_preserve_centered_inputs_and_closed_source)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\centered_helper_outline_tools_v1\test_freezer.py", line 16, in test_prepared_contents_preserve_centered_inputs_and_closed_source
+    with mock.patch.object(d,'read',side_effect=reading):meta,files,carried=d.candidate_contents(v,pin)
+                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\centered_helper_outline_tools_v1\derive.py", line 86, in candidate_contents
+    result['local_qualification_files']={'../'+HERE.name+'/'+n:identity(read(HERE/n)) for n in names}
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\centered_helper_outline_tools_v1\derive.py", line 86, in <dictcomp>
+    result['local_qualification_files']={'../'+HERE.name+'/'+n:identity(read(HERE/n)) for n in names}
+                                                                        ^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\unittest\mock.py", line 1124, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\unittest\mock.py", line 1128, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\unittest\mock.py", line 1189, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\centered_helper_outline_tools_v1\test_freezer.py", line 13, in reading
+    return b'prospective freezer-test fixture' if str(p).endswith('freezer-tests-v1/result.json') else real(p)
+                                                                                                       ^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\centered_helper_outline_tools_v1\derive.py", line 17, in read
+    p=Path(p);need(p.is_file() and not p.is_symlink(),'Regular source '+str(p));return p.read_bytes()
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\centered_helper_outline_tools_v1\derive.py", line 14, in need
+    if not v:raise ValueError(s)
+             ^^^^^^^^^^^^^^^^^^^
+ValueError: Regular source C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\centered_helper_outline_tools_v1\freezer-tests-v1\result.json
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.027s
+
+FAILED (errors=1)

@@ -1,0 +1,9 @@
+# Source review; transport is not yet qualified
+
+Root read the complete adapter and tests, including the final post-fork exception handling and publication alarm. The reviewed derive.py SHA-256 is `9975f1764bde20e6ff7c13ab5554be3f6319afc391689de1b5123f8857715b80`; test_derive.py is `9caf1daba40299066306515fee7d626d7670729793b84379be31010d62b46cb6`. All nineteen source/synthetic tests passed in tests-v2 (0.224 seconds); result SHA-256 `6e5bb2ba150496da7d039b02e66f5d531a85d92dd73b82852eeb4d51f9822472`.
+
+This addresses the observed SSH-pipe dependency by redirecting the detached supervisor's standard streams to exclusive namespace-local files before starting its operation. It preserves bounded operation supervision and closes log streams before receipt hashing. Process creation remains distinct from completed evidence. Unknown dispatch cannot authorize another science launch. Publication has an absolute alarm after operation termination and guard.finish.
+
+This is source preparation, not a verified production fix. The tests do not execute Linux fork/setsid, lose a real SSH connection, run a compiler, or run the SDK. The runtime bootstrap is exercised as a source transformation; compile-specific bootstrap integration still needs review with the actual compiler template. A bounded non-scientific Linux disconnect check and a complete operation-specific package/controller/collector are required before claiming disconnect resilience.
+
+No operational package or fresh compiler/simulator operation was launched. The previous failed run remains unchanged. Its distinct failure-delivery closure is a separate precondition; a successful source test does not satisfy it. The VM must remain on. Any proposed operation must fit the fixed 07:00 UTC /10:00 Istanbul window without extrapolating host-time savings into device speedup.

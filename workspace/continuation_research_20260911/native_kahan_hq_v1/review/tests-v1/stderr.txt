@@ -1,0 +1,44 @@
+test_01_wire_full32_and_native16 (__main__.Tests.test_01_wire_full32_and_native16) ... ok
+test_02_input_only_extraction (__main__.Tests.test_02_input_only_extraction) ... ok
+test_03_six_call_actual_driver_capture_to_independent_audit (__main__.Tests.test_03_six_call_actual_driver_capture_to_independent_audit) ... ok
+test_04_every_observation_bit_and_dtype_mutation (__main__.Tests.test_04_every_observation_bit_and_dtype_mutation) ... ok
+test_05_fieldmajor_prefix_swap_rejected (__main__.Tests.test_05_fieldmajor_prefix_swap_rejected) ... ok
+test_06_packet_payload_and_boundary_reset (__main__.Tests.test_06_packet_payload_and_boundary_reset) ... ok
+test_07_failed_read_preserves_completed_and_partial (__main__.Tests.test_07_failed_read_preserves_completed_and_partial) ... ok
+test_08_load_launch_stop_and_noop_fail_closed (__main__.Tests.test_08_load_launch_stop_and_noop_fail_closed) ... 
+  test_08_load_launch_stop_and_noop_fail_closed (__main__.Tests.test_08_load_launch_stop_and_noop_fail_closed) (failure='noop') ... ERROR
+test_09_constructor_receipt_failure_still_stops (__main__.Tests.test_09_constructor_receipt_failure_still_stops) ... ok
+test_10_parameter_int_string_normalization_not_float_bool (__main__.Tests.test_10_parameter_int_string_normalization_not_float_bool) ... ok
+test_11_unknown_fields_and_split_clock (__main__.Tests.test_11_unknown_fields_and_split_clock) ... ok
+test_12_operation_and_capture_closure (__main__.Tests.test_12_operation_and_capture_closure) ... ok
+test_13_duplicate_npz_member (__main__.Tests.test_13_duplicate_npz_member) ... ok
+test_14_authorized_real_input_evidence_binding_zero_H (__main__.Tests.test_14_authorized_real_input_evidence_binding_zero_H) ... ok
+
+======================================================================
+ERROR: test_08_load_launch_stop_and_noop_fail_closed (__main__.Tests.test_08_load_launch_stop_and_noop_fail_closed) (failure='noop')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260911\native_kahan_hq_v1\review\test_host.py", line 167, in test_08_load_launch_stop_and_noop_fail_closed
+    with self.assertRaises((RuntimeError,ValueError)):run_fake(p,self.a,self.states,failure)
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260911\native_kahan_hq_v1\review\test_host.py", line 101, in run_fake
+    return d.run_session(Path('synthetic-build'),a,path,lambda:(FakeSDK,DataType,Order))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260911\native_kahan_hq_v1\simulator_driver.py", line 185, in run_session
+    raw=capture(prefix,SPEC);verdict=validate_epoch(raw,a,epoch,label)
+        ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260911\native_kahan_hq_v1\simulator_driver.py", line 166, in capture
+    for n in names:values[n]=read(n)
+                             ^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260911\native_kahan_hq_v1\simulator_driver.py", line 159, in read
+    try:runner.memcpy_d2h(wire,runner.get_id(n),0,0,8,8,extent,**params(kind))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260911\native_kahan_hq_v1\review\test_host.py", line 85, in memcpy_d2h
+    v=self.mem[n].copy()
+      ~~~~~~~~^^^
+KeyError: 'x_tx_buf'
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.326s
+
+FAILED (errors=1)

@@ -1,0 +1,136 @@
+param memcpy_params;
+param reduce_params;
+param px: i16;
+param py: i16;
+param width: i16;
+param height: i16;
+param N: i16;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+const timestamp = @import_module("<time>");
+
+const rank: i16 = py * width + px;
+const PHASE_IDLE: i16 = 0;
+const PHASE_SYNC: i16 = 1;
+const PHASE_EXCHANGE: i16 = 2;
+const PHASE_DONE: i16 = 4;
+const COMPLETION_OK: u32 = 1;
+const COMPLETION_VENDORED_CALLBACK: u32 = 1;
+
+// Identical input and packed output shapes to the exact allgather gate.
+var local_pair = @zeros([2]f32);
+var global_vector = @zeros([2 * N]f32);
+
+// status ABI:
+// 0 completion, 1 rank, 2 row span, 3 column span, 4 final phase,
+// 5 words/owner, 6 vector slots/PE, 7 completion-mechanism code.
+var status = @zeros([8]u32);
+var tsc_start = @zeros([timestamp.tsc_size_words]u16);
+var tsc_end = @zeros([timestamp.tsc_size_words]u16);
+var time_words = @zeros([2 * timestamp.tsc_size_words]u16);
+var time_ref = @zeros([timestamp.tsc_size_words]u16);
+var sync_value = @zeros([1]f32);
+
+var local_pair_ptr: [*]f32 = &local_pair;
+var global_vector_ptr: [*]f32 = &global_vector;
+var status_ptr: [*]u32 = &status;
+var time_words_ptr: [*]u16 = &time_words;
+var time_ref_ptr: [*]u16 = &time_ref;
+
+var phase: i16 = PHASE_IDLE;
+
+fn finish_exchange() void {
+  timestamp.get_timestamp(&tsc_end);
+  time_words[0] = tsc_start[0];
+  time_words[1] = tsc_start[1];
+  time_words[2] = tsc_start[2];
+  time_words[3] = tsc_end[0];
+  time_words[4] = tsc_end[1];
+  time_words[5] = tsc_end[2];
+  phase = PHASE_DONE;
+  status[0] = COMPLETION_OK;
+  status[1] = @as(u32, rank);
+  status[2] = @as(u32, width - 1);
+  status[3] = @as(u32, height - 1);
+  status[4] = @as(u32, PHASE_DONE);
+  status[5] = 2;
+  status[6] = @as(u32, 2 * N);
+  status[7] = COMPLETION_VENDORED_CALLBACK;
+  phase = PHASE_IDLE;
+  sys_mod.unblock_cmd_stream();
+}
+
+fn advance_collective() void {
+  if (phase == PHASE_SYNC) {
+    phase = PHASE_IDLE;
+    sys_mod.unblock_cmd_stream();
+  } else if (phase == PHASE_EXCHANGE) {
+    // The vendored callback fires only after row reduction, column reduction,
+    // broadcast, and the module's teardown/state transition have completed.
+    finish_exchange();
+  } else {
+    status[0] = 2;
+    status[1] = @as(u32, rank);
+    status[4] = @as(u32, phase);
+    phase = PHASE_IDLE;
+    sys_mod.unblock_cmd_stream();
+  }
+}
+
+// Parameters are byte-for-byte the frozen M1 import contract.  In particular,
+// queue 2 and DSR index 1 are unchanged and no alternate collective exists in
+// this control.
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+  .reduce_params = reduce_params,
+  .f_callback = advance_collective,
+  .queues = [1]u16{2},
+  .dest_dsr_ids = [1]u16{1},
+  .src0_dsr_ids = [1]u16{1},
+  .src1_dsr_ids = [1]u16{1},
+});
+
+fn enable_timer() void {
+  timestamp.enable_tsc();
+  sys_mod.unblock_cmd_stream();
+}
+
+fn sync() void {
+  sync_value[0] = 0.0;
+  phase = PHASE_SYNC;
+  reduce_mod.allreduce(1, &sync_value, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn reference_timestamps() void {
+  time_ref[0] = reduce_mod.tscRefBuffer[0];
+  time_ref[1] = reduce_mod.tscRefBuffer[1];
+  time_ref[2] = reduce_mod.tscRefBuffer[2];
+  sys_mod.unblock_cmd_stream();
+}
+
+fn allreduce_exchange() void {
+  // Frozen M1 gather_p semantics: zero all lanes, initialize only this PE's
+  // two owner lanes, then ADD-allreduce the complete 210-lane vector.
+  for (@range(i16, 2 * N)) |i| {
+    global_vector[i] = 0.0;
+  }
+  for (@range(i16, 8)) |i| {
+    status[i] = 0;
+  }
+  global_vector[rank] = local_pair[0];
+  global_vector[N + rank] = local_pair[1];
+  phase = PHASE_EXCHANGE;
+  timestamp.get_timestamp(&tsc_start);
+  reduce_mod.allreduce(2 * N, &global_vector, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+comptime {
+  @export_symbol(local_pair_ptr, "local_pair");
+  @export_symbol(global_vector_ptr, "global_vector");
+  @export_symbol(status_ptr, "status");
+  @export_symbol(time_words_ptr, "time_words");
+  @export_symbol(time_ref_ptr, "time_ref");
+  @export_symbol(enable_timer);
+  @export_symbol(sync);
+  @export_symbol(reference_timestamps);
+  @export_symbol(allreduce_exchange);
+}

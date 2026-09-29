@@ -1,0 +1,588 @@
+// Four bit-cut phases admit multiple source/sink pairs, with unchanged paired CSR.
+// Every PE initializes message passing before the initial scalar allreduce.
+param memcpy_params;
+param reduce_params;
+param px: i16;
+param py: i16;
+
+const rank: i16 = px + 2 * py;
+const POISON: u32 = 0xdeadbeef;
+const NO_SOURCE: u32 = 0xffffffff;
+const SEND_DONE = @get_local_task_id(9);
+const RECV_DONE = @get_local_task_id(10);
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+const mp = @import_module("<message_passing>", .{
+  .enable_asserts = true,
+  .bank_id = 14,
+  .input_queue_id = 4,
+  .output_queue_id = 5,
+});
+
+// Authenticated host schedule. Peer matrices are flattened [peer,entry<3].
+var config = @zeros([1]u32);
+var send_count = @zeros([4]u32);
+var send_local_slot = @zeros([12]u32);
+var send_destination_slot = @zeros([12]u32);
+var recv_count = @zeros([4]u32);
+var expected_source = @zeros([12]u32);
+var owned_bits = @zeros([18]u32); // [epoch,row<3,RHS<2]
+// Original row-entry order. Only entries below rowptr[3] are active.
+var csr_rowptr = @zeros([4]u32);
+var csr_slots = @zeros([14]u32);
+var csr_value_bits = @zeros([14]u32);
+var local_history = @zeros([18]f32);
+var remote_history = @zeros([18]f32);
+var combined_history = @zeros([18]f32);
+var csr_order_history = @zeros([18]f32);
+var spmv_counts = @zeros([9]u32); // [epoch,local/remote/full], once per pair
+
+// Separate synchronous FMULS and FADDS enforce a rounded FP32 product.
+// Two DSD lanes represent the two RHSs; neither lane reduces into the other.
+var arith_vector = @zeros([2]f32);
+var arith_product = @zeros([2]f32);
+var arith_accumulator = @zeros([2]f32);
+const arith_vector_dsd = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{2} -> arith_vector[i],
+});
+const arith_product_dsd = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{2} -> arith_product[i],
+});
+const arith_accumulator_dsd = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{2} -> arith_accumulator[i],
+});
+
+var staged_bits = @zeros([24]u32); // [combined slot<12,RHS<2]
+var tx_buffer = @zeros([9]u32);
+var rx_buffer = @zeros([9]u32);
+var tx_ptr: [*]u32 = &tx_buffer;
+var rx_ptr: [*]u32 = &rx_buffer;
+var halo_bits_history = @zeros([72]u32);
+var seen_history = @zeros([3]u32);
+// Per epoch: bad epoch, bad slot, wrong source, duplicate, changed RX tail,
+// missing slot, collective mismatch, local liveness/owned-data mismatch.
+var error_history = @zeros([24]u32);
+var barrier_history = @zeros([36]f32);
+var config_result = @zeros([3]f32);
+var tx_history = @zeros([108]u32); // [epoch,destination,word<9]
+var rx_history = @zeros([108]u32); // [epoch,source,word<9]
+// [epoch,phase,role/sendmask/recvmask/completed-sendmask/received-sourcemask/physical-recvcount]
+var phase_history = @zeros([72]u32);
+var arrival_history = @zeros([216]u32); // [epoch,phase,arrival<2,word<9]
+var arrival_source = @zeros([24]u32); // Inferred source; NO_SOURCE if unidentifiable.
+// [complete,epochs,phase,send batches,recv batches,sent entries,accepted entries,errors]
+var status = @zeros([8]u32);
+var collective = @zeros([3]f32);
+var epoch_index: i16 = 0;
+var source_phase: i16 = 0; // Logical bit-cut phase0..3, not a single source rank.
+var destination: i16 = 0;
+var active_tx_count: i16 = 0;
+var phase_role: u32 = 0; // 0 idle, 1 source, 2 sink; never both source and sink.
+var phase_send_mask: u32 = 0;
+var phase_recv_mask: u32 = 0;
+var phase_sent_mask: u32 = 0;
+var phase_received_source_mask: u32 = 0;
+var phase_expected_receives: i16 = 0;
+var phase_physical_receives: i16 = 0;
+var seen: u32 = 0;
+var in_config: bool = true;
+var tx_inflight: bool = false;
+var rx_inflight: bool = false;
+
+var config_ptr: [*]u32 = &config;
+var send_count_ptr: [*]u32 = &send_count;
+var send_local_slot_ptr: [*]u32 = &send_local_slot;
+var send_destination_slot_ptr: [*]u32 = &send_destination_slot;
+var recv_count_ptr: [*]u32 = &recv_count;
+var expected_source_ptr: [*]u32 = &expected_source;
+var owned_bits_ptr: [*]u32 = &owned_bits;
+var csr_rowptr_ptr: [*]u32 = &csr_rowptr;
+var csr_slots_ptr: [*]u32 = &csr_slots;
+var csr_value_bits_ptr: [*]u32 = &csr_value_bits;
+var local_history_ptr: [*]f32 = &local_history;
+var remote_history_ptr: [*]f32 = &remote_history;
+var combined_history_ptr: [*]f32 = &combined_history;
+var csr_order_history_ptr: [*]f32 = &csr_order_history;
+var spmv_counts_ptr: [*]u32 = &spmv_counts;
+var halo_bits_history_ptr: [*]u32 = &halo_bits_history;
+var seen_history_ptr: [*]u32 = &seen_history;
+var error_history_ptr: [*]u32 = &error_history;
+var barrier_history_ptr: [*]f32 = &barrier_history;
+var config_result_ptr: [*]f32 = &config_result;
+var tx_history_ptr: [*]u32 = &tx_history;
+var rx_history_ptr: [*]u32 = &rx_history;
+var phase_history_ptr: [*]u32 = &phase_history;
+var arrival_history_ptr: [*]u32 = &arrival_history;
+var arrival_source_ptr: [*]u32 = &arrival_source;
+var status_ptr: [*]u32 = &status;
+
+fn record_error(kind: i16) void {
+  error_history[epoch_index * 8 + kind] += 1;
+  status[7] += 1;
+}
+
+fn epoch_errors() f32 {
+  var total: u32 = 0;
+  for (@range(i16, 8)) |i| { total += error_history[epoch_index * 8 + i]; }
+  return @as(f32, total);
+}
+
+// For distinct owners0..3, assign an edge by least-significant differing bit,
+// then by that source bit's orientation. This is the fixed two-bit instance.
+fn edge_phase(source: i16, target: i16) i16 {
+  if (source % 2 != target % 2) { return source % 2; }
+  return 2 + source / 2;
+}
+
+fn peer_bit(peer: i16) u32 {
+  return @as(u32, 1) << @as(u16, peer);
+}
+
+fn peer_count(mask: u32) i16 {
+  var count: i16 = 0;
+  for (@range(i16, 4)) |peer| {
+    if ((mask & peer_bit(peer)) != 0) { count += 1; }
+  }
+  return count;
+}
+
+fn csr_config_errors() u32 {
+  var bad: u32 = 0;
+  if (csr_rowptr[0] != 0) { bad += 1; }
+  for (@range(i16, 4)) |i| {
+    if (csr_rowptr[i] > 14) { bad += 1; }
+  }
+  for (@range(i16, 3)) |row| {
+    if (csr_rowptr[row] > csr_rowptr[row + 1]) { bad += 1; }
+  }
+  for (@range(i16, 14)) |entry| {
+    if (@as(u32, entry) < csr_rowptr[3]) {
+      if (csr_slots[entry] >= 3 + config[0]) { bad += 1; }
+      if ((csr_value_bits[entry] & 0x7f800000) == 0x7f800000) { bad += 1; }
+    } else {
+      if (csr_slots[entry] != 65535 or csr_value_bits[entry] != 0) { bad += 1; }
+    }
+  }
+  return bad;
+}
+
+fn local_config_errors() u32 {
+  var bad: u32 = csr_config_errors();
+  if (config[0] > 9) { bad += 1; }
+  var total_receive: u32 = 0;
+  for (@range(i16, 4)) |peer| {
+    if (send_count[peer] > 3 or recv_count[peer] > 3) { bad += 1; }
+    if (peer == rank and (send_count[peer] != 0 or recv_count[peer] != 0)) { bad += 1; }
+    total_receive += recv_count[peer];
+    var named_slots: u32 = 0;
+    for (@range(i16, 12)) |slot| {
+      if (slot >= 3 and @as(u32, slot) < 3 + config[0]) {
+        if (expected_source[slot] == @as(u32, peer)) { named_slots += 1; }
+      }
+    }
+    if (named_slots != recv_count[peer]) { bad += 1; }
+    if (send_count[peer] <= 3) {
+      for (@range(i16, 3)) |entry| {
+        if (@as(u32, entry) < send_count[peer]) {
+          const at: i16 = peer * 3 + entry;
+          if (send_local_slot[at] >= 3 or send_destination_slot[at] < 3 or
+              send_destination_slot[at] >= 12) { bad += 1; }
+          for (@range(i16, 3)) |previous| {
+            if (previous < entry) {
+              const before: i16 = peer * 3 + previous;
+              if (send_local_slot[before] == send_local_slot[at] or
+                  send_destination_slot[before] == send_destination_slot[at]) { bad += 1; }
+            }
+          }
+        }
+      }
+    }
+  }
+  if (total_receive != config[0]) { bad += 1; }
+  for (@range(i16, 12)) |slot| {
+    if (slot >= 3 and @as(u32, slot) < 3 + config[0]) {
+      if (expected_source[slot] >= 4 or expected_source[slot] == @as(u32, rank)) { bad += 1; }
+    } else {
+      if (expected_source[slot] != NO_SOURCE) { bad += 1; }
+    }
+  }
+  return bad;
+}
+
+// mode0: owned columns before traffic; mode1: halo columns after traffic;
+// mode2: complete original CSR traversal after traffic, for order diagnostics.
+fn compute_part(mode: i16) void {
+  for (@range(i16, 3)) |row| {
+    arith_accumulator[0] = 0.0;
+    arith_accumulator[1] = 0.0;
+    var entry: i16 = @as(i16, csr_rowptr[row]);
+    const end: i16 = @as(i16, csr_rowptr[row + 1]);
+    while (entry < end) : (entry += 1) {
+      const slot: i16 = @as(i16, csr_slots[entry]);
+      if (mode == 2 or (mode == 0 and slot < 3) or (mode == 1 and slot >= 3)) {
+        const coefficient: f32 = @bitcast(f32, csr_value_bits[entry]);
+        arith_vector[0] = @bitcast(f32, staged_bits[slot * 2]);
+        arith_vector[1] = @bitcast(f32, staged_bits[slot * 2 + 1]);
+        @fmuls(arith_product_dsd, coefficient, arith_vector_dsd);
+        @fadds(arith_accumulator_dsd, arith_accumulator_dsd, arith_product_dsd);
+        spmv_counts[epoch_index * 3 + mode] += 1;
+      }
+    }
+    const at: i16 = epoch_index * 6 + row * 2;
+    if (mode == 0) {
+      local_history[at] = arith_accumulator[0];
+      local_history[at + 1] = arith_accumulator[1];
+    } else if (mode == 1) {
+      remote_history[at] = arith_accumulator[0];
+      remote_history[at + 1] = arith_accumulator[1];
+    } else {
+      csr_order_history[at] = arith_accumulator[0];
+      csr_order_history[at + 1] = arith_accumulator[1];
+    }
+  }
+}
+
+fn compute_after_halo() void {
+  compute_part(1);
+  compute_part(2);
+  for (@range(i16, 3)) |row| {
+    const at: i16 = epoch_index * 6 + row * 2;
+    arith_accumulator[0] = local_history[at];
+    arith_accumulator[1] = local_history[at + 1];
+    arith_vector[0] = remote_history[at];
+    arith_vector[1] = remote_history[at + 1];
+    @fadds(arith_accumulator_dsd, arith_accumulator_dsd, arith_vector_dsd);
+    combined_history[at] = arith_accumulator[0];
+    combined_history[at + 1] = arith_accumulator[1];
+  }
+}
+
+fn capture_epoch() void {
+  for (@range(i16, 12)) |slot| {
+    if (@as(u32, slot) < 3 + config[0]) {
+      const mask: u32 = @as(u32, 1) << @as(u16, slot);
+      if ((seen & mask) == 0) { record_error(5); }
+    }
+  }
+  for (@range(i16, 6)) |i| {
+    if (staged_bits[i] != owned_bits[epoch_index * 6 + i]) { record_error(7); }
+  }
+  for (@range(i16, 24)) |i| { halo_bits_history[epoch_index * 24 + i] = staged_bits[i]; }
+  seen_history[epoch_index] = seen;
+}
+
+fn join_stage_barrier() void {
+  if (tx_inflight or rx_inflight) { record_error(7); }
+  if (phase_sent_mask != phase_send_mask or
+      phase_received_source_mask != phase_recv_mask or
+      phase_physical_receives != phase_expected_receives) { record_error(5); }
+  const phase_at: i16 = (epoch_index * 4 + source_phase) * 6;
+  phase_history[phase_at] = phase_role;
+  phase_history[phase_at + 1] = phase_send_mask;
+  phase_history[phase_at + 2] = phase_recv_mask;
+  phase_history[phase_at + 3] = phase_sent_mask;
+  phase_history[phase_at + 4] = phase_received_source_mask;
+  phase_history[phase_at + 5] = @as(u32, phase_physical_receives);
+  if (source_phase == 3) { compute_after_halo(); capture_epoch(); }
+  collective[0] = 1.0;
+  collective[1] = @as(f32, epoch_index * 4 + source_phase + 1);
+  collective[2] = epoch_errors();
+  reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn send_next_destination() void {
+  while (destination < 4) {
+    if ((phase_send_mask & peer_bit(destination)) != 0) {
+      for (@range(i16, 9)) |i| { tx_buffer[i] = POISON; }
+      active_tx_count = @as(i16, send_count[destination]);
+      for (@range(i16, 3)) |entry| {
+        if (entry < active_tx_count) {
+          const at: i16 = destination * 3 + entry;
+          const local_slot: i16 = @as(i16, send_local_slot[at]);
+          tx_buffer[entry * 3] = (@as(u32, epoch_index + 1) << @as(u16, 16)) |
+                                  send_destination_slot[at];
+          tx_buffer[entry * 3 + 1] = staged_bits[local_slot * 2];
+          tx_buffer[entry * 3 + 2] = staged_bits[local_slot * 2 + 1];
+        }
+      }
+      for (@range(i16, 9)) |i| {
+        tx_history[(epoch_index * 4 + destination) * 9 + i] = tx_buffer[i];
+      }
+      tx_inflight = true;
+      mp.send_message(@as(u16, destination % 2), @as(u16, destination / 2),
+                      tx_ptr, @as(u16, active_tx_count * 3), .{ .activate = SEND_DONE });
+      return;
+    }
+    destination += 1;
+  }
+  join_stage_barrier();
+}
+
+task send_done() void {
+  if (!tx_inflight) { record_error(7); }
+  tx_inflight = false;
+  status[3] += 1;
+  status[5] += @as(u32, active_tx_count);
+  if ((phase_sent_mask & peer_bit(destination)) != 0) { record_error(7); }
+  phase_sent_mask |= peer_bit(destination);
+  destination += 1;
+  send_next_destination();
+}
+
+fn post_next_receive() void {
+  for (@range(i16, 9)) |i| { rx_buffer[i] = POISON; }
+  rx_inflight = true;
+  mp.recv_message(rx_ptr, .{ .activate = RECV_DONE });
+}
+
+task recv_done() void {
+  if (!rx_inflight) { record_error(7); }
+  rx_inflight = false;
+  status[4] += 1;
+  // The number of physical receive completions advances even on malformed data.
+  const arrival: i16 = phase_physical_receives;
+  phase_physical_receives += 1;
+  const arrival_at: i16 = (epoch_index * 4 + source_phase) * 2 + arrival;
+  if (arrival < 2) {
+    for (@range(i16, 9)) |i| { arrival_history[arrival_at * 9 + i] = rx_buffer[i]; }
+  } else {
+    record_error(7);
+  }
+
+  // Destination slots identify their unique owners. No array is indexed until
+  // the first tag's slot and the inferred source have both passed range checks.
+  const first_tag: u32 = rx_buffer[0];
+  const first_slot: u32 = first_tag & 0xffff;
+  var packet_ok: bool = true;
+  var incoming_source: i16 = -1;
+  var count: i16 = 0;
+  if ((first_tag >> @as(u16, 16)) != @as(u32, epoch_index + 1)) {
+    record_error(0);
+    packet_ok = false;
+  }
+  if (first_slot < 3 or first_slot >= 3 + config[0]) {
+    record_error(1);
+    packet_ok = false;
+  } else {
+    const source_word: u32 = expected_source[@as(i16, first_slot)];
+    if (source_word >= 4) {
+      record_error(2);
+      packet_ok = false;
+    } else {
+      incoming_source = @as(i16, source_word);
+      if (arrival < 2) { arrival_source[arrival_at] = source_word; }
+      const source_mask: u32 = peer_bit(incoming_source);
+      if ((phase_recv_mask & source_mask) == 0 or
+          recv_count[incoming_source] == 0 or recv_count[incoming_source] > 3) {
+        record_error(2);
+        packet_ok = false;
+      } else {
+        count = @as(i16, recv_count[incoming_source]);
+        if ((phase_received_source_mask & source_mask) != 0) {
+          record_error(3);
+          packet_ok = false;
+        } else {
+          phase_received_source_mask |= source_mask;
+          // Keep first source-indexed packet; arrival_history retains duplicates.
+          for (@range(i16, 9)) |i| {
+            rx_history[(epoch_index * 4 + incoming_source) * 9 + i] = rx_buffer[i];
+          }
+        }
+      }
+    }
+  }
+  if (count > 0) {
+    for (@range(i16, 9)) |i| {
+      if (i >= count * 3 and rx_buffer[i] != POISON) { record_error(4); }
+    }
+  }
+  for (@range(i16, 3)) |entry| {
+    if (entry < count) {
+      const tag: u32 = rx_buffer[entry * 3];
+      const incoming_epoch: u32 = tag >> @as(u16, 16);
+      const slot_word: u32 = tag & 0xffff;
+      var valid: bool = packet_ok;
+      if (incoming_epoch != @as(u32, epoch_index + 1)) {
+        record_error(0);
+        valid = false;
+      }
+      if (slot_word < 3 or slot_word >= 3 + config[0]) {
+        record_error(1);
+        valid = false;
+      } else {
+        const slot: i16 = @as(i16, slot_word);
+        const mask: u32 = @as(u32, 1) << @as(u16, slot);
+        if (expected_source[slot] != @as(u32, incoming_source)) {
+          record_error(2);
+          valid = false;
+        }
+        if ((seen & mask) != 0) {
+          record_error(3);
+          valid = false;
+        }
+        if (valid) {
+          // Preserve both FP32 representations as complete uint32 payloads.
+          staged_bits[slot * 2] = rx_buffer[entry * 3 + 1];
+          staged_bits[slot * 2 + 1] = rx_buffer[entry * 3 + 2];
+          seen |= mask;
+          status[6] += 1;
+        }
+      }
+    }
+  }
+  // Drain the precomputed physical message count, not the accepted-source mask.
+  if (phase_physical_receives < phase_expected_receives) {
+    post_next_receive();
+  } else {
+    join_stage_barrier();
+  }
+}
+
+fn begin_source_phase() void {
+  status[2] = @as(u32, source_phase);
+  phase_send_mask = 0;
+  phase_recv_mask = 0;
+  phase_sent_mask = 0;
+  phase_received_source_mask = 0;
+  phase_physical_receives = 0;
+  for (@range(i16, 4)) |peer| {
+    if (peer != rank) {
+      if (send_count[peer] != 0 and edge_phase(rank, peer) == source_phase) {
+        phase_send_mask |= peer_bit(peer);
+      }
+      if (recv_count[peer] != 0 and edge_phase(peer, rank) == source_phase) {
+        phase_recv_mask |= peer_bit(peer);
+      }
+    }
+  }
+  phase_expected_receives = peer_count(phase_recv_mask);
+  phase_role = 0;
+  if (phase_send_mask != 0 and phase_recv_mask != 0) { record_error(7); }
+  if (phase_expected_receives > 2) { record_error(7); }
+  if (phase_send_mask != 0) {
+    phase_role = 1;
+    destination = 0;
+    send_next_destination();
+  } else if (phase_recv_mask != 0) {
+    phase_role = 2;
+    post_next_receive();
+  } else {
+    join_stage_barrier();
+  }
+}
+
+fn begin_epoch() void {
+  for (@range(i16, 24)) |i| { staged_bits[i] = POISON; }
+  for (@range(i16, 6)) |i| { staged_bits[i] = owned_bits[epoch_index * 6 + i]; }
+  seen = 7; // Only three owned slots are initially present.
+  source_phase = 0;
+  compute_part(0);
+  begin_source_phase();
+}
+
+fn barrier_done() void {
+  if (in_config) {
+    for (@range(i16, 3)) |i| { config_result[i] = collective[i]; }
+    if (collective[0] != 4.0 or collective[1] != 0.0 or collective[2] != 0.0) {
+      status[0] = 2;
+      sys_mod.unblock_cmd_stream();
+      return;
+    }
+    in_config = false;
+    begin_epoch();
+    return;
+  }
+  const at: i16 = (epoch_index * 4 + source_phase) * 3;
+  for (@range(i16, 3)) |i| { barrier_history[at + i] = collective[i]; }
+  if (collective[0] != 4.0 or
+      collective[1] != @as(f32, 4 * (epoch_index * 4 + source_phase + 1))) {
+    record_error(6);
+  }
+  source_phase += 1;
+  if (source_phase < 4) {
+    begin_source_phase();
+    return;
+  }
+  status[1] = @as(u32, epoch_index + 1);
+  epoch_index += 1;
+  if (epoch_index < 3) {
+    begin_epoch();
+  } else {
+    status[2] = 4;
+    status[0] = 1; // Protocol completed; host must independently require zero errors.
+    sys_mod.unblock_cmd_stream();
+  }
+}
+
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+  .reduce_params = reduce_params,
+  .f_callback = barrier_done,
+  .queues = [1]u16{2},
+  .dest_dsr_ids = [1]u16{1},
+  .src0_dsr_ids = [1]u16{1},
+  .src1_dsr_ids = [1]u16{1},
+});
+
+fn start() void {
+  for (@range(i16, 8)) |i| { status[i] = 0; }
+  for (@range(i16, 24)) |i| { error_history[i] = 0; }
+  for (@range(i16, 3)) |i| { seen_history[i] = 0; config_result[i] = 0.0; }
+  for (@range(i16, 36)) |i| { barrier_history[i] = 0.0; }
+  for (@range(i16, 72)) |i| { halo_bits_history[i] = POISON; }
+  for (@range(i16, 108)) |i| { tx_history[i] = POISON; rx_history[i] = POISON; }
+  for (@range(i16, 72)) |i| { phase_history[i] = 0; }
+  for (@range(i16, 216)) |i| { arrival_history[i] = POISON; }
+  for (@range(i16, 24)) |i| { arrival_source[i] = NO_SOURCE; }
+  for (@range(i16, 18)) |i| {
+    local_history[i] = 0.0;
+    remote_history[i] = 0.0;
+    combined_history[i] = 0.0;
+    csr_order_history[i] = 0.0;
+  }
+  for (@range(i16, 9)) |i| { spmv_counts[i] = 0; }
+  epoch_index = 0;
+  source_phase = 0;
+  in_config = true;
+  tx_inflight = false;
+  rx_inflight = false;
+  mp.init();
+  const config_errors: u32 = local_config_errors();
+  status[7] = config_errors;
+  collective[0] = 1.0;
+  collective[1] = 0.0;
+  collective[2] = @as(f32, config_errors);
+  reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+comptime {
+  @comptime_assert(@is_arch("wse3"));
+  @comptime_assert(px >= 0 and px < 2 and py >= 0 and py < 2);
+  @bind_local_task(send_done, SEND_DONE);
+  @bind_local_task(recv_done, RECV_DONE);
+  @export_symbol(config_ptr, "config");
+  @export_symbol(send_count_ptr, "send_count");
+  @export_symbol(send_local_slot_ptr, "send_local_slot");
+  @export_symbol(send_destination_slot_ptr, "send_destination_slot");
+  @export_symbol(recv_count_ptr, "recv_count");
+  @export_symbol(expected_source_ptr, "expected_source");
+  @export_symbol(owned_bits_ptr, "owned_bits");
+  @export_symbol(csr_rowptr_ptr, "csr_rowptr");
+  @export_symbol(csr_slots_ptr, "csr_slots");
+  @export_symbol(csr_value_bits_ptr, "csr_value_bits");
+  @export_symbol(local_history_ptr, "local_history");
+  @export_symbol(remote_history_ptr, "remote_history");
+  @export_symbol(combined_history_ptr, "combined_history");
+  @export_symbol(csr_order_history_ptr, "csr_order_history");
+  @export_symbol(spmv_counts_ptr, "spmv_counts");
+  @export_symbol(halo_bits_history_ptr, "halo_bits_history");
+  @export_symbol(seen_history_ptr, "seen_history");
+  @export_symbol(error_history_ptr, "error_history");
+  @export_symbol(barrier_history_ptr, "barrier_history");
+  @export_symbol(config_result_ptr, "config_result");
+  @export_symbol(tx_history_ptr, "tx_history");
+  @export_symbol(rx_history_ptr, "rx_history");
+  @export_symbol(phase_history_ptr, "phase_history");
+  @export_symbol(arrival_history_ptr, "arrival_history");
+  @export_symbol(arrival_source_ptr, "arrival_source");
+  @export_symbol(status_ptr, "status");
+  @export_symbol(start);
+}

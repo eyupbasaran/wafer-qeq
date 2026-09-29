@@ -1,0 +1,129 @@
+{
+  "status": "PASS_METADATA_ONLY_AWAIT_ROOT_GO",
+  "source_matrix_sha256": "7b1213b781b8ae0104948ae60b1c346088d5784c0260fbe31eff9a113c945236",
+  "counts_sha256": "3261b9aafa9ebde226944be935770d947f9e7a12bedf150470b9ee19064760f1",
+  "script_sha256": "19ec614fb372a33e23a885a01ede9e61dd6c230ca524ac4fde6f043230166c52",
+  "geometry": {
+    "width": 40,
+    "height": 25,
+    "owners": 1000,
+    "rows_per_pe": 3,
+    "phases": 20,
+    "epoch": 1
+  },
+  "selection": "Allsource3000rows unchanged;identityownership fixedbeforedeviceoutcome.",
+  "inputs": "s[g]=FP32(1+g/256);t[g]=FP32((-1)^g*(2+((37*g)%257)/128)),g0..2999;sourceCSRcoefficientsroundedonceFP32.",
+  "capacities": {
+    "K_MAX": 1324,
+    "H_MAX": 1101,
+    "SEND_GROUP_MAX": 454,
+    "SEND_ENTRY_MAX": 586,
+    "RECV_GROUP_MAX": 454
+  },
+  "h2d_extents": {
+    "config": 5,
+    "epoch": 1,
+    "owned_bits": 6,
+    "csr_value_bits": 1324,
+    "csr_slot_packed": 662,
+    "csr_rowptr": 4,
+    "send_peer_packed": 227,
+    "send_group_ptr": 455,
+    "send_entry": 586,
+    "send_phase_ptr": 21,
+    "recv_group_owner_packed": 227,
+    "recv_group_start_packed": 228,
+    "recv_phase_batches": 20
+  },
+  "d2h_extents": {
+    "staged_bits": 2208,
+    "local_history": 6,
+    "remote_history": 6,
+    "combined_history": 6,
+    "csr_order_history": 6,
+    "status": 8,
+    "error_history": 8,
+    "spmv_counts": 3,
+    "phase_counters": 80,
+    "config_result": 3,
+    "final_collective": 3,
+    "halo_seen": 35,
+    "recv_group_seen": 15
+  },
+  "matrix_nnz": 1259866,
+  "paired_subscriptions": 548660,
+  "directed_peer_batches": 236136,
+  "phase_batch_counts": [
+    58724,
+    58724,
+    29290,
+    29290,
+    15029,
+    15029,
+    7457,
+    7457,
+    3809,
+    3809,
+    1917,
+    1917,
+    1028,
+    1028,
+    370,
+    370,
+    301,
+    301,
+    143,
+    143
+  ],
+  "named_uniform_array_and_txrx_bytes_per_pe": 24684,
+  "remaining_before_code_and_other_runtime_bytes": 24468,
+  "size_projection": {
+    "method": "Primitiveentryformula verifiedexactly againstgeneric192schema; scaleitsobservedprettyJSONsize.",
+    "full_schema_numeric_scalars": {
+      "integer_scalars": 10702636,
+      "float_scalars": 96001
+    },
+    "generic192_numeric_scalars": {
+      "integer_scalars": 77374,
+      "float_scalars": 6145
+    },
+    "pretty_json_central_bytes": 213438546,
+    "pretty_json_plausible_bytes": [
+      181422764,
+      266798183
+    ],
+    "uncompressed_h2d_arrays_bytes": 15064000,
+    "uncompressed_expected_d2h_arrays_bytes": 9548000,
+    "additional_fp64_reference_arrays_bytes": 768008,
+    "recommendation": "CompactmanifestJSON+NPZarrays avoids~hundredsofMBduplicateprettyJSON; sameABI, independenthashboundarrays."
+  },
+  "generation_cpu_projection": {
+    "fixed_probe_owners": [
+      {
+        "owner": 0,
+        "matrix_entries": 1298,
+        "host_reference_construction_seconds": 0.05589440000767354
+      },
+      {
+        "owner": 149,
+        "matrix_entries": 1245,
+        "host_reference_construction_seconds": 0.05330689999391325
+      },
+      {
+        "owner": 516,
+        "matrix_entries": 1324,
+        "host_reference_construction_seconds": 0.05755209999915678
+      }
+    ],
+    "probed_numerical_scalar_outputs": 72,
+    "full_reference_seconds_linear_extrapolation": 54.328145602621355,
+    "planning_range_seconds": [
+      27.164072801310677,
+      168.65629120524272
+    ],
+    "caveat": "Hostartifactconstruction only; three-owner linear projection is not device/scientificperformance or completegenerationbenchmark."
+  },
+  "gate": "Do not generatefullfixtureorlaunchuntilrootapproves andgeneric192compiledfootprintsupportsremainingbudget.",
+  "claims_boundary": "FullsourcepairedSpMV onquantizedsourceH32, notPCG/QEqcharges,chemicalaccuracy,trajectory,physicalhardwareorprovenpublishableresult.",
+  "source_inputs_unchanged": true
+}

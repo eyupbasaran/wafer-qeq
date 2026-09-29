@@ -1,0 +1,138 @@
+{
+  "schema": "matched-ordinary-screen-control-adapter-v1",
+  "parent_sha256": {
+    "derive.py": "054827acd3f9766bf6c27826261acbcb44ca06733b2f5b58b36c91119f5948bb",
+    "prepare_runtime.py": "6f88883d7e6b9a29c1b1e58fca4878d72d96dc8f5dfd01894a4396cc74ddf69d",
+    "finalize.py": "cdeb75c8a4ea808b59a7d7d56c5406936d7057bb860e130a488007c65d9daa61",
+    "test_derivation.py": "bb54d4027a420034ac13e3b1fcbebac60063c9ce58cd73d792340064877d6862",
+    "test_runtime_controls.py": "82fd2deaf0cd726ecc2873bfa69145f908fef8b98318f07da64d062da65dbb5a",
+    "test_driver_custody.py": "56d1b1b8ded9bc7daebae3a46568f5f1c2e2172267042e57ad8ec4aedd8d5112"
+  },
+  "edits": {
+    "derive.py": [
+      {
+        "before": "compensated_spmv_compile_v1",
+        "after": "matched_ordinary_compile_v1",
+        "count": 1
+      },
+      {
+        "before": "qeq-compensated-checkpoint55",
+        "after": "qeq-matched-ordinary-checkpoint55",
+        "count": 2
+      },
+      {
+        "before": "import re\n",
+        "after": "import re\nfrom compile_evidence import require_completed_compile\n",
+        "count": 1
+      },
+      {
+        "before": "    args = parser.parse_args()",
+        "after": "    args = parser.parse_args()\n    require_completed_compile(args.compile_receipt_sha256)",
+        "count": 1
+      },
+      {
+        "before": "The compensated\\n40x25",
+        "after": "The matched ordinary\\n40x25",
+        "count": 1
+      },
+      {
+        "before": "compensated-checkpoint-screen-derivation-v1",
+        "after": "matched-ordinary-checkpoint-screen-derivation-v1",
+        "count": 1
+      }
+    ],
+    "prepare_runtime.py": [
+      {
+        "before": "compensated_spmv_compile_v1",
+        "after": "matched_ordinary_compile_v1",
+        "count": 2
+      },
+      {
+        "before": "def prepare():",
+        "after": "def prepare(expected_receipt_sha):\n    d.require_completed_compile(expected_receipt_sha)",
+        "count": 1
+      },
+      {
+        "before": "receipt_sha = d.sha(receipt_raw)",
+        "after": "receipt_sha = d.sha(receipt_raw)\n    d.need(receipt_sha == expected_receipt_sha, 'Explicit preparation compile binding')",
+        "count": 1
+      },
+      {
+        "before": "control-tests-v2/result.json",
+        "after": "control-tests-v1/result.json",
+        "count": 1
+      },
+      {
+        "before": "'derive.py': HERE / 'derive.py', 'derivation.json': HERE / 'derivation.json',",
+        "after": "'derive.py': HERE / 'derive.py', 'derivation.json': HERE / 'derivation.json',\n        'adapter': HERE / 'adapt.py', 'adapter-lineage': HERE / 'adapter-lineage.json',\n        'compile-evidence': HERE / 'compile_evidence.py',\n        'adapter-tests': HERE / 'adapter-tests-v1/result.json',",
+        "count": 1
+      },
+      {
+        "before": "if __name__ == '__main__':\n    prepare()",
+        "after": "if __name__ == '__main__':\n    import argparse\n    parser = argparse.ArgumentParser(); parser.add_argument('--compile-receipt-sha256', required=True)\n    prepare(parser.parse_args().compile_receipt_sha256)",
+        "count": 1
+      }
+    ],
+    "finalize.py": [
+      {
+        "before": "PASS_COMPENSATED_Q55_SCREEN_ONLY",
+        "after": "PASS_MATCHED_ORDINARY_Q55_SCREEN_ONLY",
+        "count": 1
+      },
+      {
+        "before": "COMPLETE_COMPENSATED_Q55_NOT_ACCEPTED",
+        "after": "COMPLETE_MATCHED_ORDINARY_Q55_NOT_ACCEPTED",
+        "count": 1
+      },
+      {
+        "before": "One compensated native Hq",
+        "after": "One matched ordinary native Hq",
+        "count": 1
+      }
+    ],
+    "test_derivation.py": [],
+    "test_runtime_controls.py": [
+      {
+        "before": "qeq-compensated-spmv",
+        "after": "qeq-matched-ordinary-spmv",
+        "count": 2
+      },
+      {
+        "before": "PASS_COMPILED_COMPENSATED_ORDINARY_OPERATOR",
+        "after": "PASS_COMPILED_MATCHED_ORDINARY_OPERATOR",
+        "count": 1
+      }
+    ],
+    "test_driver_custody.py": []
+  },
+  "outputs": {
+    "derive.py": {
+      "bytes": 6323,
+      "sha256": "3dcd29d9cc857a93cb21e295b5b0c74167597596a69e8b8d46caa4838f046f99"
+    },
+    "prepare_runtime.py": {
+      "bytes": 13450,
+      "sha256": "83dc69b94ff74f7c2b5f9689aa0c1dc361c08370c7123a549f87444ff3549e94"
+    },
+    "finalize.py": {
+      "bytes": 4363,
+      "sha256": "fe56f20fc3ec06af63d2e29aadbdbb850a4272fd1b2b4a5940213ad4221da7b6"
+    },
+    "test_derivation.py": {
+      "bytes": 2206,
+      "sha256": "bb54d4027a420034ac13e3b1fcbebac60063c9ce58cd73d792340064877d6862"
+    },
+    "test_runtime_controls.py": {
+      "bytes": 6109,
+      "sha256": "82afc45eb094f525bffbe1737c4aa2315f81243d4e0e8c6db532c5c2ccd06a68"
+    },
+    "test_driver_custody.py": {
+      "bytes": 2605,
+      "sha256": "56d1b1b8ded9bc7daebae3a46568f5f1c2e2172267042e57ad8ec4aedd8d5112"
+    }
+  },
+  "compile_receipt_sha256": null,
+  "actual_runtime_prepared": false,
+  "network_connections": 0,
+  "numerical_gates_unchanged": true
+}

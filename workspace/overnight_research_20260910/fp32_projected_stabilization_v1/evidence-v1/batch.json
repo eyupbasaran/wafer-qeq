@@ -1,0 +1,139 @@
+{
+  "status": "FIXED_12_CASE_BATCH_COMPLETE",
+  "source_sha256": "c99f0169d5852b356b63d91e2b2a59386fb6aeade3fa0fe948e270699d17efa8",
+  "plan_sha256": "6dc3ff98b1123ea43a2bc634ec7dc7604ba29e3084dab69e1ec59582263e3e56",
+  "preflight_sha256": "118a3f9db747d6c96455ffcdb6f08b8219336771659c36794cebb358ee37fe16",
+  "case_sequence": [
+    "jacobi_M_eta1em06",
+    "jacobi_M_eta1em08",
+    "jacobi_R32_eta1em06",
+    "jacobi_R32_eta1em08",
+    "jacobi_R64_eta1em06",
+    "jacobi_R64_eta1em08",
+    "strength6_M_eta1em06",
+    "strength6_M_eta1em08",
+    "strength6_R32_eta1em06",
+    "strength6_R32_eta1em08",
+    "strength6_R64_eta1em06",
+    "strength6_R64_eta1em08"
+  ],
+  "case_timeout_seconds": 120,
+  "batch_timeout_seconds": 900,
+  "maxiter": 500,
+  "thread_environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "cases": [
+    {
+      "name": "jacobi_M_eta1em06",
+      "preconditioner": "jacobi",
+      "policy": "M",
+      "target": 1e-06,
+      "exit_code": 1,
+      "status": "MAINTAINED_CANDIDATE_TRUE_CHECK_FAIL",
+      "result_sha256": "d909ce032dbb302e31be16d3a4913d90152de5f6656bf8e10aeb6139e2d7ff80"
+    },
+    {
+      "name": "jacobi_M_eta1em08",
+      "preconditioner": "jacobi",
+      "policy": "M",
+      "target": 1e-08,
+      "exit_code": 1,
+      "status": "MAINTAINED_CANDIDATE_TRUE_CHECK_FAIL",
+      "result_sha256": "76132918fa7182ba097574258cad9d738096b7d19634a1f4f7487e7a3c25118f"
+    },
+    {
+      "name": "jacobi_R32_eta1em06",
+      "preconditioner": "jacobi",
+      "policy": "R32",
+      "target": 1e-06,
+      "exit_code": 0,
+      "status": "VERIFIED_JOINT_NUMERICAL_TARGET",
+      "result_sha256": "edc5804fb38fdd3dcae070c0932fb0ede8a552fcd3cdda8fa8b0329bdecce286"
+    },
+    {
+      "name": "jacobi_R32_eta1em08",
+      "preconditioner": "jacobi",
+      "policy": "R32",
+      "target": 1e-08,
+      "exit_code": 1,
+      "status": "ITERATION_CAP",
+      "result_sha256": "a66193d0742dab0a17f7199fce2a8561c703183426df4915c56b95d4bbbcd421"
+    },
+    {
+      "name": "jacobi_R64_eta1em06",
+      "preconditioner": "jacobi",
+      "policy": "R64",
+      "target": 1e-06,
+      "exit_code": 0,
+      "status": "VERIFIED_JOINT_NUMERICAL_TARGET",
+      "result_sha256": "642c0406c7470192c48db4d413921488789b05e1a496f6eb50211eb807926015"
+    },
+    {
+      "name": "jacobi_R64_eta1em08",
+      "preconditioner": "jacobi",
+      "policy": "R64",
+      "target": 1e-08,
+      "exit_code": 1,
+      "status": "ITERATION_CAP",
+      "result_sha256": "b321f79e4660d24493895d79ebf53aefcac46ec39dc028f42ba668360dba3ff2"
+    },
+    {
+      "name": "strength6_M_eta1em06",
+      "preconditioner": "strength6",
+      "policy": "M",
+      "target": 1e-06,
+      "exit_code": 1,
+      "status": "MAINTAINED_CANDIDATE_TRUE_CHECK_FAIL",
+      "result_sha256": "bbff90a05240caf9807b01fce8e8c3c939c27a88555f846a28adce0836c7d12e"
+    },
+    {
+      "name": "strength6_M_eta1em08",
+      "preconditioner": "strength6",
+      "policy": "M",
+      "target": 1e-08,
+      "exit_code": 1,
+      "status": "MAINTAINED_CANDIDATE_TRUE_CHECK_FAIL",
+      "result_sha256": "95ae9da21a9e3ccf8e8e91df1e36b0d33cebbfa327c87e2fa74adef34fe4b2df"
+    },
+    {
+      "name": "strength6_R32_eta1em06",
+      "preconditioner": "strength6",
+      "policy": "R32",
+      "target": 1e-06,
+      "exit_code": 0,
+      "status": "VERIFIED_JOINT_NUMERICAL_TARGET",
+      "result_sha256": "88f5e4fbe55491e86c78e66b78216a91978e5aca18e88247ed5662bed0aef93c"
+    },
+    {
+      "name": "strength6_R32_eta1em08",
+      "preconditioner": "strength6",
+      "policy": "R32",
+      "target": 1e-08,
+      "exit_code": 1,
+      "status": "ITERATION_CAP",
+      "result_sha256": "7c561f0e0110c97099d7e6318cc9afeb661f02c126f3a4a2ddcedba6aeea11c8"
+    },
+    {
+      "name": "strength6_R64_eta1em06",
+      "preconditioner": "strength6",
+      "policy": "R64",
+      "target": 1e-06,
+      "exit_code": 0,
+      "status": "VERIFIED_JOINT_NUMERICAL_TARGET",
+      "result_sha256": "a5ddd1575d7378602b81b48cd466b5063da6dc13096d75a8c258fc4920170343"
+    },
+    {
+      "name": "strength6_R64_eta1em08",
+      "preconditioner": "strength6",
+      "policy": "R64",
+      "target": 1e-08,
+      "exit_code": 1,
+      "status": "ITERATION_CAP",
+      "result_sha256": "1bf70dbe70ba5718c717b566c1e2d6a26aaca6fe247e7baa0714966edc09f812"
+    }
+  ],
+  "host_elapsed_seconds": 19.769353800002136
+}

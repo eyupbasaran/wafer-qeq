@@ -1,0 +1,2711 @@
+# Practical Cerebras SDK + CSL project roadmap
+
+I would treat this as a **lab course you build for yourself**. Every project should teach one hardware/programming idea, produce a small working artifact, and end with a CPU reference comparison. The goal is not just “write CSL”; it is to learn how to think in terms of **PE-local memory, routes, colors, wavelets, host orchestration, and simulator-first debugging**.
+
+I’ll assume your target is **Cerebras SDK 2.10.0 / WSE-3**, because the official SDK release notes list SDK 2.10.0 as released on **15 March 2026**, aligned with Cerebras ML Software 2.10 and WSC appliance support. Some older examples or tutorials may still default to WSE-2 unless you pass the correct architecture flag. ([Cerebras SDK][1])
+
+---
+
+# 1. Mental model before setup
+
+Cerebras SDK development has two pieces:
+
+| Piece           | Language |           Runs where | Purpose                                                                                 |
+| --------------- | -------: | -------------------: | --------------------------------------------------------------------------------------- |
+| **Host code**   |   Python |      CPU / user node | Generate data, compile/load program, copy/stream data, launch kernels, validate outputs |
+| **Device code** |      CSL | WSE PEs or simulator | PE-local computation, routing, tasks, wavelet handling, DSD operations                  |
+
+The official conceptual docs describe the WSE as a wafer-scale accelerator made of many independent processing elements in a 2D mesh. Each PE has its own memory, program counter, executable code, router, and compute engine; neighboring PEs communicate using 32-bit wavelets traveling on virtual channels called colors. ([Cerebras SDK][2])
+
+So your learning projects should never look like normal C programs at first. They should look like:
+
+```text
+host Python:
+  create input
+  compute CPU reference
+  compile / load CSL program
+  copy or stream input to PEs
+  launch device function
+  copy or stream output back
+  compare against CPU reference
+
+device CSL:
+  define local arrays
+  define tasks/functions
+  configure routes/colors/queues
+  compute on PE-local memory
+  optionally communicate with neighboring PEs
+```
+
+---
+
+# 2. Setup path A: local simulator-first environment
+
+This is the path you should start with even if you eventually get access to real hardware. Local simulator work is where you will learn most of the language and debugging workflow.
+
+## 2.1 Requirements
+
+You need:
+
+| Requirement                         | Why                                                                |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| Linux x86_64 machine, VM, or server | Primary SDK container workflow                                     |
+| Apptainer or SingularityCE          | The SDK is distributed as a Singularity container                  |
+| Bash                                | SDK wrapper scripts assume it                                      |
+| Overlay filesystem support          | Required by container workflow                                     |
+| Enough disk space                   | SDK container plus examples and simulator traces can be several GB |
+
+The official install page says the SDK local setup uses a Singularity container and requires Apptainer or SingularityCE, overlay filesystem support, and Bash. ([Cerebras SDK][3])
+
+For Apple Silicon, the official docs describe a Lima VM path using Rosetta or QEMU, but for serious work I would still prefer Linux/x86 if you have access to a lab server, cloud x86 VM, or workstation. ([Cerebras SDK][3])
+
+## 2.2 Request SDK access
+
+Request the SDK container from Cerebras. The official installation guide says the download contains a tarball named like:
+
+```text
+Cerebras-SDK-2.10.0-{build_id}.tar.gz
+```
+
+plus a checksum file. ([Cerebras SDK][3])
+
+Once downloaded, keep the original tarball somewhere stable:
+
+```bash
+mkdir -p ~/software/cerebras/downloads
+mkdir -p ~/software/cerebras/sdk
+```
+
+Recommended layout:
+
+```text
+~/software/cerebras/
+  downloads/
+    Cerebras-SDK-2.10.0-<build_id>.tar.gz
+    sha256sum.txt
+  sdk/
+    cs_sdk/
+```
+
+## 2.3 Verify and extract
+
+Use absolute paths. Replace placeholders with the real build ID.
+
+```bash
+cd ~/software/cerebras/downloads
+sha256sum --check sha256sum.txt
+```
+
+Then:
+
+```bash
+export SDK_INSTALL_LOCATION=$HOME/software/cerebras/sdk
+export SDK_INSTALL_PATH=$SDK_INSTALL_LOCATION/cs_sdk
+export SDK_TAR_PATH=$HOME/software/cerebras/downloads/Cerebras-SDK-2.10.0-<build_id>.tar.gz
+
+mkdir -p "$SDK_INSTALL_PATH"
+tar -C "$SDK_INSTALL_PATH" -xvf "$SDK_TAR_PATH"
+```
+
+After extraction, the official docs say the SDK directory should contain tools such as `cslc`, `cs_python`, `csdb`, `cs_readelf`, `sdk_debug_shell`, the SDK container image, and the `csl-extras` archive with examples and extras. ([Cerebras SDK][3])
+
+## 2.4 Put SDK tools on PATH
+
+```bash
+export PATH=$SDK_INSTALL_PATH:$PATH
+echo "export PATH=$SDK_INSTALL_PATH:\$PATH" >> ~/.bashrc
+```
+
+Verify:
+
+```bash
+which cslc
+which cs_python
+which csdb
+which sdk_debug_shell
+which cs_readelf
+
+cslc --help | head
+cs_python -c "import sys; print(sys.version)"
+```
+
+## 2.5 Extract examples and run smoke test
+
+```bash
+cd "$SDK_INSTALL_PATH"
+tar -xzvf csl-extras-<build_id>.tar.gz
+sdk_debug_shell smoke csl-extras-<build_id>
+```
+
+A successful smoke test should end with:
+
+```text
+SUCCESS!
+PASSED
+SMOKE CHECK COMPLETED SUCCESSFULLY
+```
+
+That success condition is documented in the official install guide. ([Cerebras SDK][3])
+
+For quicker smoke tests, you can suppress simulator traces:
+
+```bash
+export SINGULARITYENV_CSL_SUPPRESS_SIMFAB_TRACE=1
+sdk_debug_shell smoke csl-extras-<build_id>
+unset SINGULARITYENV_CSL_SUPPRESS_SIMFAB_TRACE
+```
+
+Do **not** suppress traces for experiments where you want to use the GUI visualizer. The official docs say this variable skips `simfab_traces`, which the SDK GUI uses. ([Cerebras SDK][3])
+
+## 2.6 Verify the GUI visualizer
+
+Run one provided benchmark:
+
+```bash
+cd "$SDK_INSTALL_PATH/csl-extras-<build_id>/csl_examples/benchmarks/gemm_collectives_2d"
+./commands.sh
+sdk_debug_shell visualize
+```
+
+The visualizer prints a local URL. Open it in your browser. The install guide uses `gemm_collectives_2d` as the GUI verification example and says `sdk_debug_shell visualize` launches the SDK GUI. ([Cerebras SDK][3])
+
+## 2.7 Clone the example repository separately
+
+Even though examples come in `csl-extras`, keep a Git clone for browsing and diffs:
+
+```bash
+mkdir -p ~/code/vendor
+cd ~/code/vendor
+git clone https://github.com/Cerebras/sdk-examples.git
+cd sdk-examples
+git checkout rel-sdk-2.10.0
+```
+
+The GitHub repository states that examples are complete, self-contained programs that can be compiled with the CSL compiler and run on the fabric simulator or Cerebras hardware. It also says each SDK release has a corresponding tag, such as `rel-sdk-2.10.0`, and that full backward compatibility is not guaranteed. ([GitHub][4])
+
+## 2.8 Create your personal lab repository
+
+```bash
+mkdir -p ~/code/cerebras-lab
+cd ~/code/cerebras-lab
+git init
+
+mkdir -p \
+  notes \
+  scripts \
+  templates \
+  references \
+  experiments \
+  c_reference \
+  python_reference \
+  results
+```
+
+Recommended structure:
+
+```text
+cerebras-lab/
+  README.md
+  notes/
+    setup.md
+    hardware-model.md
+    csl-language.md
+    runtime.md
+    routing.md
+    dsd.md
+    debugging.md
+    c-porting.md
+
+  templates/
+    minimal_single_pe/
+      layout.csl
+      pe.csl
+      run.py
+      commands.sh
+      README.md
+
+  experiments/
+    001_smoke_rebuild/
+    002_single_pe_constant/
+    003_copy_roundtrip/
+    ...
+
+  c_reference/
+    saxpy.c
+    reduction.c
+    stencil1d.c
+    stencil2d.c
+
+  python_reference/
+    saxpy.py
+    stencil2d.py
+
+  results/
+    benchmark_notes.md
+```
+
+Every experiment should have this exact shape:
+
+```text
+experiment_name/
+  README.md
+  layout.csl
+  pe.csl
+  run.py
+  commands.sh
+  expected.py        # optional
+  notes.md
+  results/
+```
+
+For multi-file projects:
+
+```text
+experiment_name/
+  layout.csl
+  pe.csl
+  sender.csl
+  receiver.csl
+  common.csl
+  run.py
+  commands.sh
+  README.md
+```
+
+## 2.9 Your standard `commands.sh`
+
+Use this as the starting pattern:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+rm -rf out simfab_traces sim.log
+
+cslc ./layout.csl \
+  --arch=wse3 \
+  --fabric-dims=8,3 \
+  --fabric-offsets=4,1 \
+  --memcpy \
+  --channels=1 \
+  -o out \
+  --out-routes
+
+cs_python run.py --name out
+```
+
+Why these flags matter:
+
+| Flag                   | Purpose                                                          |
+| ---------------------- | ---------------------------------------------------------------- |
+| `--arch=wse3`          | Compile for WSE-3 instead of defaulting to WSE-2                 |
+| `--fabric-dims=W,H`    | Simulator fabric bounding box or real hardware fabric dimensions |
+| `--fabric-offsets=X,Y` | Where your program rectangle starts on the fabric                |
+| `--memcpy`             | Adds host-device transfer and launch infrastructure              |
+| `--channels=N`         | Number of host I/O channels                                      |
+| `--out-routes`         | Prints per-PE routing information for debugging                  |
+
+The compiler docs list these exact compiler concepts and note that `--arch` accepts `wse2` or `wse3`, `--memcpy` enables host-device data transfer and host-side function launches, and `--channels` must be used with memcpy. ([Cerebras SDK][5])
+
+For small simulator projects, keep dimensions small. Do not simulate giant rectangles while learning.
+
+---
+
+# 3. Setup path B: connecting to real CS hardware directly
+
+This only applies if a university lab, company, or cluster admin gives you direct system access. You cannot just “connect to Cerebras” over the public internet for CSL hardware runs.
+
+Ask the admin for:
+
+| Needed item                    | Why                                                              |
+| ------------------------------ | ---------------------------------------------------------------- |
+| `cmaddr` in `IP:port` form     | Host runtime address for the CS system                           |
+| Target architecture            | Usually `wse3`, but confirm                                      |
+| Actual fabric dimensions       | Hardware compile must match real system dimensions               |
+| Allowed SDK version            | Must match environment                                           |
+| Job policy                     | Whether direct runs are allowed or must go through WSC appliance |
+| Safe fabric offsets            | Where user programs should be placed                             |
+| I/O channel guidance           | Usually start small; scale later                                 |
+| Whether traces/logs are stored | For debugging and quota management                               |
+
+For direct hardware mode, the official code-sample docs say simulator `--fabric-dims` can be any bounding box large enough for your program, but hardware `--fabric-dims` must match the actual Cerebras system. They also show passing the Cerebras system address to `SdkRuntime` through `cmaddr`. ([Cerebras SDK][6])
+
+A direct hardware run script typically keeps the same host code but adds `--cmaddr`:
+
+```bash
+cslc ./layout.csl \
+  --arch=wse3 \
+  --fabric-dims=<REAL_W>,<REAL_H> \
+  --fabric-offsets=<SAFE_X>,<SAFE_Y> \
+  --memcpy \
+  --channels=1 \
+  -o out
+
+cs_python run.py --name out --cmaddr <IP:PORT>
+```
+
+In host Python, the usual simulator/direct-hardware pattern is:
+
+```python
+runner = SdkRuntime(args.name, cmaddr=args.cmaddr)
+runner.load()
+runner.run()
+
+# h2d, launch, d2h here
+
+runner.stop()
+```
+
+The `SdkRuntime` docs describe it as the Python API used to load/run kernels, copy data between host and device, and manage execution on the WSE or simulator. They also say the constructor requires a CM IP address and port for WSE runs. ([Cerebras SDK][7])
+
+---
+
+# 4. Setup path C: WSC appliance mode
+
+This is the more likely real-hardware workflow at a research site.
+
+A Cerebras Wafer-Scale Cluster appliance includes one or more CS systems plus CPU nodes, memory servers, and interconnects. The official appliance docs say SDK 2.10 is supported on WSC appliances running Cerebras ML Software 2.10, and that SDK jobs on WSC are compile jobs and run jobs. They also note an SDK limitation: unlike ML jobs, SDK jobs currently use a single worker node and CS system. ([Cerebras SDK][8])
+
+## 4.1 User-node Python environment
+
+On the user node:
+
+```bash
+python3.8 -m venv sdk_venv
+source sdk_venv/bin/activate
+
+pip install --upgrade pip
+pip install cerebras_appliance==2.10.0
+pip install cerebras_sdk==2.10.0
+```
+
+Those package names and version pins are the official appliance setup for SDK 2.10. ([Cerebras SDK][8])
+
+## 4.2 Appliance compile script
+
+Create `compile_appliance.py`:
+
+```python
+import json
+from cerebras.sdk.client import SdkCompiler
+
+with SdkCompiler(disable_version_check=True) as compiler:
+    artifact_path = compiler.compile(
+        ".",
+        "layout.csl",
+        "--arch=wse3 --fabric-dims=<REAL_W>,<REAL_H> "
+        "--fabric-offsets=<SAFE_X>,<SAFE_Y> "
+        "--memcpy --channels=1 -o out",
+        ".",
+    )
+
+with open("artifact_path.json", "w", encoding="utf8") as f:
+    json.dump({"artifact_path": artifact_path}, f)
+```
+
+The appliance docs show `SdkCompiler.compile` taking the CSL code directory, top-level layout file, compiler arguments, and output path, then returning an artifact path that is saved for the run step. ([Cerebras SDK][8])
+
+## 4.3 Appliance run through `SdkLauncher`
+
+Create `run_appliance.py`:
+
+```python
+import json
+from cerebras.sdk.client import SdkLauncher
+
+with open("artifact_path.json", "r", encoding="utf8") as f:
+    artifact_path = json.load(f)["artifact_path"]
+
+with SdkLauncher(
+    artifact_path,
+    simulator=False,
+    disable_version_check=True,
+) as launcher:
+    response = launcher.run("cs_python run.py --name out --cmaddr %CMADDR%")
+    print(response)
+
+    # Optional: retrieve logs generated by the run.
+    # launcher.download_artifact("sim.log", "./results/sim.log")
+```
+
+The current appliance docs recommend `SdkLauncher` for wrapping a normal SDK host Python script, show the `%CMADDR%` template string for system address injection, and say the older appliance `SdkRuntime` bindings are deprecated. ([Cerebras SDK][8])
+
+For appliance simulator testing on the worker node, use:
+
+```python
+with SdkLauncher(artifact_path, simulator=True, disable_version_check=True) as launcher:
+    response = launcher.run("cs_python run.py --name out")
+```
+
+For actual CS hardware, set:
+
+```python
+simulator=False
+```
+
+---
+
+# 5. Debugging setup you should use from the first project
+
+Do not postpone debugging tools until something breaks. Build them into every experiment.
+
+The official debugging guide lists the main tools as `csdb`, `sdk_debug_shell visualize`, `sim.log`, and the `<simprint>` library for simulator-side printf-style debugging. ([Cerebras SDK][9])
+
+## 5.1 Always save these artifacts
+
+After every interesting run, save:
+
+```text
+out/
+sim.log
+simfab_traces/
+commands.sh
+run output
+README notes
+```
+
+Use:
+
+```bash
+mkdir -p results/run_001
+cp -r out results/run_001/out
+cp -r simfab_traces results/run_001/simfab_traces 2>/dev/null || true
+cp sim.log results/run_001/sim.log 2>/dev/null || true
+cp commands.sh results/run_001/
+```
+
+## 5.2 Use `--out-routes`
+
+Add it whenever you are learning routes:
+
+```bash
+cslc ./layout.csl ... --out-routes
+```
+
+The compiler docs describe `--out-routes` as an option that prints per-PE color and routing information during compilation. ([Cerebras SDK][5])
+
+## 5.3 Use `simprint` sparingly
+
+Use it for:
+
+* PE coordinate printing.
+* Task activation confirmation.
+* Wavelet arrival values.
+* Sentinel arrival.
+* Local memory sanity checks.
+
+Do **not** put `simprint` inside massive loops after you scale up.
+
+## 5.4 Debug checklist
+
+When a project fails, check in this order:
+
+1. Did `cslc` target the right architecture?
+2. Are `--fabric-dims` and `--fabric-offsets` large enough?
+3. Did you pass `--memcpy --channels=N`?
+4. Did you export the symbols you use from Python?
+5. Does host dtype match device type?
+6. Did you use `ROW_MAJOR` vs `COL_MAJOR` correctly?
+7. Are PE coordinates correct?
+8. Are routes correct?
+9. For WSE-3, did you initialize input queues correctly?
+10. Did the task actually activate?
+11. Did a sentinel arrive?
+12. Did the program hang waiting for a wavelet that never arrives?
+
+---
+
+# 6. The experiment contract
+
+Every project below should be done with this contract.
+
+## 6.1 Each project must have a README
+
+Use this template:
+
+````markdown
+# Experiment N: name
+
+## Goal
+
+## Cerebras concepts
+- ...
+
+## CPU reference
+Describe Python/C reference.
+
+## Device mapping
+PE rectangle:
+Local memory per PE:
+Routes/colors:
+Tasks/functions:
+Host transfer mode:
+
+## Build/run
+```bash
+./commands.sh
+````
+
+## Validation
+
+Expected output:
+Tolerance:
+Random seeds:
+
+## Bugs encountered
+
+## What I learned
+
+## Next extension
+
+````
+
+## 6.2 Each project must have a CPU reference
+
+Even tiny projects should compare against Python or C.
+
+For numeric projects:
+
+```python
+np.testing.assert_allclose(result, expected, rtol=1e-5, atol=1e-5)
+````
+
+For integer projects:
+
+```python
+np.testing.assert_array_equal(result, expected)
+```
+
+## 6.3 Each project should be tiny first
+
+Use tiny sizes like:
+
+```text
+N = 4
+N = 8
+matrix = 4x4
+PE grid = 1x1
+PE grid = 2x1
+PE grid = 2x2
+```
+
+Only scale after correctness.
+
+---
+
+# 7. Project sequence overview
+
+The official SDK examples already provide GEMV tutorials, topic tutorials, pipeline tutorials, SdkLayout tutorials, and benchmarks including GEMV, GEMM, stencil, bandwidth, SpMV, power method, conjugate gradient, FFT, and Game of Life. ([Cerebras SDK][10])
+
+Your personal projects should mirror those examples, but in smaller, more controlled steps:
+
+| Stage             | Projects | Main skill                              |
+| ----------------- | -------- | --------------------------------------- |
+| Foundation        | 0–4      | Install, compile, launch, copy memory   |
+| Single-PE compute | 5–8      | CSL syntax, functions, arrays, DSDs     |
+| Dataflow          | 9–12     | Tasks, colors, wavelets, sentinels      |
+| Multi-PE          | 13–17    | Layout, routing, neighbor communication |
+| C porting         | 18–23    | Translate C kernels into PE mappings    |
+| Performance/debug | 24–27    | Channels, traces, timing, scaling       |
+| Capstone          | 28       | 2D heat/Jacobi mini-application         |
+
+---
+
+# 8. Foundation projects
+
+## Project 0 — Rebuild one official example unchanged
+
+### Goal
+
+Prove your environment works and learn the anatomy of an SDK example.
+
+### Use
+
+Start with:
+
+```text
+tutorials/gemv-01-complete-program
+```
+
+The code-sample docs show this example being compiled with `cslc ./layout.csl ... --memcpy --channels 1` and run with `cs_python run.py --name out`. ([Cerebras SDK][6])
+
+### What to do
+
+Copy the official example into your lab:
+
+```bash
+mkdir -p ~/code/cerebras-lab/experiments/000_official_gemv01
+cp -r $SDK_INSTALL_PATH/csl-extras-<build_id>/csl_examples/tutorials/gemv-01-complete-program/* \
+  ~/code/cerebras-lab/experiments/000_official_gemv01/
+cd ~/code/cerebras-lab/experiments/000_official_gemv01
+./commands.sh
+```
+
+### Deliverable
+
+Your README should answer:
+
+* Which file is the layout file?
+* Which file is the PE code?
+* Which Python file drives the run?
+* Where is the expected result computed?
+* Which symbol is copied back?
+* Which compile flags are used?
+* What does `out/` contain?
+* What happens if you delete `--memcpy`?
+* What happens if you change `--channels 1` to `--channels 2`?
+
+### Completion condition
+
+You can run it, get `SUCCESS!`, and explain every file.
+
+---
+
+## Project 1 — Minimal single-PE constant writer
+
+### Goal
+
+Write the smallest useful CSL program yourself.
+
+### Concepts
+
+* One PE.
+* One exported symbol.
+* One host-callable function.
+* Host launches device function.
+* Host copies result back.
+
+The host runtime docs say `SdkRuntime.launch()` triggers a host-callable function exported by the kernel, and that `memcpy_d2h` copies device data back to host. ([Cerebras SDK][7])
+
+### Device behavior
+
+On the PE:
+
+```text
+var result[1] = 0
+host launches set_value()
+set_value writes result[0] = 42
+host copies result back
+```
+
+### Files
+
+```text
+001_single_pe_constant/
+  layout.csl
+  pe.csl
+  run.py
+  commands.sh
+  README.md
+```
+
+### Implementation outline
+
+`layout.csl`:
+
+* Import memcpy params.
+* Set rectangle to `1,1`.
+* Assign `pe.csl` to PE `(0,0)`.
+* Export symbol name `result`.
+* Export function name `set_value`.
+
+`pe.csl`:
+
+* Import `<memcpy/memcpy>`.
+* Define `result`.
+* Export pointer to `result`.
+* Define `fn set_value() void`.
+* Export `set_value`.
+
+`run.py`:
+
+* Instantiate `SdkRuntime`.
+* `load()`.
+* `run()`.
+* `launch("set_value")`.
+* `get_id("result")`.
+* `memcpy_d2h`.
+* Assert result equals 42.
+* `stop()`.
+
+### Extensions
+
+* Change constant to `3.14f`.
+* Add a second function `clear()`.
+* Launch `clear()`, then `set_value()`.
+* Add a function argument: `set_value(x: f32)`.
+
+### Bugs to intentionally cause
+
+* Forget to export the symbol.
+* Use wrong dtype on host.
+* Copy too many elements.
+* Remove `runner.run()` and observe behavior.
+
+---
+
+## Project 2 — Host-to-device / device-to-host round trip
+
+### Goal
+
+Learn copy mode thoroughly.
+
+### Concepts
+
+* `memcpy_h2d`.
+* `memcpy_d2h`.
+* `MemcpyDataType`.
+* `MemcpyOrder`.
+* Exported device array.
+* Host/device dtype matching.
+
+The tensor streaming docs distinguish copy mode from streaming mode: copy mode copies data into a given device memory location directly, while streaming mode activates wavelet-triggered handling and requires wavelet counting. ([Cerebras SDK][11])
+
+### Device behavior
+
+```text
+host creates x = [0,1,2,3]
+host copies x to PE memory
+host copies same array back
+assert equal
+```
+
+No device compute yet.
+
+### Deliverable
+
+A working roundtrip for:
+
+* `float32`
+* `uint32`
+* optional `float16` container view later
+
+### Validation
+
+```python
+np.testing.assert_array_equal(x_back, x_original)
+```
+
+### Extensions
+
+* Copy 1 element.
+* Copy 4 elements.
+* Copy 16 elements.
+* Try row-major vs column-major even though it is one PE.
+* Try copying into a 2x1 PE rectangle later.
+
+### What you should learn
+
+Most early Cerebras bugs are actually host-side shape/order/dtype bugs. This project isolates those before you add device compute.
+
+---
+
+## Project 3 — Single-PE vector transform
+
+### Goal
+
+Write your first real device function.
+
+### C reference
+
+```c
+for (int i = 0; i < N; i++) {
+    y[i] = 2.0f * x[i] + 1.0f;
+}
+```
+
+### Device behavior
+
+* Host copies `x` to PE.
+* Host launches `compute()`.
+* Device writes `y`.
+* Host copies `y` back.
+* Host compares with NumPy.
+
+### Concepts
+
+* Local arrays.
+* Loops in CSL.
+* Host-callable function.
+* Compile-time parameter `N`.
+* Float32 math.
+
+### Project parameters
+
+Start with:
+
+```text
+N = 4
+```
+
+Then:
+
+```text
+N = 8
+N = 16
+N = 64
+```
+
+### Deliverable
+
+`commands.sh` should pass `N` as a compile-time parameter:
+
+```bash
+cslc ./layout.csl \
+  --arch=wse3 \
+  --fabric-dims=8,3 \
+  --fabric-offsets=4,1 \
+  --params=N:16 \
+  --memcpy \
+  --channels=1 \
+  -o out
+```
+
+The compiler docs describe `--params NAME:VALUE` as the way to set CSL `param` declarations from the command line. ([Cerebras SDK][5])
+
+### Extensions
+
+* Add `a` and `b` as host-callable function arguments.
+* Implement `y[i] = a*x[i] + b`.
+* Implement in-place version: `x[i] = a*x[i] + b`.
+* Try `f16` later.
+
+---
+
+## Project 4 — Local memory budget experiment
+
+### Goal
+
+Learn that PE memory is limited and local.
+
+Cerebras’s WSE-3 blog states that each PE has its own 48 KB of memory, used by it and no other PE. ([Cerebras][12])
+
+### What to do
+
+Create several arrays:
+
+```text
+x[N]
+y[N]
+tmp[N]
+```
+
+Increase `N` until compilation or runtime constraints become obvious.
+
+Try approximate sizes:
+
+|    N |               Three `f32` arrays |
+| ---: | -------------------------------: |
+|  256 |                             3 KB |
+| 1024 |                            12 KB |
+| 2048 |                            24 KB |
+| 4096 |            48 KB just for arrays |
+| 8192 | Too large for one PE in practice |
+
+### Deliverable
+
+A table:
+
+|  N | Compiles? | Runs? | Notes |
+| -: | --------- | ----- | ----- |
+
+### What to learn
+
+* Do not map large global arrays to one PE.
+* You must partition arrays across many PEs.
+* Instruction memory and runtime structures also consume local PE memory.
+* Local tile size is a design choice, not an afterthought.
+
+---
+
+# 9. Single-PE compute projects
+
+## Project 5 — Port C SAXPY to one PE
+
+### Goal
+
+Start porting C kernels.
+
+### C kernel
+
+```c
+void saxpy(float *y, const float *x, float a, int n) {
+    for (int i = 0; i < n; i++) {
+        y[i] = a * x[i] + y[i];
+    }
+}
+```
+
+### Device mapping
+
+| C object | CSL mapping                     |
+| -------- | ------------------------------- |
+| `x`      | PE-local array                  |
+| `y`      | PE-local array                  |
+| `a`      | Host-callable function argument |
+| `n`      | Compile-time param initially    |
+| loop     | CSL loop initially              |
+
+### Deliverable
+
+* C reference implementation.
+* Python reference implementation.
+* CSL implementation.
+* Randomized test with fixed seed.
+
+### Validation
+
+Use:
+
+```python
+rng = np.random.default_rng(0)
+x = rng.normal(size=N).astype(np.float32)
+y = rng.normal(size=N).astype(np.float32)
+a = np.float32(1.25)
+expected = a * x + y
+```
+
+### Extensions
+
+* Make `a` a device variable copied by host.
+* Make `N` larger.
+* Make in-place and out-of-place versions.
+* Later, rewrite with DSD operations.
+
+---
+
+## Project 6 — Memory DSD vector operation
+
+### Goal
+
+Learn DSD thinking.
+
+Data Structure Descriptors, or DSDs, are compact descriptions of memory chunks or fabric wavelet sequences. The SDK docs describe them as a way to express repeated operations with hardware-supported DSD operations. ([Cerebras SDK][10])
+
+### Task
+
+Reimplement Project 5 using memory DSDs where possible.
+
+### Concepts
+
+* `mem1d_dsd`.
+* DSD source and destination.
+* DSD operations.
+* Replacing scalar loops with structured memory operations.
+
+### Deliverable
+
+Two implementations in the same experiment:
+
+```text
+compute_loop()
+compute_dsd()
+```
+
+Host Python should run both and compare:
+
+```python
+np.testing.assert_allclose(y_loop, y_expected)
+np.testing.assert_allclose(y_dsd, y_expected)
+```
+
+### What to record
+
+|  N | Loop cycles | DSD cycles | Notes |
+| -: | ----------: | ---------: | ----- |
+
+Do not worry if your first measurement method is crude. The point is to start thinking about “one repeated operation” instead of “one scalar loop.”
+
+---
+
+## Project 7 — Single-PE map: nonlinear function
+
+### Goal
+
+Learn math/library use and floating-point validation.
+
+### Kernel
+
+```c
+for (int i = 0; i < N; i++) {
+    y[i] = x[i] * x[i] + 0.5f * x[i];
+}
+```
+
+Then:
+
+```c
+y[i] = sqrtf(x[i]);
+```
+
+### Concepts
+
+* CSL math library.
+* Floating-point tolerances.
+* Input constraints.
+* Debugging numerical differences.
+
+### Deliverable
+
+* Polynomial version.
+* `sqrt` version.
+* Test on positive random inputs.
+* Compare to NumPy with tolerances.
+
+### Extensions
+
+* Try `f16`.
+* Try `bf16` or `cb16` later, using the compiler’s `--fp16-format` option. The compiler docs list `f16`, `cb16`, and `bf16` as selectable 16-bit formats. ([Cerebras SDK][5])
+
+---
+
+## Project 8 — Mini timer / cycle counter experiment
+
+### Goal
+
+Start measuring.
+
+### Task
+
+Add timing around:
+
+* Empty kernel launch.
+* Single-PE scalar loop.
+* Single-PE DSD operation.
+* Host-to-device copy.
+* Device-to-host copy.
+
+### Concepts
+
+* Separating transfer time from compute time.
+* Understanding simulator vs hardware measurements.
+* Recording reproducible results.
+
+### Deliverable
+
+`results.md`:
+
+```markdown
+## N=16
+h2d:
+compute:
+d2h:
+
+## N=256
+...
+```
+
+### Warning
+
+Simulator timing is useful for debugging and rough comparisons, but final performance needs hardware. Treat simulator timing as a learning tool, not a publication-quality benchmark.
+
+---
+
+# 10. Dataflow and task projects
+
+## Project 9 — First wavelet-triggered data task
+
+### Goal
+
+Understand tasks, colors, and wavelet arrival.
+
+The conceptual docs say CSL tasks cannot be called directly; they are activated by hardware. Data tasks are triggered by wavelet arrival, while local tasks can be activated explicitly. For WSE-3, data task IDs are created from input queues associated with colors. ([Cerebras SDK][2])
+
+### Device behavior
+
+```text
+host streams one value
+PE data task receives wavelet
+PE stores it in result[0]
+host copies result back
+```
+
+### Concepts
+
+* Color.
+* Data task.
+* WSE-3 input queue.
+* `@bind_data_task`.
+* `@initialize_queue`.
+* Wavelet argument to task.
+
+### Deliverable
+
+A single-PE program where input `7.0` causes output `7.0`.
+
+### Extensions
+
+* Receive two values and sum them.
+* Receive value and square it.
+* Print received value using `simprint`.
+
+### Common bug
+
+On WSE-3, forgetting to initialize the input queue for the color will break the expected task activation path. The conceptual docs explicitly distinguish WSE-2 color-based task IDs from WSE-3 input-queue-based task IDs. ([Cerebras SDK][2])
+
+---
+
+## Project 10 — Stream sum with sentinel
+
+### Goal
+
+Learn how to detect the end of a stream.
+
+### Device behavior
+
+```text
+host streams values: [1, 2, 3, 4]
+host streams sentinel
+PE accumulates sum
+sentinel triggers finalization
+host reads sum = 10
+```
+
+### Concepts
+
+* Wavelet counting.
+* Sentinel.
+* Data task for values.
+* Final task for completion.
+* Blocking/unblocking or explicit activation.
+
+The SDK topic examples include sentinels, streaming wavelet data, wavelet-triggered tasks, and simprint debugging examples. ([Cerebras SDK][10])
+
+### Deliverable
+
+A working stream sum for:
+
+```text
+N = 1
+N = 4
+N = 17
+```
+
+### README questions
+
+* How does the PE know all data arrived?
+* What color does data use?
+* What color does sentinel use?
+* Which task receives normal data?
+* Which task handles finalization?
+* What happens if the sentinel is missing?
+
+### Extensions
+
+* Use one color for data and another for sentinel.
+* Use sentinel value encoded in data.
+* Count values instead of using sentinel.
+
+---
+
+## Project 11 — Local task ordering experiment
+
+### Goal
+
+Understand task activation and ordering.
+
+The conceptual docs describe local tasks, `@activate`, blocking, and unblocking. A blocked task can be activated but will not run until unblocked. ([Cerebras SDK][2])
+
+### Device behavior
+
+Create three tasks:
+
+```text
+receive_task(data):
+  store data
+  activate task_a
+  activate task_b
+
+task_a:
+  result += 1
+  unblock task_b
+
+task_b:
+  result *= 2
+```
+
+Run with and without blocking to see the difference.
+
+### Deliverable
+
+Two variants:
+
+| Variant                      | Expected behavior                          |
+| ---------------------------- | ------------------------------------------ |
+| No blocking                  | Execution order may not be what you assume |
+| Explicit blocking/unblocking | Deterministic order                        |
+
+### What to learn
+
+Never assume task order unless you enforce it.
+
+---
+
+## Project 12 — FIFO buffering experiment
+
+### Goal
+
+Learn buffering for streams.
+
+### Task
+
+Receive a stream of values faster than your task consumes them, then introduce a FIFO.
+
+### Concepts
+
+* FIFO DSD.
+* Input buffering.
+* Stalls.
+* Stream processing.
+
+The official topic tutorials include a FIFO tutorial for buffering PE input/output with a FIFO DSD, and the pipeline tutorials include FIFO-based streaming examples. ([Cerebras SDK][10])
+
+### Deliverable
+
+Implement:
+
+```text
+without FIFO
+with FIFO
+```
+
+Compare behavior and logs.
+
+### Extension
+
+Try deliberately too-small FIFO size and observe failure/stall behavior.
+
+---
+
+# 11. Multi-PE layout and routing projects
+
+## Project 13 — Two-PE send/receive
+
+### Goal
+
+Your first manually routed inter-PE program.
+
+The conceptual docs show a two-PE layout where one PE receives from `RAMP` and transmits east, and the second PE receives from west and transmits to `RAMP`. ([Cerebras SDK][2])
+
+### Device behavior
+
+```text
+PE(0,0): starts with value 5, sends east
+PE(1,0): receives value, adds 1, stores result
+host reads result from PE(1,0)
+```
+
+### Layout
+
+```text
+[ PE0 ] ---> [ PE1 ]
+```
+
+### Concepts
+
+* `@set_rectangle(2,1)`.
+* Different code per tile.
+* `@set_tile_code`.
+* `@set_color_config`.
+* `RAMP`, `EAST`, `WEST`.
+* Sending wavelets to neighbor.
+
+### Deliverable
+
+* A diagram in README.
+* Route table.
+* `--out-routes` output pasted into notes.
+* Host validation.
+
+### Extensions
+
+* Reverse direction.
+* Use same PE code on both PEs with coordinate params.
+* Add a second color and send two independent values.
+
+---
+
+## Project 14 — PE row pipeline
+
+### Goal
+
+Learn dataflow through multiple PEs.
+
+### Device behavior
+
+```text
+host sends x to PE0
+PE0: x += 1, send east
+PE1: x *= 2, send east
+PE2: x -= 3, send east
+PE3: output x
+```
+
+Expected:
+
+```text
+out = ((x + 1) * 2) - 3
+```
+
+### Layout
+
+```text
+host -> PE0 -> PE1 -> PE2 -> PE3 -> host
+```
+
+### Concepts
+
+* Pipeline stages.
+* Route continuity.
+* Wavelet-triggered tasks.
+* Single-value streaming.
+
+### Deliverable
+
+Run for:
+
+```text
+x = 0
+x = 1
+x = 5
+x = random values
+```
+
+### Extensions
+
+* Make all PEs run same code but different operation based on coordinate.
+* Add a sentinel.
+* Stream 16 values through the pipeline.
+* Add `simprint` at each PE.
+
+---
+
+## Project 15 — Distributed vector add across a PE row
+
+### Goal
+
+Partition an array across PEs.
+
+### C reference
+
+```c
+for (int i = 0; i < N; i++) {
+    z[i] = x[i] + y[i];
+}
+```
+
+### Mapping
+
+| Concept         | Choice                       |
+| --------------- | ---------------------------- |
+| PE layout       | 4x1 row                      |
+| Elements per PE | `TILE = N / 4`               |
+| PE local memory | `x_tile`, `y_tile`, `z_tile` |
+| Communication   | None between PEs             |
+| Host transfer   | Copy mode                    |
+
+### Example
+
+```text
+N = 16
+PE0 owns indices 0..3
+PE1 owns indices 4..7
+PE2 owns indices 8..11
+PE3 owns indices 12..15
+```
+
+### Deliverable
+
+* Correct result for `N=16`.
+* Correct result for `N=64`.
+* README showing global-to-local index mapping.
+
+### Extensions
+
+* Change PE count to 2, 4, 8.
+* Make `TILE` a compile-time param.
+* Handle `N` not divisible by PE count using padding.
+* Compare row-major and column-major host transfers.
+
+---
+
+## Project 16 — Row reduction
+
+### Goal
+
+Learn distributed reduction.
+
+### C reference
+
+```c
+float sum = 0;
+for (int i = 0; i < N; i++) {
+    sum += x[i];
+}
+```
+
+### Mapping
+
+```text
+each PE computes local_sum
+PEs reduce along row to PE0 or last PE
+host reads one result
+```
+
+### Concepts
+
+* Local partial reduction.
+* Inter-PE communication.
+* Route direction.
+* Accumulation task.
+* Floating-point tolerance.
+
+### Deliverable
+
+Implement two versions:
+
+| Version    | Description                              |
+| ---------- | ---------------------------------------- |
+| Left fold  | PE3 sends to PE2, PE2 to PE1, PE1 to PE0 |
+| Right fold | PE0 sends to PE1, PE1 to PE2, PE2 to PE3 |
+
+### Validation
+
+Use random input and:
+
+```python
+np.testing.assert_allclose(result, np.sum(x), rtol=1e-5, atol=1e-5)
+```
+
+### Extensions
+
+* Sum of squares.
+* Max reduction.
+* Min reduction.
+* Pairwise/tree reduction.
+
+---
+
+## Project 17 — Dot product
+
+### Goal
+
+Combine vector partitioning and reduction.
+
+### C reference
+
+```c
+float dot = 0;
+for (int i = 0; i < N; i++) {
+    dot += x[i] * y[i];
+}
+```
+
+### Mapping
+
+```text
+each PE:
+  local_dot = sum(x_tile[i] * y_tile[i])
+
+row:
+  reduce local_dot values
+
+host:
+  read final scalar
+```
+
+### Concepts
+
+* Tile-local multiply accumulate.
+* Reduction.
+* Floating-point differences.
+* Device-local final scalar.
+
+### Deliverable
+
+* Dot product for 4 PEs.
+* Dot product for 8 PEs.
+* Compare to NumPy.
+
+### Extensions
+
+* Normalize vector: compute dot, then scale.
+* Cosine similarity: dot(x,y) / sqrt(dot(x,x)*dot(y,y)).
+* Use `f16` inputs with `f32` accumulation if supported by your design.
+
+---
+
+# 12. Memory movement and streaming projects
+
+## Project 18 — Copy mode vs streaming mode comparison
+
+### Goal
+
+Understand when to copy and when to stream.
+
+The tensor streaming docs state that memcpy infrastructure supports both streaming mode and copy mode: streaming mode requires user code to count received wavelets, while copy mode copies directly into memory without notifying the user. ([Cerebras SDK][11])
+
+### Implement same computation both ways
+
+Use:
+
+```c
+y[i] = 2*x[i] + 1
+```
+
+### Version A: copy mode
+
+```text
+host copies x into PE memory
+host launches compute()
+host copies y back
+```
+
+### Version B: streaming mode
+
+```text
+host streams x values
+data task receives each value
+PE computes y immediately
+PE streams y back or stores then outputs
+```
+
+### Deliverable
+
+README table:
+
+| Feature                    | Copy mode   | Streaming mode |
+| -------------------------- | ----------- | -------------- |
+| Easiest for arrays?        | yes         | no             |
+| Good for pipelines?        | okay        | yes            |
+| Requires wavelet counting? | no          | yes            |
+| Requires device buffer?    | usually yes | not always     |
+| Debug complexity           | lower       | higher         |
+
+### Extensions
+
+* Add sentinel to streaming version.
+* Process values as they arrive.
+* Measure host transfer behavior.
+
+---
+
+## Project 19 — I/O channel scaling experiment
+
+### Goal
+
+Learn channel count effects.
+
+The compiler docs say `--channels N` is required with `--memcpy`, has a maximum of 16, must be no larger than the program rectangle height, and performance improvements are typically minimal past 8. ([Cerebras SDK][5])
+
+### Task
+
+Use a large enough copy-mode vector project and run:
+
+```bash
+--channels=1
+--channels=2
+--channels=4
+--channels=8
+--channels=16
+```
+
+### Important
+
+Your program rectangle height must be large enough for the chosen channel count. For early tests, use a PE rectangle height of at least 8 if testing 8 channels.
+
+### Deliverable
+
+Table:
+
+| Channels | H2D time | D2H time | Total time | Notes |
+| -------: | -------: | -------: | ---------: | ----- |
+
+### Extension
+
+Repeat with different vector sizes.
+
+---
+
+## Project 20 — Row and column broadcast
+
+### Goal
+
+Learn host-to-device broadcasting patterns.
+
+### Task
+
+Start with a 4x4 PE grid.
+
+* Copy one vector across a row.
+* Copy one vector across a column.
+* Have each PE use the broadcasted data in a small computation.
+
+### Concepts
+
+* PE grid.
+* Broadcast.
+* Mapping host arrays to PE rectangles.
+* Memory layout.
+
+### Deliverable
+
+Each PE computes:
+
+```text
+out[pe_y][pe_x] = row_value[pe_x] + col_value[pe_y]
+```
+
+Host reads 4x4 output and checks:
+
+```python
+expected[y, x] = row[x] + col[y]
+```
+
+### Extension
+
+This becomes the foundation for GEMV and GEMM.
+
+---
+
+# 13. C-porting projects
+
+## Project 21 — Port C vector scale from one PE to many PEs
+
+### Goal
+
+Learn the full C-porting workflow on a simple kernel.
+
+### C kernel
+
+```c
+void scale(float *x, float a, int n) {
+    for (int i = 0; i < n; i++) {
+        x[i] *= a;
+    }
+}
+```
+
+### Porting steps
+
+1. Write standalone C reference.
+2. Write Python reference.
+3. Write single-PE CSL version.
+4. Write 4-PE CSL version.
+5. Add padding for non-divisible `N`.
+6. Compare results.
+
+### Deliverable
+
+README section:
+
+```text
+Original C loop:
+Data partition:
+Local PE arrays:
+Host transfer:
+Device function:
+Validation:
+```
+
+### What to learn
+
+This project teaches the core pattern you will reuse for most C kernels:
+
+```text
+global loop -> partitioned local loops -> host tiling/untiling
+```
+
+---
+
+## Project 22 — Port C histogram, small fixed bins
+
+### Goal
+
+Practice branch/index logic and local accumulation.
+
+### C kernel
+
+```c
+void hist(const uint32_t *x, uint32_t *bins, int n) {
+    for (int i = 0; i < n; i++) {
+        bins[x[i]]++;
+    }
+}
+```
+
+Use only:
+
+```text
+num_bins = 4
+x[i] in {0,1,2,3}
+```
+
+### Mapping
+
+Version 1:
+
+```text
+single PE owns all input
+single PE computes bins
+```
+
+Version 2:
+
+```text
+each PE computes local bins
+reduce bins across PE row
+```
+
+### Concepts
+
+* Integer arrays.
+* Local counters.
+* Multiple-output reduction.
+* Branching and indexing.
+
+### Deliverable
+
+* Correct bins for tiny deterministic input.
+* Correct bins for random input.
+* Multi-PE version.
+
+### Extensions
+
+* 8 bins.
+* 16 bins.
+* Compare memory cost.
+* Add overflow checks.
+
+### Warning
+
+There is an official known issue that the `histogram-torus` benchmark is not supported on WSE-3 in SDK 2.10, so keep this as your own small learning project rather than depending on that benchmark. ([Cerebras SDK][1])
+
+---
+
+## Project 23 — Port C 1D stencil
+
+### Goal
+
+First neighbor-dependent C port.
+
+### C kernel
+
+```c
+void stencil1d(float *out, const float *in, int n) {
+    for (int i = 1; i < n - 1; i++) {
+        out[i] = 0.25f * in[i - 1]
+               + 0.50f * in[i]
+               + 0.25f * in[i + 1];
+    }
+}
+```
+
+### Version 1: single PE
+
+* Entire array local.
+* Ignore boundaries or copy them through.
+
+### Version 2: PE row
+
+```text
+PE0 owns left tile
+PE1 owns next tile
+PE2 owns next tile
+PE3 owns right tile
+```
+
+Each PE needs:
+
+```text
+left halo
+right halo
+local tile
+```
+
+### Concepts
+
+* Halo exchange.
+* Neighbor communication.
+* Boundary conditions.
+* Double buffering for repeated iterations.
+
+### Deliverable
+
+README diagram:
+
+```text
+global array:
+[---- PE0 ----][---- PE1 ----][---- PE2 ----][---- PE3 ----]
+         halo <-> halo  halo <-> halo  halo <-> halo
+```
+
+### Validation
+
+Test:
+
+```text
+N = 8
+N = 16
+N = 17 with padding
+```
+
+### Extensions
+
+* Periodic boundary.
+* Fixed boundary.
+* Multiple iterations.
+* Keep data resident across iterations.
+
+---
+
+## Project 24 — Port C 2D stencil / heat equation
+
+### Goal
+
+Your first serious WSE-shaped project.
+
+### C kernel
+
+```c
+void step(float *out, const float *in, int H, int W) {
+    for (int y = 1; y < H - 1; y++) {
+        for (int x = 1; x < W - 1; x++) {
+            out[y*W + x] = 0.25f * (
+                in[(y-1)*W + x] +
+                in[(y+1)*W + x] +
+                in[y*W + (x-1)] +
+                in[y*W + (x+1)]
+            );
+        }
+    }
+}
+```
+
+### Mapping
+
+```text
+2D matrix -> 2D PE grid
+each PE owns a tile
+each PE exchanges north/south/east/west halos
+each PE computes local interior
+```
+
+### Start tiny
+
+```text
+global H,W = 8,8
+PE grid = 2x2
+tile = 4x4
+```
+
+### Concepts
+
+* 2D PE rectangle.
+* Four-direction routing.
+* Halo padding.
+* Boundary handling.
+* Double buffering.
+* Multiple iterations.
+
+### Deliverable stages
+
+| Stage | Requirement                                           |
+| ----- | ----------------------------------------------------- |
+| 24A   | Single PE, no halo                                    |
+| 24B   | 2x1 grid, left/right halo                             |
+| 24C   | 1x2 grid, north/south halo                            |
+| 24D   | 2x2 grid, four halos                                  |
+| 24E   | Multiple iterations with host copy between iterations |
+| 24F   | Multiple iterations resident on WSE                   |
+
+### Extensions
+
+* Periodic boundary conditions.
+* Compare copy-each-iteration vs resident-iterations.
+* Add timing.
+* Try larger PE grid.
+* Try DSD-based local tile operations.
+
+### Why this is important
+
+This project teaches almost everything: C porting, layout, local memory, communication, correctness testing, and performance thinking.
+
+---
+
+## Project 25 — Sparse COO stream
+
+### Goal
+
+Learn sparse/irregular data movement.
+
+### C reference
+
+```c
+for (int k = 0; k < nnz; k++) {
+    y[row[k]] += value[k] * x[col[k]];
+}
+```
+
+Start with tiny matrices.
+
+### Version 1: single PE
+
+Store:
+
+```text
+row[k]
+col[k]
+value[k]
+x[j]
+y[i]
+```
+
+Compute all nonzeros locally.
+
+### Version 2: row partition
+
+Each PE owns some output rows and receives only nonzeros for those rows.
+
+### Concepts
+
+* Sparse tensor representation.
+* Stream only nonzero entries.
+* Local accumulation.
+* Irregular access.
+* Host preprocessing.
+
+The SDK topic examples include sparse tensors and describe efficiently streaming only non-zero entries of sparse tensors. ([Cerebras SDK][10])
+
+### Deliverable
+
+* COO matrix with 4 rows, 4 columns, 6 nonzeros.
+* CPU reference.
+* Single-PE result.
+* Multi-PE row-partitioned result.
+
+### Extensions
+
+* CSR version.
+* Sorted vs unsorted nonzeros.
+* Duplicate row entries.
+* Compare storing `x` locally vs streaming needed `x[col]`.
+
+---
+
+## Project 26 — Mini GEMV
+
+### Goal
+
+Build your own GEMV after studying the official GEMV tutorials.
+
+### C reference
+
+```c
+for (int i = 0; i < M; i++) {
+    y[i] = b[i];
+    for (int j = 0; j < N; j++) {
+        y[i] += A[i*N + j] * x[j];
+    }
+}
+```
+
+### Mapping options
+
+Version 1:
+
+```text
+one PE computes one or more rows
+x copied to each PE
+A row tile local to each PE
+```
+
+Version 2:
+
+```text
+PE grid
+broadcast x across rows/columns
+partial sums reduced
+```
+
+### Concepts
+
+* Matrix tiling.
+* Vector broadcast.
+* Local dot product.
+* Reduction.
+* Official GEMV pattern.
+
+The SDK examples page lists a GEMV tutorial series from basic syntax through memory DSDs, memcpy, parameters, multiple PEs, routes, and streaming. ([Cerebras SDK][10])
+
+### Deliverable
+
+Start with:
+
+```text
+M = 4
+N = 4
+PE grid = 4x1
+one row per PE
+```
+
+Then:
+
+```text
+M = 8
+N = 8
+PE grid = 4x1
+two rows per PE
+```
+
+### Extensions
+
+* Add bias `b`.
+* Try `f16` inputs.
+* Add row broadcast for `x`.
+* Compare against official `gemv-checkerboard`.
+
+---
+
+## Project 27 — Power method
+
+### Goal
+
+Your first iterative algorithm.
+
+### Mathematical task
+
+Estimate dominant eigenvalue/eigenvector of matrix `A`.
+
+Pseudo-code:
+
+```c
+x = initial vector
+repeat K times:
+    y = A * x
+    norm = sqrt(dot(y, y))
+    x = y / norm
+lambda = dot(x, A*x)
+```
+
+### Concepts
+
+* GEMV.
+* Dot product.
+* Reduction.
+* Vector normalization.
+* Keeping data resident across iterations.
+* Avoiding host round trips.
+
+The official benchmarks include power method and conjugate-gradient examples, which makes this a natural stepping stone after GEMV and reductions. ([Cerebras SDK][10])
+
+### Deliverable
+
+Version 1:
+
+```text
+host controls each iteration
+copy intermediate values
+```
+
+Version 2:
+
+```text
+device keeps vectors resident
+host launches one multi-iteration function
+```
+
+### README comparison
+
+| Version         | H2D count | D2H count | Launch count | Easier? | Faster design? |
+| --------------- | --------: | --------: | -----------: | ------- | -------------- |
+| Host-controlled |      many |      many |         many | yes     | no             |
+| Resident        |       low |       low |          low | harder  | yes            |
+
+### Extension
+
+Turn it into a tiny conjugate-gradient solver later.
+
+---
+
+# 14. Performance and debugging projects
+
+## Project 28 — Bandwidth microbenchmark
+
+### Goal
+
+Measure host-device transfer patterns.
+
+### Task
+
+For several array sizes, measure:
+
+* H2D copy.
+* D2H copy.
+* H2D + compute + D2H.
+* Different channel counts.
+
+### Parameters
+
+```text
+N = 256
+N = 1024
+N = 4096
+N = 16384
+```
+
+### Channels
+
+```text
+1, 2, 4, 8
+```
+
+SDK 2.10 release notes list a known issue that memory-transfer bandwidth saturates around 8 I/O channels. ([Cerebras SDK][1])
+
+### Deliverable
+
+A CSV:
+
+```text
+N,channels,h2d_ms,kernel_ms,d2h_ms,total_ms
+```
+
+and a README conclusion:
+
+```text
+For tiny N, launch/transfer overhead dominates.
+For larger N, channel count matters more.
+Past 8 channels, improvement is limited.
+```
+
+---
+
+## Project 29 — Route visualizer lab
+
+### Goal
+
+Learn the SDK GUI, not just code.
+
+### Task
+
+Take Projects 13, 14, and 23 and visualize each.
+
+For each:
+
+* Open GUI.
+* Find PE activity.
+* Find routes.
+* Find wavelet movement.
+* Compare GUI to your route diagram.
+* Save screenshots or notes.
+
+The debug guide says `sdk_debug_shell visualize` launches the GUI to inspect simulation results such as timeline and traces. ([Cerebras SDK][9])
+
+### Deliverable
+
+For each experiment:
+
+```markdown
+## Expected route
+...
+
+## Observed in GUI
+...
+
+## Mismatch / surprise
+...
+```
+
+### Extension
+
+Intentionally break a route and observe the difference.
+
+---
+
+## Project 30 — Hang diagnosis lab
+
+### Goal
+
+Learn how programs hang.
+
+### Intentionally create bugs
+
+From a working stream/sentinel project:
+
+1. Remove sentinel.
+2. Route data to wrong direction.
+3. Bind task to wrong color.
+4. Forget WSE-3 queue initialization.
+5. Block a task and never unblock it.
+6. Use too few wavelets.
+7. Use wrong host stream size.
+
+### Deliverable
+
+A table:
+
+| Bug | Symptom | Where seen | How fixed |
+| --- | ------- | ---------- | --------- |
+
+### Why this matters
+
+CSL bugs often look like “nothing happens.” You need a habit of diagnosing missing activation, missing wavelets, wrong routes, and blocked tasks.
+
+---
+
+## Project 31 — SdkLayout rewrite
+
+### Goal
+
+Rewrite one manual-layout project using `SdkLayout`.
+
+The `SdkLayout` API lets host code define rectangular code regions, routing, color allocation, and routing between code regions. ([Cerebras SDK][13])
+
+### Choose one
+
+Rewrite:
+
+* Project 13 two-PE send/receive, or
+* Project 14 PE row pipeline.
+
+### Deliverable
+
+Two directories:
+
+```text
+013_two_pe_manual/
+031_two_pe_sdklayout/
+```
+
+Compare:
+
+| Aspect               | Manual layout | SdkLayout |
+| -------------------- | ------------- | --------- |
+| Lines of layout code |               |           |
+| Route clarity        |               |           |
+| Debuggability        |               |           |
+| Flexibility          |               |           |
+
+### Rule
+
+Do manual layout first. SdkLayout is nicer once you understand routes; it is confusing if you use it before you understand what it abstracts.
+
+---
+
+# 15. Capstone project — C-to-CSL 2D heat solver
+
+This is the project I would make your first serious milestone.
+
+## 15.1 Problem
+
+Port a C 2D heat equation / Jacobi solver to Cerebras.
+
+C version:
+
+```c
+void heat_step(float *out, const float *in, int H, int W) {
+    for (int y = 1; y < H - 1; y++) {
+        for (int x = 1; x < W - 1; x++) {
+            out[y*W + x] = 0.25f * (
+                in[(y-1)*W + x] +
+                in[(y+1)*W + x] +
+                in[y*W + (x-1)] +
+                in[y*W + (x+1)]
+            );
+        }
+    }
+}
+
+void solve(float *grid_a, float *grid_b, int H, int W, int iters) {
+    for (int t = 0; t < iters; t++) {
+        heat_step(grid_b, grid_a, H, W);
+        float *tmp = grid_a;
+        grid_a = grid_b;
+        grid_b = tmp;
+    }
+}
+```
+
+## 15.2 Final target
+
+```text
+host:
+  create initial grid
+  copy grid tiles to PE grid
+  launch solve(iters)
+  copy final grid back
+  compare to CPU reference
+
+device:
+  each PE owns local tile
+  exchange halos with N/S/E/W neighbors
+  compute local update
+  swap buffers
+  repeat K iterations
+```
+
+## 15.3 Required stages
+
+### Stage A — CPU baseline
+
+Create:
+
+```text
+c_reference/heat2d.c
+python_reference/heat2d.py
+```
+
+Confirm C and Python agree.
+
+### Stage B — Single-PE CSL
+
+One PE owns full 8x8 grid.
+
+* No inter-PE communication.
+* Local array only.
+* Compare one iteration.
+* Compare multiple iterations.
+
+### Stage C — 1D split
+
+Use 2x1 or 4x1 PE row.
+
+* Split columns.
+* Exchange left/right halos.
+* Fixed top/bottom boundaries.
+
+### Stage D — 2D split
+
+Use 2x2 PE grid.
+
+* Exchange four halos.
+* Handle physical global boundaries.
+* Compare one iteration.
+
+### Stage E — Resident iterations
+
+Run `K` iterations inside device code.
+
+Host should not copy the full grid after every iteration.
+
+### Stage F — Performance pass
+
+Add:
+
+* DSD local tile operations where useful.
+* Better route naming.
+* Optional async communication.
+* Timers.
+* Larger grid.
+* Larger PE grid.
+
+## 15.4 Final README
+
+Your final README should include:
+
+```markdown
+# C-to-CSL Heat2D Solver
+
+## Original C kernel
+
+## Data dependency analysis
+
+## PE mapping
+
+## Local memory per PE
+
+## Halo exchange protocol
+
+## Colors/routes
+
+## Tasks/functions
+
+## Host runtime flow
+
+## Correctness tests
+
+## Performance notes
+
+## Debugging failures
+
+## What I would optimize next
+```
+
+## 15.5 What this capstone proves
+
+After this, you will know:
+
+* How to port a real C loop nest.
+* How to tile data across PEs.
+* How to exchange halo data.
+* How to avoid host round trips.
+* How to validate with CPU reference.
+* How to debug routes and task activation.
+* How to reason about local memory.
+
+---
+
+# 16. Official examples to study alongside your projects
+
+Use official examples as references, not as replacements for your own labs.
+
+| Your project              | Official examples to inspect                                   |
+| ------------------------- | -------------------------------------------------------------- |
+| Single-PE constant / copy | `gemv-01-complete-program`, `gemv-03-memcpy`                   |
+| Params                    | `gemv-04-params`                                               |
+| Memory DSDs               | `gemv-02-memory-dsds`                                          |
+| Multi-PE                  | `gemv-05-multiple-pes`                                         |
+| Routes                    | `gemv-06-routes-1`, `gemv-07-routes-2`, `gemv-08-routes-3`     |
+| Streaming                 | `gemv-09-streaming`, `topic-03-streaming-wavelet-data`         |
+| Sentinels                 | `topic-05-sentinels`                                           |
+| FIFOs                     | `topic-09-fifos`, pipeline tutorials                           |
+| Collectives               | `topic-11-collectives`                                         |
+| Debugging                 | `topic-12-debug-library`, `topic-13-simprint`                  |
+| WSE-3 queues              | `topic-15-wse3-microthreads`, `topic-16-queue-flush`           |
+| SdkLayout                 | `sdklayout-01` through `sdklayout-05`                          |
+| Performance               | `bandwidth-test`                                               |
+| Bigger applications       | `power-method`, `conjugate-gradient`, `fft-3d`, `game-of-life` |
+
+The SDK examples page lists exactly these tutorial families, pipeline tutorials, SdkLayout tutorials, and benchmarks. ([Cerebras SDK][10])
+
+---
+
+# 17. Your recurring workflow for every project
+
+Use this loop:
+
+```text
+1. Write CPU reference.
+2. Write tiny CSL version.
+3. Run in simulator.
+4. Compare exact or allclose.
+5. Add simprint/debug traces.
+6. Visualize if routing is involved.
+7. Scale one dimension.
+8. Record what changed.
+9. Only then optimize.
+```
+
+For C ports:
+
+```text
+C loop
+  -> identify data dependencies
+  -> choose PE topology
+  -> choose local tile shape
+  -> decide copy vs stream
+  -> design routes/colors
+  -> write single-PE version
+  -> write multi-PE version
+  -> validate
+  -> optimize
+```
+
+---
+
+# 18. Notes you should maintain while learning
+
+Create these files and keep updating them.
+
+## `notes/setup.md`
+
+Record:
+
+* SDK version.
+* Build ID.
+* Install path.
+* Example repository tag.
+* Machine name.
+* Apptainer/Singularity version.
+* Whether GUI works.
+* Any special environment variables.
+
+## `notes/csl-language.md`
+
+Record syntax discoveries:
+
+* `param`.
+* `const`.
+* `var`.
+* arrays.
+* pointers.
+* task syntax.
+* function syntax.
+* `comptime`.
+* exporting symbols.
+* importing modules.
+
+## `notes/routing.md`
+
+For every route project, paste:
+
+```text
+color name:
+color id:
+source:
+destination:
+rx:
+tx:
+task activated:
+queue used:
+```
+
+## `notes/c-porting.md`
+
+For every C kernel, fill:
+
+```text
+Original C:
+Loop structure:
+Data dependencies:
+Parallelism:
+PE topology:
+Local memory:
+Communication:
+Host-device transfers:
+Correctness test:
+```
+
+## `notes/debugging.md`
+
+Keep a list of failure signatures:
+
+```text
+Symptom: program hangs
+Likely cause: missing wavelet / missing sentinel / wrong route
+
+Symptom: output all zeros
+Likely cause: function not launched / wrong exported symbol / wrong copy location
+
+Symptom: works for N=4 but not N=16
+Likely cause: local memory size / loop bounds / wrong elem_per_pe
+```
+
+---
+
+# 19. Suggested order without day numbers
+
+Do this order:
+
+```text
+Setup
+  -> Project 0
+  -> Project 1
+  -> Project 2
+  -> Project 3
+  -> Project 5
+  -> Project 6
+
+Tasks/dataflow
+  -> Project 9
+  -> Project 10
+  -> Project 11
+  -> Project 12
+
+Manual routing
+  -> Project 13
+  -> Project 14
+  -> Project 15
+  -> Project 16
+  -> Project 17
+
+Memory movement
+  -> Project 18
+  -> Project 19
+  -> Project 20
+
+C porting
+  -> Project 21
+  -> Project 22
+  -> Project 23
+  -> Project 24
+  -> Project 25
+  -> Project 26
+  -> Project 27
+
+Debug/perf/tools
+  -> Project 28
+  -> Project 29
+  -> Project 30
+  -> Project 31
+
+Capstone
+  -> Heat2D solver
+```
+
+The most important transition points are:
+
+```text
+single PE -> many PEs
+copy mode -> streaming mode
+local arrays -> DSDs
+host-controlled -> resident device iterations
+manual routing -> generated layout
+toy kernel -> C kernel port
+```
+
+---
+
+# 20. What to avoid
+
+Avoid these traps:
+
+1. **Starting with a full C application.**
+   Start with kernels.
+
+2. **Scaling before correctness.**
+   A broken 2x2 program is easier to debug than a broken 100x100 program.
+
+3. **Ignoring host dtype/order.**
+   Many “CSL bugs” are host array layout bugs.
+
+4. **Using streaming too early.**
+   Copy mode is easier for first correctness.
+
+5. **Skipping manual routes.**
+   You need manual routing intuition before SdkLayout feels natural.
+
+6. **Forgetting WSE-3 differences.**
+   WSE-3 data tasks involve input queues; older WSE-2 examples may not directly map.
+
+7. **Using unsupported examples blindly.**
+   SDK 2.10 release notes say `25-pt-stencil` and `histogram-torus` are not supported on WSE-3. ([Cerebras SDK][1])
+
+---
+
+# 21. Minimal “I am ready to do real C ports” checklist
+
+Before porting anything serious, you should be able to do all of this without copying blindly:
+
+```text
+I can write a single-PE CSL program.
+I can export a symbol and copy it back.
+I can copy an array host-to-device.
+I can launch a device function.
+I can pass compile-time params.
+I can split an array across multiple PEs.
+I can manually route a value from one PE to another.
+I can receive a wavelet with a data task.
+I can use a sentinel.
+I can implement a row reduction.
+I can compare against a CPU reference.
+I can debug with sim.log / simprint / visualizer.
+I can explain copy mode vs streaming mode.
+I can explain why host-device traffic should not be inside the algorithmic inner loop.
+```
+
+Once those are true, porting C kernels becomes systematic instead of mysterious.
+
+[1]: https://sdk.cerebras.ai/sdk-release-notes/sdk-rel-notes-cumulative "Release Notes - Cerebras SDK docs"
+[2]: https://sdk.cerebras.ai/computing-with-cerebras "A Conceptual View - Cerebras SDK docs"
+[3]: https://sdk.cerebras.ai/installation-guide "Installation and Setup - Cerebras SDK docs"
+[4]: https://github.com/Cerebras/csl-examples "GitHub - Cerebras/sdk-examples · GitHub"
+[5]: https://sdk.cerebras.ai/csl/csl-compiler "CSL Compiler - Cerebras SDK docs"
+[6]: https://sdk.cerebras.ai/csl/working-with-code-samples "Working With Code Samples - Cerebras SDK docs"
+[7]: https://sdk.cerebras.ai/api-docs/sdkruntime-api "SdkRuntime API Reference - Cerebras SDK docs"
+[8]: https://sdk.cerebras.ai/appliance-mode "Running SDK on a Wafer-Scale Cluster - Cerebras SDK docs"
+[9]: https://sdk.cerebras.ai/debug/debugging "Debugging Guide - Cerebras SDK docs"
+[10]: https://sdk.cerebras.ai/csl/sdk-examples "SDK Code Examples - Cerebras SDK docs"
+[11]: https://sdk.cerebras.ai/tensor-streaming "Host Runtime and Tensor Streaming - Cerebras SDK docs"
+[12]: https://www.cerebras.ai/blog/supercharge-your-hpc-research-with-the-cerebras-sdk "Supercharge your HPC Research with the Cerebras SDK - Cerebras"
+[13]: https://sdk.cerebras.ai/api-docs/sdklayout-api "SdkLayout API Reference - Cerebras SDK docs"

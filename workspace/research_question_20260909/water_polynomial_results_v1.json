@@ -1,0 +1,129 @@
+{
+  "schema": "water3000-polynomial-screening-v1",
+  "a_sha256": "12b1c99034b8e9a6129cb8883f0bcc491c13878320d6df505b3aea21ff5d35bc",
+  "vectors_sha256": "53430ceb36604096cf7e85a0fc4bdbb6882074c550eabc59554f5c56b469ab91",
+  "script_sha256": "5b118e35bb1d5853f48192b300897d8385c9b8140e8123a4a66155c5453da255",
+  "interval_estimate_padded_not_certified": [
+    0.2328615965,
+    14.7155760045
+  ],
+  "results": [
+    {
+      "dtype": "float64",
+      "rtol": 5e-06,
+      "method": "scipy_jacobi_cg",
+      "iterations_s_t": [
+        37,
+        29
+      ],
+      "operator_calls_s_t": [
+        37,
+        29
+      ],
+      "status_s_t": [
+        0,
+        0
+      ],
+      "fresh_relative_residual_s_t": [
+        4.609378547043964e-06,
+        4.928546223091018e-06
+      ],
+      "independent_true_residual_gate": true
+    },
+    {
+      "dtype": "float64",
+      "rtol": 5e-06,
+      "method": "chebyshev_padded_ritz_check8",
+      "rounds": 56,
+      "paired_operator_calls": 56,
+      "global_check_events": 7,
+      "reported_converged": true,
+      "fresh_relative_residual_s_t": [
+        1.4044714985311094e-06,
+        1.3457492181826793e-06
+      ],
+      "independent_true_residual_gate": true
+    },
+    {
+      "dtype": "float64",
+      "rtol": 1e-10,
+      "method": "scipy_jacobi_cg",
+      "iterations_s_t": [
+        72,
+        65
+      ],
+      "operator_calls_s_t": [
+        72,
+        65
+      ],
+      "status_s_t": [
+        0,
+        0
+      ],
+      "fresh_relative_residual_s_t": [
+        9.456854748298258e-11,
+        9.170835668851152e-11
+      ],
+      "independent_true_residual_gate": true
+    },
+    {
+      "dtype": "float64",
+      "rtol": 1e-10,
+      "method": "chebyshev_padded_ritz_check8",
+      "rounds": 96,
+      "paired_operator_calls": 96,
+      "global_check_events": 12,
+      "reported_converged": true,
+      "fresh_relative_residual_s_t": [
+        2.0358430529123033e-11,
+        1.0648566209143727e-11
+      ],
+      "independent_true_residual_gate": true
+    },
+    {
+      "dtype": "float32",
+      "rtol": 5e-06,
+      "method": "scipy_jacobi_cg",
+      "iterations_s_t": [
+        38,
+        30
+      ],
+      "operator_calls_s_t": [
+        38,
+        30
+      ],
+      "status_s_t": [
+        0,
+        0
+      ],
+      "fresh_relative_residual_s_t": [
+        4.182718250594053e-06,
+        3.7807807072436146e-06
+      ],
+      "independent_true_residual_gate": true
+    },
+    {
+      "dtype": "float32",
+      "rtol": 5e-06,
+      "method": "chebyshev_padded_ritz_check8",
+      "rounds": 56,
+      "paired_operator_calls": 56,
+      "global_check_events": 7,
+      "reported_converged": true,
+      "fresh_relative_residual_s_t": [
+        1.4242530647493242e-06,
+        1.313919987783369e-06
+      ],
+      "independent_true_residual_gate": true
+    }
+  ],
+  "limitations": [
+    "Reconstructed candidate, not an exact LAMMPS export or MD trajectory.",
+    "Single cold-start input; no temporal prediction or time-to-solution result.",
+    "Ritz estimates padded 5% are not proven bounds or a deployable endpoint estimator.",
+    "SciPy CG checks a recursive residual; failures against fresh residual are retained.",
+    "CPU sparse FP32 ordering differs from WSE; stopping norms are accumulated in FP64.",
+    "No compiler, simulator, routing, physical-hardware or energy measurement.",
+    "Separate CG RHS counts and paired polynomial counts are work ledgers, not timing ratios."
+  ]
+}

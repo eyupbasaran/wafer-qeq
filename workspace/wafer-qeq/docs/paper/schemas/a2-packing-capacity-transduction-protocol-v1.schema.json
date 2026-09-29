@@ -1,0 +1,635 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waferqeq.invalid/schemas/a2-packing-capacity-transduction-protocol-v1.schema.json",
+  "title": "WaferQEq A2 packing-capacity transduction protocol v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "protocol_id",
+    "document_status",
+    "date_utc",
+    "purpose",
+    "applicability",
+    "source_bindings",
+    "primary_construction",
+    "abstract_prediction_contract",
+    "epoch_cycle_gate",
+    "simulator_mechanism_contract",
+    "capacity_p_control_contract",
+    "structural_control_contract",
+    "simulator_performance_contract",
+    "execution_contract",
+    "claim_ladder",
+    "activation_blockers",
+    "claim_boundary"
+  ],
+  "properties": {
+    "schema": {
+      "const": "waferqeq.a2-packing-capacity-transduction-protocol"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "protocol_id": {
+      "const": "waferqeq-a2-packing-capacity-transduction-v1"
+    },
+    "document_status": {
+      "const": "prefreeze-not-activated"
+    },
+    "date_utc": {
+      "type": "string",
+      "format": "date"
+    },
+    "purpose": {
+      "$ref": "#/$defs/text"
+    },
+    "applicability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "design_id",
+        "primary_motif",
+        "outcome_visibility",
+        "generic_epoch_protocol_path",
+        "generic_epoch_protocol_sha256",
+        "generic_epoch_protocol_relation"
+      ],
+      "properties": {
+        "design_id": {
+          "const": "A2-CP-DEV-v3"
+        },
+        "primary_motif": {
+          "const": "packing-shared-detour"
+        },
+        "outcome_visibility": {
+          "$ref": "#/$defs/text"
+        },
+        "generic_epoch_protocol_path": {
+          "const": "docs/paper/a2-objective-transduction-protocol-v1-freeze-candidate.json"
+        },
+        "generic_epoch_protocol_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "generic_epoch_protocol_relation": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "source_bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "motif_contract_path",
+        "motif_contract_source_sha256",
+        "primary_template_sha256",
+        "taxonomy_contract_path",
+        "taxonomy_contract_source_sha256",
+        "canonical_taxonomy_sha256",
+        "optimizer_regression_path",
+        "optimizer_regression_source_sha256",
+        "structural_control_contract_path",
+        "structural_control_contract_source_sha256",
+        "structural_control_record_sha256"
+      ],
+      "properties": {
+        "motif_contract_path": {
+          "const": "experiments/017_a2_critical_pair_development/motif_contract_v1.py"
+        },
+        "motif_contract_source_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "primary_template_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "taxonomy_contract_path": {
+          "const": "experiments/017_a2_critical_pair_development/motif_taxonomy_contract_v1.py"
+        },
+        "taxonomy_contract_source_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "canonical_taxonomy_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "optimizer_regression_path": {
+          "const": "tests/test_experiment017_v3_strict_pair_optimizer.py"
+        },
+        "optimizer_regression_source_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "structural_control_contract_path": {
+          "const": "experiments/017_a2_critical_pair_development/packing_matched_control_contract_v1.py"
+        },
+        "structural_control_contract_source_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "structural_control_record_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "primary_construction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mesh_width",
+        "mesh_height",
+        "pe_serialization",
+        "consumer_rank",
+        "source_ranks",
+        "incumbent_family_id",
+        "alternative_family_id",
+        "incumbent_paths",
+        "alternative_paths",
+        "state_order",
+        "shared_directed_edge_counts"
+      ],
+      "properties": {
+        "mesh_width": {
+          "const": 3
+        },
+        "mesh_height": {
+          "const": 3
+        },
+        "pe_serialization": {
+          "const": "row-major rank=3*y+x"
+        },
+        "consumer_rank": {
+          "const": 0
+        },
+        "source_ranks": {
+          "const": [
+            4,
+            5
+          ]
+        },
+        "incumbent_family_id": {
+          "const": "pruned-yx"
+        },
+        "alternative_family_id": {
+          "const": "pruned-xy"
+        },
+        "incumbent_paths": {
+          "const": [
+            [
+              4,
+              1,
+              0
+            ],
+            [
+              5,
+              2,
+              1,
+              0
+            ]
+          ]
+        },
+        "alternative_paths": {
+          "const": [
+            [
+              4,
+              3,
+              0
+            ],
+            [
+              5,
+              4,
+              3,
+              0
+            ]
+          ]
+        },
+        "state_order": {
+          "const": [
+            "II",
+            "AI",
+            "IA",
+            "AA"
+          ]
+        },
+        "shared_directed_edge_counts": {
+          "const": [
+            1,
+            0,
+            0,
+            2
+          ]
+        }
+      }
+    },
+    "abstract_prediction_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "objective_field_order",
+        "payload_symbol",
+        "regression_verified_payload_words",
+        "capacity_2p_expected_tuples",
+        "capacity_p_expected_tuples",
+        "capacity_2p_ordering",
+        "capacity_2p_a1_expected_state",
+        "capacity_2p_a2_expected_state",
+        "capacity_p_a1_expected_state",
+        "capacity_p_a2_expected_state",
+        "claim_status"
+      ],
+      "properties": {
+        "objective_field_order": {
+          "const": [
+            "occupied_epochs",
+            "launched_batches",
+            "maximum_directed_link_batches",
+            "payload_word_hops",
+            "transit_resident_words"
+          ]
+        },
+        "payload_symbol": {
+          "const": "p is a positive integer"
+        },
+        "regression_verified_payload_words": {
+          "const": [
+            1,
+            2
+          ]
+        },
+        "capacity_2p_expected_tuples": {
+          "$ref": "#/$defs/state_tuple_map"
+        },
+        "capacity_p_expected_tuples": {
+          "$ref": "#/$defs/state_tuple_map"
+        },
+        "capacity_2p_ordering": {
+          "const": "O(AA)<O(II)<O(AI)=O(IA)"
+        },
+        "capacity_2p_a1_expected_state": {
+          "const": "II"
+        },
+        "capacity_2p_a2_expected_state": {
+          "const": "AA"
+        },
+        "capacity_p_a1_expected_state": {
+          "const": "IA"
+        },
+        "capacity_p_a2_expected_state": {
+          "const": "IA"
+        },
+        "claim_status": {
+          "const": "development-verified-not-frozen-and-not-simulator-evidence"
+        }
+      }
+    },
+    "epoch_cycle_gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applicability",
+        "zero_delta_policy",
+        "required_relation_when_applicable",
+        "delta_orientation",
+        "cycles_cannot_substitute_for_activity"
+      ],
+      "properties": {
+        "applicability": {
+          "const": "delta_epochs_nonzero"
+        },
+        "zero_delta_policy": {
+          "const": "non-informative-excluded-from-concordance"
+        },
+        "required_relation_when_applicable": {
+          "const": "identical-sign"
+        },
+        "delta_orientation": {
+          "const": "A2-minus-A1"
+        },
+        "cycles_cannot_substitute_for_activity": {
+          "const": true
+        }
+      }
+    },
+    "simulator_mechanism_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowed_endpoint_ids",
+        "preferred_endpoint_id",
+        "selected_endpoint_id",
+        "selection_state",
+        "selection_deadline",
+        "forbidden_endpoint_ids",
+        "missing_endpoint_action",
+        "delta_definition",
+        "capacity_interaction_definition",
+        "favorable_direction",
+        "per_parent_paired_estimation_required",
+        "cycle_tie_interpretation"
+      ],
+      "properties": {
+        "allowed_endpoint_ids": {
+          "const": [
+            "routed-batch-events",
+            "packets",
+            "flits",
+            "directed-link-activity"
+          ]
+        },
+        "preferred_endpoint_id": {
+          "const": "routed-batch-events"
+        },
+        "selected_endpoint_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            null,
+            "routed-batch-events",
+            "packets",
+            "flits",
+            "directed-link-activity"
+          ]
+        },
+        "selection_state": {
+          "const": "unselected-blocks-activation"
+        },
+        "selection_deadline": {
+          "$ref": "#/$defs/text"
+        },
+        "forbidden_endpoint_ids": {
+          "const": [
+            "cycles"
+          ]
+        },
+        "missing_endpoint_action": {
+          "const": "abort-simulator-mechanism-claim"
+        },
+        "delta_definition": {
+          "const": "Delta_M(C)=M(A2,C)-M(A1,C)"
+        },
+        "capacity_interaction_definition": {
+          "const": "I_M=Delta_M(2p)-Delta_M(p)"
+        },
+        "favorable_direction": {
+          "const": "I_M<0"
+        },
+        "per_parent_paired_estimation_required": {
+          "const": true
+        },
+        "cycle_tie_interpretation": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "capacity_p_control_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capacity",
+        "expected_a1_state",
+        "expected_a2_state",
+        "identical_canonical_semantic_path_bytes_required",
+        "ai_ia_objective_tie_does_not_waive_identity",
+        "mismatch_action",
+        "post_hoc_exclusion_forbidden"
+      ],
+      "properties": {
+        "capacity": {
+          "const": "max_batch_words=p"
+        },
+        "expected_a1_state": {
+          "const": "IA"
+        },
+        "expected_a2_state": {
+          "const": "IA"
+        },
+        "identical_canonical_semantic_path_bytes_required": {
+          "const": true
+        },
+        "ai_ia_objective_tie_does_not_waive_identity": {
+          "const": true
+        },
+        "mismatch_action": {
+          "const": "abort-control-cluster"
+        },
+        "post_hoc_exclusion_forbidden": {
+          "const": true
+        }
+      }
+    },
+    "structural_control_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_scope",
+        "essential_pair_claimed",
+        "a2_over_a1_advantage_claimed",
+        "optimizer_critical_pair_status",
+        "production_generator_presence_proved",
+        "simulator_eligible",
+        "interaction_null_hypothesis",
+        "equivalence_margin",
+        "equivalence_margin_freeze_rule",
+        "activation_status"
+      ],
+      "properties": {
+        "artifact_scope": {
+          "const": "4x5 source-only structural interaction control"
+        },
+        "essential_pair_claimed": {
+          "const": false
+        },
+        "a2_over_a1_advantage_claimed": {
+          "const": false
+        },
+        "optimizer_critical_pair_status": {
+          "const": "unresolved"
+        },
+        "production_generator_presence_proved": {
+          "const": false
+        },
+        "simulator_eligible": {
+          "const": false
+        },
+        "interaction_null_hypothesis": {
+          "const": "I_M=0 for an independently frozen executable overlap-broken control"
+        },
+        "equivalence_margin": {
+          "type": "null"
+        },
+        "equivalence_margin_freeze_rule": {
+          "$ref": "#/$defs/text"
+        },
+        "activation_status": {
+          "const": "blocked-until-executable-matched-control-and-margin"
+        }
+      }
+    },
+    "simulator_performance_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "endpoint",
+        "delta_definition",
+        "capacity_interaction_definition",
+        "favorable_direction",
+        "abstract_or_mechanism_success_implies_performance",
+        "cycle_tie_action",
+        "cycle_regression_action",
+        "physical_wse3_claimed"
+      ],
+      "properties": {
+        "endpoint": {
+          "const": "complete generic-engine cycles"
+        },
+        "delta_definition": {
+          "const": "Delta_C(C)=cycles(A2,C)-cycles(A1,C)"
+        },
+        "capacity_interaction_definition": {
+          "const": "I_C=Delta_C(2p)-Delta_C(p)"
+        },
+        "favorable_direction": {
+          "const": "I_C<0"
+        },
+        "abstract_or_mechanism_success_implies_performance": {
+          "const": false
+        },
+        "cycle_tie_action": {
+          "const": "retain-lower-claim-levels-only"
+        },
+        "cycle_regression_action": {
+          "const": "reject-simulator-performance-claim"
+        },
+        "physical_wse3_claimed": {
+          "const": false
+        }
+      }
+    },
+    "execution_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "same_engine_rule",
+        "isolation_rule",
+        "repeat_rule",
+        "no_remote_fallback_rule",
+        "outcome_read_barrier"
+      ],
+      "properties": {
+        "same_engine_rule": {
+          "$ref": "#/$defs/text"
+        },
+        "isolation_rule": {
+          "$ref": "#/$defs/text"
+        },
+        "repeat_rule": {
+          "$ref": "#/$defs/text"
+        },
+        "no_remote_fallback_rule": {
+          "$ref": "#/$defs/text"
+        },
+        "outcome_read_barrier": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "claim_ladder": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "$ref": "#/$defs/claim_level"
+      }
+    },
+    "activation_blockers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "claim_boundary": {
+      "$ref": "#/$defs/text"
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "state_tuple": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "pattern": "^(?:[0-9]+|[0-9]+\\*p)$"
+      }
+    },
+    "state_tuple_map": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "II",
+        "AI",
+        "IA",
+        "AA"
+      ],
+      "properties": {
+        "II": {
+          "$ref": "#/$defs/state_tuple"
+        },
+        "AI": {
+          "$ref": "#/$defs/state_tuple"
+        },
+        "IA": {
+          "$ref": "#/$defs/state_tuple"
+        },
+        "AA": {
+          "$ref": "#/$defs/state_tuple"
+        }
+      }
+    },
+    "claim_level": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "claim_id",
+        "required_evidence",
+        "current_state",
+        "implies_next_level"
+      ],
+      "properties": {
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "claim_id": {
+          "enum": [
+            "abstract-strict-pair-theorem",
+            "exact-optimizer-compiler-implementation",
+            "fabric-simulator-mechanism",
+            "fabric-simulator-performance",
+            "chemistry-occurrence-and-end-to-end-qeq-relevance",
+            "physical-wse3-hardware-result"
+          ]
+        },
+        "required_evidence": {
+          "$ref": "#/$defs/text"
+        },
+        "current_state": {
+          "$ref": "#/$defs/text"
+        },
+        "implies_next_level": {
+          "const": false
+        }
+      }
+    }
+  }
+}

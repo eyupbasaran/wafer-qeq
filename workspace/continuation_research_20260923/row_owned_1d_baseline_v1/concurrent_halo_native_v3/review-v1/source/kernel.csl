@@ -1,0 +1,600 @@
+// Transport-only 4x3/36-word qualifier. No matrix, product, solver or clock claim.
+param memcpyParams;
+param reduceParams;
+param px: u16;
+param py: u16;
+param initialization_module;
+const frozen = @import_module(initialization_module);
+const sys_mod = @import_module("<memcpy/memcpy>", memcpyParams);
+const OWNER: u16 = 4 * py + px;
+const IS_ROOT: bool = px == 3 and py == 2;
+const POISON: u32 = 0xdeadbeef;
+var local_masks: [3]u32 = frozen.local_masks;
+var farther_masks: [4]u32 = frozen.farther_masks;
+var rank_prefix: [4]u16 = frozen.local_rank_prefix;
+var incoming_counts: [2]u16 = frozen.incoming_counts;
+var outgoing_counts: [4]u16 = frozen.outgoing_counts;
+var owner_tag: [1]u32 = frozen.owner_tag;
+var input_bits = @zeros([6]u32);
+var compact_bits = @zeros([30]u32);
+var row_bits = @zeros([24]u32);
+var valid_bits = @zeros([1]u32);
+var row_valid = @zeros([1]u32);
+var run_config = @zeros([2]u32);
+var status = @zeros([40]u32);
+var tx_headers = @zeros([4]u32);
+var rx_headers = @zeros([2]u32);
+var tx0 = @zeros([25]u32);
+var tx1 = @zeros([25]u32);
+var rx0 = @zeros([25]u32);
+var rx1 = @zeros([25]u32);
+var tx_len = @zeros([2]u16);
+var rx_len = @zeros([2]u16);
+var tx_source = @zeros([2]u16);
+var rx_source = @zeros([2]u16);
+var collective = @zeros([4]f32);
+var precheck_result = @zeros([4]f32);
+var ready_result = @zeros([4]f32);
+var done_result = @zeros([4]f32);
+const PRECHECK: u32 = 1;
+const READY: u32 = 2;
+const HALO: u32 = 3;
+const DONE: u32 = 4;
+const IDLE: u32 = 5;
+var phase: u32 = IDLE;
+var active: bool = false;
+var last_completed: u32 = 0;
+var starts: u32 = 0;
+var completions: u32 = 0;
+var rhs: u16 = 0;
+var axis: u16 = 0; // 0 idle, 1 horizontal, 2 vertical
+var stage: u16 = 0;
+var send_state: u16 = 0;
+var recv_state: u16 = 0;
+var send_retired: bool = false;
+var recv_retired: bool = false;
+var stage_pending: bool = false;
+var busy: bool = false;
+var send_in_flight: bool = false;
+var recv_in_flight: bool = false;
+
+fn error() void { if (status[2] < 65535) { status[2] += 1; } }
+fn flag(value: bool) u32 { return if (value) @as(u32, 1) else @as(u32, 0); }
+fn bit(j: u16) u32 { return @as(u32, 1) << @as(u32, j); }
+fn regular(v: u32) bool {
+    const a: u32 = v & 0x7fffffff;
+    return (v & 0x7f800000) != 0x7f800000 and (a == 0 or a >= 0x00800000);
+}
+fn canonical(v: u32) u32 { return if ((v & 0x7fffffff) == 0) @as(u32, 0) else v; }
+fn population(mask: u32) u16 {
+    var n: u16 = 0;
+    for (@range(u16, 12)) |j| { if ((mask & bit(j)) != 0) { n += 1; } }
+    return n;
+}
+fn rx_count(sy: u16) u16 {
+    if (sy >= 3 or sy == py) { error(); return 0; }
+    return incoming_counts[if (sy < py) sy else sy - 1];
+}
+fn header(sy: u16, count: u16) u32 {
+    return 0x80000000 | (run_config[0] << 14) | (@as(u32, rhs - 1) << 13) |
+        (@as(u32, sy) << 8) | @as(u32, count);
+}
+fn validate() void {
+    if (run_config[0] != last_completed + 1 or run_config[0] < 1 or run_config[0] > 3) { error(); }
+    const expected_rhs: u32 = if (run_config[0] == 2) @as(u32, 2) else @as(u32, 1);
+    if (run_config[1] != expected_rhs) { error(); }
+    rhs = @as(u16, expected_rhs);
+    if (owner_tag[0] != @as(u32, OWNER) or rank_prefix[0] != 0 or rank_prefix[3] > 15) { error(); }
+    for (@range(u16, 3)) |sy| {
+        if ((local_masks[sy] & 0xfffff000) != 0 or (farther_masks[sy] & 0xfffff000) != 0) { error(); }
+        if (rank_prefix[sy + 1] != rank_prefix[sy] + population(local_masks[sy])) { error(); }
+        if (outgoing_counts[sy] != population(farther_masks[sy])) { error(); }
+        if (sy != py and rx_count(sy) != population(local_masks[sy] | farther_masks[sy])) { error(); }
+    }
+    if ((farther_masks[3] & 0xfffff000) != 0 or outgoing_counts[3] != population(farther_masks[3])) { error(); }
+    for (@range(u16, 3)) |j| {
+        if ((local_masks[py] & bit(3 * px + j)) == 0) { error(); }
+        for (@range(u16, 2)) |lane| {
+            if (lane < rhs) { if (!regular(input_bits[2 * j + lane])) { error(); } }
+            else if (input_bits[2 * j + lane] != POISON) { error(); }
+        }
+    }
+    status[36] = 1; status[37] = 1;
+}
+fn store_compact(slot: u16, values: [*]u32, at: u16) void {
+    if (slot >= rank_prefix[3] or slot >= 15 or (valid_bits[0] & bit(slot)) != 0) { error(); return; }
+    for (@range(u16, 2)) |lane| {
+        if (lane < rhs) {
+            const v: u32 = values[at + lane];
+            if (!regular(v) or v == POISON) { error(); }
+            compact_bits[2 * slot + lane] = v;
+        }
+    }
+    valid_bits[0] |= bit(slot); status[21] += 1;
+}
+fn scatter_own_band() void {
+    if (row_valid[0] != 0xfff) { error(); }
+    var rank: u16 = rank_prefix[py];
+    for (@range(u16, 12)) |j| {
+        if ((local_masks[py] & bit(j)) != 0) { store_compact(rank, &row_bits, 2 * j); rank += 1; }
+    }
+    if (rank != rank_prefix[py + 1]) { error(); }
+    status[38] = 12;
+}
+fn pack_row(dst: [*]u32, source_x: u16) void {
+    for (@range(u16, 3)) |j| {
+        const at: u16 = 3 * source_x + j;
+        if ((row_valid[0] & bit(at)) == 0) { error(); }
+        for (@range(u16, 2)) |lane| { if (lane < rhs) { dst[j * rhs + lane] = row_bits[2 * at + lane]; } }
+    }
+}
+fn scatter_row(src: [*]u32, source_x: u16) void {
+    for (@range(u16, 3)) |j| {
+        const at: u16 = 3 * source_x + j;
+        if ((row_valid[0] & bit(at)) != 0) { error(); }
+        for (@range(u16, 2)) |lane| { if (lane < rhs) { row_bits[2 * at + lane] = src[j * rhs + lane]; } }
+        row_valid[0] |= bit(at);
+    }
+}
+fn pack_initial(dst: [*]u32, index: u16) void {
+    const count: u16 = outgoing_counts[index];
+    if (count == 0) { return; }
+    dst[0] = header(py, count);
+    var at: u16 = 0;
+    for (@range(u16, 12)) |j| {
+        if ((farther_masks[index] & bit(j)) != 0) {
+            for (@range(u16, 2)) |lane| { if (lane < rhs) { dst[1 + at * rhs + lane] = row_bits[2 * j + lane]; } }
+            at += 1;
+        }
+    }
+    if (at != count) { error(); }
+}
+fn scatter_packet(src: [*]u32, sy: u16) void {
+    const count: u16 = rx_count(sy);
+    if (count == 0 or src[0] != header(sy, count)) { error(); return; }
+    if (status[20] >= 2) { error(); return; }
+    rx_headers[@as(u16, status[20])] = src[0]; status[20] += 1;
+    var at: u16 = 0;
+    var rank: u16 = rank_prefix[sy];
+    for (@range(u16, 12)) |j| {
+        const local_needed: bool = (local_masks[sy] & bit(j)) != 0;
+        if (((local_masks[sy] | farther_masks[sy]) & bit(j)) != 0) {
+            if (at >= count) { error(); return; }
+            if (local_needed) { store_compact(rank, src, 1 + at * rhs); }
+            at += 1;
+        }
+        if (local_needed) { rank += 1; }
+    }
+    if (at != count or rank != rank_prefix[sy + 1]) { error(); }
+}
+fn pack_forward(dst: [*]u32, src: [*]u32, sy: u16) void {
+    const count: u16 = outgoing_counts[sy];
+    if (count == 0) { return; }
+    const incoming: u16 = rx_count(sy);
+    if (src[0] != header(sy, incoming)) { error(); }
+    dst[0] = header(sy, count);
+    var at: u16 = 0; var out: u16 = 0;
+    for (@range(u16, 12)) |j| {
+        if (((local_masks[sy] | farther_masks[sy]) & bit(j)) != 0) {
+            if (at >= incoming) { error(); return; }
+            if ((farther_masks[sy] & bit(j)) != 0) {
+                if (out >= count) { error(); return; }
+                for (@range(u16, 2)) |lane| { if (lane < rhs) { dst[1 + out * rhs + lane] = src[1 + at * rhs + lane]; } }
+                out += 1;
+            }
+            at += 1;
+        }
+    }
+    if (at != incoming or out != count) { error(); }
+}
+
+const c_recv_west = if (px % 2 == 0) @get_color(1) else @get_color(0);
+const c_send_east = if (px % 2 == 0) @get_color(0) else @get_color(1);
+const c_recv_east = if (px % 2 == 0) @get_color(2) else @get_color(3);
+const c_send_west = if (px % 2 == 0) @get_color(3) else @get_color(2);
+const c_recv_south = if (py % 2 == 0) @get_color(4) else @get_color(5);
+const c_send_north = if (py % 2 == 0) @get_color(5) else @get_color(4);
+const c_recv_north = if (py % 2 == 0) @get_color(8) else @get_color(6);
+const c_send_south = if (py % 2 == 0) @get_color(6) else @get_color(8);
+const SEND_TASK = @get_local_task_id(14);
+const RECV_TASK = @get_local_task_id(15);
+const STAGE_TASK = @get_local_task_id(16);
+const iq_recv_west = @get_input_queue(2);
+const iq_recv_east = @get_input_queue(4);
+const iq_recv_south = @get_input_queue(5);
+const iq_recv_north = @get_input_queue(6);
+const oq_send_east = @get_output_queue(2);
+const oq_send_west = @get_output_queue(3);
+const oq_send_north = @get_output_queue(4);
+const oq_send_south = @get_output_queue(5);
+const exchange_out_ut = @get_ut_id(2);
+const exchange_in_ut = @get_ut_id(4);
+const exchange_dest_dsr_send = @get_dsr(dsr_dest, 2);
+const exchange_src1_dsr_send = @get_dsr(dsr_src1, 2);
+const exchange_dest_dsr_recv = @get_dsr(dsr_dest, 3);
+const exchange_src1_dsr_recv = @get_dsr(dsr_src1, 3);
+
+const fab_send_east = @get_dsd(fabout_dsd, .{ .extent = 25, .output_queue = oq_send_east });
+const mem_send_east = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{25} -> tx0[i] });
+fn send_east(length: u16) void {
+    if (length == 0 or length > 25) { error(); return; }
+    const mem = @set_dsd_length(mem_send_east, length);
+    const fab = @set_dsd_length(fab_send_east, length);
+    @load_to_dsr(exchange_dest_dsr_send, fab, .{ .async = true, .activate = SEND_TASK, .ut_id = exchange_out_ut });
+    @load_to_dsr(exchange_src1_dsr_send, mem);
+    @mov32(exchange_dest_dsr_send, exchange_src1_dsr_send, .{ .async = true, .ut_id = exchange_out_ut });
+}
+const fab_send_west = @get_dsd(fabout_dsd, .{ .extent = 25, .output_queue = oq_send_west });
+const mem_send_west = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{25} -> tx1[i] });
+fn send_west(length: u16) void {
+    if (length == 0 or length > 25) { error(); return; }
+    const mem = @set_dsd_length(mem_send_west, length);
+    const fab = @set_dsd_length(fab_send_west, length);
+    @load_to_dsr(exchange_dest_dsr_send, fab, .{ .async = true, .activate = SEND_TASK, .ut_id = exchange_out_ut });
+    @load_to_dsr(exchange_src1_dsr_send, mem);
+    @mov32(exchange_dest_dsr_send, exchange_src1_dsr_send, .{ .async = true, .ut_id = exchange_out_ut });
+}
+const fab_send_south = @get_dsd(fabout_dsd, .{ .extent = 25, .output_queue = oq_send_south });
+const mem_send_south = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{25} -> tx0[i] });
+fn send_south(length: u16) void {
+    if (length == 0 or length > 25) { error(); return; }
+    const mem = @set_dsd_length(mem_send_south, length);
+    const fab = @set_dsd_length(fab_send_south, length);
+    @load_to_dsr(exchange_dest_dsr_send, fab, .{ .async = true, .activate = SEND_TASK, .ut_id = exchange_out_ut });
+    @load_to_dsr(exchange_src1_dsr_send, mem);
+    @mov32(exchange_dest_dsr_send, exchange_src1_dsr_send, .{ .async = true, .ut_id = exchange_out_ut });
+}
+const fab_send_north = @get_dsd(fabout_dsd, .{ .extent = 25, .output_queue = oq_send_north });
+const mem_send_north = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{25} -> tx1[i] });
+fn send_north(length: u16) void {
+    if (length == 0 or length > 25) { error(); return; }
+    const mem = @set_dsd_length(mem_send_north, length);
+    const fab = @set_dsd_length(fab_send_north, length);
+    @load_to_dsr(exchange_dest_dsr_send, fab, .{ .async = true, .activate = SEND_TASK, .ut_id = exchange_out_ut });
+    @load_to_dsr(exchange_src1_dsr_send, mem);
+    @mov32(exchange_dest_dsr_send, exchange_src1_dsr_send, .{ .async = true, .ut_id = exchange_out_ut });
+}
+const fab_recv_west = @get_dsd(fabin_dsd, .{ .extent = 25, .input_queue = iq_recv_west });
+const mem_recv_west = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{25} -> rx0[i] });
+fn recv_west(length: u16) void {
+    if (length == 0 or length > 25) { error(); return; }
+    const mem = @set_dsd_length(mem_recv_west, length);
+    const fab = @set_dsd_length(fab_recv_west, length);
+    @load_to_dsr(exchange_dest_dsr_recv, mem);
+    @load_to_dsr(exchange_src1_dsr_recv, fab, .{ .async = true, .activate = RECV_TASK, .ut_id = exchange_in_ut });
+    @mov32(exchange_dest_dsr_recv, exchange_src1_dsr_recv, .{ .async = true, .ut_id = exchange_in_ut });
+}
+const fab_recv_east = @get_dsd(fabin_dsd, .{ .extent = 25, .input_queue = iq_recv_east });
+const mem_recv_east = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{25} -> rx1[i] });
+fn recv_east(length: u16) void {
+    if (length == 0 or length > 25) { error(); return; }
+    const mem = @set_dsd_length(mem_recv_east, length);
+    const fab = @set_dsd_length(fab_recv_east, length);
+    @load_to_dsr(exchange_dest_dsr_recv, mem);
+    @load_to_dsr(exchange_src1_dsr_recv, fab, .{ .async = true, .activate = RECV_TASK, .ut_id = exchange_in_ut });
+    @mov32(exchange_dest_dsr_recv, exchange_src1_dsr_recv, .{ .async = true, .ut_id = exchange_in_ut });
+}
+const fab_recv_north = @get_dsd(fabin_dsd, .{ .extent = 25, .input_queue = iq_recv_north });
+const mem_recv_north = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{25} -> rx0[i] });
+fn recv_north(length: u16) void {
+    if (length == 0 or length > 25) { error(); return; }
+    const mem = @set_dsd_length(mem_recv_north, length);
+    const fab = @set_dsd_length(fab_recv_north, length);
+    @load_to_dsr(exchange_dest_dsr_recv, mem);
+    @load_to_dsr(exchange_src1_dsr_recv, fab, .{ .async = true, .activate = RECV_TASK, .ut_id = exchange_in_ut });
+    @mov32(exchange_dest_dsr_recv, exchange_src1_dsr_recv, .{ .async = true, .ut_id = exchange_in_ut });
+}
+const fab_recv_south = @get_dsd(fabin_dsd, .{ .extent = 25, .input_queue = iq_recv_south });
+const mem_recv_south = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{25} -> rx1[i] });
+fn recv_south(length: u16) void {
+    if (length == 0 or length > 25) { error(); return; }
+    const mem = @set_dsd_length(mem_recv_south, length);
+    const fab = @set_dsd_length(fab_recv_south, length);
+    @load_to_dsr(exchange_dest_dsr_recv, mem);
+    @load_to_dsr(exchange_src1_dsr_recv, fab, .{ .async = true, .activate = RECV_TASK, .ut_id = exchange_in_ut });
+    @mov32(exchange_dest_dsr_recv, exchange_src1_dsr_recv, .{ .async = true, .ut_id = exchange_in_ut });
+}
+
+
+fn prepare_stage() void {
+    // Called only before first transfers or after BOTH streams have retired.
+    // Pack both next TX buffers before arming either RX; RX transit bytes remain valid.
+    for (@range(u16, 2)) |d| { tx_len[d] = 0; rx_len[d] = 0; tx_source[d] = 65535; rx_source[d] = 65535; }
+    if (axis == 1) {
+        if (px < 3 and stage <= px) { tx_source[0] = px - stage; tx_len[0] = 3 * rhs; pack_row(&tx0, tx_source[0]); }
+        if (px > 0 and px + stage < 4) { tx_source[1] = px + stage; tx_len[1] = 3 * rhs; pack_row(&tx1, tx_source[1]); }
+        if (px > stage) { rx_source[0] = px - stage - 1; rx_len[0] = 3 * rhs; }
+        if (px + stage + 1 < 4) { rx_source[1] = px + stage + 1; rx_len[1] = 3 * rhs; }
+    } else if (axis == 2) {
+        if (py < 2 and stage <= py) {
+            const sy: u16 = py - stage; const count: u16 = outgoing_counts[sy];
+            if (count > 0) {
+                tx_source[0] = sy; tx_len[0] = 1 + count * rhs;
+                if (stage == 0) { pack_initial(&tx0, py); } else { pack_forward(&tx0, &rx0, sy); }
+            }
+        }
+        if (py > 0 and py + stage < 3) {
+            const sy: u16 = py + stage; const index: u16 = if (stage == 0) @as(u16, 3) else sy;
+            const count: u16 = outgoing_counts[index];
+            if (count > 0) {
+                tx_source[1] = sy; tx_len[1] = 1 + count * rhs;
+                if (stage == 0) { pack_initial(&tx1, 3); } else { pack_forward(&tx1, &rx1, sy); }
+            }
+        }
+        if (py > stage) { const sy: u16 = py - stage - 1; const count: u16 = rx_count(sy); if (count > 0) { rx_source[0] = sy; rx_len[0] = 1 + count * rhs; } }
+        if (py + stage + 1 < 3) { const sy: u16 = py + stage + 1; const count: u16 = rx_count(sy); if (count > 0) { rx_source[1] = sy; rx_len[1] = 1 + count * rhs; } }
+    } else { error(); }
+    for (@range(u16, 2)) |d| { if (tx_len[d] > 25 or rx_len[d] > 25) { error(); } }
+}
+fn start_stage() void {
+    if (!busy or send_in_flight or recv_in_flight) { error(); return; }
+    prepare_stage();
+    send_state = 0; recv_state = 0; send_retired = false; recv_retired = false; stage_pending = false;
+    @activate(SEND_TASK); @activate(RECV_TASK);
+}
+fn retire(send: bool) void {
+    // The opposite stream may still be in flight: only this stream must be idle.
+    if (!busy or stage_pending or (send and send_in_flight) or (!send and recv_in_flight)) { error(); return; }
+    if (send) { if (send_retired or send_state != 2) { error(); return; } send_retired = true; }
+    else { if (recv_retired or recv_state != 2) { error(); return; } recv_retired = true; }
+    if (send_retired and recv_retired) { stage_pending = true; @activate(STAGE_TASK); }
+}
+task send_task() void {
+    if (!busy or send_retired or stage_pending) { error(); return; }
+    if (send_in_flight) { send_in_flight = false; status[12] += 1; }
+    if (send_state < 2) {
+        const d: u16 = send_state; send_state += 1;
+        if (tx_len[d] == 0) { status[17] += 1; @activate(SEND_TASK); return; }
+        status[11] += 1; status[15] += @as(u32, tx_len[d]);
+        if (axis == 2) {
+            if (status[19] >= 4) { error(); return; }
+            tx_headers[@as(u16, status[19])] = if (d == 0) tx0[0] else tx1[0]; status[19] += 1;
+        }
+        send_in_flight = true;
+        if (axis == 1) { if (d == 0) { send_east(tx_len[d]); } else { send_west(tx_len[d]); } }
+        else { if (d == 0) { send_south(tx_len[d]); } else { send_north(tx_len[d]); } }
+    } else if (send_state == 2) { retire(true); } else { error(); }
+}
+task recv_task() void {
+    if (!busy or recv_retired or stage_pending) { error(); return; }
+    if (recv_in_flight) { recv_in_flight = false; status[14] += 1; }
+    if (recv_state < 2) {
+        const d: u16 = recv_state; recv_state += 1;
+        if (rx_len[d] == 0) { status[18] += 1; @activate(RECV_TASK); return; }
+        status[13] += 1; status[16] += @as(u32, rx_len[d]); recv_in_flight = true;
+        if (axis == 1) { if (d == 0) { recv_west(rx_len[d]); } else { recv_east(rx_len[d]); } }
+        else { if (d == 0) { recv_north(rx_len[d]); } else { recv_south(rx_len[d]); } }
+    } else if (recv_state == 2) { retire(false); } else { error(); }
+}
+task stage_task() void {
+    if (!busy or !stage_pending or !send_retired or !recv_retired or send_in_flight or recv_in_flight) { error(); return; }
+    if (axis == 1) {
+        if (rx_len[0] > 0) { scatter_row(&rx0, rx_source[0]); }
+        if (rx_len[1] > 0) { scatter_row(&rx1, rx_source[1]); }
+        status[9] += 1; stage += 1;
+        if (stage == 3) { scatter_own_band(); axis = 2; stage = 0; }
+        start_stage();
+    } else if (axis == 2) {
+        if (rx_len[0] > 0) { scatter_packet(&rx0, rx_source[0]); }
+        if (rx_len[1] > 0) { scatter_packet(&rx1, rx_source[1]); }
+        status[10] += 1; stage += 1;
+        if (stage == 2) {
+            if (status[9] != 3 or status[10] != 2 or status[21] != @as(u32, rank_prefix[3]) or
+                valid_bits[0] != bit(rank_prefix[3]) - 1 or status[11] != status[12] or status[13] != status[14]) { error(); }
+            busy = false; axis = 0; stage_pending = false;
+            begin_done();
+        } else { start_stage(); }
+    } else { error(); }
+}
+fn begin_halo() void {
+    for (@range(u16, 3)) |j| {
+        row_valid[0] |= bit(3 * px + j);
+        for (@range(u16, 2)) |lane| { if (lane < rhs) { row_bits[2 * (3 * px + j) + lane] = canonical(input_bits[2 * j + lane]); } }
+    }
+    busy = true; axis = 1; stage = 0; start_stage();
+}
+comptime {
+    @bind_local_task(send_task, SEND_TASK);
+    @bind_local_task(recv_task, RECV_TASK);
+    @bind_local_task(stage_task, STAGE_TASK);
+}
+comptime {
+  if (px == 0) {
+    @set_local_color_config(c_send_east, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{EAST} },
+    });
+  } else if (px == 3) {
+    @set_local_color_config(c_recv_west, .{
+      .routes = .{ .rx = .{WEST}, .tx = .{RAMP} },
+    });
+  } else {
+    @set_local_color_config(c_recv_west, .{
+      .routes = .{ .rx = .{WEST}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_east, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{EAST} },
+    });
+  }
+
+  if (px == 0) {
+    @set_local_color_config(c_recv_east, .{
+      .routes = .{ .rx = .{EAST}, .tx = .{RAMP} },
+    });
+  } else if (px == 3) {
+    @set_local_color_config(c_send_west, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{WEST} },
+    });
+  } else {
+    @set_local_color_config(c_recv_east, .{
+      .routes = .{ .rx = .{EAST}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_west, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{WEST} },
+    });
+  }
+
+  if (py == 0) {
+    @set_local_color_config(c_recv_south, .{
+      .routes = .{ .rx = .{SOUTH}, .tx = .{RAMP} },
+    });
+  } else if (py == 2) {
+    @set_local_color_config(c_send_north, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{NORTH} },
+    });
+  } else {
+    @set_local_color_config(c_recv_south, .{
+      .routes = .{ .rx = .{SOUTH}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_north, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{NORTH} },
+    });
+  }
+
+  if (py == 0) {
+    @set_local_color_config(c_send_south, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{SOUTH} },
+    });
+  } else if (py == 2) {
+    @set_local_color_config(c_recv_north, .{
+      .routes = .{ .rx = .{NORTH}, .tx = .{RAMP} },
+    });
+  } else {
+    @set_local_color_config(c_recv_north, .{
+      .routes = .{ .rx = .{NORTH}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_south, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{SOUTH} },
+    });
+  }
+
+  @initialize_queue(iq_recv_west, .{ .color = c_recv_west });
+  @initialize_queue(iq_recv_east, .{ .color = c_recv_east });
+  @initialize_queue(iq_recv_south, .{ .color = c_recv_south });
+  @initialize_queue(iq_recv_north, .{ .color = c_recv_north });
+  if (@is_arch("wse3")) {
+    @initialize_queue(oq_send_east, .{ .color = c_send_east });
+    @initialize_queue(oq_send_west, .{ .color = c_send_west });
+    @initialize_queue(oq_send_north, .{ .color = c_send_north });
+    @initialize_queue(oq_send_south, .{ .color = c_send_south });
+  }
+}
+
+
+fn begin_done() void {
+    phase = DONE; status[3] = phase;
+    collective[0] = 1.0; collective[1] = @as(f32, run_config[0]); collective[2] = @as(f32, run_config[1]);
+    collective[3] = if (status[2] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    status[39] += 1;
+    reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+fn before_root_broadcast() void {
+    if (!active or !IS_ROOT) { error(); return; }
+    if (phase == PRECHECK) { status[30] += 1; }
+    else if (phase == READY) { status[31] += 1; }
+    else if (phase == DONE) { status[32] += 1; }
+    else { error(); }
+}
+fn external_completion() bool { return false; }
+fn census_ok() bool {
+    return collective[0] == 12.0 and collective[1] == 12.0 * @as(f32, run_config[0]) and
+        collective[2] == 12.0 * @as(f32, run_config[1]) and collective[3] == 0.0;
+}
+fn barrier_done() void {
+    if (!active) { error(); return; }
+    if (phase == PRECHECK) {
+        status[6] += 1;
+        for (@range(u16, 4)) |j| { precheck_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, run_config[0]) or collective[1] != @as(f32, run_config[1]) or collective[2] != 0.0 or collective[3] != 0.0) { error(); }
+        phase = READY; status[3] = phase;
+        collective[0] = 1.0; collective[1] = @as(f32, run_config[0]); collective[2] = @as(f32, run_config[1]);
+        collective[3] = if (status[2] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+        status[39] += 1;
+        reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD); return;
+    }
+    if (phase == READY) {
+        status[7] += 1;
+        for (@range(u16, 4)) |j| { ready_result[j] = collective[j]; }
+        if (!census_ok()) { error(); }
+        if (status[2] != 0) { begin_done(); return; }
+        phase = HALO; status[3] = phase; begin_halo(); return;
+    }
+    if (phase == DONE) {
+        status[8] += 1;
+        for (@range(u16, 4)) |j| { done_result[j] = collective[j]; }
+        if (!census_ok() or busy or send_in_flight or recv_in_flight) { error(); }
+        if (status[6] != 1 or status[7] != 1 or status[8] != 1 or status[39] != 3) { error(); }
+        if (status[2] == 0) { last_completed = run_config[0]; completions += 1; }
+        status[1] = 1; phase = IDLE; status[3] = phase; active = false;
+        status[22] = last_completed; status[23] = flag(busy); status[24] = flag(send_retired);
+        status[25] = flag(recv_retired); status[26] = @as(u32, axis);
+        status[27] = @as(u32, send_state); status[28] = @as(u32, recv_state); status[29] = flag(stage_pending);
+        status[34] = starts; status[35] = completions;
+        sys_mod.unblock_cmd_stream(); return;
+    }
+    error();
+}
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+    .reduce_params = reduceParams, .f_callback = barrier_done,
+    .f_before_root_broadcast = before_root_broadcast, .f_external_completion = external_completion,
+    .input_queues = [1]u16{3}, .output_queues = [1]u16{6},
+    .dest_dsr_ids = [1]u16{1}, .src0_dsr_ids = [1]u16{1}, .src1_dsr_ids = [1]u16{1},
+});
+fn start() void {
+    if (active or busy or send_in_flight or recv_in_flight) { error(); return; }
+    for (@range(u16, 40)) |j| { status[j] = 0; }
+    for (@range(u16, 30)) |j| { compact_bits[j] = POISON; }
+    for (@range(u16, 24)) |j| { row_bits[j] = POISON; }
+    for (@range(u16, 25)) |j| { tx0[j] = POISON; tx1[j] = POISON; rx0[j] = POISON; rx1[j] = POISON; }
+    for (@range(u16, 4)) |j| { tx_headers[j] = POISON; precheck_result[j] = 0.0; ready_result[j] = 0.0; done_result[j] = 0.0; }
+    for (@range(u16, 2)) |j| { rx_headers[j] = POISON; }
+    valid_bits[0] = 0; row_valid[0] = 0;
+    send_retired = false; recv_retired = false; stage_pending = false;
+    starts += 1; status[0] = 1; status[4] = run_config[0]; status[5] = run_config[1]; status[33] = 1;
+    validate(); active = true; phase = PRECHECK; status[3] = phase;
+    collective[0] = @as(f32, run_config[0]); collective[1] = @as(f32, run_config[1]);
+    collective[2] = if (status[2] == 0) @as(f32, 0.0) else @as(f32, 1.0); collective[3] = 0.0;
+    status[39] += 1;
+    reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.MAX);
+}
+var input_bits_ptr: [*]u32 = &input_bits;
+var run_config_ptr: [*]u32 = &run_config;
+var compact_bits_ptr: [*]u32 = &compact_bits;
+var row_bits_ptr: [*]u32 = &row_bits;
+var valid_bits_ptr: [*]u32 = &valid_bits;
+var row_valid_ptr: [*]u32 = &row_valid;
+var status_ptr: [*]u32 = &status;
+var tx_headers_ptr: [*]u32 = &tx_headers;
+var rx_headers_ptr: [*]u32 = &rx_headers;
+var local_masks_ptr: [*]u32 = &local_masks;
+var farther_masks_ptr: [*]u32 = &farther_masks;
+var rank_prefix_ptr: [*]u16 = &rank_prefix;
+var incoming_counts_ptr: [*]u16 = &incoming_counts;
+var outgoing_counts_ptr: [*]u16 = &outgoing_counts;
+var owner_tag_ptr: [*]u32 = &owner_tag;
+var precheck_result_ptr: [*]f32 = &precheck_result;
+var ready_result_ptr: [*]f32 = &ready_result;
+var done_result_ptr: [*]f32 = &done_result;
+comptime {
+    @comptime_assert(@is_arch("wse3"));
+    @comptime_assert(px < 4 and py < 3);
+    @export_symbol(input_bits_ptr, "input_bits");
+    @export_symbol(run_config_ptr, "run_config");
+    @export_symbol(compact_bits_ptr, "compact_bits");
+    @export_symbol(row_bits_ptr, "row_bits");
+    @export_symbol(valid_bits_ptr, "valid_bits");
+    @export_symbol(row_valid_ptr, "row_valid");
+    @export_symbol(status_ptr, "status");
+    @export_symbol(tx_headers_ptr, "tx_headers");
+    @export_symbol(rx_headers_ptr, "rx_headers");
+    @export_symbol(local_masks_ptr, "local_masks");
+    @export_symbol(farther_masks_ptr, "farther_masks");
+    @export_symbol(rank_prefix_ptr, "rank_prefix");
+    @export_symbol(incoming_counts_ptr, "incoming_counts");
+    @export_symbol(outgoing_counts_ptr, "outgoing_counts");
+    @export_symbol(owner_tag_ptr, "owner_tag");
+    @export_symbol(precheck_result_ptr, "precheck_result");
+    @export_symbol(ready_result_ptr, "ready_result");
+    @export_symbol(done_result_ptr, "done_result");
+    @export_symbol(start);
+}
+

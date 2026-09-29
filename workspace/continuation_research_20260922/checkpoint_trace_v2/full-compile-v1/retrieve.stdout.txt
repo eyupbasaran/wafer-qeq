@@ -1,0 +1,79 @@
+{
+  "status": "PASS_COMPLETE_RETRIEVAL",
+  "files": 3,
+  "receipt_sha256": "924344e1e7a92255e97ac2a977f3cc29c3b0fcf8a49ff47ff045c38778807cc8",
+  "archive_sha256": "7aeee261da4859c7c53d28847135a7aad2f4988ee95b4973ed3b3dfa0b50e3b5",
+  "operation": {
+    "status": "FAIL_SHARED_HOST_CONFLICT",
+    "compiler_invocations": 0,
+    "runtime_sessions": 0,
+    "scientific_entrypoints": 0,
+    "all_real_grid_compile_only": true,
+    "shared_host_contaminated": true,
+    "known_terminated": true,
+    "job": "qeq-checkpoint-trace2-full-compile-v1-20260922",
+    "candidate_manifest_sha256": "6fa932e2aa9ed4fce0a408e1eb2b0442663220ab98204576448ef5a9e0b584ff",
+    "shared_host_conflict": {
+      "reason": "foreign_work_detected",
+      "phase": "before",
+      "epoch": 1790104447.9661143,
+      "processes": [
+        {
+          "pid": 5277,
+          "comm": "squashfuse_ll",
+          "state": "S",
+          "ppid": 1,
+          "pgid": 5277,
+          "uid": 1000,
+          "start_ticks": 691426,
+          "cpu_ticks": 64,
+          "rss_bytes": 21708800,
+          "threads": 7,
+          "verified_guard_probe": false,
+          "mount_argv_sha256": "c79dfd7da731c0fbce5eec173c4a9df7bced11f5059d80369702cecd180018e4",
+          "mount_exact_image_argument": false,
+          "reason": "unclassified_user_worker"
+        }
+      ],
+      "jobs": {}
+    },
+    "error": "ValueError('Shared-host admission refused')",
+    "shared_host_monitor": {
+      "process_samples": 1,
+      "guard_samples": 1,
+      "witnessed_sdk_mounts": [],
+      "process_interval_seconds": 2,
+      "guard_interval_seconds": 10,
+      "snapshot_interval_seconds": 30,
+      "conflict": {
+        "reason": "foreign_work_detected",
+        "phase": "before",
+        "epoch": 1790104447.9661143,
+        "processes": [
+          {
+            "pid": 5277,
+            "comm": "squashfuse_ll",
+            "state": "S",
+            "ppid": 1,
+            "pgid": 5277,
+            "uid": 1000,
+            "start_ticks": 691426,
+            "cpu_ticks": 64,
+            "rss_bytes": 21708800,
+            "threads": 7,
+            "verified_guard_probe": false,
+            "mount_argv_sha256": "c79dfd7da731c0fbce5eec173c4a9df7bced11f5059d80369702cecd180018e4",
+            "mount_exact_image_argument": false,
+            "reason": "unclassified_user_worker"
+          }
+        ],
+        "jobs": {}
+      },
+      "sampled_only": true,
+      "host_duration_is_not_device_performance": true
+    },
+    "guard_completion_confirmed": false,
+    "guard_unresolved": false,
+    "guard_phase": "not_started"
+  }
+}

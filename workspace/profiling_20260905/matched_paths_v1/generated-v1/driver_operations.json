@@ -1,0 +1,88 @@
+{
+  "exact_byte_reversal_verified": true,
+  "generated_sha256": "26756e4b91e296d1a7cab76d1b3099810f955493b07d210ca97c6cebeff3319f",
+  "operations": [
+    {
+      "after_sha256": "20981b370bb6a04afdb98ddb77268f9bc1e4d9fa8c61c6204446deab87ff928b",
+      "before_sha256": "93caa40f8650639083f0d2562c222e2bb9c2abd05ac78ee01852ef181d42fe4c",
+      "new": "\"\"\"Matched control/exact captures on the qualified optimized image; simulator only.\"\"\"",
+      "occurrences": 1,
+      "old": "\"\"\"Diagnostic M3 control profiling. Never connects to physical hardware.\"\"\"",
+      "operation": "description"
+    },
+    {
+      "after_sha256": "63d6334d40c04cf79395e5f59d9a8b6d96b8c1755ef3ee4b1773decef2f7374e",
+      "before_sha256": "20981b370bb6a04afdb98ddb77268f9bc1e4d9fa8c61c6204446deab87ff928b",
+      "new": "def run(compiled, output, profile, solve_path):\n    if profile != 'original':\n        raise ValueError('Matched paths require the uninstrumented original capture ABI')\n    if solve_path not in ('control', 'exact'):\n        raise ValueError('Unknown matched solve path')\n",
+      "occurrences": 1,
+      "old": "def run(compiled, output, profile):\n",
+      "operation": "path_argument_and_guards"
+    },
+    {
+      "after_sha256": "da4fad57c76688e8bad22823cd1b449632a0f68b9e16e899fef1312d4cf18b18",
+      "before_sha256": "63d6334d40c04cf79395e5f59d9a8b6d96b8c1755ef3ee4b1773decef2f7374e",
+      "new": "runner.launch(f'solve_{solve_path}', np.int16(128), base.PUBLICATION_RTOL,",
+      "occurrences": 1,
+      "old": "runner.launch('solve_control', np.int16(128), base.PUBLICATION_RTOL,",
+      "operation": "launch_selection"
+    },
+    {
+      "after_sha256": "4270c3f74917564bd9858924eab44eaef3e14654a3f3292d717fecf3a74d254c",
+      "before_sha256": "da4fad57c76688e8bad22823cd1b449632a0f68b9e16e899fef1312d4cf18b18",
+      "new": "checks = base.validate_single_capture(solve_path, capture, prepared)",
+      "occurrences": 1,
+      "old": "checks = base.validate_single_capture('control', capture, prepared)",
+      "operation": "validator_selection"
+    },
+    {
+      "after_sha256": "2f7e1e56fb990a1f29c2f957799b9544569ee00ecd342368539a295541e0a1a3",
+      "before_sha256": "4270c3f74917564bd9858924eab44eaef3e14654a3f3292d717fecf3a74d254c",
+      "new": "'schema': 'qeq-matched-path-capture-v1', 'status': 'validated',",
+      "occurrences": 1,
+      "old": "'schema': 'qeq-diagnostic-profile-capture-v1', 'status': 'validated',",
+      "operation": "capture_schema"
+    },
+    {
+      "after_sha256": "878ac1d469ee8ebdf9c403c0167b1f95078d86c7b415bb8a1ad86bbfdbf988db",
+      "before_sha256": "2f7e1e56fb990a1f29c2f957799b9544569ee00ecd342368539a295541e0a1a3",
+      "new": "'mode': profile, 'solve_path': solve_path,\n            'source': f'M3 optimized allbuffers image; {solve_path} path with unchanged PCG settings',",
+      "occurrences": 1,
+      "old": "'mode': profile, 'source': 'M3 SDK-AllReduce control with unchanged arithmetic',",
+      "operation": "capture_path_metadata"
+    },
+    {
+      "after_sha256": "3b11eb9ab6939ee7e14bf8bccc8b1163abff3ce70f5adfd58fcca44660afc861",
+      "before_sha256": "878ac1d469ee8ebdf9c403c0167b1f95078d86c7b415bb8a1ad86bbfdbf988db",
+      "new": "{'status': 'validated', 'mode': profile, 'solve_path': solve_path, 'cycles': capture.cycles, 'output': str(output)}",
+      "occurrences": 1,
+      "old": "{'status': 'validated', 'mode': profile, 'cycles': capture.cycles, 'output': str(output)}",
+      "operation": "stdout_path_metadata"
+    },
+    {
+      "after_sha256": "11f7162321dc352443eede5a826731f444b6ff72023e197981ee1cba3b556495",
+      "before_sha256": "3b11eb9ab6939ee7e14bf8bccc8b1163abff3ce70f5adfd58fcca44660afc861",
+      "new": "    parser.add_argument('--profile', choices=['original'], required=True)\n    parser.add_argument('--solve-path', choices=['control','exact'], required=True)\n",
+      "occurrences": 1,
+      "old": "    parser.add_argument('--profile', choices=['original','off','on'], required=True)\n",
+      "operation": "cli_paths_and_profile"
+    },
+    {
+      "after_sha256": "26756e4b91e296d1a7cab76d1b3099810f955493b07d210ca97c6cebeff3319f",
+      "before_sha256": "11f7162321dc352443eede5a826731f444b6ff72023e197981ee1cba3b556495",
+      "new": "    run(args.compiled, args.output, args.profile, args.solve_path)\n",
+      "occurrences": 1,
+      "old": "    run(args.compiled, args.output, args.profile)\n",
+      "operation": "main_path_argument"
+    }
+  ],
+  "preserved": [
+    "solver settings",
+    "all input copies",
+    "all capture fields and shapes",
+    "timing helpers",
+    "simulator-only cmaddr=None",
+    "raw preservation before validation"
+  ],
+  "schema": "qeq-matched-driver-derivation-v1",
+  "source_sha256": "93caa40f8650639083f0d2562c222e2bb9c2abd05ac78ee01852ef181d42fe4c"
+}

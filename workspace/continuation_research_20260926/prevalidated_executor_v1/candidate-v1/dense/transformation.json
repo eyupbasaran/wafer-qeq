@@ -1,0 +1,6 @@
+[
+  {
+    "old": "fn validate_matrix() void {\n    if (owner_tag[0] != @as(u32, OWNER)) { error(); }\n    if (csr_rowptr[0] != 0 or csr_rowptr[3] > @as(u32, CAP)) { error(); return; }\n    for (@range(u16, 3)) |r| {\n        const begin: u32 = csr_rowptr[r]; const end: u32 = csr_rowptr[r + 1];\n        if (begin > end or end > @as(u32, CAP)) { error(); return; }\n        var k: u16 = @as(u16, begin);\n        while (k < @as(u16, end)) : (k += 1) {\n            if (csr_columns[k] >= VECTOR_SIZE or !regular(csr_values[k])) { error(); }\n            if (k > @as(u16, begin) and csr_columns[k] <= csr_columns[k - 1]) { error(); }\n        }\n    }\n}",
+    "new": "fn validate_matrix() void {\n    // Full immutable CSR proof is required by the host all-owner admission.\n    if (owner_tag[0] != @as(u32, OWNER) or csr_rowptr[0] != 0 or csr_rowptr[3] > @as(u32, CAP)) { error(); }\n}"
+  }
+]

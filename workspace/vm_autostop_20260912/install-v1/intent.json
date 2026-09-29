@@ -1,0 +1,42 @@
+{
+  "action": "Install inactive-by-policy VM autostop guard",
+  "command": [
+    "C:/Windows/System32/OpenSSH/ssh.exe",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=15",
+    "-o",
+    "ServerAliveCountMax=2",
+    "ubuntu@13.48.56.68",
+    "sudo -n /usr/bin/python3 -"
+  ],
+  "files": {
+    "guard.py": {
+      "bytes": 9995,
+      "sha256": "bff325b489fb89b08be88da4b1449e1fc4e8952556f77cfa5fcff39e49d7dc83"
+    },
+    "run_job.py": {
+      "bytes": 1680,
+      "sha256": "457cd7833dccd922b432a9314e00f09b0e5a719114bbc23b58a669f30ee848b7"
+    },
+    "waferqeq-vm-guard.service": {
+      "bytes": 356,
+      "sha256": "155f9a737937a1d0cb05683c10958a71e190e754c5b14d31a9e867bbf171a8b5"
+    },
+    "waferqeq-vm-guard.timer": {
+      "bytes": 184,
+      "sha256": "7dc7dfeff37bd0b2a8c9e4d2bf1d53c44b0132d75d74c5ed9494989f303a7be0"
+    }
+  },
+  "automatic_retry": false,
+  "poweroff_authorized_by_this_installer": false
+}

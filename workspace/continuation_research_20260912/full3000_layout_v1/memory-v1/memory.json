@@ -1,0 +1,586 @@
+{
+  "schema": "full3000-proposed-memory-v1",
+  "status": "NAMED_ALLOCATION_PROPOSAL_UNCOMPILED",
+  "source_sha256": "84e714a25622849deb3924872eb1f5e9036ed03a849174b9d34ec1a48e02a88e",
+  "capacities": {
+    "M": 2165,
+    "C": 75,
+    "R": 120
+  },
+  "per_array_alignment_assumption_bytes": 4,
+  "entries": [
+    {
+      "name": "mat_vals",
+      "elements": 2165,
+      "element_bytes": 4,
+      "logical_bytes": 8660,
+      "aligned_bytes": 8660,
+      "role": "matrix"
+    },
+    {
+      "name": "mat_rows",
+      "elements": 2165,
+      "element_bytes": 2,
+      "logical_bytes": 4330,
+      "aligned_bytes": 4332,
+      "role": "matrix"
+    },
+    {
+      "name": "mat_col_idx",
+      "elements": 75,
+      "element_bytes": 2,
+      "logical_bytes": 150,
+      "aligned_bytes": 152,
+      "role": "matrix"
+    },
+    {
+      "name": "mat_col_loc",
+      "elements": 75,
+      "element_bytes": 2,
+      "logical_bytes": 150,
+      "aligned_bytes": 152,
+      "role": "matrix"
+    },
+    {
+      "name": "mat_col_len",
+      "elements": 75,
+      "element_bytes": 2,
+      "logical_bytes": 150,
+      "aligned_bytes": 152,
+      "role": "matrix"
+    },
+    {
+      "name": "y_rows_init",
+      "elements": 120,
+      "element_bytes": 2,
+      "logical_bytes": 240,
+      "aligned_bytes": 240,
+      "role": "matrix"
+    },
+    {
+      "name": "local_nnz",
+      "elements": 1,
+      "element_bytes": 2,
+      "logical_bytes": 2,
+      "aligned_bytes": 4,
+      "role": "matrix"
+    },
+    {
+      "name": "local_nnz_cols",
+      "elements": 1,
+      "element_bytes": 2,
+      "logical_bytes": 2,
+      "aligned_bytes": 4,
+      "role": "matrix"
+    },
+    {
+      "name": "local_nnz_rows",
+      "elements": 1,
+      "element_bytes": 2,
+      "logical_bytes": 2,
+      "aligned_bytes": 4,
+      "role": "matrix"
+    },
+    {
+      "name": "x_tx",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "spmv"
+    },
+    {
+      "name": "x_north0",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "spmv"
+    },
+    {
+      "name": "x_south0",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "spmv"
+    },
+    {
+      "name": "x_north1",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "spmv"
+    },
+    {
+      "name": "x_south1",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "spmv"
+    },
+    {
+      "name": "y_vals_north",
+      "elements": 120,
+      "element_bytes": 4,
+      "logical_bytes": 480,
+      "aligned_bytes": 480,
+      "role": "spmv"
+    },
+    {
+      "name": "y_rows_north",
+      "elements": 120,
+      "element_bytes": 2,
+      "logical_bytes": 240,
+      "aligned_bytes": 240,
+      "role": "spmv"
+    },
+    {
+      "name": "y_vals_south",
+      "elements": 120,
+      "element_bytes": 4,
+      "logical_bytes": 480,
+      "aligned_bytes": 480,
+      "role": "spmv"
+    },
+    {
+      "name": "y_rows_south",
+      "elements": 120,
+      "element_bytes": 2,
+      "logical_bytes": 240,
+      "aligned_bytes": 240,
+      "role": "spmv"
+    },
+    {
+      "name": "y_vals_west",
+      "elements": 120,
+      "element_bytes": 4,
+      "logical_bytes": 480,
+      "aligned_bytes": 480,
+      "role": "spmv"
+    },
+    {
+      "name": "y_rows_west",
+      "elements": 120,
+      "element_bytes": 2,
+      "logical_bytes": 240,
+      "aligned_bytes": 240,
+      "role": "spmv"
+    },
+    {
+      "name": "y_vals_east",
+      "elements": 120,
+      "element_bytes": 4,
+      "logical_bytes": 480,
+      "aligned_bytes": 480,
+      "role": "spmv"
+    },
+    {
+      "name": "y_rows_east",
+      "elements": 120,
+      "element_bytes": 2,
+      "logical_bytes": 240,
+      "aligned_bytes": 240,
+      "role": "spmv"
+    },
+    {
+      "name": "y_local",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "spmv"
+    },
+    {
+      "name": "row_scratch_west",
+      "elements": 120,
+      "element_bytes": 2,
+      "logical_bytes": 240,
+      "aligned_bytes": 240,
+      "role": "spmv"
+    },
+    {
+      "name": "row_scratch_east",
+      "elements": 120,
+      "element_bytes": 2,
+      "logical_bytes": 240,
+      "aligned_bytes": 240,
+      "role": "spmv"
+    },
+    {
+      "name": "rx_east0_len",
+      "elements": 1,
+      "element_bytes": 2,
+      "logical_bytes": 2,
+      "aligned_bytes": 4,
+      "role": "native-control"
+    },
+    {
+      "name": "rx_east1_len",
+      "elements": 1,
+      "element_bytes": 2,
+      "logical_bytes": 2,
+      "aligned_bytes": 4,
+      "role": "native-control"
+    },
+    {
+      "name": "tx_west0_len",
+      "elements": 1,
+      "element_bytes": 2,
+      "logical_bytes": 2,
+      "aligned_bytes": 4,
+      "role": "native-control"
+    },
+    {
+      "name": "tx_west1_len",
+      "elements": 1,
+      "element_bytes": 2,
+      "logical_bytes": 2,
+      "aligned_bytes": 4,
+      "role": "native-control"
+    },
+    {
+      "name": "rx_west0_len",
+      "elements": 1,
+      "element_bytes": 2,
+      "logical_bytes": 2,
+      "aligned_bytes": 4,
+      "role": "native-control"
+    },
+    {
+      "name": "rx_west1_len",
+      "elements": 1,
+      "element_bytes": 2,
+      "logical_bytes": 2,
+      "aligned_bytes": 4,
+      "role": "native-control"
+    },
+    {
+      "name": "tx_east0_len",
+      "elements": 1,
+      "element_bytes": 2,
+      "logical_bytes": 2,
+      "aligned_bytes": 4,
+      "role": "native-control"
+    },
+    {
+      "name": "tx_east1_len",
+      "elements": 1,
+      "element_bytes": 2,
+      "logical_bytes": 2,
+      "aligned_bytes": 4,
+      "role": "native-control"
+    },
+    {
+      "name": "tx_west_off",
+      "elements": 2,
+      "element_bytes": 2,
+      "logical_bytes": 4,
+      "aligned_bytes": 4,
+      "role": "native-control"
+    },
+    {
+      "name": "tx_east_off",
+      "elements": 2,
+      "element_bytes": 2,
+      "logical_bytes": 4,
+      "aligned_bytes": 4,
+      "role": "native-control"
+    },
+    {
+      "name": "ctrl_adv",
+      "elements": 2,
+      "element_bytes": 4,
+      "logical_bytes": 8,
+      "aligned_bytes": 8,
+      "role": "native-control"
+    },
+    {
+      "name": "ctrl_rst",
+      "elements": 1,
+      "element_bytes": 4,
+      "logical_bytes": 4,
+      "aligned_bytes": 4,
+      "role": "native-control"
+    },
+    {
+      "name": "dummy",
+      "elements": 1,
+      "element_bytes": 4,
+      "logical_bytes": 4,
+      "aligned_bytes": 4,
+      "role": "native-control"
+    },
+    {
+      "name": "reduce_t0",
+      "elements": 3,
+      "element_bytes": 2,
+      "logical_bytes": 6,
+      "aligned_bytes": 8,
+      "role": "native-control"
+    },
+    {
+      "name": "reduce_t1",
+      "elements": 3,
+      "element_bytes": 2,
+      "logical_bytes": 6,
+      "aligned_bytes": 8,
+      "role": "native-control"
+    },
+    {
+      "name": "legacy_wait_clock",
+      "elements": 3,
+      "element_bytes": 2,
+      "logical_bytes": 6,
+      "aligned_bytes": 8,
+      "role": "native-control"
+    },
+    {
+      "name": "q_column",
+      "elements": 75,
+      "element_bytes": 4,
+      "logical_bytes": 300,
+      "aligned_bytes": 300,
+      "role": "kahan"
+    },
+    {
+      "name": "hq_packet",
+      "elements": 241,
+      "element_bytes": 4,
+      "logical_bytes": 964,
+      "aligned_bytes": 964,
+      "role": "kahan"
+    },
+    {
+      "name": "arith_left",
+      "elements": 1,
+      "element_bytes": 4,
+      "logical_bytes": 4,
+      "aligned_bytes": 4,
+      "role": "local-arithmetic"
+    },
+    {
+      "name": "arith_right",
+      "elements": 1,
+      "element_bytes": 4,
+      "logical_bytes": 4,
+      "aligned_bytes": 4,
+      "role": "local-arithmetic"
+    },
+    {
+      "name": "arith_result",
+      "elements": 1,
+      "element_bytes": 4,
+      "logical_bytes": 4,
+      "aligned_bytes": 4,
+      "role": "local-arithmetic"
+    },
+    {
+      "name": "mp_tx",
+      "elements": 4,
+      "element_bytes": 4,
+      "logical_bytes": 16,
+      "aligned_bytes": 16,
+      "role": "permutation"
+    },
+    {
+      "name": "mp_rx",
+      "elements": 4,
+      "element_bytes": 4,
+      "logical_bytes": 16,
+      "aligned_bytes": 16,
+      "role": "permutation"
+    },
+    {
+      "name": "chi",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "solver"
+    },
+    {
+      "name": "B",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "solver"
+    },
+    {
+      "name": "w",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "solver"
+    },
+    {
+      "name": "q",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "solver"
+    },
+    {
+      "name": "r",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "solver"
+    },
+    {
+      "name": "p",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "solver"
+    },
+    {
+      "name": "z",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "solver"
+    },
+    {
+      "name": "local_tmp",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "solver"
+    },
+    {
+      "name": "scalar_state",
+      "elements": 16,
+      "element_bytes": 4,
+      "logical_bytes": 64,
+      "aligned_bytes": 64,
+      "role": "solver"
+    },
+    {
+      "name": "math_work",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "solver"
+    },
+    {
+      "name": "local_terms",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "solver"
+    },
+    {
+      "name": "control",
+      "elements": 3,
+      "element_bytes": 4,
+      "logical_bytes": 12,
+      "aligned_bytes": 12,
+      "role": "solver"
+    },
+    {
+      "name": "solver_status",
+      "elements": 32,
+      "element_bytes": 4,
+      "logical_bytes": 128,
+      "aligned_bytes": 128,
+      "role": "solver"
+    },
+    {
+      "name": "H_status",
+      "elements": 32,
+      "element_bytes": 4,
+      "logical_bytes": 128,
+      "aligned_bytes": 128,
+      "role": "solver"
+    },
+    {
+      "name": "solve_t0",
+      "elements": 3,
+      "element_bytes": 2,
+      "logical_bytes": 6,
+      "aligned_bytes": 8,
+      "role": "solver"
+    },
+    {
+      "name": "solve_t1",
+      "elements": 3,
+      "element_bytes": 2,
+      "logical_bytes": 6,
+      "aligned_bytes": 8,
+      "role": "solver"
+    },
+    {
+      "name": "solve_time_words",
+      "elements": 6,
+      "element_bytes": 4,
+      "logical_bytes": 24,
+      "aligned_bytes": 24,
+      "role": "solver"
+    },
+    {
+      "name": "common_AR_named_array_subtotal",
+      "elements": 9,
+      "element_bytes": 4,
+      "logical_bytes": 36,
+      "aligned_bytes": 36,
+      "role": "common-ar-named-only"
+    },
+    {
+      "name": "checkpoint_q_bits",
+      "elements": 603,
+      "element_bytes": 4,
+      "logical_bytes": 2412,
+      "aligned_bytes": 2412,
+      "role": "audit"
+    },
+    {
+      "name": "checkpoint_Hq_bits",
+      "elements": 603,
+      "element_bytes": 4,
+      "logical_bytes": 2412,
+      "aligned_bytes": 2412,
+      "role": "audit"
+    },
+    {
+      "name": "sharded_event_record",
+      "elements": 32,
+      "element_bytes": 4,
+      "logical_bytes": 128,
+      "aligned_bytes": 128,
+      "role": "audit"
+    }
+  ],
+  "named_base_aligned_bytes": 19048,
+  "proposed_audit_bytes": 4952,
+  "named_total_with_audit_bytes": 24000,
+  "uncompiled_remaining_bytes": 25152,
+  "audit_contract": {
+    "max_updates": 200,
+    "max_checkpoints": 201,
+    "max_H_calls": 401,
+    "max_normal_event_records": 804,
+    "global_event_capacity": 1000,
+    "words_per_event": 32,
+    "slots_per_PE": 1
+  },
+  "unknowns": [
+    "Other scalar/bool/pointer state and actual CSL status representation.",
+    "DSDs, message-passing and memcpy imported state, and omitted allreduce state.",
+    "Compiled code, linker layout, alignment beyond the stated assumption, stack and spills.",
+    "No diagnostic prefix, Neumaier arrays or old wrapper observations are retained in this proposal; a port that retains them must count them."
+  ],
+  "device_fit_qualified": false,
+  "performance_measured": false
+}

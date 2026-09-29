@@ -1,0 +1,110 @@
+{
+  "schema": "independent-qeq-periodic-reconstruction-v1",
+  "status": "PASS_INDEPENDENT_RECONSTRUCTION",
+  "case_id": "R1_1000",
+  "provenance": {
+    "snapshot_sha256": "7c32bd4f090331bb281486832eedf075a0755d9acb214ffe08f17e7db2897699",
+    "audit_sha256": "afd22c70b8a6eb2763cb8eb1ebec9b5f53fbc67be4016cc8a401b38df2c9f508",
+    "forcefield_sha256": "526dea2d55d748caed94734139dda66064e194f74f46eee9b0f511eead38b7d1",
+    "input_provenance_sha256": "5da5e6a5d18f6ce9c423428a94655b0ec39cdb6ae293df8ddf3aa2c7b690d4c8",
+    "accepted_manifest_sha256": "4715b0aabb9f98a4d5ac1f76ba7ece6c10085edf6a4cfdacc6fd9d073ac54bbd",
+    "parser_sha256": "5266121918ab704097c930042f6ee538c626e914c5dd55853dba731562f0ad89",
+    "primary_source_pins": {
+      "research_question_20260909/workload_pilot/water3000_reconstruction_v1/fix_qeq_reaxff.cpp": "4b73d235c90459b562a5844f6a03313c4a63619a0e496a6e3dda7d1b822edf03",
+      "research_question_20260909/workload_pilot/water3000_reconstruction_v1/reaxff_ffield.cpp": "70d4d801046eddcf8b20f24e51cc91804b130a6cd89ebec9744ea5589a3ed7a5",
+      "wafer-qeq/src/waferqeq/reaxff_qeq.py": "1324bc2a1fc298b029e2e207bf89b10e320cb1f0e11acaf9a644c04961e90ba4"
+    },
+    "script_sha256": "338e0bc12c1a38ab3796b3c15b333037cecd049011f240d07802c6c69e65e971",
+    "kernel_sha256": "7471c5cf4053cffca7601ed0b1070cbb2d98a120cfafb512cf26773aebe521cb"
+  },
+  "outputs": {
+    "candidate_hessian_csr.npz": {
+      "bytes": 10458581,
+      "sha256": "e27f899c293c3ace5f12f187ec05a5ffdeac9c3b233fb486215b0c756c9b592b"
+    },
+    "candidate_vectors.npz": {
+      "bytes": 363592,
+      "sha256": "11b7610a1e53f9ba8bb6ea5682f9b233501ccf250d452cb0784278097cae7208"
+    },
+    "raw_pair_inventory.npz": {
+      "bytes": 50265626,
+      "sha256": "481b31ebffa90d3424c71760700d40c16eff88119168f35259c375bb13083d2d"
+    }
+  },
+  "parameters_by_symbol": {
+    "H": {
+      "gamma": 0.8203,
+      "chi": 3.7248,
+      "eta_effective": 19.2186
+    },
+    "O": {
+      "gamma": 1.0898,
+      "chi": 8.5,
+      "eta_effective": 16.6244
+    },
+    "X": {
+      "gamma": 1.0,
+      "chi": 8.5,
+      "eta_effective": 3.0
+    }
+  },
+  "type_mapping": {
+    "1": "O",
+    "2": "H"
+  },
+  "geometry": {
+    "pairs_examined": 4498500,
+    "raw_pairs": 628301,
+    "raw_zero_values": 0,
+    "cutoff_squared": 100.0,
+    "cutoff_comparison": "r_squared <= cutoff_squared",
+    "nearest_cutoff_squared_margin": 6.832985008031756e-05,
+    "minimum_pair_separation": 0.87652542287018,
+    "unique_image_premise": true,
+    "periodic_wrapping_max_abs": 0.0
+  },
+  "matrix": {
+    "shape": [
+      3000,
+      3000
+    ],
+    "nnz": 1259602,
+    "density": 0.1399557777777778,
+    "csr_bytes": 15127228,
+    "maximum_row_nnz": 449,
+    "symmetry_by_construction": true,
+    "diagonal_unchanged": true
+  },
+  "pair_inventory": {
+    "canonical_rows": "zero-based low-ID row to high-ID row",
+    "displacement_orientation": "higher-ID image minus lower-ID coordinate",
+    "complete_all_unordered_pairs_examined": 4498500,
+    "raw_pairs_including_zero": 628301,
+    "closed_cutoff": true,
+    "zero_elimination": "only after symmetric CSR assembly",
+    "expected_value_absolute_tolerance": 2e-12,
+    "boundary_policy": "No fuzzy inclusion. Exact exported pair inventory must match; any boundary disagreement fails."
+  },
+  "vector_convention": {
+    "b_s": "-chi",
+    "b_t": "normalized +1",
+    "source_b_t": "raw -1",
+    "md_charges": "prior stock MD state, not fresh-fix solution"
+  },
+  "resources": {
+    "active_wall_seconds": 1.078399400008493,
+    "process_cpu_seconds": 1.09375,
+    "allowance_seconds": 120.0,
+    "python": "3.11.7",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1"
+  },
+  "scope": {
+    "source_operator_comparison_passed": false,
+    "positive_definiteness_certificate": false,
+    "reference_solve": false,
+    "candidate_solve": false,
+    "compiled_or_device_run": false,
+    "chemistry_accuracy_or_equilibrium_qualification": false
+  }
+}

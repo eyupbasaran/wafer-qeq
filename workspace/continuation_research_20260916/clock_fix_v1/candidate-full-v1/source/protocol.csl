@@ -1,0 +1,70 @@
+// GENERATED: small per-PE helper. Receives only a compile-time Params value.
+// It does not import ownership_layout.csl and declares no runtime array/table.
+param ownership;
+const ROLE_IDLE: u16 = 0;
+const ROLE_SEND: u16 = 1;
+const ROLE_RECEIVE: u16 = 2;
+const PHASES: u16 = 3;
+const NO_PHASE: u16 = 3;
+const OWNER_COUNT: u32 = 1500;
+const SELF_OWNER: u32 = @as(u32, ownership.owner);
+const EXPECTED_SOURCE_OWNER: u32 = @as(u32, ownership.source_owner);
+const DESTINATION_OWNER: u32 = @as(u32, ownership.destination_owner);
+const CHUNK_WORDS: u16 = 2;
+const PERMUTATION_WORDS: u16 = 3;
+const ROWS_PER_BLOCK: u16 = 100;
+const COLUMN_VALUES: u16 = 60;
+const GATHER_CHUNKS: u16 = 30;
+const GATHER_SEEN_MASK: u32 = 0x3fffffff;
+const EAST_WORDS: u16 = 201;
+const WEST_WORDS: u16 = 101;
+const KIND_EAST: u32 = 1;
+const KIND_WEST: u32 = 2;
+const KIND_PERMUTATION: u32 = 3;
+
+fn role(phase: u16) u16 {
+    @assert(phase < PHASES);
+    if (ownership.local_copy) { return ROLE_IDLE; }
+    if (phase == ownership.send_phase) { return ROLE_SEND; }
+    if (phase == ownership.receive_phase) { return ROLE_RECEIVE; }
+    return ROLE_IDLE;
+}
+
+fn partner_x(phase: u16) u16 {
+    const r: u16 = role(phase);
+    @assert(r != ROLE_IDLE);
+    return if (r == ROLE_SEND) ownership.destination_x else ownership.source_x;
+}
+
+fn partner_y(phase: u16) u16 {
+    const r: u16 = role(phase);
+    @assert(r != ROLE_IDLE);
+    return if (r == ROLE_SEND) ownership.destination_y else ownership.source_y;
+}
+
+// Nonzero operation epochs/kinds are a narrower protocol domain than the
+// Geometry tag fields:16/5/11; physical owner count 1500.
+fn make_tag(epoch: u32, kind: u32, source_owner: u32) u32 {
+    @assert(epoch > 0 and epoch <= 65535);
+    @assert(kind > 0 and kind < 32);
+    @assert(source_owner < OWNER_COUNT);
+    return (epoch << 16) | (kind << 11) | source_owner;
+}
+
+fn local_tag(epoch: u32, kind: u32) u32 {
+    return make_tag(epoch, kind, SELF_OWNER);
+}
+
+fn expected_permutation_tag(epoch: u32) u32 {
+    return make_tag(epoch, KIND_PERMUTATION, EXPECTED_SOURCE_OWNER);
+}
+
+comptime {
+    @comptime_assert(ownership.owner < 1500 and ownership.source_owner < 1500 and ownership.destination_owner < 1500);
+    @comptime_assert(ownership.source_x < 50 and ownership.source_y < 30);
+    @comptime_assert(ownership.destination_x < 50 and ownership.destination_y < 30);
+    @comptime_assert(ownership.send_phase <= NO_PHASE and ownership.receive_phase <= NO_PHASE);
+    @comptime_assert((ownership.local_copy and ownership.send_phase == NO_PHASE and ownership.receive_phase == NO_PHASE) or
+        (!ownership.local_copy and ownership.send_phase < PHASES and ownership.receive_phase < PHASES and
+         ownership.send_phase != ownership.receive_phase));
+}

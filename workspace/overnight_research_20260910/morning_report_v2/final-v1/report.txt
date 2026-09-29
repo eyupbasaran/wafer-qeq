@@ -1,0 +1,275 @@
+QEq (Charge equilibration) on Cerebras
+Research update        |          10 September 2026
+The SDK-derived two-dimensional SpMV is the stronger current component baseline. On the
+same 192-row matrix and row-owned vector interface, it takes 34,564 simulator cycles, including input
+redistribution, versus 161,770–164,859 for our selective row-halo implementation. Separate full-source CPU
+tests also favor a conventional strength-based preconditioner over our other saved mappings. These results
+change the implementation direction; they establish no new solver algorithm or complete QEq speedup.
+
+1   The charge problem and the two experimental scopes
+QEq assigns a partial charge qi to each atom while preserving total charge. The model balances electroneg-
+ativity χi , a local charging cost and electrostatic coupling between atoms:
+
+                                       min χT q + 12 q T Hq,      1T q = Q,                Q = 0 in these tests.
+                                         q
+
+H is the symmetric charge Hessian: its diagonal contains self terms, and off-diagonal entries couple
+interacting atoms. The exported model uses shielded, tapered interactions with a 10 Å cutoff. Matrix
+dependencies are electrostatic interactions; they are not a chemical bond list. This work solves the charge
+subproblem, excluding the rest of a molecular-dynamics step.
+
+                                             Full-source numerical tests                         Device component tests
+Input                                        Initial 3,000-atom water frame: 2,000               Exact 192-row principal submatrix of
+                                             H and 1,000 O                                       the same source Hessian
+Matrix                                       3,000 × 3,000; 1,259,866 stored entries             192 × 192; 7,180 stored entries
+Execution                                    FP64 CPU solver trajectories                        FP32 SDK Fabric Simulator; 64
+                                                                                                 compute PEs, 8 × 8
+Question                                     Work to the same charge-quality                     Scalar y = Hx with two fixed
+                                             target                                              synthetic input vectors
+The 192-row slice qualifies implementation mechanics. It is not a separate physical molecule or a completed 3,000-atom charge
+solve. The source frame is timestep zero, without trajectory or force/energy validation.
+
+2    The matrix distribution changes what each PE computes
+Both timed implementations begin and end with three vector entries per PE. For PE (x, y) and lane
+ℓ = 0, 1, 2, the canonical vector index is 24y + 3x + ℓ. Their matrix ownership differs:
+
+                                  Complete-row ownership                                Two-dimensional ownership
+                                      Input column j                                     Input column j
+                   Output row i
+
+
+
+
+                                                                         Output row i
+
+
+
+
+                  PE (2, 5) stores rows 126–128                         PE (2, 5) stores rows 120–143
+                     across all 192 columns                                 and columns 48–71
+
+
+Matrix ownership on the actual 8 × 8 rectangle. Each grid cell spans 24 rows and 24 columns. Shading identifies ownership
+regions; only their stored nonzero coefficients are held.
+
+The row-halo path gathers the remote inputs referenced by its three rows and computes those outputs
+locally. The SDK-derived path streams input segments along columns and forwards partial row sums to
+their output owners. It returns the same three canonical output entries per PE. Before each native product,
+input owner (x, y) sends its triplet to (y, x): 56 messages move 168 scalar values; the eight diagonal PEs
+copy locally. This conversion is included in the measured interval.
+
+Eyup Ahmet Basaran                /    10 September 2026                                                                            1
+3    The SDK-derived component remains faster after input redistribution
+The comparison fixes the represented FP32 matrix, two synthetic input vectors, 8×8 compute rectangle and
+row-owned input/output interface. Each build executes the sequence A, B, A, B between two wrapper-only
+controls. These vectors test implementation mechanics; they are not auxiliary QEq solutions. All four
+products are retained. The matrix is resident before timing.
+
+         Scalar SpMV interval
+         Simulator cycles; lower is better; all four calls shown
+             Custom                                                                                       161,770–164,859
+            row-halo
+        SDK-derived
+                                               34,564 in every call
+     2-D + transpose
+                            0               40,000            80,000          120,000           160,000
+
+
+Figure 2. The custom/native interval ratio is 4.68–4.77. Markers retain the individual calls, including the slower first custom
+call. This fixed sequence establishes repeatability here; it does not estimate hardware variability.
+
+Timing boundary. The reference PE (7, 7) records its clock immediately before READY broadcast and
+before DONE broadcast, after the completion gather. Both intervals include their actual initialization,
+reset, communication, arithmetic, validation and completion work. The native arm also pays message-
+passing initialization, input conversion and two phase-completion collectives. Host transfers, initial matrix
+distribution and final acknowledgment are outside the interval. No cross-PE timestamp subtraction is
+used.
+Complete observed interval                                      Custom row-halo SDK-derived row interface
+First scalar call, A                                                        164,859                                   34,564
+Next calls, B, A, B                                                    161,770 each                              34,564 each
+Wrapper-only controls                                                    7,621 each                               4,278 each
+Largest static compute-image end                                           25,696 B                                 26,320 B
+Wrapper-only intervals are reported separately and are not subtracted into a pure kernel time. Static section ends include
+code/data; they do not certify dynamic stack use or complete-solver memory.
+
+What was verified. Independent checks cover all 64 PEs, matrix/input custody, input redistribution,
+packet tags, completion counts and numerical outputs. All 768 scalar outputs in each numerical arm pass
+their original source-derived rounding bounds. Native outputs are bit-identical across repeated inputs and
+against its earlier uninstrumented correctness build.
+What the difference means. The result favors using the SDK-derived 2-D component in the next
+solver implementation. The two paths have different legal FP32 arithmetic orders, packet handling and
+validation work. The observed ratio describes these implementations together; it does not isolate a routing
+effect. The baseline contains disclosed porting and row-transfer corrections, so it is not an untouched
+stock-SDK result.
+
+4    Profiling has answered the earlier question in a limited scope
+The historical CHO105 replicated-vector solver already has calibrated whole-loop and local-SpMV profiling.
+Those measurements remain valid for that small implementation. The new sparse/native backend currently
+has qualified component timing, not a complete resident QEq profile.
+The new custom component’s two largest repeated-call phase windows are 28,679 and 33,000 cycles. They
+include protocol, synchronization and other work; they are not pure network durations. Summing or
+subtracting maxima from different PEs would not produce a valid communication fraction. Full-loop
+measurements must next include preconditioning, vector updates, reductions, stopping checks and charge
+reconstruction in the same new implementation.
+
+
+
+
+Eyup Ahmet Basaran      /       10 September 2026                                                                            2
+5    Charge accuracy changes the solver comparison
+An auxiliary residual tolerance does not directly specify charge error. The full-source CPU screen compares
+the first simultaneous crossing of three quantities, using the same FP64 Hessian and independent KKT
+charge reference:
+
+                            11T             ∥P (Hq + χ)∥2
+                P =I−           ,      η=                 ,           ϵq = ∥q − qref ∥∞ ,        ϵQ = |1T q|.
+                             N                  ∥P χ∥2
+
+Here N is the number of atoms. The primary gate is η ≤ 10−6 , ϵq ≤ 10−6 e and ϵQ ≤ 10−10 e. A sensitivity
+gate tightens the first two to 10−8 . These are development tolerances against a numerical reference, not
+validated force/energy requirements or a deployment stopping policy.
+A conventional grouping improves both saved-control metrics. The direct constrained-CG
+screen uses a diagonal or three-row block-Jacobi inverse B. Its constraint-preserving action is C(r) =
+Br − (B1)(1T Br)/(1T B1). Every update includes a separate Hq product for the fresh charge certificate.
+Both quality gates are observed along the same continuous trajectory. Strength groups grow greedily
+by summed normalized Hessian coupling; all saved groupings use the same periodic-centroid Morton
+placement.
+
+Control                                         Updates to joint gate Unique halo inputs Peer packets
+                                                10−6             10−8
+Jacobi / identity ownership                      44                       58                      548,660          236,136
+Identity three-row blocks                        40                       50                      548,660          236,136
+Atom-Morton three-row blocks                     48                       65                      560,925          244,456
+Strength-based three-row blocks                  38                       46                      477,869          181,796
+Full 3,000-row source, FP64 CPU arithmetic; 1,000 owners for structural counts. A halo input is counted once per destination
+owner, even when several owned rows reuse it. Packets count communicating owner pairs for one scalar exchange, not
+measured device traffic.
+
+Strength grouping saves two updates relative to identity blocks (5%) and reduces subscriptions and packets.
+Convergence and traffic improve together among these saved controls. The one-frame, incomplete-baseline
+scope prevents a general optimality claim.
+The dual formulation must meet the same charge gate. Ordinary dual PCG solves Hs = −χ and
+Ht = −1, then forms u = (1T s)/(1T t) and q = s − ut; the KKT multiplier is −u. The two recurrences are
+independent. A pair round advances each active right-hand side once; it is not a block-CG iteration or an
+implemented paired device call. The independently audited comparison is:
+
+                                                            Updates / pair rounds Scalar H applications
+Control and gate                                            Direct           Dual Direct            Dual
+Jacobi, 10−6                                                     44                         45      88                 135
+Jacobi, 10−8                                                     58                         61     116                 183
+Strength-three, 10−6                                             38                         39      76                 117
+Strength-three, 10−8                                             46                         47      92                 141
+Both formulations pay one fresh Hq certificate per update or pair round. Direct CG also pays one Krylov product; dual PCG
+pays two. All reference-based monitoring remains included.
+
+Direct CG uses 34.75–36.61% fewer counted scalar H applications at the same quality gates. Round counts
+differ by only 1–3. A paired dual implementation can share communication, so these host-work counts do
+not establish a device speedup. Neither formulation is a new algorithm.
+
+6    The next question concerns the complete accepted solve
+A complete resident direct-versus-dual solve is the next implementation goal. It must include precondition-
+ing, reductions, numerical stabilization and certification at matched charge quality. The SDK-derived 2-D
+path is the component baseline. Held-out systems or frames are required before generalization. Publication
+novelty remains unestablished.
+
+Eyup Ahmet Basaran      /   10 September 2026                                                                             3
+Appendix       Interpretation and implementation limits
+Three rows per PE is an implementation choice. It was selected for memory headroom in the
+generic row-halo prototype. Six-row ownership is not universally excluded; it leaves less code/runtime
+budget. A different backend or matrix distribution changes that tradeoff.
+With 3,000 rows split into 1,000 triples, at most 3,000 of the source graph’s 628,433 undirected off-diagonal
+edges can be internal to owners. Therefore at least 99.5226% of off-diagonal dependencies use remotely
+owned values under this contract, before replication or caching. This elementary capacity bound does
+not bound unique-input sharing, network routes or preconditioner quality. Strength grouping can reduce
+repeated subscriptions even when almost all coefficients still refer to remote values.
+Standard partitioning remains incompletely tested. Two fixed METIS edge-cut cases returned valid
+partitions with 65 empty, 740 three-row and 195 four-row owners. They failed our exact-three backend
+eligibility condition. The first volume case reached its 120-second bound; three later cases were unrun. No
+returned METIS partition was used in the numerical comparison. These outcomes do not establish that
+standard partitioning is inferior.
+Full-source device execution remains open. The 3,000-row custom kernel compiled and passed a
+static-image check on 1,000 compute PEs. Its bounded simulator run returned no completed numerical
+product. That is incomplete execution evidence, not a device performance sample or proof of deadlock.
+Single precision needs a separate numerical qualification. Earlier FP32 controls reached recursive
+residual targets while missing fresh residual targets. Standard projected-solver repairs passed selected
+10−6 checks with FP64 host certification; tight 10−8 cases hit their iteration cap. Those experiments used
+a different roundoff-scaled neutrality contract and cannot be substituted for the FP64 joint gates on page
+3. They establish neither a stable fully resident FP32 method nor chemical accuracy.
+Solver assumptions remain explicit. The CPU trajectories check positive finite search-direction
+curvature and preconditioned residual products. Their success is not a global positive-definiteness certificate.
+The source is one unequilibrated initial water frame. Trajectory behavior, chemical tolerances and physical
+Cerebras timing remain untested.
+Related methods and remaining controls. The 2-D component derives from the official Cerebras
+Hypersparse SpMV example (commit 06ffd5961e8d), with the corrections disclosed on page 2. Gould,
+Hribar and Nocedal (SISC, 2001), On the Solution of Equality Constrained Quadratic Programming
+Problems Arising in Optimization, describes projected preconditioned CG and loss of feasibility through
+rounding. Our direct formulation follows this established method family. O’Hearn, Alperen and Aktulga
+(ICS, 2019), Performance Optimization of Reactive Molecular Dynamics Simulations With Dynamic
+Charge Distribution Models on Distributed Memory Platforms, studies single-allreduce pipelined CG with
+sparse approximate-inverse preconditioning. Those stronger communication-reduced QEq controls remain
+unimplemented here; our current dual-PCG control does not cover the full solver literature.
+Evidence and reproducibility. Every result cited here has preserved source, captured outputs and a
+separate numerical/custody audit. Exact evidence paths, hashes, formulas, failed cases and chart inputs
+are retained in the accompanying source notes. This update is a new version; the earlier CHO105 report
+and all presentation versions are preserved.
+
+
+
+
+Eyup Ahmet Basaran   /   10 September 2026                                                                    4
+Appendix         FP32 stopping without reference feedback
+A CPU-only test evaluates stopping without FP64 correction or reference feedback. It uses the same
+represented 3,000-row FP32 problem and local Jacobi preconditioner. Two fixed arms share the maintained
+projected-CG recurrence, initial charge q = 0, maximum 200 updates and checkpoint schedule. Checkpoints
+occur every 16 updates, whenever the recursive residual indicates a candidate, and at the 200-update cap.
+At each checkpoint the solver corrects charge drift by subtracting the FP32 mean twice, computes a fresh
+FP32 Hq + χ, and projects that residual twice. It returns the first candidate with estimated stationarity at
+most 5 × 10−7 and scaled neutrality at most 2−24 . Nonterminal checkpoints that fail this rule restart from
+the fresh residual. The fixed factor-two stationarity margin is a heuristic; it does not prove a charge-error
+bound.
+The arms differ in checkpoint accumulation. The control retains ordinary CSR accumulation. The second
+arm rounds each coefficient–charge product to FP32, pads each complete row to its own next power of
+two, and sums adjacent pairs in a fixed tree. The ordinary Krylov products remain unchanged in both
+arms. All recurrence and stopping operations use FP32 values. The solver process receives no reference
+charge or FP64 correction.
+
+Returned result                                                        CSR checkpoint            Pairwise checkpoint
+Disposition                                                          Cap at 200 updates First online return at 58
+Checkpoints / restarts                                                            45 / 44                    7/6
+True stationarity, η                                                          8.65 × 10−7             3.71 × 10−7
+Maximum charge error, e                                                       2.37 × 10−6             3.57 × 10−7
+Scaled neutrality, |1T q|/∥q∥1                                                1.58 × 10−8            9.56 × 10−10
+Absolute charge sum, e                                                        2.32 × 10−5             1.40 × 10−6
+Prespecified FP32 feasibility gate                                     Fail: charge error                    Pass
+Independent post-run checks use the represented FP32 matrix in FP64 and its qualified KKT reference. The common gate
+requires η ≤ 10−6 , maximum charge error ≤ 10−6 e and scaled neutrality ≤ 2−24 . Both arms fail the older absolute-neutrality
+threshold of 10−10 e on page 3; these are different contracts.
+
+All 258 updates and 52 checkpoints were independently reconstructed. An earlier pairwise checkpoint
+already passed the offline quality gate at update 48; the implemented online rule returned only at 58. We
+retain that actual return and do not choose a more favorable saved vector afterward. No CSR checkpoint
+passed all three offline criteria.
+The cost includes maintenance. The pairwise arm executes 58 Krylov and seven checkpoint matrix
+products, 58 constrained Jacobi actions and 633 logical scalar reductions, including diagnostics. Its
+checkpoint trees perform 10,731,000 additions including padding. Comparing a failed 200-update cap with
+a successful return does not establish a measured speedup.
+A small simulator replay verifies the row arithmetic. Four source rows were selected by a fixed
+index/row-length rule and evaluated at the returned 58-update charge. One CSL kernel on four PEs
+reproduced every product, pairwise tree node and sequential prefix in two reset-separated calls. All 16,480
+output words, including status, passed an independent bitwise check. These rows contain 430, 426, 433
+and 445 coefficients; all use a 512-leaf tree. The replay covers these fixed rows and finite normal values
+with zero padding. It does not evaluate the distributed native SpMV or a complete checkpoint.
+The remaining device gap is specific. This result qualifies a stopping-and-replacement policy for
+one matrix under the stated scaled-neutrality criterion. Pairwise summation and residual replacement
+are established methods. The complete-row tree differs from the SDK-derived 2-D accumulation, which
+combines distributed row partials. Full native arithmetic, global reduction order, memory requirements
+and full-solver cost require separate qualification. Chemical tolerances and trajectory robustness remain
+open.
+Evidence: resident_fp32_stopping_v1, independently audited first-return capture. This addendum extends the preserved
+earlier report; it does not replace any prior version.
+
+
+
+
+Eyup Ahmet Basaran      /   10 September 2026                                                                              5
+

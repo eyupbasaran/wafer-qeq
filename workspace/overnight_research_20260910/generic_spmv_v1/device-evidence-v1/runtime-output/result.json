@@ -1,0 +1,51 @@
+{
+  "status": "PASS_GENERIC_PAIRED_SPMV",
+  "checks": {
+    "direct_global_gather_all_bits": true,
+    "complete_halo_bitmap": true,
+    "complete_receive_group_bitmap": true,
+    "all_errors_zero": true,
+    "status_exact": true,
+    "phase_roles_and_completion": true,
+    "config_collective": true,
+    "final_collective": true,
+    "actual_halo_feeds_host_original_order_spmv": true,
+    "local_history_matching_fp32_bits": true,
+    "local_history_finite_fp64_bound": true,
+    "remote_history_matching_fp32_bits": true,
+    "remote_history_finite_fp64_bound": true,
+    "combined_history_matching_fp32_bits": true,
+    "combined_history_finite_fp64_bound": true,
+    "csr_order_history_matching_fp32_bits": true,
+    "csr_order_history_finite_fp64_bound": true,
+    "spmv_entry_visit_counts": true
+  },
+  "device_spmv_checks": [
+    {
+      "field": "local_history",
+      "scalars": 384,
+      "fp32_bit_mismatches": 0,
+      "bound_violations": 0
+    },
+    {
+      "field": "remote_history",
+      "scalars": 384,
+      "fp32_bit_mismatches": 0,
+      "bound_violations": 0
+    },
+    {
+      "field": "combined_history",
+      "scalars": 384,
+      "fp32_bit_mismatches": 0,
+      "bound_violations": 0
+    },
+    {
+      "field": "csr_order_history",
+      "scalars": 384,
+      "fp32_bit_mismatches": 0,
+      "bound_violations": 0
+    }
+  ],
+  "combined_vs_original_order_differing_words": 253,
+  "scope": "One paired SpMV ofFP32 representation of192-row exact-source principal slice on64simulatedPEs. No fullQEq, PCG, performance or physicalhardware claim."
+}

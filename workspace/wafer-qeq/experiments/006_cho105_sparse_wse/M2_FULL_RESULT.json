@@ -1,0 +1,223 @@
+{
+  "experiment": "006_cho105_sparse_wse_m2_linear_full",
+  "target": "wse3-fabric-simulator",
+  "status": "passed",
+  "date_utc": "2026-07-19",
+  "dataset_id": "lammps-reaxff-cho105-exact-v1",
+  "chemistry_payload_sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83",
+  "source_evidence_sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74",
+  "runner_sha256": "31d8eb63d835fbe5554fdde652d1f9259d04987bbf5f7547b1a6939a34723320",
+  "compiled_m1_tree_sha256": "61477984b828c91e03c0dc75b547150859e6b0b080e9838ec36089c9f04be487",
+  "sdk_image_sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a",
+  "arm": "linear_extrapolated",
+  "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+  "settings": {
+    "rtol": 2e-06,
+    "atol": 1e-07,
+    "max_iterations": 128,
+    "replace_interval": 8
+  },
+  "execution_scope": {
+    "single_loaded_program": true,
+    "frame_operators_streamed_by_host": true,
+    "predictor_history_from_prior_device_outputs": true,
+    "linear_predictor_computed_and_uploaded_by_host": true,
+    "simfab_instruction_trace_suppressed": true,
+    "timing": "per-frame solve only; excludes transfers, host predictor arithmetic, sync, and timestamp-reference launches"
+  },
+  "aggregate": {
+    "frame_count": 16,
+    "synchronized_updates": 331,
+    "rhs_updates": [330, 313],
+    "rhs_refreshes": [60, 50],
+    "simulator_cycles": 9548166,
+    "x_sequence_sha256": "0c61be8bd3b03ba410d3220a8f04e4d280da17d403ee2a74478782b5944d560e",
+    "q_sequence_sha256": "f821ccf6c810274113447adf5f7a6ef6ede357450b79c61bbc44cc1718492b40",
+    "max_gate_metrics": {
+      "charge_max_error_vs_rounded_kkt": 2.7314535076677915e-05,
+      "charge_max_error_vs_source": 2.738351765152469e-05,
+      "charge_rmse_vs_rounded_kkt": 5.135927799070008e-06,
+      "neutrality_error": 1.5720725059509277e-06,
+      "stationarity_inf": 6.497436905661402e-05,
+      "scaled_kkt_backward_error": 1.1702021445072906e-06,
+      "energy_error_vs_rounded_kkt": 9.97222424903299e-06,
+      "dipole_error_vs_rounded_kkt": 0.00028518749495518784
+    }
+  },
+  "predeclared_planning_model": {
+    "label": "two-point M1 call-graph model; planning only, not a measurement",
+    "modeled_timestamped_cycles": 9655074.7387355,
+    "measured_minus_modeled_cycles": -106908.7387355,
+    "measured_minus_modeled_percent": -1.10728028139016
+  },
+  "host_comparison": {
+    "pre_run_host_sizing_aggregate_equal": true,
+    "pre_run_host_sizing_updates": 331,
+    "pre_run_host_sizing_rhs_updates": [330, 313],
+    "pre_run_host_sizing_rhs_refreshes": [60, 50],
+    "same_start_ordered_host_updates": 332,
+    "same_start_ordered_host_rhs_updates": [330, 314],
+    "same_start_difference": "frame 0 device t stopped at 50 versus host 51; frames 1--15 matched same-start ordered-host counts exactly",
+    "sizing_history_difference": "The identical-zero frame 0 differs by one t update; thereafter the pre-run host-only predictor history differs from device-output history, and sizing counts differ again at frames 5, 8, 12, and 13; aggregate counts nevertheless coincide."
+  },
+  "per_frame": [
+    {
+      "frame": 0,
+      "initial": "frame-0-zero",
+      "simulator_cycles": 1353634,
+      "device_stats": [50, 50, 50, 0, 0, 0, 7, 7],
+      "x_sha256": "cbaec2a6a2ae8ab2b16bce2c2f269d209544bef566e3a6c530ee220c07052a02",
+      "q_sha256": "9aff4692d971a9973c4923a5043109fdfe01f77d50043b5370ee92c84dbcb068"
+    },
+    {
+      "frame": 1,
+      "initial": "frame-1 previous-solution fallback",
+      "simulator_cycles": 840051,
+      "device_stats": [30, 30, 29, 0, 0, 0, 5, 4],
+      "x_sha256": "9f7d939756d1699c88d932b1ea3e787b84ffca7f7f17ea837ffc026b903afbf6",
+      "q_sha256": "111ff7a2e940af8b34647aa47cbe770ca9c1230f20d1aef02a53dc2ade2515a5"
+    },
+    {
+      "frame": 2,
+      "initial": "2*x[t-1]-x[t-2], ordered float32",
+      "simulator_cycles": 469190,
+      "device_stats": [16, 16, 11, 0, 0, 0, 3, 2],
+      "x_sha256": "ad72d450757620a45a2c2cdf7171d1b520f2eda6f4dc74ed0749db989a81d75c",
+      "q_sha256": "f508b9b530a008d6a255270fb4eaf8b9fd1f18013ba022a1cd85e6b21310ca7a"
+    },
+    {
+      "frame": 3,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 406432,
+      "device_stats": [14, 14, 14, 0, 0, 0, 2, 2],
+      "x_sha256": "c33436feba2beb7b7b3373e0dbc3519b3f3da20165ca39e5f9517f857078ec61",
+      "q_sha256": "8e71c7084ff1b62bbf9ccd1f7c8d0f85479ce9055d7f95ce70fef78ccab884ae"
+    },
+    {
+      "frame": 4,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 430404,
+      "device_stats": [15, 15, 15, 0, 0, 0, 2, 2],
+      "x_sha256": "2fa068625133026b5f7e4ce85a5430cd83593932186461d31152704485fe7674",
+      "q_sha256": "e9571b86634af763efb7563ed593cac22127674ee6a038ec882dd7b216b9ef8d"
+    },
+    {
+      "frame": 5,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 494825,
+      "device_stats": [17, 16, 17, 0, 0, 0, 2, 3],
+      "x_sha256": "ea789618e05fad7ba372e2b503e1053ec46e9dcffa5401f28d7ac903174cb036",
+      "q_sha256": "7a3583dc320f6178a589388095f1309b0bf80311b283f5cf922ef0fa2dbcc750"
+    },
+    {
+      "frame": 6,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 495190,
+      "device_stats": [17, 17, 17, 0, 0, 0, 3, 3],
+      "x_sha256": "a6a24fe072e129db714e802981cfabea3086253c037e8dd8beac7a497334ae13",
+      "q_sha256": "54c3d91a5bd67b2e2e3613fda3ff40a635f5799c7baeadfdf285dd9d21a8d3c3"
+    },
+    {
+      "frame": 7,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 535545,
+      "device_stats": [18, 18, 17, 0, 0, 0, 4, 3],
+      "x_sha256": "57ac5cd174d31b7f03295f9bc7437609df2deef585174c83d81b46277b4aef1c",
+      "q_sha256": "61a2cc2d68bfbc91e93f58951b37eae3014a053eae469fe0702de290e4202641"
+    },
+    {
+      "frame": 8,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 535545,
+      "device_stats": [18, 18, 17, 0, 0, 0, 4, 3],
+      "x_sha256": "23c68ee3d5153e44d0633580cbb6f0c8e822ea87c989781e186a254e3d114cdf",
+      "q_sha256": "0ea1ba09cdcbc9e82ca1afec9f1611fd60720d1fa3832b6f2ea3847f5569d509"
+    },
+    {
+      "frame": 9,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 559517,
+      "device_stats": [19, 19, 18, 0, 0, 0, 4, 3],
+      "x_sha256": "8b9b342b61e1bb7e8899453d59701d9ff0d0c850dfb6a41d42e8824ea9073706",
+      "q_sha256": "d140598532362388e2c03bc488831f482a08fb4dcff7310b453c23de6c3ef5d7"
+    },
+    {
+      "frame": 10,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 559517,
+      "device_stats": [19, 19, 18, 0, 0, 0, 4, 3],
+      "x_sha256": "ef2234d9aba0a1fb0a1681ca94af0ad0e2bc4e456aa3a33b27ebffb8763b93ba",
+      "q_sha256": "3b37732ac25e9fa99ee91929cc886a5de85e3321924a0153aa2b471f8c3a6f29"
+    },
+    {
+      "frame": 11,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 583094,
+      "device_stats": [20, 20, 18, 0, 0, 0, 4, 3],
+      "x_sha256": "8d576be41a8db600960878c01f9299396b98f736306a74cb89dd8f58227bd126",
+      "q_sha256": "ca764044da1e10ca3bea7c1011e78f9d6875b386d8881009de955b60f554a5ef"
+    },
+    {
+      "frame": 12,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 583094,
+      "device_stats": [20, 20, 18, 0, 0, 0, 4, 3],
+      "x_sha256": "0bdbefe1834c0c0ec235c9f4e56ded4f5728a6d1e28519330d5660c8c29283a3",
+      "q_sha256": "51b51afddbc8383674c771ac236e4d6a70caf094125a50951d4268f76f4e45ed"
+    },
+    {
+      "frame": 13,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 583094,
+      "device_stats": [20, 20, 18, 0, 0, 0, 4, 3],
+      "x_sha256": "47ed1805283d507742ec2a027062d8b71dbd4828c6cf4ff0154f12b7bd0a1992",
+      "q_sha256": "a23ae6eaf673bd052289cb4af5e1881e423d4483c8caae125d8dcf29f24382fc"
+    },
+    {
+      "frame": 14,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 559517,
+      "device_stats": [19, 19, 18, 0, 0, 0, 4, 3],
+      "x_sha256": "ed32fcf88fa3a2cdbfdbef7007004969c182ffeb1fe7c9d31c67a9e7b573ae13",
+      "q_sha256": "5a07b6f014a16f26af753697728fd991d58891980969f40a204a3801fee6a0ff"
+    },
+    {
+      "frame": 15,
+      "initial": "linear extrapolation from prior device outputs",
+      "simulator_cycles": 559517,
+      "device_stats": [19, 19, 18, 0, 0, 0, 4, 3],
+      "x_sha256": "620a59d6a494ee77f0449511cbb2dc9efc68293aae043323ee74d1185acbcbea",
+      "q_sha256": "8247db3ad6e1f7a6f555f39ba70d81c0c7157c0e7c0abcbd40a95349c19218b8"
+    }
+  ],
+  "replications": {
+    "status": "passed-two-separate-deterministic-runs",
+    "scientific_result_bitwise_identical": true,
+    "run_log_bitwise_identical": true,
+    "timestamped_cycles_identical": true,
+    "simconfig_bitwise_identical": true,
+    "raw_total_simulator_cycles_identical": false,
+    "raw_total_cycle_difference_b_minus_a": 2228,
+    "raw_variability_scope": "simulator shutdown/idleness and wall-rate accounting outside the timestamped solve regions; scientific outputs and timestamped cycles are identical",
+    "common_scientific_result_json_sha256": "26b87cb32810fca53e29e87cbf940cc05e06731c4892f86f8d64b36b10c6f089",
+    "common_run_log_sha256": "ef179157557d8cfdbf9aded5e04e5f1cae68cdf00aed37d0e7579998c676b284",
+    "common_simconfig_sha256": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+    "run_a": {
+      "result_json_sha256": "26b87cb32810fca53e29e87cbf940cc05e06731c4892f86f8d64b36b10c6f089",
+      "run_log_sha256": "ef179157557d8cfdbf9aded5e04e5f1cae68cdf00aed37d0e7579998c676b284",
+      "sim_log_sha256": "806a640c70535814eee3c7cdb5b28ead99e12e6923a96b3c59dcb783c1d2768e",
+      "sim_stats_sha256": "ba9cb75f0505af5688a41cfdbf53d3bd1b8f1af248a6ad16f9632501cec4951b",
+      "simconfig_sha256": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+      "raw_total_simulator_cycles": 10324611
+    },
+    "run_b": {
+      "result_json_sha256": "26b87cb32810fca53e29e87cbf940cc05e06731c4892f86f8d64b36b10c6f089",
+      "run_log_sha256": "ef179157557d8cfdbf9aded5e04e5f1cae68cdf00aed37d0e7579998c676b284",
+      "sim_log_sha256": "bf749045d369c83ceb7b41c6dcecd3d27362bd7d0834db9453a754f0aaf3ae54",
+      "sim_stats_sha256": "e96cb14c53c73d394a83acdafbaeca67a2dee63d0e5e632219c55740e272e76c",
+      "simconfig_sha256": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+      "raw_total_simulator_cycles": 10326839
+    }
+  },
+  "claim_boundary": "two separate deterministic passing full 16-frame Fabric Simulator replays with identical scientific JSON, timestamped cycles, and x/q sequences; the linear predictor is host-computed and operators are streamed, no device cold-control speedup is claimed, and this is not physical WSE-3 performance"
+}

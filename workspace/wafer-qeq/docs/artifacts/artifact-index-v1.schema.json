@@ -1,0 +1,561 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WaferQEq artifact index v1",
+  "description": "Structural schema for the fail-closed, content-addressed WaferQEq research-artifact index. Canonical ordering and semantic verification rules are additionally enforced by waferqeq_artifacts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "index_id",
+    "release_state",
+    "hash_algorithm",
+    "source_seal",
+    "artifacts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "waferqeq.artifact-index"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "index_id": {
+      "$ref": "#/$defs/lowerId"
+    },
+    "release_state": {
+      "enum": [
+        "draft",
+        "sealed"
+      ]
+    },
+    "hash_algorithm": {
+      "const": "sha256"
+    },
+    "source_seal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "required_for_registered_runs"
+      ],
+      "properties": {
+        "mode": {
+          "const": "external-receipt"
+        },
+        "required_for_registered_runs": {
+          "type": "boolean"
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "lowerId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "claimId": {
+      "type": "string",
+      "pattern": "^[A-Z0-9][A-Z0-9._-]*$"
+    },
+    "canonicalPath": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*(?:^|/)(?:[Aa][Uu][Xx]|[Cc][Oo][Nn]|[Nn][Uu][Ll]|[Pp][Rr][Nn]|[Cc][Oo][Mm][1-9]|[Ll][Pp][Tt][1-9])(?:\\.|/|$))(?!.*\\.(?:/|$))[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$"
+    },
+    "flatName": {
+      "type": "string",
+      "pattern": "^(?!(?:[Aa][Uu][Xx]|[Cc][Oo][Nn]|[Nn][Uu][Ll]|[Pp][Rr][Nn]|[Cc][Oo][Mm][1-9]|[Ll][Pp][Tt][1-9])(?:\\.|$))(?!.*\\.$)[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "availability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "class",
+        "public_payload_available",
+        "redistribution_status",
+        "payload_spdx",
+        "review_status"
+      ],
+      "properties": {
+        "class": {
+          "enum": [
+            "public",
+            "restricted",
+            "regenerable"
+          ]
+        },
+        "public_payload_available": {
+          "type": "boolean"
+        },
+        "redistribution_status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload_spdx": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "review_status": {
+          "enum": [
+            "pending",
+            "approved",
+            "denied",
+            "not-required"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "public_payload_available": {
+                "const": true
+              }
+            },
+            "required": [
+              "public_payload_available"
+            ]
+          },
+          "then": {
+            "properties": {
+              "class": {
+                "const": "public"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "sha256",
+            "identifier"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "sha256"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "size_bytes",
+        "sha256",
+        "media_type",
+        "format",
+        "sources"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/flatName"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "media_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sources": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        }
+      }
+    },
+    "crossLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "json_member",
+        "json_pointer",
+        "target_member"
+      ],
+      "properties": {
+        "json_member": {
+          "$ref": "#/$defs/flatName"
+        },
+        "json_pointer": {
+          "type": "string",
+          "pattern": "^(?:$|/.*)$"
+        },
+        "target_member": {
+          "$ref": "#/$defs/flatName"
+        }
+      }
+    },
+    "fileSetContent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_size_bytes",
+        "inventory_format",
+        "inventory_root_sha256",
+        "members",
+        "cross_links",
+        "semantic_validators"
+      ],
+      "properties": {
+        "total_size_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inventory_format": {
+          "const": "posix-path-tab-size_bytes-tab-sha256-lf-v1"
+        },
+        "inventory_root_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "members": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/member"
+          }
+        },
+        "cross_links": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/crossLink"
+          }
+        },
+        "semantic_validators": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "waferqeq-chemistry-trajectory-v1",
+              "waferqeq-source-evidence-v1"
+            ]
+          }
+        }
+      }
+    },
+    "archiveManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "size_bytes",
+        "sha256",
+        "format",
+        "line_count",
+        "coverage"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/canonicalPath"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "format": {
+          "const": "gnu-sha256sum-relative-v1"
+        },
+        "line_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "coverage": {
+          "const": "all-regular-files-except-self"
+        }
+      }
+    },
+    "criticalMember": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "size_bytes",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/canonicalPath"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "archive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root_prefix",
+        "member_count",
+        "regular_file_count",
+        "directory_count",
+        "total_regular_size_bytes",
+        "maximum_regular_file_size_bytes",
+        "manifest",
+        "critical_members"
+      ],
+      "properties": {
+        "root_prefix": {
+          "$ref": "#/$defs/canonicalPath"
+        },
+        "member_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "regular_file_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "directory_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_regular_size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximum_regular_file_size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "manifest": {
+          "$ref": "#/$defs/archiveManifest"
+        },
+        "critical_members": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/criticalMember"
+          }
+        }
+      }
+    },
+    "opaqueContent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "size_bytes",
+        "sha256",
+        "media_type",
+        "format",
+        "sources",
+        "archive"
+      ],
+      "properties": {
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "media_type": {
+          "const": "application/gzip"
+        },
+        "format": {
+          "const": "tar+gzip"
+        },
+        "sources": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "archive": {
+          "$ref": "#/$defs/archive"
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_id",
+        "artifact_version",
+        "description",
+        "kind",
+        "roles",
+        "claim_ids",
+        "install_path",
+        "availability",
+        "dependencies",
+        "provenance",
+        "content"
+      ],
+      "properties": {
+        "artifact_id": {
+          "$ref": "#/$defs/lowerId"
+        },
+        "artifact_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "file-set",
+            "opaque-archive"
+          ]
+        },
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/lowerId"
+          }
+        },
+        "claim_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/claimId"
+          }
+        },
+        "install_path": {
+          "$ref": "#/$defs/canonicalPath"
+        },
+        "availability": {
+          "$ref": "#/$defs/availability"
+        },
+        "dependencies": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*@[1-9][0-9]*$"
+          }
+        },
+        "provenance": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/provenance"
+          }
+        },
+        "content": {}
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "file-set"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "$ref": "#/$defs/fileSetContent"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "content": {
+                "$ref": "#/$defs/opaqueContent"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

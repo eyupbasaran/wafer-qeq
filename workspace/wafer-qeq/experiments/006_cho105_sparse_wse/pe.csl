@@ -1,0 +1,155 @@
+param memcpy_params;
+param reduce_params;
+param px: i16;
+param py: i16;
+param width: i16;
+param height: i16;
+param N: i16;
+param MAX_DEGREE: i16;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+const timestamp = @import_module("<time>");
+
+const PHASE_IDLE: i16 = 0;
+const PHASE_SYNC: i16 = 1;
+const PHASE_VECTOR_REPLICATION: i16 = 2;
+const PHASE_CHECKSUM: i16 = 3;
+
+var phase: i16 = PHASE_IDLE;
+var sync_value = @zeros([1]f32);
+
+fn advance_collective() void {
+  if (phase == PHASE_SYNC) {
+    phase = PHASE_IDLE;
+    sys_mod.unblock_cmd_stream();
+  } else if (phase == PHASE_VECTOR_REPLICATION) {
+    const local_length: i16 = @as(i16, row_length[0]);
+    var ap_s: f32 = diag[0] * p_global[rank];
+    var ap_t: f32 = diag[0] * p_global[N + rank];
+    var slot: i16 = 0;
+    while (slot < local_length) : (slot += 1) {
+      const column: i16 = @as(i16, columns[slot]);
+      const value: f32 = values[slot];
+      ap_s += value * p_global[column];
+      ap_t += value * p_global[N + column];
+    }
+    ap_local[0] = ap_s;
+    ap_local[1] = ap_t;
+    checksum[0] = ap_s;
+    checksum[1] = ap_t;
+    phase = PHASE_CHECKSUM;
+    reduce_mod.allreduce(2, &checksum, reduce_mod.TYPE_BINARY_OP.ADD);
+  } else if (phase == PHASE_CHECKSUM) {
+    timestamp.get_timestamp(&tsc_end);
+    time_words[0] = tsc_start[0];
+    time_words[1] = tsc_start[1];
+    time_words[2] = tsc_start[2];
+    time_words[3] = tsc_end[0];
+    time_words[4] = tsc_end[1];
+    time_words[5] = tsc_end[2];
+    status[0] = 1;
+    status[1] = @as(u32, rank);
+    status[2] = row_length[0];
+    status[3] = @as(u32, PHASE_CHECKSUM);
+    phase = PHASE_IDLE;
+    sys_mod.unblock_cmd_stream();
+  } else {
+    status[0] = 2;
+    status[3] = @as(u32, phase);
+    phase = PHASE_IDLE;
+    sys_mod.unblock_cmd_stream();
+  }
+}
+
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+  .reduce_params = reduce_params,
+  .f_callback = advance_collective,
+  .queues = [1]u16{2},
+  .dest_dsr_ids = [1]u16{1},
+  .src0_dsr_ids = [1]u16{1},
+  .src1_dsr_ids = [1]u16{1},
+});
+
+const rank: i16 = py * width + px;
+
+var diag = @zeros([1]f32);
+var row_length = @zeros([1]u32);
+var columns = @zeros([MAX_DEGREE]u32);
+var values = @zeros([MAX_DEGREE]f32);
+var p_local = @zeros([2]f32);
+var p_global = @zeros([2 * N]f32);
+var ap_local = @zeros([2]f32);
+var checksum = @zeros([2]f32);
+var status = @zeros([4]u32);
+var tsc_start = @zeros([timestamp.tsc_size_words]u16);
+var tsc_end = @zeros([timestamp.tsc_size_words]u16);
+var time_words = @zeros([2 * timestamp.tsc_size_words]u16);
+var time_ref = @zeros([timestamp.tsc_size_words]u16);
+
+var diag_ptr: [*]f32 = &diag;
+var row_length_ptr: [*]u32 = &row_length;
+var columns_ptr: [*]u32 = &columns;
+var values_ptr: [*]f32 = &values;
+var p_local_ptr: [*]f32 = &p_local;
+var p_global_ptr: [*]f32 = &p_global;
+var ap_local_ptr: [*]f32 = &ap_local;
+var checksum_ptr: [*]f32 = &checksum;
+var status_ptr: [*]u32 = &status;
+var time_words_ptr: [*]u16 = &time_words;
+var time_ref_ptr: [*]u16 = &time_ref;
+
+fn enable_timer() void {
+  timestamp.enable_tsc();
+  sys_mod.unblock_cmd_stream();
+}
+
+fn sync() void {
+  sync_value[0] = 0.0;
+  phase = PHASE_SYNC;
+  reduce_mod.allreduce(1, &sync_value, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn reference_timestamps() void {
+  time_ref[0] = reduce_mod.tscRefBuffer[0];
+  time_ref[1] = reduce_mod.tscRefBuffer[1];
+  time_ref[2] = reduce_mod.tscRefBuffer[2];
+  sys_mod.unblock_cmd_stream();
+}
+
+fn sparse_dual_spmv() void {
+  for (@range(i16, 2 * N)) |i| {
+    p_global[i] = 0.0;
+  }
+  p_global[rank] = p_local[0];
+  p_global[N + rank] = p_local[1];
+  ap_local[0] = 0.0;
+  ap_local[1] = 0.0;
+  checksum[0] = 0.0;
+  checksum[1] = 0.0;
+  status[0] = 0;
+  status[1] = @as(u32, rank);
+  status[2] = row_length[0];
+  status[3] = @as(u32, PHASE_VECTOR_REPLICATION);
+
+  timestamp.get_timestamp(&tsc_start);
+  phase = PHASE_VECTOR_REPLICATION;
+  reduce_mod.allreduce(2 * N, &p_global, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+comptime {
+  @export_symbol(diag_ptr, "diag");
+  @export_symbol(row_length_ptr, "row_length");
+  @export_symbol(columns_ptr, "columns");
+  @export_symbol(values_ptr, "values");
+  @export_symbol(p_local_ptr, "p_local");
+  @export_symbol(p_global_ptr, "p_global");
+  @export_symbol(ap_local_ptr, "ap_local");
+  @export_symbol(checksum_ptr, "checksum");
+  @export_symbol(status_ptr, "status");
+  @export_symbol(time_words_ptr, "time_words");
+  @export_symbol(time_ref_ptr, "time_ref");
+  @export_symbol(enable_timer);
+  @export_symbol(sync);
+  @export_symbol(reference_timestamps);
+  @export_symbol(sparse_dual_spmv);
+}

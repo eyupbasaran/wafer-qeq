@@ -1,0 +1,71 @@
+test_exact_reversible_helper_derivation (__main__.Tests.test_exact_reversible_helper_derivation) ... ok
+test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) ... 
+  test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) (fault='cumulative_error') ... FAIL
+  test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) (fault='counter') ... FAIL
+  test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) (fault='alias') ... FAIL
+  test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) (fault='input_echo') ... FAIL
+  test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) (fault='readback') ... FAIL
+  test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) (fault='stop') ... FAIL
+test_one_session_three_fixed_calls_and_independent_replay (__main__.Tests.test_one_session_three_fixed_calls_and_independent_replay) ... ok
+test_protocol_rejects_extra_epoch_and_unexpected_mode (__main__.Tests.test_protocol_rejects_extra_epoch_and_unexpected_mode) ... ok
+test_raw_capture_tampering_rejected (__main__.Tests.test_raw_capture_tampering_rejected) ... ok
+test_wrong_source_binding_rejected_before_sdk (__main__.Tests.test_wrong_source_binding_rejected_before_sdk) ... ok
+
+======================================================================
+FAIL: test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) (fault='cumulative_error')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\compensated_repeat_v1\driver_tools\test_driver.py", line 98, in test_faults_stop_without_retry_or_extra_call
+    self.assertEqual(value['status'],'FAIL_REPEAT_CHECKPOINT_SESSION');self.assertEqual(len(Fake.instances),1)
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) (fault='counter')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\compensated_repeat_v1\driver_tools\test_driver.py", line 98, in test_faults_stop_without_retry_or_extra_call
+    self.assertEqual(value['status'],'FAIL_REPEAT_CHECKPOINT_SESSION');self.assertEqual(len(Fake.instances),1)
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 3 != 1
+
+======================================================================
+FAIL: test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) (fault='alias')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\compensated_repeat_v1\driver_tools\test_driver.py", line 98, in test_faults_stop_without_retry_or_extra_call
+    self.assertEqual(value['status'],'FAIL_REPEAT_CHECKPOINT_SESSION');self.assertEqual(len(Fake.instances),1)
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 4 != 1
+
+======================================================================
+FAIL: test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) (fault='input_echo')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\compensated_repeat_v1\driver_tools\test_driver.py", line 98, in test_faults_stop_without_retry_or_extra_call
+    self.assertEqual(value['status'],'FAIL_REPEAT_CHECKPOINT_SESSION');self.assertEqual(len(Fake.instances),1)
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 5 != 1
+
+======================================================================
+FAIL: test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) (fault='readback')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\compensated_repeat_v1\driver_tools\test_driver.py", line 98, in test_faults_stop_without_retry_or_extra_call
+    self.assertEqual(value['status'],'FAIL_REPEAT_CHECKPOINT_SESSION');self.assertEqual(len(Fake.instances),1)
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 6 != 1
+
+======================================================================
+FAIL: test_faults_stop_without_retry_or_extra_call (__main__.Tests.test_faults_stop_without_retry_or_extra_call) (fault='stop')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\compensated_repeat_v1\driver_tools\test_driver.py", line 98, in test_faults_stop_without_retry_or_extra_call
+    self.assertEqual(value['status'],'FAIL_REPEAT_CHECKPOINT_SESSION');self.assertEqual(len(Fake.instances),1)
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 7 != 1
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.874s
+
+FAILED (failures=6)

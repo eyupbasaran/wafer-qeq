@@ -1,0 +1,246 @@
+{
+  "schema": "waferqeq.experiment017-cpu-gpu-cohort-policy-freeze",
+  "version": 1,
+  "freeze_date_utc": "2026-07-28",
+  "status": "prospective-policy-envelope-frozen-inactive",
+  "freeze_tier": "policy-envelope-v1-not-an-executable-activation-receipt",
+  "authority": {
+    "owner_review_completed_for_this_prospective_policy_freeze": true,
+    "policy_source_bytes_frozen": true,
+    "protected_chemistry_implementation_authorized": false,
+    "chemistry_acquisition_authorized": false,
+    "validation_execution_authorized": false,
+    "blind_execution_authorized": false,
+    "validation_or_blind_outcome_access_authorized": false,
+    "gpu_timing_authorized": false,
+    "paid_compute_authorized": false,
+    "fabric_simulator_execution_authorized": false,
+    "physical_wse3_execution_authorized": false,
+    "external_upload_or_message_authorized": false,
+    "activation_receipt_created": false,
+    "scientific_evidence": false
+  },
+  "bindings": {
+    "owner_decision": {
+      "path": "provenance/owner_decisions_v1.json",
+      "sha256": "eb2b53f25009fdda72e5517ef4338eb50a8120a2a30a06aaed1d09f9ab469e69",
+      "bytes": 2811,
+      "decision_key": "protocol_policy.experiment017_cpu_gpu_cohort_correction.owner_reviewed_as_prospective_policy",
+      "activation_authorized_key": "protocol_policy.experiment017_cpu_gpu_cohort_correction.activation_authorized"
+    },
+    "policy_source": {
+      "path": "docs/reproducibility/EXPERIMENT017_CPU_GPU_BASELINE_AND_COHORT_CORRECTION_V1_2026-07-28.md",
+      "sha256": "d0853313aabe6a1e04ebfb682aa69dc3f980ed2c129e02d24f8f86f5922edde6",
+      "bytes": 22691
+    }
+  },
+  "candidate_metadata_disposition": {
+    "source_owner_review_pending_superseded_only_for_policy_review": true,
+    "source_inactive_status_remains_in_force": true,
+    "source_file_remains_immutable": true,
+    "final_machine_readable_protocol_closure_claimed": false,
+    "final_activation_claimed": false
+  },
+  "frozen_policy": {
+    "arm_universe": [
+      "REF64",
+      "CPU-PROD",
+      "GPU-PROD",
+      "CPU-SAME",
+      "GPU-SAME",
+      "WSE-C",
+      "WSE-P",
+      "WSE-G",
+      "WSE-A"
+    ],
+    "same_arm_omission": {
+      "cpu_same_may_only_be_omitted_by_prevalidation_independent_dual_role_proof_for_cpu_prod": true,
+      "gpu_same_may_only_be_omitted_by_prevalidation_independent_dual_role_proof_for_gpu_prod": true,
+      "post_validation_or_blind_omission_choice_allowed": false
+    },
+    "numerical_profiles": {
+      "P32-isolation": {
+        "applies_to": [
+          "CPU-SAME",
+          "GPU-SAME",
+          "WSE-C",
+          "WSE-P",
+          "WSE-G",
+          "WSE-A"
+        ],
+        "storage": "FP32",
+        "solver": "fused-two-RHS-classical-PCG-with-independent-convergence-masks",
+        "preconditioner": "Jacobi",
+        "primary_start": "previous-candidate-frame",
+        "development_candidate_values_not_yet_authoritative": {
+          "replacement_interval": 8,
+          "maximum_iterations": 128,
+          "rtol": 1e-05,
+          "atol": 1e-07
+        },
+        "one_profile_for_all_arms_required": true,
+        "per_arm_tolerance_selection_allowed": false
+      },
+      "P64-production": {
+        "applies_to": [
+          "CPU-PROD",
+          "GPU-PROD"
+        ],
+        "semantics": "selected-stock-LAMMPS-FP64-production",
+        "comparison": "time-to-validated-solution",
+        "identical_arithmetic_comparison": false,
+        "common_tolerance_and_iteration_cap_must_freeze_before_validation": true
+      },
+      "common_external_quality_gate": {
+        "acceptance_required_for_every_retained_frame_and_arm": true,
+        "acceptance_thresholds_currently_null": true,
+        "thresholds_require_development_qualification_chemistry_review_and_future_seal": true,
+        "primary_performance_acceptance_fraction": 1.0
+      }
+    },
+    "timing": {
+      "resident_complete_solve": {
+        "diagnostic_only": true,
+        "both_rhs_and_complete_solve_charged": true,
+        "archival_charge_transfer_excluded_and_separately_reported": true
+      },
+      "operational_complete_qeq": {
+        "primary_cross_platform_endpoint": true,
+        "per_frame_operator_preconditioner_graph_schedule_and_transfer_work_charged": true,
+        "ends_when_application_can_consume_validated_charges_and_status": true
+      },
+      "horizons": {
+        "H16_frames": 16,
+        "H64_frames": 64,
+        "both_mandatory": true,
+        "steady_state_or_below_five_percent_claim_requires_complete_H64": true
+      },
+      "fabric_simulator_host_wall_time_eligible_for_speedup": false
+    },
+    "cohort": {
+      "regimes": [
+        "stable-ZnOH-or-prospectively-declared-alternate",
+        "moderate-churn-CHO",
+        "reactive-RDX"
+      ],
+      "independence_unit": "parent-group",
+      "parent_group_definition": "chemistry-root x condition x independently-generated-trajectory-seed",
+      "seed_indices": {
+        "development": [
+          0,
+          1
+        ],
+        "validation": [
+          2,
+          3
+        ],
+        "blind": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      },
+      "blind_parent_groups_per_regime": 8,
+      "blind_parent_groups_total": 24,
+      "minimum_ics": {
+        "size_cells_per_parent": 2,
+        "blind_parent_size_sequences": 48,
+        "frames_per_sequence": 16,
+        "nested_performance_frames": 768,
+        "scaling_claim_allowed": false
+      },
+      "credible_sc": {
+        "minimum_size_cells_per_parent": 3,
+        "minimum_large_size_atoms": 100000,
+        "blind_parent_size_sequences": 72,
+        "frames_per_sequence": 16,
+        "nested_performance_frames": 1152,
+        "complete_H64_required": true,
+        "physical_wse3_required": true,
+        "complete_cpu_node_required": true,
+        "current_datacenter_gpu_required": true,
+        "full_accelerator_node_required": true,
+        "three_sizes_alone_prove_scaling": false
+      }
+    },
+    "software_provenance": {
+      "chemistry_producer": {
+        "lammps_tag": "stable_22Jul2025_update4",
+        "commit": "611ca3b7f8525ba802373b04f9e3d632d515f7e3",
+        "may_be_relabelled_as_matrix_free_kokkos_baseline": false
+      },
+      "newer_performance_baseline_candidate_must_not_mutate_producer_evidence": true,
+      "newer_candidate_requires_independent_operator_and_quality_differential": true,
+      "one_gpu_prod_implementation_per_size_tier_must_freeze_before_validation": true,
+      "post_validation_or_blind_version_switch_allowed": false
+    },
+    "analysis_candidate": {
+      "technical_blocks_per_parent_size_horizon_arm": 30,
+      "calibration_only_reduction_floor": 20,
+      "reduction_requires_external_prevalidation_seal": true,
+      "bootstrap": {
+        "replicates": 100000,
+        "rng": "PCG64",
+        "seed": 20260728,
+        "resampling_unit": "whole-parent-within-regime",
+        "interval": "two-sided-percentile-95-percent"
+      },
+      "multiple_comparison_correction": "Holm",
+      "missing_or_quality_failing_arm_invalidates_complete_comparison_block": true,
+      "silent_removal_imputation_or_replacement_allowed": false
+    },
+    "prospective_thresholds_not_results": {
+      "wse_a_over_wse_c_cycles_maximum": 0.8,
+      "minimum_regimes_passing_internal_cycle_gate": 2,
+      "pooled_whole_parent_upper_95_bound_below": 1.0,
+      "physical_wse3_speedup_minimum_vs_each_cpu_and_gpu_prod": 1.25,
+      "physical_speedup_lower_95_bound_above": 1.0,
+      "minimum_fraction_larger_blind_parent_size_pairs_improving": 0.8,
+      "schedule_management_fraction_H64_strictly_below": 0.05
+    }
+  },
+  "still_null_or_requires_subordinate_seal": [
+    "chemistry-reviewed exact roots, conditions, force fields, observables, state points, and construction transforms",
+    "exact size IDs and atom counts",
+    "common external numerical quality thresholds",
+    "authoritative P32-isolation numerical values after development qualification",
+    "selected common P64-production tolerance and maximum iterations",
+    "eligible immutable newer LAMMPS performance-baseline candidate, if any",
+    "one tuned implementation per hardware class and size tier",
+    "objective environmental invalidation thresholds and warmup count",
+    "exact CPU, GPU, simulator, and physical WSE hardware and software identities",
+    "externally sealed validation and blind partitions",
+    "intention-to-treat sensitivity schema",
+    "SC nonregression trend and utilization gates"
+  ],
+  "activation_prerequisites": {
+    "real_author_identity_initial_commit_tag_and_external_timestamp": false,
+    "item_level_chemistry_exporter_and_sdk_redistribution_closure": false,
+    "owner_approval_for_acquisition_generation_paid_compute_gpu_and_physical_wse3": false,
+    "chemistry_domain_review": false,
+    "hardware_access_and_exclusive_run_policy": false,
+    "immutable_lammps_source_and_build_closures": false,
+    "independently_verified_executable_schemas": false,
+    "calibration_and_externally_sealed_validation_blind_partitions": false,
+    "final_owner_reviewed_tier_activation_receipt": false
+  },
+  "application_dependency": {
+    "professor_or_pi_identity_required_to_freeze_this_policy": false,
+    "professor_or_pi_identity_and_institutional_approval_required_for_alcf_application": true,
+    "professor_or_pi_identity_known": false
+  },
+  "nonclaims": {
+    "eligible_cpu_timing_exists": false,
+    "eligible_gpu_timing_exists": false,
+    "fabric_simulator_result_created_by_this_freeze": false,
+    "physical_wse3_result_exists": false,
+    "speedup_observed": false,
+    "scaling_observed": false,
+    "energy_result_exists": false
+  }
+}

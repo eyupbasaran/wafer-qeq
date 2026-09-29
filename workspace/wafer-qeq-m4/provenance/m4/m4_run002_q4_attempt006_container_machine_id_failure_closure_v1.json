@@ -1,0 +1,381 @@
+{
+  "artifact_id": "m4-run002-q4-attempt006-container-machine-id-failure-closure-v1-77131ff6",
+  "attempt": {
+    "governance_commit": "77131ff68d2aa59c7b2532a6c7e20fc645f5867e",
+    "identifier": "attempt-006",
+    "qualification": "Q4",
+    "source_branch": "agent/m4-sparse-multicast-v2",
+    "source_tree": "903743767c5c89b113dac04d3abdcad411bacbc3"
+  },
+  "authority": {
+    "compile_authorized": false,
+    "fabric_simulator_execution_authorized": false,
+    "materialization_authorized": false,
+    "outcome_access_authorized": false,
+    "physical_wse3_execution_authorized": false,
+    "retained_timing_authorized": false,
+    "run002_claim_creation_authorized": false,
+    "run002_wrapper_execution_authorized": false
+  },
+  "claim_boundary": "Compiler-free closure of the single consumed Q4 attempt-006 invocation. It records five successful prior failure-closure replays, successful mount and home-containment checks, 516 focused tests with JUnit verification, a successful corrected run-001 replay, successful host-only and inactive-gate checks, and a terminal Q4-builder rejection because the contained builder read /etc/machine-id as an empty regular file while the authenticated host file was 33 bytes. The exact container mount or namespace mechanism that produced the empty view is not established. This is not a Q4 pass, a run-001 evidence invalidation, a chemistry or performance result, a compilation result, a Cerebras simulator or runtime result, a timing result, a run-002 claim, a wrapper result, or a physical WSE-3 observation.",
+  "failure": {
+    "builder_control_flow": {
+      "environment_validation_reached": true,
+      "evidence_collection_reached": false,
+      "gate_loaded": true,
+      "git_identity_loaded": true,
+      "machine_id_snapshot_returned": false,
+      "q4_candidate_constructed": false,
+      "q4_output_write_reached": false,
+      "source_input_validation_reached": false,
+      "timestamp_obtained": true
+    },
+    "container_machine_id_observation": {
+      "bytes_observed": 0,
+      "consistent_read_preconditions_passed": true,
+      "empty_input_guard_reached": true,
+      "host_identity_equivalence_established": false,
+      "path": "/etc/machine-id",
+      "regular_non_symlink_precondition_passed": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "snapshot_returned": false
+    },
+    "exit_status": {
+      "outer_ssh_process_status": 1,
+      "qualifier_expected_stage_value": 0,
+      "retained_stage_file": "logs/q4-builder.exit-status",
+      "retained_stage_value": 1
+    },
+    "failure_class": "contained-machine-id-empty-input",
+    "interpretation_boundary": {
+      "cause": "The frozen G8 Q4 builder passed repository, output-path, gate-load, timestamp, and Git-identity checks, then its first environment snapshot read /etc/machine-id as zero bytes and rejected it before evidence collection or Q4 construction.",
+      "exact_container_mount_or_namespace_mechanism_established": false,
+      "host_machine_id_invalid_established": false,
+      "qualification_evidence_invalidity_established": false,
+      "simulator_lock_caused_builder_failure": false
+    },
+    "stage": "q4-builder",
+    "terminal_logs": {
+      "launcher_banner": {
+        "bytes": 175,
+        "content_utf8": "\u001b[34m[INFO]\u001b[0m === Calling container-hosted python ===\n\u001b[34m[INFO]\u001b[0m Using SIF: /home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif\n",
+        "sha256": "e0700e9cd69b2f3069cec7ca0f686233777c03cc5ce8ecbdf9c66c346b3a248e"
+      },
+      "launcher_stderr": {
+        "bytes": 223,
+        "content_equals_launcher_banner_plus_program_stderr": true,
+        "mode": "0600",
+        "path": "logs/q4-builder.launcher-stderr",
+        "sha256": "7e2d012506c55cc2b5e216e12cc91db22f1adf13292283a0c1161d240a8722ac"
+      },
+      "program_stderr": {
+        "bytes": 48,
+        "content_utf8": "ERROR: input must not be empty: /etc/machine-id\n",
+        "mode": "0600",
+        "path": "logs/q4-builder.stderr",
+        "sha256": "e8c26346426e584db3aed10097d35530835aa9361b092cc398acaea8d454d437"
+      },
+      "program_stdout": {
+        "bytes": 0,
+        "content_utf8": "",
+        "mode": "0600",
+        "path": "logs/q4-builder.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "qualifier_terminal_message": {
+        "captured_verbatim": false,
+        "deterministic_from_frozen_source": "QUALIFICATION_ERROR: q4-builder exited 1; expected 0"
+      },
+      "status": {
+        "bytes": 2,
+        "content_utf8": "1\n",
+        "mode": "0600",
+        "path": "logs/q4-builder.exit-status",
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "value": 1
+      }
+    }
+  },
+  "frozen_inputs": {
+    "bundle": {
+      "bytes": 3603010,
+      "path": "/home/ubuntu/wafer-qeq-m4-g8-77131ff68d2a.bundle",
+      "sha256": "29150ebee53270ab627a2bb2d679b3d235ecc26ad32c45dcc3a6ab56987a1b6a",
+      "sole_ref_commit": "77131ff68d2aa59c7b2532a6c7e20fc645f5867e",
+      "sole_ref_name": "refs/heads/agent/m4-sparse-multicast-v2"
+    },
+    "host_machine_id": {
+      "bytes": 33,
+      "path": "/etc/machine-id",
+      "sha256": "b6d0813151d41a470e041e230e23b116bed3b452b88798b0fe7774c8b9acb968"
+    },
+    "package": {
+      "directory": {
+        "mode": "0700",
+        "owner": "ubuntu",
+        "path": "/home/ubuntu/wafer-qeq-m4-q4-package-77131ff6-attempt-006",
+        "symlink": false,
+        "type": "directory"
+      },
+      "inventory": [
+        {
+          "bytes": 98146,
+          "mode": "0400",
+          "name": "m4-run002-q4-build-77131ff6-v7.py",
+          "sha256": "94ed7903d661c8d7f0d9b5f8af2ebf6386bedb4d2154923a9199fe52d6940dd2"
+        },
+        {
+          "bytes": 111469,
+          "mode": "0400",
+          "name": "m4-run002-q4-qualify-77131ff6-attempt-006.sh",
+          "sha256": "d8b8899617add2c8d2e46338c64c4a615000165cdd65e02af05d07e9caf9bcaf"
+        },
+        {
+          "bytes": 26816,
+          "mode": "0400",
+          "name": "m4_run002_q4_attempt002_mount_probe_failure_closure_v1.json",
+          "sha256": "133b79012db7a67cc9118337514c05444961d5c63a802bc6c1077d0502e7df48"
+        },
+        {
+          "bytes": 17802,
+          "mode": "0400",
+          "name": "m4_run002_q4_attempt003_attempt002_replay_failure_closure_v1.json",
+          "sha256": "68a662e76457df255cc0ebf2f5f761c27dbf304711c2cb37f62a0f09b97384c1"
+        },
+        {
+          "bytes": 18933,
+          "mode": "0400",
+          "name": "m4_run002_q4_attempt004_contained_home_mount_failure_closure_v1.json",
+          "sha256": "53f01c0565a31714b21fa8fae3fd415a4940901dd62b46fe85f0e5d7e1e00e6b"
+        },
+        {
+          "bytes": 29339,
+          "mode": "0400",
+          "name": "m4_run002_q4_attempt005_run001_replay_failure_closure_v1.json",
+          "sha256": "e3e0e1c3fb46c293423f1dac8377cefa0958c5b1adf49b2e403c69f42126c46a"
+        },
+        {
+          "bytes": 6400,
+          "mode": "0400",
+          "name": "verify_m4_run002_q4_attempt002_mount_probe_failure_closure_v2.py",
+          "sha256": "086d88fb328075555ad6a1d5d74eae32b52eac00ab41838e6ec574e4c172862e"
+        },
+        {
+          "bytes": 16408,
+          "mode": "0400",
+          "name": "verify_m4_run002_q4_attempt003_attempt002_replay_failure_closure.py",
+          "sha256": "095b3accb0349af21a92e7c1886809eee9ce433cf777656499727e37246c0cc0"
+        },
+        {
+          "bytes": 21189,
+          "mode": "0400",
+          "name": "verify_m4_run002_q4_attempt004_contained_home_mount_failure_closure.py",
+          "sha256": "8ebd64521cf12f3a93af8d06e1a691b1ad81453013109d17d83ab01bab0f92c9"
+        },
+        {
+          "bytes": 32906,
+          "mode": "0400",
+          "name": "verify_m4_run002_q4_attempt005_run001_replay_failure_closure.py",
+          "sha256": "04fab6f5cc03d04d902def995adaa6d5341b8f3b38e4b6ad049cd9f2f13539b3"
+        }
+      ],
+      "inventory_complete": true,
+      "member_count": 10
+    },
+    "repository": {
+      "branch": "agent/m4-sparse-multicast-v2",
+      "clean_porcelain_v1_after_failure": true,
+      "head": "77131ff68d2aa59c7b2532a6c7e20fc645f5867e",
+      "origin": "https://github.com/eyupbasaran/wafer-qeq.git",
+      "parent": "75a03b23d26fa5cbd401eac94be3d6c846bbe579",
+      "staged_builder_equal_to_package_copy": true,
+      "tree": "903743767c5c89b113dac04d3abdcad411bacbc3"
+    }
+  },
+  "invocation": {
+    "argv": [
+      "/usr/bin/env",
+      "-i",
+      "HOME=/home/ubuntu",
+      "USER=ubuntu",
+      "LOGNAME=ubuntu",
+      "PATH=/usr/bin:/bin",
+      "/usr/bin/bash",
+      "--noprofile",
+      "--norc",
+      "/home/ubuntu/wafer-qeq-m4-q4-package-77131ff6-attempt-006/m4-run002-q4-qualify-77131ff6-attempt-006.sh",
+      "/home/ubuntu/wafer-qeq-m4-q4-package-77131ff6-attempt-006/m4-run002-q4-build-77131ff6-v7.py",
+      "94ed7903d661c8d7f0d9b5f8af2ebf6386bedb4d2154923a9199fe52d6940dd2",
+      "98146"
+    ],
+    "automatic_retry_performed": false,
+    "builder_argv": [
+      "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+      "-I",
+      "-B",
+      "/home/ubuntu/wafer-qeq-m4-g8-77131ff6-q4-attempt-006/results/m4-run002-q4-preactivation-77131ff6-attempt-006/launch/m4-run002-q4-build-77131ff6-v7.py",
+      "build",
+      "--repo-root",
+      "/home/ubuntu/wafer-qeq-m4-g8-77131ff6-q4-attempt-006",
+      "--evidence-root",
+      "/home/ubuntu/wafer-qeq-m4-g8-77131ff6-q4-attempt-006/results/m4-run002-q4-preactivation-77131ff6-attempt-006",
+      "--output",
+      "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v5.json",
+      "--governance-commit",
+      "77131ff68d2aa59c7b2532a6c7e20fc645f5867e"
+    ],
+    "invocation_count": 1,
+    "outer_ssh_process_status": 1,
+    "transport_host": "16.171.34.189"
+  },
+  "observation": {
+    "audit": {
+      "body_completion_marker_observed": false,
+      "builder_evidence_emitted_before_terminal_check": true,
+      "exit_status": 97,
+      "launcher_bytes": 17751,
+      "launcher_sha256": "04a986aaf3927c13853a5605f4aaa991325439be9f3f5d7f805528a9de23452c",
+      "read_only": true,
+      "script_bytes": 27243,
+      "script_sha256": "486cdd7c181ad3e96896c6b6fea103d323c590b1700120b2a20b64f6e85265dc",
+      "terminal_audit_failure_class": "strict-simulator-lock-custody-mismatch"
+    },
+    "post_failure_process_census": {
+      "observation_scope": "Read-only point-in-time process-list observation covering the attempt-006 qualifier and builder, run-002 and legacy wrappers, activation gate, M4 runner, cslc, cs_python, sdk_debug_shell, the Cerebras SDK SIF, simulator names, Apptainer, and Singularity; not a global, historical, or future-state proof.",
+      "relevant_process_count": 0
+    },
+    "retained_state": {
+      "post_builder_one_shot_state_identity_recorded": false,
+      "q4_v5_absent": true,
+      "root_clean_porcelain_v1": true,
+      "run002_claim_absent": true,
+      "run002_results_absent": true,
+      "simulator_lock_custody_authenticated": false,
+      "simulator_lock_exact_lstat_recorded": false
+    },
+    "transport_hostname": "ip-172-31-47-234",
+    "transport_user": "ubuntu"
+  },
+  "schema": "waferqeq.m4-run002-q4-attempt006-container-machine-id-failure-closure.v1",
+  "stage_accounting": {
+    "execution_classes": {
+      "cerebras_runtime": false,
+      "compiler": false,
+      "fabric_simulator": false,
+      "focused_pytest": true,
+      "host_only_oracle": true,
+      "inactive_activation_gate": true,
+      "mount_probe": true,
+      "physical_wse3": false,
+      "q4_record_builder_started": true,
+      "q4_record_created": false,
+      "retained_timing": false,
+      "run001_failure_replay": true,
+      "run002_claim_creation": false,
+      "run002_wrapper": false,
+      "sdk_container_hosted_python": true
+    },
+    "failure_stage": "q4-builder",
+    "not_reached_after_failure": [
+      "q4-output-authentication",
+      "builder-result-json-authentication",
+      "post-builder-one-shot-state-creation",
+      "preserved-prior-state-final-authentication",
+      "qualifier-completion-marker"
+    ],
+    "qualification_stages_completed": false
+  },
+  "status": "consumed-terminal-compiler-free-q4-builder-container-machine-id-failure",
+  "successful_prefix": {
+    "focused_tests": {
+      "junit_verify_exit_status": 0,
+      "pytest_exit_status": 0,
+      "tests": 516
+    },
+    "replays": {
+      "attempt002": {
+        "program_stdout_bytes": 506,
+        "program_stdout_sha256": "567bda62874d488ec63e649bff3d1983788bd5dd3f2df04f020a8b4d750c8ad3",
+        "status": 0
+      },
+      "attempt003": {
+        "program_stdout_bytes": 586,
+        "program_stdout_sha256": "39499b22352d1ef77fd89d3e64f416cb1df830b729afdd02695368580c8aa0c1",
+        "status": 0
+      },
+      "attempt004": {
+        "program_stdout_bytes": 679,
+        "program_stdout_sha256": "5071761f0082dd23ffd1d9a6c0d015c3fda75934a8e4d8be31ff2f01f7a76966",
+        "status": 0
+      },
+      "attempt005": {
+        "program_stdout_bytes": 600,
+        "program_stdout_sha256": "0959124d8afbd6adfbe7225dd853e12278ae4e20ecc6b57af3bf5c25c85d0515",
+        "status": 0
+      },
+      "run001": {
+        "program_stdout_bytes": 613,
+        "program_stdout_sha256": "60e1b613dfee17842c7de4acabd76fe36a7950de4098d5c968016c1a6bef6692",
+        "status": 0
+      }
+    },
+    "stage_statuses": [
+      {
+        "expected": 0,
+        "name": "q4-attempt002-failure-replay",
+        "observed": 0
+      },
+      {
+        "expected": 0,
+        "name": "q4-attempt003-failure-replay",
+        "observed": 0
+      },
+      {
+        "expected": 0,
+        "name": "q4-attempt004-failure-replay",
+        "observed": 0
+      },
+      {
+        "expected": 0,
+        "name": "q4-attempt005-failure-replay",
+        "observed": 0
+      },
+      {
+        "expected": 0,
+        "name": "bash-syntax",
+        "observed": 0
+      },
+      {
+        "expected": 0,
+        "name": "mount-probe",
+        "observed": 0
+      },
+      {
+        "expected": 0,
+        "name": "pytest",
+        "observed": 0
+      },
+      {
+        "expected": 0,
+        "name": "junit-verify",
+        "observed": 0
+      },
+      {
+        "expected": 0,
+        "name": "failure-replay",
+        "observed": 0
+      },
+      {
+        "expected": 0,
+        "name": "host-only",
+        "observed": 0
+      },
+      {
+        "expected": 1,
+        "name": "inactive-gate",
+        "observed": 1
+      }
+    ]
+  },
+  "version": 1
+}

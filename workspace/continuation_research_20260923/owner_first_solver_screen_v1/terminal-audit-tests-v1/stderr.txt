@@ -1,0 +1,29 @@
+test_audited_cap_is_retained_without_being_called_a_converged_case (__main__.Tests.test_audited_cap_is_retained_without_being_called_a_converged_case) ... ok
+test_cap_cannot_be_a_short_or_accepted_return (__main__.Tests.test_cap_cannot_be_a_short_or_accepted_return) ... ok
+test_cap_checks_no_earlier_acceptance_and_no_final_restart (__main__.Tests.test_cap_checks_no_earlier_acceptance_and_no_final_restart) ... ok
+test_clean_rc2_cap_is_complete_but_timeout_is_not (__main__.Tests.test_clean_rc2_cap_is_complete_but_timeout_is_not) ... ok
+test_complete_capped_fixture_replays_all_200_updates (__main__.Tests.test_complete_capped_fixture_replays_all_200_updates) ... ERROR
+test_true_accuracy_failure_and_strict_budget_false_rejection_are_distinct (__main__.Tests.test_true_accuracy_failure_and_strict_budget_false_rejection_are_distinct) ... ok
+test_unchanged_accepted_fixture_replays (__main__.Tests.test_unchanged_accepted_fixture_replays) ... ok
+
+======================================================================
+ERROR: test_complete_capped_fixture_replays_all_200_updates (__main__.Tests.test_complete_capped_fixture_replays_all_200_updates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\owner_first_solver_screen_v1\test_terminal_replay.py", line 50, in test_complete_capped_fixture_replays_all_200_updates
+    result,trace,chi,B,w=capped_fixture();replay=P.replay(result,trace,chi,B,w)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\owner_first_solver_screen_v1\audit_saved.py:replay", line 35, in replay
+    need(sum(i.file_size for i in z.infolist())<=128*1024**2,'Bounded decoded trace')
+                                                                                      
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\single_pass_inner_v1\audit_saved.py", line 39, in same
+    need(actual.dtype==np.dtype('f4') and actual.shape==expected.shape and actual.tobytes()==expected.tobytes(),'FP32 bits: '+label)
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\single_pass_inner_v1\audit_saved.py", line 23, in need
+    if not bool(ok):raise ValueError(label)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: FP32 bits: step_q_before
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.029s
+
+FAILED (errors=1)

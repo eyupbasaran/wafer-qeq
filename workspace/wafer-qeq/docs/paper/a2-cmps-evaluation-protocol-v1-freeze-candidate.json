@@ -1,0 +1,443 @@
+{
+  "schema": "waferqeq.a2-cmps-evaluation-protocol",
+  "schema_version": 1,
+  "protocol_id": "waferqeq-a2-cmps-evaluation-v1",
+  "document_status": "freeze-candidate-not-activated",
+  "date_utc": "2026-07-26",
+  "authority_bindings": [
+    {
+      "path": "docs/paper/ACCEPTANCE_EXECUTION_PLAN_2026-07-26.md",
+      "sha256": "b3b00d4bc0a8b4c7312be14a9ea8a8a8a3d3b2b03d4a04a25021a476d0c3f5e5",
+      "role": "managerial and statistical authority"
+    },
+    {
+      "path": "docs/paper/ACCEPTANCE_EXECUTION_PLAN_RED_TEAM_2026-07-26.md",
+      "sha256": "121b003b26d1ab5a913408a6e84323ea4129f0b76297dbf87361575c23ee09f1",
+      "role": "hostile pre-result review"
+    },
+    {
+      "path": "docs/paper/CMPS_EVALUATION_PROTOCOL_DRAFT.md",
+      "sha256": "fc62f7343c79e51a341f12f5e5ccfdf75afbdaa94cbab759851146dbadf25a81",
+      "role": "superseded design input"
+    },
+    {
+      "path": "docs/paper/CMPS_FORMAL_MODEL.md",
+      "sha256": "7a30645ed22c899e1ec4bad23cc314274c8492995a59dea77893a1a636938011",
+      "role": "abstract problem and verifier boundary"
+    },
+    {
+      "path": "docs/paper/novelty-capability-matrix-v1.json",
+      "sha256": "9907759ee5bfd3a6a552a9a5fd278cbb49d9eb5abbd13345011889f789b76ed9",
+      "role": "closest-control and refutation registry"
+    },
+    {
+      "path": "docs/paper/a2-objective-transduction-protocol-v1-freeze-candidate.json",
+      "sha256": "d4025e7c46efacc870fe31093a26aa88c59f51ad640fd3d661365c8b6cf31527",
+      "role": "mandatory validation-only abstract-objective to simulator-cycle gate"
+    }
+  ],
+  "activation_contract": {
+    "current_status": "freeze-candidate-not-activated",
+    "active_status": "externally-reviewed-and-activated",
+    "activation_rule": "Activation requires every activation blocker to be replaced by a content-addressed resolved record, an immutable repository commit and annotated tag, an independent fairness review, and an externally verifiable timestamp receipt over the complete protocol closure.",
+    "premature_activity_rule": "Any held-out A2 execution, outcome inspection, control-envelope computation, or A2 tuning before activation is ineligible for confirmatory use under this protocol.",
+    "amendment_rule": "After activation, any change to cohorts, adapters, budgets, objectives, statistics, or gates requires a numbered prospective amendment before affected outcomes are inspected."
+  },
+  "information_firewall": {
+    "common_permitted_inputs": [
+      "canonical workload and abstract profile",
+      "content-addressed common preprocessing",
+      "prospectively declared topology and payload metadata",
+      "common independently computed lower bounds when every arm receives the identical record"
+    ],
+    "prohibited_inputs": [
+      "blind-group exact optimum before every arm is frozen and complete",
+      "another arm's incumbent, trace, failure, or score",
+      "future trajectory frames",
+      "held-out aggregate or subgroup outcomes",
+      "unrecorded warm cache or persistent state"
+    ],
+    "validation_use": "Validation groups may select one global primary control and freeze hyperparameters under the separate tuning ledger.",
+    "held_out_use": "Held-out groups may evaluate only frozen arms, budgets, applicability predicates, and analysis code; they tune nothing."
+  },
+  "cohort_contract": {
+    "sampling_unit": "whole parent workload group",
+    "families": [
+      "chemistry-derived",
+      "adversarial"
+    ],
+    "minimum_independent_groups_per_family": 8,
+    "exact_qualification_cases_per_family": 50,
+    "held_out_group_counts": null,
+    "validation_group_counts": null,
+    "group_manifest_sha256": null,
+    "split_seed_record_sha256": null,
+    "group_integrity_rule": "Frames, induced subgraphs, sizes, seeds, and parameter variants from one parent system or generator group never cross development, validation, and held-out cohorts.",
+    "eligibility_rule": "Eligibility is determined from prospectively frozen workload validity, adapter applicability, resource-profile support, and artifact availability without consulting any arm outcome.",
+    "failure_retention_rule": "Every eligible requested group and case remains in the ledger; crashes, caps, invalid witnesses, missing incumbents, and resource failures are outcomes rather than removable missing values."
+  },
+  "method_registry": {
+    "registry_manifest_sha256": null,
+    "a2_method_id": "a2-full-tps",
+    "exact_evaluator_id": "exact-cmps-evaluator",
+    "required_control_ids": [
+      "a12-fixed-tree",
+      "xy-tree-then-schedule",
+      "yx-tree-then-schedule",
+      "shortest-path-union",
+      "sfc-communication-model",
+      "unbatched-congestion-dilation",
+      "sun-faithful-sequential",
+      "sun-strengthened-concurrent-link",
+      "zhuang-broadcast-balance-order",
+      "kapre-placement-fanout-synchronization",
+      "strongest-expressible-collective-synthesis"
+    ],
+    "applicability_rule": "Each adapter evaluates a frozen predicate using only the common input. Unsupported semantics emit a signed unsupported record and never silently transform, regularize, shrink, or drop the group.",
+    "factorial_ablations": [
+      {
+        "id": "none",
+        "tree": false,
+        "packing": false,
+        "scheduling": false
+      },
+      {
+        "id": "T",
+        "tree": true,
+        "packing": false,
+        "scheduling": false
+      },
+      {
+        "id": "P",
+        "tree": false,
+        "packing": true,
+        "scheduling": false
+      },
+      {
+        "id": "S",
+        "tree": false,
+        "packing": false,
+        "scheduling": true
+      },
+      {
+        "id": "TP",
+        "tree": true,
+        "packing": true,
+        "scheduling": false
+      },
+      {
+        "id": "TS",
+        "tree": true,
+        "packing": false,
+        "scheduling": true
+      },
+      {
+        "id": "PS",
+        "tree": false,
+        "packing": true,
+        "scheduling": true
+      },
+      {
+        "id": "TPS",
+        "tree": true,
+        "packing": true,
+        "scheduling": true
+      }
+    ]
+  },
+  "a2_search_contract": {
+    "optimizer_source_sha256": null,
+    "device_surrogate_enabled": false,
+    "initial_incumbent": "The canonical verifier-accepted A1.2 fixed-tree schedule under the frozen A1.2 configuration; absence is a failed case. Its generation is A2-specific work and is charged inside A2's complete wall, core, memory, and work budget unless the exact same content-addressed incumbent bytes are prospectively supplied to every arm.",
+    "objective_tuple": [
+      {
+        "order": 1,
+        "field": "occupied_epochs",
+        "direction": "minimize",
+        "representation": "nonnegative-integer"
+      },
+      {
+        "order": 2,
+        "field": "launched_batches",
+        "direction": "minimize",
+        "representation": "nonnegative-integer"
+      },
+      {
+        "order": 3,
+        "field": "maximum_directed_link_batches",
+        "direction": "minimize",
+        "representation": "nonnegative-integer"
+      },
+      {
+        "order": 4,
+        "field": "payload_word_hops",
+        "direction": "minimize",
+        "representation": "nonnegative-integer"
+      },
+      {
+        "order": 5,
+        "field": "transit_resident_words",
+        "direction": "minimize",
+        "representation": "nonnegative-integer"
+      },
+      {
+        "order": 6,
+        "field": "canonical_state_bytes",
+        "direction": "lexicographic-minimize",
+        "representation": "canonical-byte-string"
+      }
+    ],
+    "objective_semantics": {
+      "verification_precondition": "The independent abstract-link-slot-v1 verifier must accept the complete schedule under the exact hash-bound profile before any objective component is computed.",
+      "occupied_epochs": "The verifier epoch_count: the count of canonical contiguous occupied epoch IDs; an all-local schedule has zero.",
+      "launched_batches": "The verifier batch_count: one per canonical TransferBatch, independent of how many values are packed in that batch.",
+      "maximum_directed_link_batches": "For every ordered adjacent PE pair, count all TransferBatch records on that directed link across the complete schedule and take the maximum; an empty transfer set has zero.",
+      "payload_word_hops": "Sum demand.payload_words once for every value membership in every verified TransferBatch; because every tree edge is scheduled exactly once, this equals the payload-weighted directed tree-edge count.",
+      "transit_resident_words": "Sum demand.payload_words once for every final monotone value/PE residency whose PE is a verified tree node but is not one of that value's registered terminal PEs. Source PEs are terminals by the IR contract and do not count.",
+      "canonical_state_bytes": "Canonical ASCII JSON with sorted object keys and compact separators over schema/version plus the ordered trees and batches only. Trees retain value_id, root_pe, terminal_pes, and directed edges. Batches retain epoch, slot, sender_pe, receiver_pe, value_ids, send_resource, and receive_resource. Workload labels, algorithm names, all provenance, and digests are excluded. Exact bytes, never a digest, decide equality and the final lexicographic tie.",
+      "comparison_rule": "Compare the first five registered criteria as exact nonnegative integers, then compare canonical_state_bytes by unsigned bytewise lexicographic order. A digest may index retained bytes but never resolves equality or a collision."
+    },
+    "tree_candidate_families": [
+      "pruned-xy",
+      "pruned-yx",
+      "shortest-path-union",
+      "congestion-priced-terminal-attachment"
+    ],
+    "neighborhood_sizes": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "price_and_repair_rule_sha256": null,
+    "candidate_order_rule": "Choose the canonical active critical cut or causal path with the greatest contribution to the first improvable objective component; break ties by canonical constraint ID. Enumerate neighborhood size, value IDs, tree family, packing, and epoch repair in the recorded order.",
+    "state_identity_rule": "State equality is exact equality of canonical encoded trees, packs, epochs, slots, and resources; a digest is an index only and never resolves a collision.",
+    "visited_state_rule": "Evaluate each exact state at most once per attempt and retain collision-checked canonical bytes.",
+    "acceptance_rule": "Accept only a strict decrease in the complete objective tuple after the independent verifier accepts the complete schedule.",
+    "trace_rule": "Retain every proposed move, budget charge, generated candidate, verifier response, objective tuple, acceptance or rejection reason, and incumbent transition.",
+    "termination_rule": "The finite candidate domain, no-repeat visited-state rule, strict well-founded descent, and frozen budget caps terminate every attempt."
+  },
+  "budget_contract": {
+    "numeric_profiles_manifest_sha256": null,
+    "primary_fairness": "Equal wall_seconds and peak_RSS_bytes on one isolated host with identical CPU affinity, thread limits, dependency closure, and process-tree accounting.",
+    "secondary_fairness": "Report separately under equal verifier_calls and equal complete_schedule_candidates; these analyses do not replace the primary comparison.",
+    "dimensions": [
+      {
+        "id": "core_seconds",
+        "unit": "nanoseconds-divided-by-1e9",
+        "event_definition": "Sum user plus system CPU time over the complete method process tree from charged start through final incumbent serialization."
+      },
+      {
+        "id": "wall_seconds",
+        "unit": "monotonic-nanoseconds-divided-by-1e9",
+        "event_definition": "Elapsed monotonic time from the first method-specific operation through final incumbent serialization, including failed candidates and verification."
+      },
+      {
+        "id": "peak_RSS_bytes",
+        "unit": "bytes",
+        "event_definition": "Maximum resident memory of the complete method process tree or containing cgroup, including children and method-specific caches."
+      },
+      {
+        "id": "verifier_calls",
+        "unit": "calls",
+        "event_definition": "Every invocation of the independent complete-schedule verifier, whether accepted, rejected, interrupted, or repeated."
+      },
+      {
+        "id": "tree_candidates",
+        "unit": "unique-materializations",
+        "event_definition": "Every collision-checked distinct per-value tree materialized after a method-specific transform, including candidates later rejected."
+      },
+      {
+        "id": "complete_schedule_candidates",
+        "unit": "complete-candidates",
+        "event_definition": "Every complete schedule that reaches objective or verifier evaluation, including invalid and non-improving schedules."
+      },
+      {
+        "id": "solver_queries",
+        "unit": "queries",
+        "event_definition": "Every call to an exact, MILP, flow, pricing, repair, or other optimization solver outside deterministic primitive arithmetic, including failed and warm-started calls."
+      },
+      {
+        "id": "persistent_state_bytes",
+        "unit": "bytes",
+        "event_definition": "High-water bytes of method-specific state retained across candidate attempts or groups, including learned prices, caches, and warm starts."
+      }
+    ],
+    "meter_semantics": {
+      "canonical_internal_time_unit": "integer nanoseconds; seconds are a reporting conversion only",
+      "continuous_cap_rule": "Observed core time, wall time, or peak memory reaches its cap when value is greater than or equal to the cap.",
+      "discrete_cap_rule": "A discrete event is admitted only when the resulting count is less than or equal to its cap; an event that would exceed the cap is rejected before the underlying method operation is invoked.",
+      "persistent_state_rule": "persistent_state_bytes is a high-water mark, not a cumulative allocation total",
+      "simultaneous_cap_priority": [
+        "peak_RSS_bytes",
+        "wall_seconds",
+        "core_seconds",
+        "verifier_calls",
+        "tree_candidates",
+        "complete_schedule_candidates",
+        "solver_queries",
+        "persistent_state_bytes"
+      ],
+      "memory_source": "Central Linux runs require the dedicated attempt cgroup-v2 memory.peak value with no sampled-process fallback; the peak_RSS_bytes field name is retained only for protocol continuity and is reported with this exact semantic label.",
+      "event_integrity": "Every charged event carries a contiguous sequence and SHA256 predecessor binding; verifier calls are charged before invocation and remain charged when verification raises or rejects.",
+      "stop_record": "Record every simultaneously exceeded dimension in canonical budget-vector order and use the priority list only for the primary failure code."
+    },
+    "common_preprocessing_rule": "Only one content-addressed byte-identical preprocessing record supplied unchanged to every arm is free. Every arm-specific transform, cache, index, warm start, failure, retry, and verifier call is charged.",
+    "cap_precedence_rule": "The first observed wall, memory, or registered work cap stops new candidate generation. A frozen grace interval may serialize an already verified incumbent but may not search or verify a new one.",
+    "tuning_rule": "Hyperparameter search uses development groups only, receives a separate compute ledger, and freezes one configuration hash per arm before validation selection or held-out execution."
+  },
+  "execution_contract": {
+    "host_environment_manifest_sha256": null,
+    "seed_and_restart_manifest_sha256": null,
+    "run_order_rule": "Within each group and replicate, encode protocol_id, group_id, replicate_id, and method_id as nonempty ASCII; prefix each byte string by its unsigned 8-byte big-endian length, concatenate in that order, and sort eligible arms by the resulting SHA256 digest ascending with method_id as an exact-digest tie break. Replay the same frozen order on rerun.",
+    "isolation_rule": "Use a dedicated Linux host or exclusive cgroup/cpuset with fixed frequency policy where controllable, fixed threads, no concurrent user experiment, no network fallback, and recorded thermal/load diagnostics.",
+    "timeout_rule": "A timeout retains its best independently verified incumbent and complete budget ledger. No verified incumbent is a central comparison failure, not an imputed score.",
+    "retry_rule": "Infrastructure-only retries require a predeclared reason code and retain every failed attempt. Algorithmic crash, cap, invalid witness, or timeout is not retryable as infrastructure.",
+    "failure_codes": [
+      "unsupported",
+      "no-verified-incumbent",
+      "invalid-certificate",
+      "wall-cap",
+      "memory-cap",
+      "work-cap",
+      "algorithm-crash",
+      "infrastructure-failure",
+      "artifact-failure"
+    ]
+  },
+  "primary_control_selection": {
+    "cohort": "validation",
+    "coverage_rule": "A control is selectable only if it is prospectively applicable and has a verified incumbent for every eligible validation case in both central families.",
+    "case_endpoint": "natural_log(verified_occupied_epochs)",
+    "group_endpoint": "arithmetic mean of case endpoints within the whole parent group",
+    "global_endpoint": "equal-family mean of equal-group means",
+    "selection_rule": "Choose the eligible control with the smallest global endpoint; break exact ties by ascending method ID.",
+    "freeze_rule": "The selected method ID and configuration digest are externally timestamped before held-out execution."
+  },
+  "control_envelope": {
+    "unit": "one coherent control per whole parent group",
+    "selection_endpoint": "Within each held-out parent group, choose the applicable control with the smallest arithmetic mean of case natural-log occupied epochs; break exact ties by ascending method ID.",
+    "forbidden_oracle": "Per-case control selection, cross-control schedule splicing, or an aggregate of per-case minima is forbidden.",
+    "coverage_rule": "Every predeclared applicable control is attempted. If no applicable control produces a verified incumbent for every eligible case in a group, the co-primary envelope gate fails for that group and no value is imputed."
+  },
+  "analysis_contract": {
+    "case_to_group_log_ratio": "For group g and comparator m, L[g,m] is the arithmetic mean over all eligible cases in g of natural_log(epochs_A2 / epochs_m).",
+    "family_estimator": "Arithmetic mean of L[g,m] over whole groups in one family; every group has equal weight.",
+    "pooled_estimator": "Arithmetic mean of the chemistry-derived and adversarial family estimators; families have equal weight.",
+    "numeric_implementation": {
+      "number_system": "Python decimal.Decimal under an explicitly supplied local Context; binary float is forbidden in the canonical estimator",
+      "precision_digits": 50,
+      "rounding": "ROUND_HALF_EVEN",
+      "identifier_encoding": "nonempty ASCII",
+      "canonical_group_order": "chemistry-derived then adversarial; within family ascending ASCII group_id; within group ascending ASCII case_id",
+      "case_log_ratio": "Context.ln(Context.divide(Decimal(integer epochs_A2), Decimal(integer epochs_comparator)))",
+      "mean_rule": "In canonical row order, repeatedly Context.add from Decimal(0), then Context.divide by the exact Decimal integer count",
+      "ratio_rule": "Context.exp of the canonical family or pooled mean log ratio",
+      "decimal_serialization": "Apply the frozen context, map either signed zero to 0, normalize, emit fixed-point ASCII, and remove trailing fractional zeroes and a trailing decimal point",
+      "threshold_rule": "Parse registered threshold strings as exact Decimal values and compare only after the canonical estimator is computed; strict inequalities remain strict",
+      "bootstrap_stream_digest": "SHA256 over replicate-order canonical decimal estimates, each encoded as an unsigned 8-byte big-endian ASCII-byte length followed by the ASCII bytes"
+    },
+    "bootstrap": {
+      "replicates": 100000,
+      "seed": 20260809,
+      "domain_prefix": "WaferQEq-A2-bootstrap-v1",
+      "resampling_unit": "whole parent group with replacement, independently within each family",
+      "sampler": "For comparison, family, replicate, draw, and retry, hash the ASCII fields joined by vertical bars after domain_prefix and seed. Interpret SHA256 as an unsigned 256-bit big-endian integer. Reject values at or above 2^256 - (2^256 mod group_count), increment retry, and otherwise use value mod group_count.",
+      "lower_order_index_zero_based": 2499,
+      "upper_order_index_zero_based": 97499,
+      "interval": "two-sided 95 percent percentile interval over 100000 sorted bootstrap estimators"
+    },
+    "co_primary_comparisons": [
+      "a2-versus-validation-selected-primary-control",
+      "a2-versus-whole-group-control-envelope"
+    ],
+    "missing_policy": "Any missing verified A2 or required comparator incumbent fails the corresponding central gate; no epoch ratio or penalty value is imputed.",
+    "improvement_room_secondary": "A case has improvement room only when the frozen comparator epochs exceed a prospectively computed certified lower bound. This subset is secondary and never replaces intention-to-treat results.",
+    "numerical_rule": "Retain full-precision log values in the evidence record. Decimal-string thresholds are compared only after the canonical estimator is computed; strict inequalities remain strict."
+  },
+  "advance_and_kill_gates": {
+    "verification": "Every returned schedule and certificate independently verifies; one false feasible, infeasible, or completion claim fails the affected arm and central comparison.",
+    "exact_quality": {
+      "case_count_per_family": 50,
+      "gap_definition": "(candidate_occupied_epochs - certified_exact_optimum_epochs) / max(1, certified_exact_optimum_epochs)",
+      "zero_optimum_rule": "The denominator is one when the certified optimum is zero; a candidate below the certified optimum is a verifier-soundness failure.",
+      "median_rule": "Sort exact Decimal gaps ascending; for odd n use the central order statistic and for even n use the arithmetic mean of the two central order statistics.",
+      "p95_rule": "Nearest-rank percentile: sort gaps ascending and use zero-based index ceil(0.95*n)-1.",
+      "family_rule": "Chemistry-derived and adversarial families each independently contain exactly 50 cases and each independently pass both thresholds.",
+      "median_gap_max": "0.10",
+      "p95_gap_max": "0.20"
+    },
+    "co_primary": {
+      "upper_95_log_ratio_strictly_less_than": "0",
+      "chemistry_geometric_mean_ratio_max": "0.95",
+      "adversarial_geometric_mean_ratio_max": "0.90",
+      "both_comparisons_must_pass": true
+    },
+    "factorial_ablation": {
+      "numerator_arm": "TPS",
+      "pairwise_arm_ids": [
+        "PS",
+        "TP",
+        "TS"
+      ],
+      "selection_unit": "one coherent pairwise arm per whole held-out parent group",
+      "selection_endpoint": "smallest arithmetic mean of case natural-log occupied epochs within the group",
+      "tie_break": "ascending registered method ID",
+      "forbidden_oracle": "No per-case pairwise-arm selection or schedule splicing.",
+      "estimator_and_bootstrap": "Use the same equal-group, equal-family log-ratio estimator and frozen 100000-replicate whole-group bootstrap as the co-primary comparisons.",
+      "gate": "The upper 95 percent log-ratio endpoint for TPS versus the selected whole-group pairwise envelope is strictly below zero and both families contain at least eight independent groups. Co-primary point-ratio thresholds do not apply to this ablation gate."
+    },
+    "gap_recovery": {
+      "comparator": "The same frozen coherent whole-group control-envelope choice used for the co-primary comparison supplies every case comparator in that parent group.",
+      "room_rule": "A case is included exactly when comparator_occupied_epochs is strictly greater than its prospectively certified lower bound.",
+      "fraction": "(comparator_occupied_epochs - TPS_occupied_epochs) / (comparator_occupied_epochs - certified_lower_bound_epochs)",
+      "clamping": "None; regressions remain negative, exact bound attainment is one, and TPS below a valid certified lower bound is a verifier-soundness failure.",
+      "aggregation": "Canonical case-level fractions are pooled across both families and the frozen even/odd median rule is applied; zero-room cases are counted and excluded without receiving a score.",
+      "threshold_rational": {
+        "numerator": 1,
+        "denominator": 3
+      },
+      "empty_rule": "No case with certified improvement room fails this gate rather than creating a vacuous score."
+    },
+    "robustness": {
+      "unit": "whole adversarial parent group",
+      "grammar_count_min": 2,
+      "leave_one_out_rule": "For every prospectively registered adversarial grammar, remove all groups from that grammar and recompute the equal-group adversarial mean log ratio on all retained groups.",
+      "direction_gate": "Every retained mean log ratio is strictly below zero, equivalently every leave-one-grammar-out geometric mean ratio is strictly below one.",
+      "empty_rule": "A removal leaving no retained group fails the gate.",
+      "non_word_hop_rule": "The central advantage is an occupied-epoch result and is not reported solely as a payload-word-hop reduction."
+    },
+    "scaling": "A2 may not weaken or relabel the registered A1.2 finite-growth result; A2 compile-cost evidence is reported under this protocol's budgets without an asymptotic claim.",
+    "negative_result": "If either co-primary comparison, the best-pairwise ablation gate, verifier soundness, or required coverage fails, the central joint-compiler claim is rejected rather than rescued by a favorable subset."
+  },
+  "evidence_contract": {
+    "required_records": [
+      "protocol and activation receipt",
+      "repository, dependency, host, cohort, method, and adapter closures",
+      "common-preprocessing and per-arm permitted-input ledgers",
+      "complete budget and tuning ledgers",
+      "every attempt and A2 move trace",
+      "every verified incumbent or explicit failure record",
+      "primary-control and whole-group envelope selection records",
+      "canonical group estimands and 100000-replicate bootstrap output",
+      "all eight factorial cells and robustness analyses"
+    ],
+    "omission_rule": "No eligible case, failed arm, unsupported record, timeout, mutation, or unfavorable subgroup may be omitted from the canonical manifest.",
+    "regeneration_rule": "Paper tables and figures read canonical evidence only and reproduce byte-identical row identities and gate decisions."
+  },
+  "claim_boundary": "A passing result supports a held-out abstract CMPS algorithmic advantage under the frozen profile, adapters, and budgets. It is not CSL legality, Fabric Simulator speedup, physical WSE-3 performance, chemistry validity, or a global approximation theorem.",
+  "activation_blockers": [
+    "immutable repository commit, annotated tag, and external timestamp",
+    "independent review of this exact protocol candidate",
+    "exact validation and held-out group counts plus content-addressed cohort manifest",
+    "content-addressed method and adapter registry with executable applicability predicates",
+    "A2 optimizer source closure",
+    "price-and-repair arithmetic closure",
+    "numeric budget profiles by frozen stratum",
+    "host environment and isolation manifest",
+    "seed and restart manifest",
+    "content-addressed budget harness and statistical implementation",
+    "passing objective-transduction receipt from a disjoint activated validation-audit partition",
+    "external activation receipt binding every resolved item"
+  ]
+}

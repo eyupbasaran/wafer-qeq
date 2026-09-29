@@ -1,0 +1,24 @@
+param memcpy_params;
+param N: i16;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+var x: [N]f32;
+var y: [N]f32;
+
+var x_ptr: [*]f32 = &x;
+var y_ptr: [*]f32 = &y;
+
+fn saxpy(a: f32) void {
+  for (@range(i16, N)) |i| {
+    y[i] = a * x[i] + y[i];
+  }
+
+  sys_mod.unblock_cmd_stream();
+}
+
+comptime {
+  @export_symbol(x_ptr, "x");
+  @export_symbol(y_ptr, "y");
+  @export_symbol(saxpy);
+}

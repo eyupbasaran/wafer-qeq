@@ -1,0 +1,172 @@
+const ROW: u16 = 120;
+const VECTOR_SIZE: u16 = frozen.COMPACT;
+const descriptor_capacity: u16 = frozen.DESCRIPTORS;
+var compact_bits = @zeros([VECTOR_SIZE]u32);
+var valid_bits = @zeros([(VECTOR_SIZE + 31) / 32]u32);
+var row_bits = @zeros([120]u32);
+var row_valid = @zeros([4]u32);
+var local_masks: [100]u32 = frozen.local_masks;
+var farther_masks: [104]u32 = frozen.farther_masks;
+var rank_prefix: [26]u16 = frozen.local_rank_prefix;
+var incoming_counts: [24]u16 = frozen.incoming_counts;
+var outgoing_counts: [26]u16 = frozen.outgoing_counts;
+var descriptor_words: [descriptor_capacity * 3]u16 = frozen.descriptor_words;
+var descriptor_offsets: [54]u16 = frozen.descriptor_offsets;
+var tx0 = @zeros([121]u32);
+var tx1 = @zeros([121]u32);
+var rx0 = @zeros([121]u32);
+var rx1 = @zeros([121]u32);
+var tx_len = @zeros([2]u16);
+var rx_len = @zeros([2]u16);
+var tx_source = @zeros([2]u16);
+var rx_source = @zeros([2]u16);
+var axis: u16 = 0;
+var stage: u16 = 0;
+var send_state: u16 = 0;
+var recv_state: u16 = 0;
+var send_retired: bool = false;
+var recv_retired: bool = false;
+var stage_pending: bool = false;
+var busy: bool = false;
+var send_in_flight: bool = false;
+var recv_in_flight: bool = false;
+fn vector_value(index: u16) f32 { return @bitcast(f32, compact_bits[index]); }
+fn bit(j: u16) u32 { return @as(u32, 1) << @as(u32, j % 32); }
+fn has(words: [*]u32, sy: u16, j: u16) bool { return (words[4 * sy + j / 32] & bit(j)) != 0; }
+fn rx_count(sy: u16) u16 {
+    if (sy >= 25 or sy == py) { error(); return 0; }
+    return incoming_counts[if (sy < py) sy else sy - 1];
+}
+fn header(sy: u16, count: u16) u32 {
+    return 0x80000000 | (@as(u32, epoch + 1) << 14) | (@as(u32, sy) << 8) | @as(u32, count);
+}
+fn transport_setup() void {
+    if (rank_prefix[0] != 0 or rank_prefix[25] != VECTOR_SIZE) { error(); }
+    for (@range(u16, 25)) |sy| {
+        if ((local_masks[4 * sy + 3] & 0xff000000) != 0 or (farther_masks[4 * sy + 3] & 0xff000000) != 0) { error(); }
+        var local_count: u16 = 0; var far_count: u16 = 0; var incoming: u16 = 0;
+        for (@range(u16, 120)) |j| {
+            const l: bool = has(&local_masks, sy, j); const f: bool = has(&farther_masks, sy, j);
+            if (l) { local_count += 1; } if (f) { far_count += 1; } if (l or f) { incoming += 1; }
+        }
+        if (rank_prefix[sy + 1] != rank_prefix[sy] + local_count or outgoing_counts[sy] != far_count) { error(); }
+        if (sy != py and rx_count(sy) != incoming) { error(); }
+    }
+    var north_count: u16 = 0;
+    for (@range(u16, 120)) |j| { if (has(&farther_masks, 25, j)) { north_count += 1; } }
+    if ((farther_masks[103] & 0xff000000) != 0 or outgoing_counts[25] != north_count) { error(); }
+    for (@range(u16, 3)) |j| { if (!has(&local_masks, py, 3 * px + j)) { error(); } }
+    validate_descriptors();
+}
+
+__DESCRIPTOR_VALIDATOR__
+
+const copy_dst_dsr = @get_dsr(dsr_dest, 2);
+const copy_src_dsr = @get_dsr(dsr_src1, 2);
+fn copy_run(source: [*]u32, source_at: u16, destination: [*]u32, destination_at: u16, count: u16) void {
+    const sd = @get_dsd(mem1d_dsd, .{ .base_address = &source[source_at], .extent = count, .stride = @as(i8, 1) });
+    const dd = @get_dsd(mem1d_dsd, .{ .base_address = &destination[destination_at], .extent = count, .stride = @as(i8, 1) });
+    @load_to_dsr(copy_dst_dsr, dd); @load_to_dsr(copy_src_dsr, sd); @mov32(copy_dst_dsr, copy_src_dsr);
+}
+fn copy_group(group: u16, source: [*]u32, source_words: u16, source_base: u16,
+              destination: [*]u32, destination_words: u16, destination_base: u16, is_store: bool) u16 {
+    if (group >= 53 or send_in_flight or recv_in_flight) { error(); return 0; }
+    var di: u16 = descriptor_offsets[group]; const end: u16 = descriptor_offsets[group + 1];
+    if (di > end or end > descriptor_capacity) { error(); return 0; }
+    var copied: u16 = 0;
+    while (di < end) : (di += 1) {
+        const src: u16 = descriptor_words[3 * di]; const dest: u16 = descriptor_words[3 * di + 1];
+        const count: u16 = descriptor_words[3 * di + 2];
+        if (count == 0 or count > ROW or copied > ROW - count) { error(); return copied; }
+        if (@as(u32, source_base) + @as(u32, src) + @as(u32, count) > @as(u32, source_words) or
+            @as(u32, destination_base) + @as(u32, dest) + @as(u32, count) > @as(u32, destination_words)) { error(); return copied; }
+        if (is_store) {
+            var j: u16 = 0;
+            while (j < count) : (j += 1) {
+                const slot: u16 = dest + j;
+                if (slot >= VECTOR_SIZE or (valid_bits[slot / 32] & bit(slot)) != 0) { error(); return copied; }
+                if (!regular(@bitcast(f32, source[source_base + src + j]))) { error(); return copied; }
+            }
+        }
+        copy_run(source, source_base + src, destination, destination_base + dest, count);
+        if (is_store) {
+            var j: u16 = 0; while (j < count) : (j += 1) {
+                const slot: u16 = dest + j; valid_bits[slot / 32] |= bit(slot); status[28] += 1;
+            }
+        }
+        copied += count;
+    }
+    return copied;
+}
+fn scatter_own_band() void {
+    if (row_valid[0] != 0xffffffff or row_valid[1] != 0xffffffff or row_valid[2] != 0xffffffff or row_valid[3] != 0xffffff) { error(); }
+    const copied: u16 = copy_group(0, &row_bits, ROW, 0, &compact_bits, VECTOR_SIZE, 0, true);
+    if (copied != rank_prefix[py + 1] - rank_prefix[py]) { error(); }
+}
+fn pack_row(destination: [*]u32, source_x: u16) void {
+    for (@range(u16, 3)) |j| {
+        const at: u16 = 3 * source_x + j;
+        if ((row_valid[at / 32] & bit(at)) == 0) { error(); }
+        destination[j] = row_bits[at];
+    }
+}
+fn scatter_row(source: [*]u32, source_x: u16) void {
+    for (@range(u16, 3)) |j| {
+        const at: u16 = 3 * source_x + j;
+        if ((row_valid[at / 32] & bit(at)) != 0) { error(); }
+        row_bits[at] = source[j]; row_valid[at / 32] |= bit(at);
+    }
+}
+fn pack_initial(destination: [*]u32, index: u16) void {
+    const count: u16 = outgoing_counts[index]; if (count == 0) { return; }
+    destination[0] = header(py, count);
+    const group: u16 = if (index == 25) @as(u16, 2) else @as(u16, 1);
+    if (copy_group(group, &row_bits, ROW, 0, destination, 121, 1, false) != count) { error(); }
+}
+fn scatter_packet(source: [*]u32, sy: u16) void {
+    const count: u16 = rx_count(sy);
+    if (count == 0 or source[0] != header(sy, count)) { error(); return; }
+    status[27] += 1;
+    if (copy_group(3 + sy, source, count + 1, 1, &compact_bits, VECTOR_SIZE, 0, true) != rank_prefix[sy + 1] - rank_prefix[sy]) { error(); }
+}
+fn pack_forward(destination: [*]u32, source: [*]u32, sy: u16) void {
+    const count: u16 = outgoing_counts[sy]; if (count == 0) { return; }
+    const incoming: u16 = rx_count(sy);
+    if (source[0] != header(sy, incoming)) { error(); }
+    destination[0] = header(sy, count);
+    if (copy_group(28 + sy, source, incoming + 1, 1, destination, count + 1, 1, false) != count) { error(); }
+}
+fn transport_reset() void {
+    if (!transport_idle()) { error(); return; }
+    var counter: u16 = 16; while (counter < 38) : (counter += 1) { status[counter] = 0; }
+    for (@range(u16, VECTOR_SIZE)) |j| { compact_bits[j] = POISON; }
+    for (@range(u16, (VECTOR_SIZE + 31) / 32)) |j| { valid_bits[j] = 0; }
+    for (@range(u16, 120)) |j| { row_bits[j] = POISON; }
+    for (@range(u16, 4)) |j| { row_valid[j] = 0; }
+    send_retired = false; recv_retired = false; stage_pending = false;
+}
+fn transport_begin() void {
+    for (@range(u16, 3)) |j| {
+        const at: u16 = 3 * px + j; row_valid[at / 32] |= bit(at);
+        row_bits[at] = canonical(input_bits[3 * epoch + j]);
+    }
+    busy = true; axis = 1; stage = 0; start_stage();
+}
+fn transport_idle() bool { return !busy and !send_in_flight and !recv_in_flight and axis == 0; }
+fn transport_finish() void {
+    if (!transport_idle() or status[16] != 39 or status[17] != 24 or status[28] != @as(u32, VECTOR_SIZE) or
+        status[18] != status[19] or status[20] != status[21]) { error(); }
+    for (@range(u16, VECTOR_SIZE)) |j| {
+        if ((valid_bits[j / 32] & bit(j)) == 0 or !regular(@bitcast(f32, compact_bits[j]))) { error(); }
+    }
+    var rank: u16 = rank_prefix[py];
+    for (@range(u16, 120)) |j| {
+        if (has(&local_masks, py, j)) {
+            if (j >= 3 * px and j < 3 * px + 3) {
+                if (compact_bits[rank] != canonical(input_bits[3 * epoch + j - 3 * px])) { error(); }
+                status[14] += 1;
+            }
+            rank += 1;
+        }
+    }
+}

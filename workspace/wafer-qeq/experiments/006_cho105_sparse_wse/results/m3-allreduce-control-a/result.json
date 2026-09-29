@@ -1,0 +1,45 @@
+{
+  "comparison_control": {
+    "exact_allgather_payload_word_hops": 21840,
+    "matched_exact_allgather_input": true,
+    "matched_output_packing": "[p_s(:),p_t(:)]",
+    "speedup_inferred": false
+  },
+  "dataset_id": "lammps-reaxff-cho105-exact-v1",
+  "exchange": {
+    "binary_operator": "f32-add",
+    "completion": "vendored collective callback then blocking portal",
+    "implementation": "vendored-sdk-2.10-frozen-m1-allreduce",
+    "link_traversals_per_lane": 1154,
+    "payload_lanes": 210,
+    "payload_word_hops": 242340,
+    "pre_timing_sync": true
+  },
+  "expected_global_vector_sha256": "a5c95e3397cda88a657dce1b2afce0abaa4a33b8c5d50b7aa9e626f7ba8b232a",
+  "experiment": "006_cho105_sparse_wse_m3_frozen_m1_allreduce_control",
+  "final_phase": 4,
+  "global_vector_slots_per_pe": 210,
+  "local_pair_sha256": "420143da4762f69c5cdf4677c843a850cf0b87f373c96f6dab843d6815a424d4",
+  "n_atoms": 105,
+  "rectangle": [
+    15,
+    7
+  ],
+  "runtime": {
+    "isolated_working_directory": true,
+    "suppress_simfab_trace": true
+  },
+  "semantic_difference": {
+    "acceptance": "bitwise equality for the finite nonzero CHO105 p0 payload",
+    "reason": "the frozen route performs f32 additions against zero and is not a general arbitrary-bit allgather",
+    "store_only": false
+  },
+  "simulator_cycles": 5894,
+  "source_timestep": 0,
+  "status": "passed",
+  "target": "wse3-fabric-simulator",
+  "validation": "uint32-bitwise-equality",
+  "verified_f32_slots": 22050,
+  "verified_pe_vectors": 105,
+  "words_per_owner": 2
+}

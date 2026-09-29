@@ -1,0 +1,49 @@
+{
+  "epoch": 4,
+  "mode": 1,
+  "input": "s",
+  "status": "PASS_NATIVE_ROWOWNED_TIMING_EPOCH",
+  "numerical": {
+    "accepted": true,
+    "label": "s",
+    "scalars": 192,
+    "failed_rows": [],
+    "max_absolute_error": 6.857458686226892e-06,
+    "max_error_over_bound": 0.025546208828906698,
+    "rule": "Exact dyadic error <= 34/16777182 times exact absolute product sum"
+  },
+  "reference_pe": {
+    "x": 7,
+    "y": 7
+  },
+  "start": 8589934591,
+  "end": 8589934592,
+  "cycles": 1,
+  "metric": "Simulator reference-PE release-to-completion-gather cycles",
+  "input_ownership": "Canonical row-owned host input; device transpose to native column-owned input included",
+  "output_ownership": "Canonical row-owned output",
+  "transpose": {
+    "remote_messages": 56,
+    "remote_scalar_values": 168,
+    "application_words": 224,
+    "library_header_words": 56,
+    "diagonal_triplet_copies": 8,
+    "phase_collectives": 2,
+    "init_collectives": 1,
+    "status_fields": [
+      "epoch",
+      "mode",
+      "init_calls",
+      "completed_phases",
+      "sends",
+      "receives",
+      "diagonal_copies",
+      "tag_checks",
+      "committed_values",
+      "callback_count",
+      "local_errors",
+      "native_start_permission"
+    ]
+  },
+  "scope": "Includes READY release, outer preparation, MP initialization/INIT, two transpose phases/collectives, collective hook overhead, native initialization/transport/arithmetic/row-scratch and DONE gather; excludes READY gather, final acknowledgment and host movement. Mode0 includes MP initialization/INIT only and is row-interface wrapper-only. No subtractive isolated-transpose, pure-kernel or solver-speedup claim."
+}

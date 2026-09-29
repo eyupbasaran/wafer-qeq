@@ -1,0 +1,177 @@
+// Explicit arithmetic idioms derived from qualified Apache-2.0 SDK examples.
+// Copyright 2025 Cerebras Systems.
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy at http://www.apache.org/licenses/LICENSE-2.0
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Four fixed complete rows, one per PE. No native SpMV, MP, AR or timing.
+param memcpy_params;
+param px: i16;
+param py: i16;
+
+const sys = @import_module("<memcpy/memcpy>", memcpy_params);
+const OWNER: u32 = @as(u32, px + 2 * py);
+const CAP: i16 = 512;
+const NODE_CAP: i16 = 1023;
+const PREFIX_CAP: i16 = 513;
+
+// All exports use u32 staging; arithmetic values are explicit FP32 bitcasts.
+var row_config = @zeros([4]u32); // epoch, original row ID, active count, tree width
+var coefficient_bits = @zeros([CAP]u32);
+var q_bits = @zeros([CAP]u32);
+var products = @zeros([CAP]u32);
+var tree_nodes = @zeros([NODE_CAP]u32);
+var prefix = @zeros([PREFIX_CAP]u32);
+// complete, epoch, owner, row, active, width, mul steps, tree adds,
+// sequential adds, root index, errors, cumulative calls
+var status = @zeros([12]u32);
+
+// The synchronous operations complete before the next scalar operand write.
+var arith_left = @zeros([1]f32);
+var arith_right = @zeros([1]f32);
+var arith_result = @zeros([1]f32);
+const left_dsd = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{1} -> arith_left[i],
+});
+const right_dsd = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{1} -> arith_right[i],
+});
+const result_dsd = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{1} -> arith_result[i],
+});
+
+var calls: u32 = 0;
+var last_epoch: u32 = 0;
+
+fn error() void {
+  if (status[10] < 65535) { status[10] += 1; }
+}
+
+fn is_finite(bits: u32) bool {
+  return (bits & 0x7f800000) != 0x7f800000;
+}
+
+fn multiply_bits(a: u32, b: u32) u32 {
+  const coefficient: f32 = @bitcast(f32, a);
+  arith_right[0] = @bitcast(f32, b);
+  @fmuls(result_dsd, coefficient, right_dsd);
+  return @bitcast(u32, arith_result[0]);
+}
+
+fn add_bits(a: u32, b: u32) u32 {
+  arith_left[0] = @bitcast(f32, a);
+  arith_right[0] = @bitcast(f32, b);
+  @fadds(result_dsd, left_dsd, right_dsd);
+  return @bitcast(u32, arith_result[0]);
+}
+
+fn fmain() void {
+  // Host poisons all exported outputs before each call. Reset every word,
+  // including unused tree nodes, without relying on previous contents.
+  for (@range(i16, 12)) |i| { status[i] = 0; }
+  for (@range(i16, CAP)) |i| { products[i] = 0; }
+  for (@range(i16, NODE_CAP)) |i| { tree_nodes[i] = 0; }
+  for (@range(i16, PREFIX_CAP)) |i| { prefix[i] = 0; }
+  arith_left[0] = 0.0;
+  arith_right[0] = 0.0;
+  arith_result[0] = 0.0;
+
+  if (calls < 65535) { calls += 1; }
+  status[1] = row_config[0];
+  status[2] = OWNER;
+  status[3] = row_config[1];
+  status[4] = row_config[2];
+  status[5] = row_config[3];
+  status[11] = calls;
+
+  const epoch: u32 = row_config[0];
+  const active: u32 = row_config[2];
+  const width: u32 = row_config[3];
+  if (calls > 2 or epoch != calls or epoch != last_epoch + 1) { error(); }
+  if (row_config[1] >= 3000) { error(); }
+  if (active == 0 or active > 512 or width == 0 or width > 512) {
+    error();
+  } else {
+    if ((width & (width - 1)) != 0 or active > width) { error(); }
+    if (width > 1 and active <= width / 2) { error(); }
+  }
+  for (@range(i16, CAP)) |i| {
+    if (!is_finite(coefficient_bits[i]) or !is_finite(q_bits[i])) { error(); }
+    if (@as(u32, i) >= active) {
+      if (coefficient_bits[i] != 0 or q_bits[i] != 0) { error(); }
+    }
+  }
+  if (status[10] != 0) {
+    status[0] = 2;
+    sys.unblock_cmd_stream();
+    return;
+  }
+
+  // Products are separately rounded before either accumulation reads them.
+  // All512 slots are executed; padding inputs are exact positive zero.
+  for (@range(i16, CAP)) |i| {
+    products[i] = multiply_bits(coefficient_bits[i], q_bits[i]);
+    status[6] += 1;
+    if (!is_finite(products[i])) { error(); }
+  }
+
+  const leaf_width: i16 = @as(i16, width);
+  var i: i16 = 0;
+  while (i < leaf_width) : (i += 1) { tree_nodes[i] = products[i]; }
+  var level_start: i16 = 0;
+  var level_length: i16 = leaf_width;
+  var next_start: i16 = leaf_width;
+  while (level_length > 1) {
+    const half: i16 = level_length / 2;
+    var j: i16 = 0;
+    while (j < half) : (j += 1) {
+      const at: i16 = next_start + j;
+      tree_nodes[at] = add_bits(tree_nodes[level_start + 2 * j],
+                                tree_nodes[level_start + 2 * j + 1]);
+      status[7] += 1;
+      if (!is_finite(tree_nodes[at])) { error(); }
+    }
+    level_start = next_start;
+    next_start += half;
+    level_length = half;
+  }
+  status[9] = 2 * width - 2;
+
+  // Canonical product order, with every padded +0 step explicitly visible.
+  prefix[0] = 0;
+  for (@range(i16, CAP)) |entry| {
+    prefix[entry + 1] = add_bits(prefix[entry], products[entry]);
+    status[8] += 1;
+    if (!is_finite(prefix[entry + 1])) { error(); }
+  }
+
+  last_epoch = epoch;
+  status[0] = if (status[10] == 0) 1 else 2;
+  sys.unblock_cmd_stream();
+}
+
+var row_config_ptr: [*]u32 = &row_config;
+var coefficient_bits_ptr: [*]u32 = &coefficient_bits;
+var q_bits_ptr: [*]u32 = &q_bits;
+var products_ptr: [*]u32 = &products;
+var tree_nodes_ptr: [*]u32 = &tree_nodes;
+var prefix_ptr: [*]u32 = &prefix;
+var status_ptr: [*]u32 = &status;
+
+comptime {
+  @comptime_assert(@is_arch("wse3"));
+  @comptime_assert(px >= 0 and px < 2 and py >= 0 and py < 2);
+  @export_symbol(row_config_ptr, "row_config");
+  @export_symbol(coefficient_bits_ptr, "coefficient_bits");
+  @export_symbol(q_bits_ptr, "q_bits");
+  @export_symbol(products_ptr, "products");
+  @export_symbol(tree_nodes_ptr, "tree_nodes");
+  @export_symbol(prefix_ptr, "prefix");
+  @export_symbol(status_ptr, "status");
+  @export_symbol(fmain);
+}

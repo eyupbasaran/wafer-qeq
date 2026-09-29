@@ -1,0 +1,11 @@
+# Prospective corrected two-formulation comparison
+
+Fixed denominator: corrected uninstrumented projected/residual-update ABI6 and corrected centered paired-auxiliary ABI8, complete CHO105 frame0, cold starts. Both receive paths explicitly use UT4 while TX remains UT2. Only actual canonical final-result SHA arguments are accepted; no receipt, endpoint, iteration count or elapsed time is predicted.
+
+Rejoin each new compile and runtime receipt, exact source/input/CSR words, runtime and compiler ACKs, all original packaged files, full initial/final CSR captures and strict original-problem gates. Reconstruct the root resident clock directly from retained low16 timestamp words. The matching interval includes startup collective through terminal consensus before unblock; local cold initialization, host/SDK transfers and unblock tail are excluded. Different readback counts remain outside this interval.
+
+Report actual updates, useful H products, physical traversals, mathematical SUM values/phases, validation-only solver ADDs, operator guard ADD/MAX and total collective invocations. Do not replace them with fixed49/53 or compare only reductions. The ABI6 zero-valued phases30/31/28 remain validation-only. Report represented-H32 true residual, charge error and scaled neutrality; do not change5e-7 online/1e-6 offline/1e-6 charge/2^-24 neutrality gates.
+
+Independently compare each new nonclock capture with its own previously accepted parent, excluding exactly the two clock arrays. Parent parity is descriptive and cannot substitute for new endpoint acceptance. The two formulations are not expected to have identical trajectories or terminal q bits. Compare all35 compute-owner .text and low-memory ends separately from the all-stored-image maximum that may include SDK support images. No dynamic-stack or larger-problem fit claim.
+
+If either arm is unaccepted, failed, incomplete or has unresolved evidence, retain both rows and a state note, with no cycle ratio/ranking. If both are independently accepted and evidence-complete, report one descriptive corrected-pair cycle ratio only. No statistical/hardware/end-to-end speedup, general formulation ranking or whole-native-trajectory replay claim. No solver, factorization, SDK, SSH or new scientific run.

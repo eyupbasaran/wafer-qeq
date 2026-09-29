@@ -1,0 +1,55 @@
+test_cross_method_seed_rejected (__main__.Tests.test_cross_method_seed_rejected) ... ERROR
+test_full_auxiliary_warm_event_replay (__main__.Tests.test_full_auxiliary_warm_event_replay) ... ok
+test_missing_paid_work_and_charge_gate (__main__.Tests.test_missing_paid_work_and_charge_gate) ... ok
+test_projected_paid_initial_and_terminal (__main__.Tests.test_projected_paid_initial_and_terminal) ... ERROR
+test_wrong_seed_or_initial_product_rejected (__main__.Tests.test_wrong_seed_or_initial_product_rejected) ... ok
+
+======================================================================
+ERROR: test_cross_method_seed_rejected (__main__.Tests.test_cross_method_seed_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\warm_start_falsifier_v1\test_audit.py", line 27, in test_cross_method_seed_rejected
+    with self.assertRaises(ValueError):audit.seed_binding(p)
+                                       ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\warm_start_falsifier_v1\audit_saved.py", line 59, in seed_binding
+    seeds,sources=prepare.seed_inputs();need(p['seed_sources']==sources,'Exact method-owned qualified history provenance')
+                  ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\warm_start_falsifier_v1\prepare.py", line 32, in seed_inputs
+    q_a=read(checked(pin(*PINNED['q_seed_audit'])));st_a=read(checked(pin(*PINNED['st_seed_audit'])))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\warm_start_falsifier_v1\prepare.py", line 24, in read
+    def read(p):return json.loads(Path(p).read_bytes())
+                                  ^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 871, in __new__
+    self = cls._from_parts(args)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 509, in _from_parts
+    drv, root, parts = self._parse_args(args)
+                       ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 493, in _parse_args
+    a = os.fspath(a)
+        ^^^^^^^^^^^^
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+
+======================================================================
+ERROR: test_projected_paid_initial_and_terminal (__main__.Tests.test_projected_paid_initial_and_terminal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\warm_start_falsifier_v1\test_audit.py", line 11, in test_projected_paid_initial_and_terminal
+    a,r,h,v,seed=projected_case(exact);x=q.ledger(r,prepare.CASES[0]['case_id']);self.assertEqual(x['H'],1 if exact else 3);q.checkpoint_replay(a,r,v['chi']);audit.warm_initial_check(q,a,r,h,v,seed)
+                                                                                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\warm_start_falsifier_v1\audit_saved.py", line 65, in warm_initial_check
+    q.same(arrays['initial_q_input'],seed,'Exact own frame0 charge');q.same(arrays['initial_projected_rhs'],np.negative(q.p2(v['chi']),dtype='f4'),'Initial denominator-only projected RHS')
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\audit_tools\audit_saved.py", line 43, in same
+    a=regular(np.asarray(a));b=regular(np.asarray(b));need(a.shape==b.shape and np.array_equal(a.view('u4'),b.view('u4')),label)
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\audit_tools\audit_saved.py", line 18, in need
+    if not bool(v):raise ValueError(label)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Exact own frame0 charge
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.571s
+
+FAILED (errors=2)

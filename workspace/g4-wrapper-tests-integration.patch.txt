@@ -1,0 +1,77 @@
+*** Begin Patch
+*** Update File: wafer-qeq-m4/tests/test_experiment006_m4_run002_wrapper.py
+@@
+         "--failure-closure",
+         "--archive-manifest",
++        "--container-bind-repair-addendum",
++        "--q3-attempt001-failure-closure",
+         "--preactivation-qualification",
+@@
+         "M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE",
++        "M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE",
++        "M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE",
+@@
+         "M4_RUN002_PREACTIVATION_QUALIFICATION.json",
++        "M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md",
++        "M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json",
+@@
+-def test_focused_suite_is_the_exact_fourteen_module_contract() -> None:
++def test_focused_suite_is_the_exact_fifteen_module_contract() -> None:
+@@
+         "tests/test_experiment006_m4_run002_activation_gate.py",
++        "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
+         "tests/test_experiment006_m4_run002_wrapper.py",
+@@
+-    assert "readonly EXPECTED_FOCUSED_TEST_COUNT=256" in SOURCE
++    assert "readonly EXPECTED_FOCUSED_TEST_COUNT=263" in SOURCE
+@@
+-    assert "exactly 256 all-pass tests" in SOURCE
++    assert "exactly 263 all-pass tests" in SOURCE
+@@
+-    expected_g3_checks = (
+-        "${M4_AMENDMENT_3_RELATIVE}",
++    expected_g4_checks = (
++        "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}",
+         "${M4_RUN002_WRAPPER_RELATIVE}",
+         "${M4_RUN002_GATE_RELATIVE}",
+-        "${M4_AMENDMENT_3_FREEZE_RELATIVE}",
+-        "tests/test_experiment006_m4_preregistration_amendment_3.py",
++        "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}",
+         "tests/test_experiment006_m4_run002_activation_gate.py",
++        "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
+         "tests/test_experiment006_m4_run002_wrapper.py",
+     )
+-    for index, check in enumerate(expected_g3_checks):
++    for index, check in enumerate(expected_g4_checks):
+@@
+     assert governance.count("governance_changes[") == 8
++    assert "HEAD^^^^" in custody
++    assert "33deff448d313e99e7e443aa8ea8cdb60d823c2a" in SOURCE
+@@
+-    assert 'TRUSTED_HOST_PATH="/usr/local/sbin:/usr/local/bin:' in SOURCE
++    assert 'TRUSTED_HOST_PATH="/usr/bin:/bin"' in SOURCE
+     assert 'export PATH="${TRUSTED_HOST_PATH}"' in SOURCE
++
++
++def test_outer_env_i_and_imported_function_contract_is_fail_closed() -> None:
++    guard = SOURCE[: SOURCE.index("die() {")]
++    assert 'if [[ -n "$(declare -F)" ]]; then' in guard
++    assert "builtin printf" in guard
++    assert "exit 2" in guard
++    for exact in (
++        '[[ "${HOME-}" == "/home/ubuntu" ]]',
++        '[[ "${USER-}" == "ubuntu" ]]',
++        '[[ "${LOGNAME-}" == "ubuntu" ]]',
++        '[[ "${PATH-}" == "${TRUSTED_HOST_PATH}" ]]',
++        "[[ \"${IFS}\" == $' \\t\\n' ]]",
++    ):
++        assert exact in SOURCE
++    for injection in (
++        "BASH_FUNC_*",
++        "BASH_XTRACEFD",
++        "PROMPT_COMMAND",
++        "PS4",
++        "IFS",
++    ):
++        assert injection in SOURCE
+*** End Patch

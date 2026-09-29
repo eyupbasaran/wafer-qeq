@@ -1,0 +1,85 @@
+{
+  "experiment": "006_cho105_sparse_wse_m3_hamiltonian_snake_allgather_store",
+  "target": "wse3-fabric-simulator",
+  "status": "passed",
+  "date_utc": "2026-07-20",
+  "dataset_id": "lammps-reaxff-cho105-exact-v1",
+  "source_timestep": 0,
+  "chemistry_payload_sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83",
+  "source_evidence_sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74",
+  "sdk_image_sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a",
+  "sources": {
+    "layout_sha256": "6784ea1f4e3c71451e596dc2b3b035a7906929412ecdde2b919aad072c29d822",
+    "pe_sha256": "9d7c27da6a365a52e4310febcdf0fe187bd15e5206bad923de2408588e7ecd61",
+    "runner_sha256": "a7291a39f28c99a736c59724378216102bf608eeae8e599d3bd3f7cbfa5ea815",
+    "commands_sha256": "aae26668db5a8b81a002df97e7e998f2366caf9835dacfe7e8e81c90781fea2f",
+    "abi_sha256": "d58f7da78eb5579dad8828c5a057cf38c793007bde1b78c90e5a0bcff99ab14d",
+    "vendored_sync_allreduce_layout_sha256": "c8cfc8e1ac6dbdffd35fb59d8b615f007ba7988a8e8958bb9dbe44957a0af6d3",
+    "vendored_sync_allreduce_pe_sha256": "6263e528ce2ad37e39b116d6ea348f9852cf45d19401b59602a631431c61c8fb"
+  },
+  "compiled_tree_sha256": "453d38cbb9ac0d0a72aa0a4842d7cb304f7ea3ccca781f6c7f52a604466a8f5a",
+  "compiled_tree_hash_method": "from compiled output root: find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum",
+  "rectangle": [15, 7],
+  "n_atoms": 105,
+  "words_per_owner": 2,
+  "global_vector_slots_per_pe": 210,
+  "schedule": {
+    "implementation": "bidirectional Hamiltonian row-snake store",
+    "path_nodes": 105,
+    "path_edges": 104,
+    "maximum_dependent_stages": 104,
+    "timed_payload_operation": "two-word mov32 store/move; no f32 payload arithmetic",
+    "completion_allreduce_lanes": 0,
+    "completion_barrier": "blocking portal command-stream completion",
+    "dynamic_owner_mapping": "runtime snake-position to row-major owner reconstruction"
+  },
+  "validation": {
+    "method": "uint32 bitwise equality for every returned f32 slot",
+    "verified_pe_vectors": 105,
+    "verified_f32_slots": 22050,
+    "local_pair_sha256": "420143da4762f69c5cdf4677c843a850cf0b87f373c96f6dab843d6815a424d4",
+    "expected_global_vector_sha256": "a5c95e3397cda88a657dce1b2afce0abaa4a33b8c5d50b7aa9e626f7ba8b232a",
+    "status_abi": "[1,row-major-rank,path-position,104-path-position,4,2,210,0]",
+    "final_phase": 4
+  },
+  "measurement": {
+    "timestamped_simulator_cycles": 25455,
+    "simfab_instruction_trace_suppressed": true,
+    "isolated_working_directory": true
+  },
+  "traffic": {
+    "source_counted_payload_word_hops": 21840,
+    "formula": "2*N*(N-1)",
+    "equal_to_2d_allgather": true,
+    "frozen_m1_allreduce_payload_word_hops": 242340
+  },
+  "matched_comparisons": {
+    "two_d_allgather": {
+      "timestamped_simulator_cycles": 6888,
+      "snake_minus_two_d_cycles": 18567,
+      "snake_over_two_d_cycle_ratio": 3.6955574912891986,
+      "snake_more_cycles_percent_two_d_denominator": 269.55574912891984,
+      "equal_source_counted_payload_word_hops": true
+    },
+    "frozen_m1_allreduce_control": {
+      "timestamped_simulator_cycles": 5894,
+      "snake_minus_control_cycles": 19561,
+      "snake_over_control_cycle_ratio": 4.3187987784187305
+    },
+    "causal_scope": "the equal-payload snake/2-D ablation changes schedule depth, message granularity, task activations, and dynamic owner-index arithmetic together; the cycle difference cannot be assigned to path diameter alone"
+  },
+  "replications": {
+    "description": "two separately launched deterministic Fabric Simulator runs of the same compiled tree, input, configuration, and no-trace setting",
+    "result_json_sha256": "07f2a5e045870d02ed735f000d0041c0a8545bbd2428ea3c9abf6baebe185e3d",
+    "result_json_byte_identical": true,
+    "timestamped_cycles_identical": true,
+    "raw_total_simulator_cycles": [160399, 160398],
+    "simconfig_sha256": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+    "run_a_sim_log_sha256": "82e8afcc25871a620e5a0e3986fdd1c2e4aea70f2d4d9a3cb8c0ec444775e7e3",
+    "run_b_sim_log_sha256": "eb6d73ed146070f5bfc0ea56e6c91e6b58d74c805e36d317e75cdf1e853f64cc",
+    "run_a_sim_stats_sha256": "72dc7896d9010753cc43f74437debb4cc86b351b2cac5823c479a828b5c9fb44",
+    "run_b_sim_stats_sha256": "2e71e8b8518aba0e3360970fe8f74a21510437e93af62b5bce028188eea5e991",
+    "raw_difference_scope": "one idle-shutdown cycle and host wall-rate fields only; timestamped cycles, configuration, statuses, and scientific fields are identical"
+  },
+  "claim_boundary": "communication-only, frame-zero, fixed 15x7 Fabric Simulator schedule ablation; not physical WSE-3 performance, not a pure diameter-only attribution, and not yet integrated into PCG"
+}

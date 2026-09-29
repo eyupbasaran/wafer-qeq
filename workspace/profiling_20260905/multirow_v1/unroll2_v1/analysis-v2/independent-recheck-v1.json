@@ -1,0 +1,120 @@
+{
+  "analysis_sha256": "60e2149a4f8b7b35825a471f1fc94b0edd4bbced334690e8b11cb321f1d3a854",
+  "caveats": [
+    "The main analyzer separately covers manifests, ELF memory and unchanged scientific gates.",
+    "R3-only simulator comparison; two exact repeats do not estimate a timing distribution.",
+    "The 1% drift gate governs comparison with the original; fresh paired latency is calculated separately.",
+    "No instruction-level, phase-attribution, larger-system, hardware or novelty claim."
+  ],
+  "checks": {
+    "all_captures_equal_frozen_parent_science": true,
+    "all_normalized_clocks_repeat_within_each_arm": true,
+    "bitwise_science_fields": 22,
+    "core_fields": 26,
+    "manifest_elf_chemistry_or_solver_checks_repeated_here": false,
+    "physical_pes": 35,
+    "sdk_driver_main_analyzer_or_solver_imported": false,
+    "u48_whole_and_all_46_gathers_per_pe_checked": true
+  },
+  "comparison": {
+    "control_original_gate": {
+      "absolute_percent_limit": 1,
+      "control_cycles": 988488,
+      "control_minus_original_cycles": 0,
+      "control_minus_original_percent": 0.0,
+      "interpretation": "fresh-control-consistent-with-original",
+      "original_cycles": 988488,
+      "passed": true
+    },
+    "exact_ratios": {
+      "control_drift": {
+        "denominator": 1,
+        "numerator": 0
+      },
+      "latency_reduction": {
+        "denominator": 988488,
+        "numerator": 63037
+      },
+      "speedup": {
+        "denominator": 925451,
+        "numerator": 988488
+      }
+    },
+    "paired_comparison": {
+      "control_cycles": 988488,
+      "direction": "faster",
+      "latency_reduction_percent": 6.377113328639296,
+      "speedup_control_over_unroll2": 1.0681148974932222,
+      "unroll2_cycles": 925451,
+      "unroll2_minus_control_cycles": -63037,
+      "unroll2_minus_control_percent": -6.377113328639296
+    }
+  },
+  "evidence_root": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\profiling_20260905\\multirow_v1\\unroll2_v1\\evidence-v1",
+  "hashes": {
+    "0-r3-control": {
+      "raw_sha256": "602c1b75d0e6c7258c32284c42407232c7d1f1ca5f8b36eead370ec515eec30b",
+      "result_sha256": "26b987a877b97652fdaf9279fa57e37bf184aac20163532f313911d43dd6829d"
+    },
+    "1-r3-unroll2": {
+      "raw_sha256": "ac73f1c51a15c3407d2a72fa996ece3d51565824adde05abfc258d18db013131",
+      "result_sha256": "5ead56040ac04e9919f88474c45ed21afca4d574cf8250a1e68cc95bcfd4923f"
+    },
+    "2-r3-unroll2": {
+      "raw_sha256": "ac73f1c51a15c3407d2a72fa996ece3d51565824adde05abfc258d18db013131",
+      "result_sha256": "0a50b78122eccd38519551b3acdd9b7578ced9c4fd9ff892fe5c1ca0c42a03d4"
+    },
+    "3-r3-control": {
+      "raw_sha256": "602c1b75d0e6c7258c32284c42407232c7d1f1ca5f8b36eead370ec515eec30b",
+      "result_sha256": "b02ed6f9bf408f4bd9bda274624ce1134c614fc166cc59c8fb2523683c7f1ab7"
+    }
+  },
+  "helper_sha256": "21bbced7c2ca6d63dc201d9a7d05e60d24b937b2cbd487bc0b4ce7e6ccbc57fc",
+  "normalized_clock_sha256": {
+    "0-r3-control": "b1bec0f90e6b66c4f86703cea659f3cafb6ca1fdaa30e9a9f2b4c7a2f51a4593",
+    "1-r3-unroll2": "dfbb43c1f661c946ee6438db050999bd7b1bf5cfb6913f1422f5a3e5246091cf",
+    "2-r3-unroll2": "dfbb43c1f661c946ee6438db050999bd7b1bf5cfb6913f1422f5a3e5246091cf",
+    "3-r3-control": "b1bec0f90e6b66c4f86703cea659f3cafb6ca1fdaa30e9a9f2b4c7a2f51a4593"
+  },
+  "parent_raw_sha256": "602c1b75d0e6c7258c32284c42407232c7d1f1ca5f8b36eead370ec515eec30b",
+  "parent_root": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\profiling_20260905\\multirow_v1\\solve_v1\\evidence-v1",
+  "repetitions": {
+    "r3-control": {
+      "captures": [
+        "0-r3-control",
+        "3-r3-control"
+      ],
+      "cycles": [
+        988488,
+        988488
+      ],
+      "normalized_timing_equal": true
+    },
+    "r3-unroll2": {
+      "captures": [
+        "1-r3-unroll2",
+        "2-r3-unroll2"
+      ],
+      "cycles": [
+        925451,
+        925451
+      ],
+      "normalized_timing_equal": true
+    }
+  },
+  "run_order": [
+    "0-r3-control",
+    "1-r3-unroll2",
+    "2-r3-unroll2",
+    "3-r3-control"
+  ],
+  "schema": "qeq-r3-unroll2-independent-numbers-v1",
+  "source_sha256": "1678d213da49a7524c17ce6ebe997f1db5705eac3c9b4c5146aac9cfc598ce72",
+  "status": "four-captures-independently-rechecked",
+  "whole_cycles": {
+    "0-r3-control": 988488,
+    "1-r3-unroll2": 925451,
+    "2-r3-unroll2": 925451,
+    "3-r3-control": 988488
+  }
+}

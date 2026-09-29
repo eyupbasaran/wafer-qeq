@@ -1,0 +1,167 @@
+{
+  "status": "PASS_INPUT_ONLY_COORDINATE_AND_WIRE_ROUNDTRIP",
+  "H_products": 0,
+  "solves": 0,
+  "schema": "full3000-shared-operator-input-v1",
+  "source_inputs": {
+    "manifest.json": {
+      "bytes": 380,
+      "sha256": "8a329fb656488e60bde7434143c3ab0021e81db9f12610b58467d303e21dee65"
+    },
+    "h32_csr.npz": {
+      "bytes": 5605107,
+      "sha256": "762d698c587afed8fa16e09a7946b3fee3e844ec3c4d4936ba6bf52305bb7421"
+    },
+    "solver-inputs.npz": {
+      "bytes": 744,
+      "sha256": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+    }
+  },
+  "producer": {
+    "bytes": 5349,
+    "sha256": "32523bb3fd98ddcf751664e6568be412b6e8be005f0cd12fe0182c726b7dc3e0"
+  },
+  "packing_helper": {
+    "bytes": 19841,
+    "sha256": "a73f9eb244d96bcbf041e691bcadec644aa4c63b8c41df3a08185d3534971ea0"
+  },
+  "n": 3000,
+  "nnz": 1259670,
+  "width": 40,
+  "height": 25,
+  "capacities": {
+    "max_local_nnz": 2165,
+    "max_local_nnz_cols": 75,
+    "max_local_nnz_rows": 120
+  },
+  "input_labels": [
+    "chi",
+    "probe"
+  ],
+  "call_sequence": [
+    {
+      "epoch": 1,
+      "mode": 0,
+      "vector": "chi"
+    },
+    {
+      "epoch": 2,
+      "mode": 1,
+      "vector": "probe"
+    },
+    {
+      "epoch": 3,
+      "mode": 1,
+      "vector": "chi"
+    },
+    {
+      "epoch": 4,
+      "mode": 0,
+      "vector": "probe"
+    }
+  ],
+  "probe_definition": "((-1)^i)*(2*i+1)/4096, i=0..2999; operator test input only",
+  "array_archive": {
+    "bytes": 5405060,
+    "sha256": "3f705d2612c87c0d4aa59f01d7e81a0dcdfdfa6746bda629434d7b3afe28d79b"
+  },
+  "arrays": {
+    "input_mat_vals_buf": {
+      "shape": [
+        25,
+        40,
+        2165
+      ],
+      "dtype": "<f4",
+      "raw_bytes": 8660000
+    },
+    "input_mat_rows_buf": {
+      "shape": [
+        25,
+        40,
+        2165
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 4330000
+    },
+    "input_mat_col_loc_buf": {
+      "shape": [
+        25,
+        40,
+        75
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 150000
+    },
+    "input_mat_col_len_buf": {
+      "shape": [
+        25,
+        40,
+        75
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 150000
+    },
+    "input_mat_col_idx_buf": {
+      "shape": [
+        25,
+        40,
+        75
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 150000
+    },
+    "input_y_rows_init_buf": {
+      "shape": [
+        25,
+        40,
+        120
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 240000
+    },
+    "input_local_nnz": {
+      "shape": [
+        25,
+        40,
+        1
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 2000
+    },
+    "input_local_nnz_cols": {
+      "shape": [
+        25,
+        40,
+        1
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 2000
+    },
+    "input_local_nnz_rows": {
+      "shape": [
+        25,
+        40,
+        1
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 2000
+    },
+    "global_rhs_bits": {
+      "shape": [
+        3000,
+        2
+      ],
+      "dtype": "<u4",
+      "raw_bytes": 24000
+    }
+  },
+  "roundtrip_report": {
+    "status": "validated",
+    "coordinates_and_fp32_values_bitwise_equal": true,
+    "stored_entries": 1259670,
+    "empty_blocks": 0
+  },
+  "wall_seconds": 38.26600000000326,
+  "numerical_outputs_generated": false
+}

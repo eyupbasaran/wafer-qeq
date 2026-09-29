@@ -1,0 +1,60 @@
+test_clock_export_and_science_call_lines_unchanged (__main__.Tests.test_clock_export_and_science_call_lines_unchanged) ... ERROR
+test_exact_inventory_and_scope (__main__.Tests.test_exact_inventory_and_scope) ... ERROR
+test_only_print_statements_removed (__main__.Tests.test_only_print_statements_removed) ... ERROR
+test_wrong_parent_or_partial_change_rejected (__main__.Tests.test_wrong_parent_or_partial_change_rejected) ... ok
+
+======================================================================
+ERROR: test_clock_export_and_science_call_lines_unchanged (__main__.Tests.test_clock_export_and_science_call_lines_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\abi6_uninstrumented_source_v1\test_source.py", line 8, in test_clock_export_and_science_call_lines_unchanged
+    _,src,out,_=d.collect();raw=src['kernel.csl']
+                ^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\abi6_uninstrumented_source_v1\derive.py", line 41, in collect
+    kernel,edits=transform(sources['kernel.csl']);return meta,sources,kernel,edits
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\abi6_uninstrumented_source_v1\derive.py", line 15, in transform
+    need(raw.count(BEGIN)==raw.count(END)==1,'Unique print helper block')
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\abi6_uninstrumented_source_v1\derive.py", line 11, in need
+    if not v:raise ValueError(s)
+             ^^^^^^^^^^^^^^^^^^^
+ValueError: Unique print helper block
+
+======================================================================
+ERROR: test_exact_inventory_and_scope (__main__.Tests.test_exact_inventory_and_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\abi6_uninstrumented_source_v1\test_source.py", line 5, in test_exact_inventory_and_scope
+    meta,src,out,edits=d.collect();self.assertEqual(len(src),39);self.assertEqual(meta['abi_version'],6)
+                       ^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\abi6_uninstrumented_source_v1\derive.py", line 41, in collect
+    kernel,edits=transform(sources['kernel.csl']);return meta,sources,kernel,edits
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\abi6_uninstrumented_source_v1\derive.py", line 15, in transform
+    need(raw.count(BEGIN)==raw.count(END)==1,'Unique print helper block')
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\abi6_uninstrumented_source_v1\derive.py", line 11, in need
+    if not v:raise ValueError(s)
+             ^^^^^^^^^^^^^^^^^^^
+ValueError: Unique print helper block
+
+======================================================================
+ERROR: test_only_print_statements_removed (__main__.Tests.test_only_print_statements_removed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\abi6_uninstrumented_source_v1\test_source.py", line 12, in test_only_print_statements_removed
+    _,src,out,edits=d.collect();block=edits[0]['before'].encode();normal=lambda b:re.sub(rb'\s+',b'',b)
+                    ^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\abi6_uninstrumented_source_v1\derive.py", line 41, in collect
+    kernel,edits=transform(sources['kernel.csl']);return meta,sources,kernel,edits
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\abi6_uninstrumented_source_v1\derive.py", line 15, in transform
+    need(raw.count(BEGIN)==raw.count(END)==1,'Unique print helper block')
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\abi6_uninstrumented_source_v1\derive.py", line 11, in need
+    if not v:raise ValueError(s)
+             ^^^^^^^^^^^^^^^^^^^
+ValueError: Unique print helper block
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.053s
+
+FAILED (errors=3)

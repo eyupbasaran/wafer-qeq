@@ -1,0 +1,66 @@
+param width: i16;
+param height: i16;
+param N: i16;
+param REDUCE_COLOR_ID: i16;
+
+// This is intentionally the same SDK 2.10 allreduce layout module, color,
+// task-ID allocation, and 15x7 rectangle used by frozen M1.
+const reduce_color: color = @get_color(REDUCE_COLOR_ID);
+const reduce_entry_0: local_task_id = @get_local_task_id(17);
+const reduce_entry_1: local_task_id = @get_local_task_id(18);
+const reduce_entry_2: local_task_id = @get_local_task_id(19);
+const reduce_entry_3: local_task_id = @get_local_task_id(20);
+
+const reduce = @import_module("third_party/cerebras_allreduce/layout.csl", .{
+  .colors = [1]color{reduce_color},
+  .entrypoints = [4]local_task_id{
+    reduce_entry_0,
+    reduce_entry_1,
+    reduce_entry_2,
+    reduce_entry_3,
+  },
+  .width = width,
+  .height = height,
+});
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+  .width = width,
+  .height = height,
+});
+
+layout {
+  @comptime_assert(width == 15 and height == 7);
+  @comptime_assert(width * height == N);
+  @comptime_assert(N == 105);
+  @comptime_assert(REDUCE_COLOR_ID == 8);
+
+  @set_rectangle(width, height);
+
+  var py: i16 = 0;
+  while (py < height) : (py += 1) {
+    var px: i16 = 0;
+    while (px < width) : (px += 1) {
+      @set_tile_code(px, py, "pe_m3_allreduce_control.csl", .{
+        .memcpy_params = memcpy.get_params(px),
+        .reduce_params = reduce.get_params(px, py),
+        .px = px,
+        .py = py,
+        .width = width,
+        .height = height,
+        .N = N,
+      });
+    }
+  }
+
+  // Shapes and vector packing deliberately match the M3 exact allgather gate.
+  @export_name("local_pair", [*]f32, true);
+  @export_name("global_vector", [*]f32, true);
+  @export_name("status", [*]u32, true);
+  @export_name("time_words", [*]u16, true);
+  @export_name("time_ref", [*]u16, true);
+
+  @export_name("enable_timer", fn()void);
+  @export_name("sync", fn()void);
+  @export_name("reference_timestamps", fn()void);
+  @export_name("allreduce_exchange", fn()void);
+}

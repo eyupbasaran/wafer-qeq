@@ -1,0 +1,48 @@
+E..EF...
+======================================================================
+ERROR: test_driver_and_raw_closure (__main__.Tests.test_driver_and_raw_closure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification\test_component.py", line 66, in test_driver_and_raw_closure
+    got,proof=check_session.check(Path(d),a);self.assertEqual(proof['raw_wire_records'],113);audit.audit(got,a)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification\check_session.py", line 17, in check
+    p=Path(output);result=c.closed_json(c.read(p/'result.json',100000));session=c.closed_json(c.read(p/'capture.json',2*1024**2))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification\contract.py", line 25, in read
+    p=Path(path);need(p.is_file() and not p.is_symlink() and p.stat().st_size<=limit,'Bounded regular file '+str(p));return p.read_bytes()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification\contract.py", line 22, in need
+    if not bool(ok):raise ValueError(label)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Bounded regular file C:\Users\eyupa\AppData\Local\Temp\tmph8qbj37o\result.json
+
+======================================================================
+ERROR: test_real_fixture_setup_only (__main__.Tests.test_real_fixture_setup_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification\test_component.py", line 34, in test_real_fixture_setup_only
+    a=fixture.prospective();self.assertEqual(int(a['csr_rowptr'][:,:,3].sum()),4239)
+      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification\fixture.py", line 32, in prospective
+    a=c.arrays(raw,c.CSR);a['csr_values']=a['csr_values'].view('u4');a.update(inputs());c.fixture_arrays(a)
+                                                                                        ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification\contract.py", line 45, in fixture_arrays
+    need(a[n].shape==shape and a[n].dtype==np.dtype(kind),'Fixture shape/type '+n)
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification\contract.py", line 22, in need
+    if not bool(ok):raise ValueError(label)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Fixture shape/type csr_values
+
+======================================================================
+FAIL: test_rejects_stale_width_tail_wrong_mask_and_lifecycle (__main__.Tests.test_rejects_stale_width_tail_wrong_mask_and_lifecycle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification\test_component.py", line 47, in test_rejects_stale_width_tail_wrong_mask_and_lifecycle
+    with self.assertRaises(ValueError):audit.audit(cap,a)
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.327s
+
+FAILED (failures=1, errors=2)

@@ -1,0 +1,174 @@
+// ABI1 paired row-product materialization probe; no NoC/matrix solver.
+param memcpyParams;
+param max_terms: u16;
+param qsize: u16;
+const sys_mod = @import_module("<memcpy/memcpy>", memcpyParams);
+const timestamp = @import_module("<time>");
+const POISON: u32 = 0xdeadbeef;
+var run_config = @zeros([4]u32); // epoch,n,mode(0 naive/1 Neumaier),reserved0
+var csr_values = @zeros([max_terms]f32);
+var csr_columns = @zeros([max_terms]u16);
+var global_q = @zeros([qsize]f32);
+var scalar_products = @zeros([max_terms]u32);
+var vector_products = @zeros([max_terms]u32);
+var output_bits = @zeros([2]u32);
+// epoch,n,total_errors,mode,call_count,scalar_terms,vector_terms,scalar_errors,vector_errors,done,ABI,reserved
+var status = @zeros([12]u32);
+var operator_lifecycle = @zeros([4]u32);
+var time_words = @zeros([12]u16);
+var time_tmp = @zeros([3]u16);
+var calls: u32 = 0;
+const PRODUCT_CHUNK: u16 = 64;
+var chunk_products = @zeros([PRODUCT_CHUNK]f32);
+var chunk_products_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{PRODUCT_CHUNK} -> chunk_products[i] });
+var chunk_values_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{PRODUCT_CHUNK} -> csr_values[i] });
+var aa = @zeros([1]f32);
+var ab = @zeros([1]f32);
+var ac = @zeros([1]f32);
+const ad = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> aa[i] });
+const bd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> ab[i] });
+const cd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> ac[i] });
+const dst = @get_dsr(dsr_dest, 2);
+const src0 = @get_dsr(dsr_src0, 2);
+const src1 = @get_dsr(dsr_src1, 2);
+
+fn error() void {
+    if (status[2] < 65535) { status[2] += 1; }
+    if (operator_lifecycle[3] < 65535) { operator_lifecycle[3] += 1; }
+}
+fn regular(v: f32) bool {
+    const bits: u32 = @bitcast(u32, v);
+    const magnitude: u32 = bits & 0x7fffffff;
+    return (bits & 0x7f800000) != 0x7f800000 and
+        (magnitude == 0 or magnitude >= 0x00800000);
+}
+fn checked(v: f32) f32 {
+    if (!regular(v)) { error(); return 0.0; }
+    return v;
+}
+fn fp_add(a: f32, b: f32) f32 {
+    aa[0] = a; ab[0] = b;
+    @load_to_dsr(dst, cd);
+    @load_to_dsr(src0, ad);
+    @load_to_dsr(src1, bd);
+    @fadds(dst, src0, src1);
+    return checked(ac[0]);
+}
+fn fp_sub(a: f32, b: f32) f32 {
+    return fp_add(a, @bitcast(f32, @bitcast(u32, b) ^ 0x80000000));
+}
+fn fp_mul(a: f32, b: f32) f32 {
+    var left: f32 = a;
+    ab[0] = b;
+    @load_to_dsr(dst, cd);
+    @load_to_dsr(src1, bd);
+    @fmuls(dst, left, src1);
+    return checked(ac[0]);
+}
+fn abs(v: f32) f32 { return @bitcast(f32, @bitcast(u32, v) & 0x7fffffff); }
+
+
+fn stamp(at: u16) void {
+    timestamp.get_timestamp(&time_tmp);
+    for (@range(u16, 3)) |j| { time_words[3 * at + j] = time_tmp[j]; }
+}
+fn fill_chunk(begin: u16, count: u16) void {
+    var j: u16 = 0;
+    while (j < count) : (j += 1) { chunk_products[j] = global_q[csr_columns[begin + j]]; }
+    chunk_products_dsd = @set_dsd_length(chunk_products_dsd, count);
+    chunk_values_dsd = @set_dsd_base_addr(chunk_values_dsd, @ptrcast([*]f32, &csr_values[begin]));
+    chunk_values_dsd = @set_dsd_length(chunk_values_dsd, count);
+    @load_to_dsr(dst, chunk_products_dsd);
+    @load_to_dsr(src0, chunk_products_dsd);
+    @load_to_dsr(src1, chunk_values_dsd);
+    @fmuls(dst, src0, src1);
+}
+fn run_scalar(n: u16, mode: u32) void {
+    var sum: f32 = 0.0; var correction: f32 = 0.0; var k: u16 = 0;
+    while (k < n) : (k += 1) {
+        const product: f32 = fp_mul(csr_values[k], global_q[csr_columns[k]]);
+        scalar_products[k] = @bitcast(u32, product);
+        if (mode == 0) { sum = fp_add(sum, product); }
+        else {
+            const updated: f32 = fp_add(sum, product);
+            var delta: f32 = 0.0;
+            if (abs(sum) >= abs(product)) { delta = fp_add(fp_sub(sum, updated), product); }
+            else { delta = fp_add(fp_sub(product, updated), sum); }
+            correction = fp_add(correction, delta); sum = updated;
+        }
+        status[5] += 1;
+    }
+    output_bits[0] = @bitcast(u32, if (mode == 0) sum else fp_add(sum, correction));
+}
+fn run_vector(n: u16, mode: u32) void {
+    var sum: f32 = 0.0; var correction: f32 = 0.0; var k: u16 = 0;
+    while (k < n) {
+        var count: u16 = n - k;
+        if (count > PRODUCT_CHUNK) { count = PRODUCT_CHUNK; }
+        fill_chunk(k, count);
+        var j: u16 = 0;
+        while (j < count) : (j += 1) {
+            const product: f32 = checked(chunk_products[j]);
+            vector_products[k + j] = @bitcast(u32, product);
+            if (mode == 0) { sum = fp_add(sum, product); }
+            else {
+                const updated: f32 = fp_add(sum, product);
+                var delta: f32 = 0.0;
+                if (abs(sum) >= abs(product)) { delta = fp_add(fp_sub(sum, updated), product); }
+                else { delta = fp_add(fp_sub(product, updated), sum); }
+                correction = fp_add(correction, delta); sum = updated;
+            }
+            status[6] += 1;
+        }
+        k += count;
+    }
+    output_bits[1] = @bitcast(u32, if (mode == 0) sum else fp_add(sum, correction));
+}
+fn start() void {
+    timestamp.enable_tsc();
+    for (@range(u16, 12)) |j| { status[j] = 0; time_words[j] = 0; }
+    for (@range(u16, 4)) |j| { operator_lifecycle[j] = 0; }
+    for (@range(u16, max_terms)) |j| { scalar_products[j] = POISON; vector_products[j] = POISON; }
+    for (@range(u16, PRODUCT_CHUNK)) |j| { chunk_products[j] = @bitcast(f32, POISON); }
+    output_bits[0] = POISON; output_bits[1] = POISON;
+    status[0] = run_config[0]; status[1] = run_config[1]; status[3] = run_config[2]; status[10] = 1;
+    if (run_config[0] != calls + 1 or run_config[1] == 0 or run_config[1] > @as(u32, max_terms) or run_config[2] > 1 or run_config[3] != 0) {
+        error(); sys_mod.unblock_cmd_stream(); return;
+    }
+    calls += 1; status[4] = calls;
+    const n: u16 = @as(u16, run_config[1]);
+    for (@range(u16, qsize)) |j| { if (!regular(global_q[j])) { error(); } }
+    for (@range(u16, max_terms)) |j| {
+        if (j < n) { if (csr_columns[j] >= qsize or !regular(csr_values[j])) { error(); } }
+        else { if (@bitcast(u32, csr_values[j]) != POISON or csr_columns[j] != 65535) { error(); } }
+    }
+    if (status[2] != 0) { sys_mod.unblock_cmd_stream(); return; }
+    stamp(0); run_scalar(n, run_config[2]); stamp(1);
+    status[7] = status[2];
+    stamp(2); run_vector(n, run_config[2]); stamp(3);
+    status[8] = status[2] - status[7]; status[9] = 1;
+    sys_mod.unblock_cmd_stream();
+}
+var run_config_ptr: [*]u32 = &run_config;
+var csr_values_ptr: [*]f32 = &csr_values;
+var csr_columns_ptr: [*]u16 = &csr_columns;
+var global_q_ptr: [*]f32 = &global_q;
+var scalar_products_ptr: [*]u32 = &scalar_products;
+var vector_products_ptr: [*]u32 = &vector_products;
+var output_bits_ptr: [*]u32 = &output_bits;
+var status_ptr: [*]u32 = &status;
+var time_words_ptr: [*]u16 = &time_words;
+comptime {
+    @comptime_assert(@is_arch("wse3"));
+    @comptime_assert(max_terms == 448 and qsize == 257);
+    @export_symbol(run_config_ptr, "run_config");
+    @export_symbol(csr_values_ptr, "csr_values");
+    @export_symbol(csr_columns_ptr, "csr_columns");
+    @export_symbol(global_q_ptr, "global_q");
+    @export_symbol(scalar_products_ptr, "scalar_products");
+    @export_symbol(vector_products_ptr, "vector_products");
+    @export_symbol(output_bits_ptr, "output_bits");
+    @export_symbol(status_ptr, "status");
+    @export_symbol(time_words_ptr, "time_words");
+    @export_symbol(start);
+}

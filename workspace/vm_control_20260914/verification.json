@@ -1,0 +1,25 @@
+{
+  "status": "PASS_TARGET_AUTHORIZATION_NO_VM_MUTATION",
+  "at": "2026-09-14T15:11:29.385597+00:00",
+  "caller_arn": "arn:aws:iam::026090539577:user/qeq-vm-controller",
+  "positive": {
+    "status": {
+      "instance_id": "i-05427334d0e0bf830",
+      "region": "eu-north-1",
+      "state": "stopped",
+      "public_ip": null
+    },
+    "start_allowed": true,
+    "stop_allowed": true,
+    "verification": "AWS authorization dry-runs only; no lifecycle changes"
+  },
+  "negative": {
+    "terminate_target": "denied",
+    "start_other_target": "inconclusive: probe target does not exist; not an authorization verdict"
+  },
+  "vm_mutations": 0,
+  "other_target_denial_live_proven": false,
+  "other_target_restriction_basis": "Exact installed policy readback plus offline semantic tests",
+  "provider_hash_matches": true,
+  "bootstrap_cli_logout_returncode": 0
+}

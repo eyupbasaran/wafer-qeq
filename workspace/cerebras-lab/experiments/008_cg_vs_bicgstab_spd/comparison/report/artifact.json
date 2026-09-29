@@ -1,0 +1,552 @@
+{
+  "surface": "report",
+  "manifest": {
+    "version": 1,
+    "surface": "report",
+    "title": "CG vs BiCGStab on Matched SPD Cases",
+    "description": "A controlled, source-backed comparison of the SDK f32 CG and BiCGStab implementations on two symmetric positive-definite systems.",
+    "generatedAt": "2026-07-20T12:44:56Z",
+    "cards": [],
+    "charts": [
+      {
+        "id": "device_time_chart",
+        "title": "Measured device time by solver and case",
+        "subtitle": "One WSE-3 simulator observation per solver/case; host-driven measured region, microseconds",
+        "type": "bar",
+        "dataset": "solver_results",
+        "sourceId": "comparison_evidence",
+        "question": "Which solver used less measured device time on each matched SPD case?",
+        "intent": "comparison",
+        "rationale": "Grouped bars expose the four discrete same-unit observations without implying a trend or statistical distribution.",
+        "encodings": {
+          "x": {
+            "field": "case_label",
+            "type": "nominal",
+            "label": "Matched SPD case"
+          },
+          "y": {
+            "field": "device_runtime_us",
+            "type": "quantitative",
+            "label": "Device time",
+            "unit": "microseconds"
+          },
+          "color": {
+            "field": "solver",
+            "type": "nominal",
+            "label": "Solver"
+          },
+          "label": {
+            "field": "device_runtime_us",
+            "type": "quantitative",
+            "format": "number"
+          },
+          "tooltip": [
+            {
+              "field": "iterations",
+              "type": "quantitative",
+              "label": "Iterations"
+            },
+            {
+              "field": "total_spmvs",
+              "type": "quantitative",
+              "label": "Total SpMVs"
+            },
+            {
+              "field": "total_global_reductions",
+              "type": "quantitative",
+              "label": "Full-grid reductions"
+            },
+            {
+              "field": "device_cycles",
+              "type": "quantitative",
+              "label": "Device cycles"
+            },
+            {
+              "field": "sample_count",
+              "type": "quantitative",
+              "label": "Runs"
+            }
+          ]
+        },
+        "xAxisTitle": "Matched SPD case",
+        "yAxisTitle": "Device time (microseconds)",
+        "valueFormat": "number",
+        "unit": "microseconds",
+        "layout": "full"
+      }
+    ],
+    "tables": [
+      {
+        "id": "work_table",
+        "title": "Iteration and work comparison",
+        "subtitle": "Totals include initial residual construction; one run per cell",
+        "dataset": "paired_results",
+        "sourceId": "comparison_evidence",
+        "density": "compact",
+        "layout": "full",
+        "defaultSort": {
+          "field": "case_label",
+          "direction": "asc"
+        },
+        "columns": [
+          {
+            "field": "case_label",
+            "label": "Case",
+            "type": "text"
+          },
+          {
+            "field": "iterations_cg_bicgstab",
+            "label": "Iter. CG / BiCG",
+            "type": "text",
+            "align": "right"
+          },
+          {
+            "field": "spmvs_cg_bicgstab",
+            "label": "SpMV CG / BiCG",
+            "type": "text",
+            "align": "right"
+          },
+          {
+            "field": "reductions_cg_bicgstab",
+            "label": "Reductions CG / BiCG",
+            "type": "text",
+            "align": "right"
+          }
+        ]
+      },
+      {
+        "id": "accuracy_table",
+        "title": "Convergence and residual checks",
+        "subtitle": "Recursive L2 supports the common stopping test; L-infinity and backward error are recomputed checks",
+        "dataset": "solver_results",
+        "sourceId": "comparison_evidence",
+        "density": "compact",
+        "layout": "full",
+        "defaultSort": {
+          "field": "case_solver_label",
+          "direction": "asc"
+        },
+        "columns": [
+          {
+            "field": "case_solver_label",
+            "label": "Case and solver",
+            "type": "text"
+          },
+          {
+            "field": "recursive_rel_l2_display",
+            "label": "Recursive rel. L2",
+            "type": "text",
+            "align": "right"
+          },
+          {
+            "field": "residual_linf_display",
+            "label": "Fresh/recomputed L-inf",
+            "type": "text",
+            "align": "right"
+          },
+          {
+            "field": "backward_error_display",
+            "label": "Backward error",
+            "type": "text",
+            "align": "right"
+          }
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "comparison_evidence",
+        "label": "Frozen matched-run comparison",
+        "path": "experiments/008_cg_vs_bicgstab_spd/comparison_source.sql",
+        "query": {
+          "engine": "DuckDB",
+          "language": "sql",
+          "id": "cg-vs-bicgstab-spd-comparison-v1",
+          "executed_at": "2026-07-20T12:44:56Z",
+          "sql": "-- Reproducible reader query for the reviewed solver-level comparison table.\n-- Run from experiments/008_cg_vs_bicgstab_spd with DuckDB after executing\n-- `python compare_solvers.py`.\nSELECT\n  case_id,\n  case_label,\n  solver,\n  run_id,\n  pe_grid,\n  pe_count,\n  z_dim,\n  matrix_rows,\n  matrix_nnz,\n  condition_2,\n  iterations,\n  total_spmvs,\n  total_global_reductions,\n  total_vector_update_passes,\n  recursive_relative_residual_l2,\n  fresh_or_recomputed_residual_linf,\n  relative_backward_error,\n  host_wse_linf_discrepancy,\n  device_cycles,\n  device_runtime_us,\n  recorded_wall_seconds,\n  wall_scope,\n  problem_fingerprint_sha256,\n  reconstructed_problem_fingerprint_sha256,\n  fingerprint_evidence,\n  sample_count\nFROM read_csv_auto('comparison/solver_results.csv', header = true)\nORDER BY matrix_rows, CASE solver WHEN 'CG' THEN 1 ELSE 2 END;\n",
+          "description": "Reads the reviewed solver-level CSV produced by compare_solvers.py. That script validates the frozen CG and BiCGStab summary records and derives implementation work counts and paired timing ratios.",
+          "tables_used": [
+            "experiments/008_cg_vs_bicgstab_spd/fresh-cg-results-13.60.206.210-20260720/results/summary.csv",
+            "experiments/007_official_bicgstab_f32/fresh-results-13.60.206.210-20260720/results/summary.csv",
+            "experiments/008_cg_vs_bicgstab_spd/comparison/solver_results.csv"
+          ],
+          "filters": [
+            "Cases restricted to square_5x5_z5 and rectangle_4x6_z8.",
+            "CG run IDs: 20260720T120537Z and 20260720T120556Z.",
+            "BiCGStab run IDs: 20260720T093009Z and 20260720T093031Z.",
+            "Only successful, converged SDK 2.10.0 WSE-3 simulator runs are included.",
+            "Exactly one observation per solver and case; no averaging or sampling."
+          ],
+          "metric_definitions": [
+            "CG total SpMVs = 1 + k; BiCGStab total SpMVs = 1 + 2k, including initial residual construction.",
+            "CG full-rectangle reductions = 1 + 2k; BiCGStab full-rectangle reductions = 1 + 5k.",
+            "CG vector-update passes = 3k; BiCGStab vector-update passes = 6k.",
+            "CG device-time savings fraction = 1 - CG device microseconds / BiCGStab device microseconds.",
+            "Recursive relative L2 = recursive residual L2 / right-hand-side L2.",
+            "Relative backward error = residual infinity norm / (matrix infinity norm * solution infinity norm + right-hand-side infinity norm).",
+            "Recorded wall seconds reproduce each experiment's archival field; the differently partitioned fields are not used to rank solvers."
+          ]
+        }
+      },
+      {
+        "id": "implementation_evidence",
+        "label": "Official SDK kernels and generated matched CG driver",
+        "path": "experiments/008_cg_vs_bicgstab_spd/fresh-cg-results-13.60.206.210-20260720/worktree/benchmarks/conjugate-gradient/src/kernel_cg.csl",
+        "query": {
+          "description": "Official SDK 2.10.0 Conjugate Gradient, 3-D seven-point stencil, and 2-D allreduce sources, plus the hash-guarded matched host driver.",
+          "tables_used": [
+            "benchmarks/conjugate-gradient/src/kernel_cg.csl",
+            "benchmarks/benchmark-libs/allreduce/pe.csl",
+            "benchmarks/benchmark-libs/allreduce/layout.csl",
+            "benchmarks/benchmark-libs/stencil_3d_7pts/wse3/pe.csl",
+            "benchmarks/conjugate-gradient/run_spd_comparison.py"
+          ]
+        }
+      },
+      {
+        "id": "evidence_archive",
+        "label": "Compact CG evidence archive",
+        "path": "experiments/008_cg_vs_bicgstab_spd/cg-comparison-evidence-20260720T120537Z-120556Z.tar.gz",
+        "query": {
+          "description": "Compact archive of source, commands, logs, metadata, summaries, and validation outputs for the two CG simulator runs. Large trace stream0 files remain on the remote host and are intentionally excluded."
+        }
+      }
+    ],
+    "blocks": [
+      {
+        "id": "report_title",
+        "type": "markdown",
+        "body": "# CG vs BiCGStab on Matched SPD Cases"
+      },
+      {
+        "id": "executive_summary",
+        "type": "markdown",
+        "sourceId": "comparison_evidence",
+        "body": "## Executive Summary\n\nCG converged in **9 iterations** on both matched SPD systems, while BiCGStab converged in **6**. Iteration count alone reverses the practical conclusion: CG used **10 SpMVs and 19 full-rectangle reductions**, versus BiCGStab's **13 SpMVs and 31 reductions**. The measured device region was **62.429 vs 81.439 microseconds** on the 5x5 case and **69.619 vs 90.849 microseconds** on the 4x6 case\u2014CG was **23.342%** and **23.369%** lower, respectively. For these SPD cases and these SDK implementations, CG is the better default; this does not extend to nonsymmetric matrices."
+      },
+      {
+        "id": "device_time_visual",
+        "type": "chart",
+        "chartId": "device_time_chart"
+      },
+      {
+        "id": "work_interpretation",
+        "type": "markdown",
+        "sourceId": "comparison_evidence",
+        "body": "## Work, not iteration count, explains the result\n\nA CG iteration is cheaper. In the measured implementations it performs one SpMV, two global reductions, and three vector-update passes. A BiCGStab iteration performs two SpMVs, five global reductions, and six vector-update passes. Including initialization, the completed CG solves therefore avoided **3 SpMVs (23.077%)** and **12 reductions (38.710%)** per case despite taking 50% more iterations. Here, a global reduction spans the full 2-D PE rectangle: the collective reduces across one PE dimension and then the other, rather than producing independent row-only or column-only answers."
+      },
+      {
+        "id": "work_evidence",
+        "type": "table",
+        "tableId": "work_table"
+      },
+      {
+        "id": "accuracy_interpretation",
+        "type": "markdown",
+        "sourceId": "comparison_evidence",
+        "body": "## Both solvers met the same convergence criterion\n\nBoth stopped when the recursive squared residual satisfied **||r||2^2 <= (1e-3 ||b||2)^2**. BiCGStab happened to cross the threshold farther and ended with smaller terminal residuals in these two runs. That is threshold overshoot, not evidence that BiCGStab is intrinsically more accurate. Compare recursive relative L2 between solvers; the archived BiCGStab result did not freshly recompute L2. Fresh/recomputed L-infinity residuals and relative backward errors provide the common post-solve checks."
+      },
+      {
+        "id": "accuracy_evidence",
+        "type": "table",
+        "tableId": "accuracy_table"
+      },
+      {
+        "id": "methodology",
+        "type": "markdown",
+        "sourceId": "comparison_evidence",
+        "body": "## Controlled methodology\n\nThe comparison holds fixed f32 arithmetic, SDK 2.10.0, WSE-3 simulation, matrix generator, right-hand side, zero initial guess, stopping tolerance, 20-iteration cap, PE rectangle, local z length, stencil code, allreduce code, and host-driven timing pattern. The stock CG host example was not directly comparable, so a hash-guarded generated driver changed only its initial guess and center coefficient; official CSL kernels remained unchanged. CG stored and verified exact A/b/x0 fingerprints. The older BiCGStab logs did not store fingerprints, so identity is supported by an independent reconstruction plus matching dimensions, nonzeros, spectrum, initial residual, tolerance, and SDK generator."
+      },
+      {
+        "id": "limitations",
+        "type": "markdown",
+        "sourceId": "comparison_evidence",
+        "body": "## Limitations\n\nThis is **one simulator observation per solver and case**, not a distribution and not physical-wafer performance. Device microseconds are derived from the same cycle counts and reference clock, so they are two presentations of one measurement. The measured region includes the host-driven solver schedule, including per-iteration launches and residual-scalar transfers; it is not pure kernel throughput. Recorded wall fields are preserved for reproducibility but not ranked because the archived experiments partition compile/run timing differently."
+      },
+      {
+        "id": "recommendation",
+        "type": "markdown",
+        "body": "## Recommendation and next experiment\n\nUse CG when the operator is demonstrably symmetric positive definite; its short recurrence and lower collective count are the natural fit. Retain BiCGStab for nonsymmetric or otherwise non-CG-compatible systems. Next, sweep larger PE grids and condition numbers, add repeated host-wall measurements, and test preconditioned variants. On physical hardware, record both device cycles and end-to-end latency before making deployment claims."
+      },
+      {
+        "id": "source_notes",
+        "type": "markdown",
+        "body": "## Source notes\n\n`compare_solvers.py` generates the reviewed datasets from the frozen experiment 007 and 008 summary CSVs; `make_report_artifact.py` creates this report snapshot. Exact commands, logs, metadata, source hashes, and validation outputs are retained in the experiment directories and compact evidence archive. The chart deliberately shows only device time; a wall-time chart was omitted because the archival wall fields are not identically partitioned."
+      }
+    ]
+  },
+  "snapshot": {
+    "version": 1,
+    "generatedAt": "2026-07-20T12:44:56Z",
+    "status": "ready",
+    "datasets": {
+      "solver_results": [
+        {
+          "case_id": "square_5x5_z5",
+          "case_label": "5x5 PEs, N=125",
+          "solver": "CG",
+          "run_id": "20260720T120537Z",
+          "pe_grid": "5x5",
+          "pe_count": 25,
+          "z_dim": 5,
+          "matrix_rows": 125,
+          "matrix_cols": 125,
+          "matrix_nnz": 725,
+          "condition_2": 7.939841818898082,
+          "iterations": 9,
+          "total_spmvs": 10,
+          "total_global_reductions": 19,
+          "total_vector_update_passes": 27,
+          "recursive_relative_residual_l2": 0.0008920648746544301,
+          "fresh_or_recomputed_residual_linf": 0.33521556854248047,
+          "relative_backward_error": 0.0003564047979948639,
+          "host_wse_linf_discrepancy": 7.62939453125e-06,
+          "device_cycles": 53065,
+          "device_runtime_us": 62.42941176470588,
+          "recorded_wall_seconds": 18.849228,
+          "wall_scope": "compile+run fields summed",
+          "problem_fingerprint_sha256": "09a433e704f007cb836dc4daf9a9bb8a28956a6f7cbbed58f22c8d0279b84b33",
+          "reconstructed_problem_fingerprint_sha256": "09a433e704f007cb836dc4daf9a9bb8a28956a6f7cbbed58f22c8d0279b84b33",
+          "fingerprint_evidence": "stored and verified in run metadata",
+          "sample_count": 1,
+          "case_solver_label": "5x5 PEs, N=125 - CG",
+          "recursive_rel_l2_display": "8.920649e-04",
+          "residual_linf_display": "0.335216",
+          "backward_error_display": "3.564048e-04"
+        },
+        {
+          "case_id": "square_5x5_z5",
+          "case_label": "5x5 PEs, N=125",
+          "solver": "BiCGStab",
+          "run_id": "20260720T093009Z",
+          "pe_grid": "5x5",
+          "pe_count": 25,
+          "z_dim": 5,
+          "matrix_rows": 125,
+          "matrix_cols": 125,
+          "matrix_nnz": 725,
+          "condition_2": 7.939842224121094,
+          "iterations": 6,
+          "total_spmvs": 13,
+          "total_global_reductions": 31,
+          "total_vector_update_passes": 36,
+          "recursive_relative_residual_l2": 0.0006530384776815561,
+          "fresh_or_recomputed_residual_linf": 0.13358688354492188,
+          "relative_backward_error": 0.00014200453006196767,
+          "host_wse_linf_discrepancy": 7.62939453125e-06,
+          "device_cycles": 69223,
+          "device_runtime_us": 81.43882352941176,
+          "recorded_wall_seconds": 22.010625,
+          "wall_scope": "historical combined wall field",
+          "problem_fingerprint_sha256": null,
+          "reconstructed_problem_fingerprint_sha256": "09a433e704f007cb836dc4daf9a9bb8a28956a6f7cbbed58f22c8d0279b84b33",
+          "fingerprint_evidence": "independently reconstructed; not stored in legacy run",
+          "sample_count": 1,
+          "case_solver_label": "5x5 PEs, N=125 - BiCGStab",
+          "recursive_rel_l2_display": "6.530385e-04",
+          "residual_linf_display": "0.133587",
+          "backward_error_display": "1.420045e-04"
+        },
+        {
+          "case_id": "rectangle_4x6_z8",
+          "case_label": "4x6 PEs, N=192",
+          "solver": "CG",
+          "run_id": "20260720T120556Z",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 8,
+          "matrix_rows": 192,
+          "matrix_cols": 192,
+          "matrix_nnz": 1136,
+          "condition_2": 8.678957024523578,
+          "iterations": 9,
+          "total_spmvs": 10,
+          "total_global_reductions": 19,
+          "total_vector_update_passes": 27,
+          "recursive_relative_residual_l2": 0.0009343632217965859,
+          "fresh_or_recomputed_residual_linf": 0.3893613815307617,
+          "relative_backward_error": 0.00028702904500670545,
+          "host_wse_linf_discrepancy": 1.52587890625e-05,
+          "device_cycles": 59176,
+          "device_runtime_us": 69.61882352941177,
+          "recorded_wall_seconds": 19.396221,
+          "wall_scope": "compile+run fields summed",
+          "problem_fingerprint_sha256": "1b3e947792d5b38873b4e2492fac7f0427e27499a589e781a8f54d3e5f89cf57",
+          "reconstructed_problem_fingerprint_sha256": "1b3e947792d5b38873b4e2492fac7f0427e27499a589e781a8f54d3e5f89cf57",
+          "fingerprint_evidence": "stored and verified in run metadata",
+          "sample_count": 1,
+          "case_solver_label": "4x6 PEs, N=192 - CG",
+          "recursive_rel_l2_display": "9.343632e-04",
+          "residual_linf_display": "0.389361",
+          "backward_error_display": "2.870290e-04"
+        },
+        {
+          "case_id": "rectangle_4x6_z8",
+          "case_label": "4x6 PEs, N=192",
+          "solver": "BiCGStab",
+          "run_id": "20260720T093031Z",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 8,
+          "matrix_rows": 192,
+          "matrix_cols": 192,
+          "matrix_nnz": 1136,
+          "condition_2": 8.678956985473633,
+          "iterations": 6,
+          "total_spmvs": 13,
+          "total_global_reductions": 31,
+          "total_vector_update_passes": 36,
+          "recursive_relative_residual_l2": 0.0006886939424996827,
+          "fresh_or_recomputed_residual_linf": 0.3178730010986328,
+          "relative_backward_error": 0.00023441850498784333,
+          "host_wse_linf_discrepancy": 1.52587890625e-05,
+          "device_cycles": 77222,
+          "device_runtime_us": 90.84941176470589,
+          "recorded_wall_seconds": 22.934508,
+          "wall_scope": "historical combined wall field",
+          "problem_fingerprint_sha256": null,
+          "reconstructed_problem_fingerprint_sha256": "1b3e947792d5b38873b4e2492fac7f0427e27499a589e781a8f54d3e5f89cf57",
+          "fingerprint_evidence": "independently reconstructed; not stored in legacy run",
+          "sample_count": 1,
+          "case_solver_label": "4x6 PEs, N=192 - BiCGStab",
+          "recursive_rel_l2_display": "6.886939e-04",
+          "residual_linf_display": "0.317873",
+          "backward_error_display": "2.344185e-04"
+        }
+      ],
+      "paired_results": [
+        {
+          "case_id": "square_5x5_z5",
+          "case_label": "5x5 PEs, N=125",
+          "pe_grid": "5x5",
+          "matrix_rows": 125,
+          "matrix_nnz": 725,
+          "condition_2": 7.939841818898082,
+          "cg_iterations": 9,
+          "bicgstab_iterations": 6,
+          "cg_total_spmvs": 10,
+          "bicgstab_total_spmvs": 13,
+          "spmvs_avoided_by_cg": 3,
+          "cg_total_global_reductions": 19,
+          "bicgstab_total_global_reductions": 31,
+          "global_reductions_avoided_by_cg": 12,
+          "cg_device_cycles": 53065,
+          "bicgstab_device_cycles": 69223,
+          "cg_device_runtime_us": 62.42941176470588,
+          "bicgstab_device_runtime_us": 81.43882352941176,
+          "cg_over_bicgstab_device_ratio": 0.766580471808503,
+          "cg_device_time_savings_fraction": 0.23341952819149703,
+          "cg_recursive_relative_residual_l2": 0.0008920648746544301,
+          "bicgstab_recursive_relative_residual_l2": 0.0006530384776815561,
+          "cg_fresh_residual_linf": 0.33521556854248047,
+          "bicgstab_recomputed_residual_linf": 0.13358688354492188,
+          "cg_relative_backward_error": 0.0003564047979948639,
+          "bicgstab_relative_backward_error": 0.00014200453006196767,
+          "cg_recorded_wall_seconds": 18.849228,
+          "bicgstab_recorded_wall_seconds": 22.010625,
+          "problem_fingerprint_sha256": "09a433e704f007cb836dc4daf9a9bb8a28956a6f7cbbed58f22c8d0279b84b33",
+          "sample_count_per_solver": 1,
+          "iterations_cg_bicgstab": "9 / 6",
+          "spmvs_cg_bicgstab": "10 / 13",
+          "reductions_cg_bicgstab": "19 / 31",
+          "device_us_cg_bicgstab": "62.429 / 81.439"
+        },
+        {
+          "case_id": "rectangle_4x6_z8",
+          "case_label": "4x6 PEs, N=192",
+          "pe_grid": "4x6",
+          "matrix_rows": 192,
+          "matrix_nnz": 1136,
+          "condition_2": 8.678957024523578,
+          "cg_iterations": 9,
+          "bicgstab_iterations": 6,
+          "cg_total_spmvs": 10,
+          "bicgstab_total_spmvs": 13,
+          "spmvs_avoided_by_cg": 3,
+          "cg_total_global_reductions": 19,
+          "bicgstab_total_global_reductions": 31,
+          "global_reductions_avoided_by_cg": 12,
+          "cg_device_cycles": 59176,
+          "bicgstab_device_cycles": 77222,
+          "cg_device_runtime_us": 69.61882352941177,
+          "bicgstab_device_runtime_us": 90.84941176470589,
+          "cg_over_bicgstab_device_ratio": 0.7663101188780399,
+          "cg_device_time_savings_fraction": 0.2336898811219601,
+          "cg_recursive_relative_residual_l2": 0.0009343632217965859,
+          "bicgstab_recursive_relative_residual_l2": 0.0006886939424996827,
+          "cg_fresh_residual_linf": 0.3893613815307617,
+          "bicgstab_recomputed_residual_linf": 0.3178730010986328,
+          "cg_relative_backward_error": 0.00028702904500670545,
+          "bicgstab_relative_backward_error": 0.00023441850498784333,
+          "cg_recorded_wall_seconds": 19.396221,
+          "bicgstab_recorded_wall_seconds": 22.934508,
+          "problem_fingerprint_sha256": "1b3e947792d5b38873b4e2492fac7f0427e27499a589e781a8f54d3e5f89cf57",
+          "sample_count_per_solver": 1,
+          "iterations_cg_bicgstab": "9 / 6",
+          "spmvs_cg_bicgstab": "10 / 13",
+          "reductions_cg_bicgstab": "19 / 31",
+          "device_us_cg_bicgstab": "69.619 / 90.849"
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "id": "comparison_evidence",
+      "label": "Frozen matched-run comparison",
+      "path": "experiments/008_cg_vs_bicgstab_spd/comparison_source.sql",
+      "query": {
+        "engine": "DuckDB",
+        "language": "sql",
+        "id": "cg-vs-bicgstab-spd-comparison-v1",
+        "executed_at": "2026-07-20T12:44:56Z",
+        "sql": "-- Reproducible reader query for the reviewed solver-level comparison table.\n-- Run from experiments/008_cg_vs_bicgstab_spd with DuckDB after executing\n-- `python compare_solvers.py`.\nSELECT\n  case_id,\n  case_label,\n  solver,\n  run_id,\n  pe_grid,\n  pe_count,\n  z_dim,\n  matrix_rows,\n  matrix_nnz,\n  condition_2,\n  iterations,\n  total_spmvs,\n  total_global_reductions,\n  total_vector_update_passes,\n  recursive_relative_residual_l2,\n  fresh_or_recomputed_residual_linf,\n  relative_backward_error,\n  host_wse_linf_discrepancy,\n  device_cycles,\n  device_runtime_us,\n  recorded_wall_seconds,\n  wall_scope,\n  problem_fingerprint_sha256,\n  reconstructed_problem_fingerprint_sha256,\n  fingerprint_evidence,\n  sample_count\nFROM read_csv_auto('comparison/solver_results.csv', header = true)\nORDER BY matrix_rows, CASE solver WHEN 'CG' THEN 1 ELSE 2 END;\n",
+        "description": "Reads the reviewed solver-level CSV produced by compare_solvers.py. That script validates the frozen CG and BiCGStab summary records and derives implementation work counts and paired timing ratios.",
+        "tables_used": [
+          "experiments/008_cg_vs_bicgstab_spd/fresh-cg-results-13.60.206.210-20260720/results/summary.csv",
+          "experiments/007_official_bicgstab_f32/fresh-results-13.60.206.210-20260720/results/summary.csv",
+          "experiments/008_cg_vs_bicgstab_spd/comparison/solver_results.csv"
+        ],
+        "filters": [
+          "Cases restricted to square_5x5_z5 and rectangle_4x6_z8.",
+          "CG run IDs: 20260720T120537Z and 20260720T120556Z.",
+          "BiCGStab run IDs: 20260720T093009Z and 20260720T093031Z.",
+          "Only successful, converged SDK 2.10.0 WSE-3 simulator runs are included.",
+          "Exactly one observation per solver and case; no averaging or sampling."
+        ],
+        "metric_definitions": [
+          "CG total SpMVs = 1 + k; BiCGStab total SpMVs = 1 + 2k, including initial residual construction.",
+          "CG full-rectangle reductions = 1 + 2k; BiCGStab full-rectangle reductions = 1 + 5k.",
+          "CG vector-update passes = 3k; BiCGStab vector-update passes = 6k.",
+          "CG device-time savings fraction = 1 - CG device microseconds / BiCGStab device microseconds.",
+          "Recursive relative L2 = recursive residual L2 / right-hand-side L2.",
+          "Relative backward error = residual infinity norm / (matrix infinity norm * solution infinity norm + right-hand-side infinity norm).",
+          "Recorded wall seconds reproduce each experiment's archival field; the differently partitioned fields are not used to rank solvers."
+        ]
+      }
+    },
+    {
+      "id": "implementation_evidence",
+      "label": "Official SDK kernels and generated matched CG driver",
+      "path": "experiments/008_cg_vs_bicgstab_spd/fresh-cg-results-13.60.206.210-20260720/worktree/benchmarks/conjugate-gradient/src/kernel_cg.csl",
+      "query": {
+        "description": "Official SDK 2.10.0 Conjugate Gradient, 3-D seven-point stencil, and 2-D allreduce sources, plus the hash-guarded matched host driver.",
+        "tables_used": [
+          "benchmarks/conjugate-gradient/src/kernel_cg.csl",
+          "benchmarks/benchmark-libs/allreduce/pe.csl",
+          "benchmarks/benchmark-libs/allreduce/layout.csl",
+          "benchmarks/benchmark-libs/stencil_3d_7pts/wse3/pe.csl",
+          "benchmarks/conjugate-gradient/run_spd_comparison.py"
+        ]
+      }
+    },
+    {
+      "id": "evidence_archive",
+      "label": "Compact CG evidence archive",
+      "path": "experiments/008_cg_vs_bicgstab_spd/cg-comparison-evidence-20260720T120537Z-120556Z.tar.gz",
+      "query": {
+        "description": "Compact archive of source, commands, logs, metadata, summaries, and validation outputs for the two CG simulator runs. Large trace stream0 files remain on the remote host and are intentionally excluded."
+      }
+    }
+  ]
+}

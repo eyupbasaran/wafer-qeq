@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waferqeq.invalid/schemas/a2-cmps-evaluation-protocol-v1.schema.json",
+  "title": "WaferQEq A2 CMPS evaluation protocol v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "protocol_id",
+    "document_status",
+    "date_utc",
+    "authority_bindings",
+    "activation_contract",
+    "information_firewall",
+    "cohort_contract",
+    "method_registry",
+    "a2_search_contract",
+    "budget_contract",
+    "execution_contract",
+    "primary_control_selection",
+    "control_envelope",
+    "analysis_contract",
+    "advance_and_kill_gates",
+    "evidence_contract",
+    "claim_boundary",
+    "activation_blockers"
+  ],
+  "properties": {
+    "schema": {
+      "const": "waferqeq.a2-cmps-evaluation-protocol"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "protocol_id": {
+      "const": "waferqeq-a2-cmps-evaluation-v1"
+    },
+    "document_status": {
+      "enum": [
+        "freeze-candidate-not-activated",
+        "externally-reviewed-and-activated"
+      ]
+    },
+    "date_utc": {
+      "type": "string",
+      "format": "date"
+    },
+    "authority_bindings": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "$ref": "#/$defs/binding"
+      }
+    },
+    "activation_contract": {
+      "type": "object"
+    },
+    "information_firewall": {
+      "type": "object"
+    },
+    "cohort_contract": {
+      "type": "object"
+    },
+    "method_registry": {
+      "type": "object"
+    },
+    "a2_search_contract": {
+      "type": "object"
+    },
+    "budget_contract": {
+      "type": "object"
+    },
+    "execution_contract": {
+      "type": "object"
+    },
+    "primary_control_selection": {
+      "type": "object"
+    },
+    "control_envelope": {
+      "type": "object"
+    },
+    "analysis_contract": {
+      "type": "object"
+    },
+    "advance_and_kill_gates": {
+      "type": "object"
+    },
+    "evidence_contract": {
+      "type": "object"
+    },
+    "claim_boundary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "activation_blockers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$defs": {
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "role"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+*** Begin Patch
+*** Update File: wafer-qeq-m4/experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh
+@@
+ #!/usr/bin/env bash
+ set -euo pipefail
++
++if [[ -n "$(declare -F)" ]]; then
++  builtin printf '%s\n' 'ERROR: Imported shell functions are forbidden.' >&2
++  exit 2
++fi
+ 
+ die() {
+@@
+-[[ -z "$(declare -F)" ]] \
+-  || die "Imported shell functions are forbidden."
+ export PATH="${TRUSTED_HOST_PATH}"
+*** End Patch

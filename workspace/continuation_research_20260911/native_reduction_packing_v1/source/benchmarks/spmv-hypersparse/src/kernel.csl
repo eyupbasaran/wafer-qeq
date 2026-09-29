@@ -1,0 +1,463 @@
+// Copyright 2025 Cerebras Systems.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+param memcpyParams;
+
+param spmvParams;
+
+// PACKING-GATE: fresh primitive in the source-retained principal192 context.
+param reduceParams;
+param px: u16;
+param py: u16;
+
+
+// parameters
+param nrows: u32;   // total number of matrix rows
+param ncols: u32;   // total number of matrix cols (= nrows)
+param max_local_nnz: u16;       // max of the local number of nonzeros (among all PEs)
+param max_local_nnz_cols: u16;  // max of the local nnz cols
+param max_local_nnz_rows: u16;  // max of the local nnz rows
+param local_vec_sz: u16;    // size of local vector
+param local_out_vec_sz: u16;    // size of local vector
+param y_pad_start_row_idx: u16;   // local row index where padding starts
+
+// data buffers
+// input matrix
+var mat_vals_buf = @zeros([max_local_nnz]f32);      // in matrix values (sparse): 4B
+// input vector: for north-going and south-going trains
+// buffer storing data for tx
+var x_tx_buf = @zeros([local_vec_sz]f32);       // in vector values (dense): 4B
+
+var mat_rows_buf = @zeros([max_local_nnz]u16);      // in matrix relative row offsets: 2B
+                                                // need this in preprocessing: 2B
+var mat_col_idx_buf = @zeros([max_local_nnz_cols]u16);   // column idx of nnz cols (max possible size is nnz)
+var mat_col_loc_buf = @zeros([max_local_nnz_cols]u16);   // col location in mat_vals_buf and mat_rows_buf (max nnz)
+var mat_col_len_buf = @zeros([max_local_nnz_cols]u16);   // col length (nnz rows in a col)
+// precomputed output vector (sparse format) local rows index information
+var y_rows_init_buf = @zeros([max_local_nnz_rows]u16);       // init -- this should not be modified
+
+var local_nnz = @zeros([1]u16);         // actual local number of nonzeros
+var local_nnz_cols = @zeros([1]u16);    // actual local number of nnz cols
+var local_nnz_rows = @zeros([1]u16);    // actual local number of nnz rows
+
+// final reduced local output vector (dense)
+var y_local_buf = @zeros([local_out_vec_sz]f32);
+
+// Inert native diagnostics retain the prior module ABI and are reset in every mode.
+var arithmetic_status = @zeros([12]u32);
+var directional_history = @zeros([5 * max_local_nnz_rows]u32);
+var owner_arrivals = @zeros([2 * 8 * local_out_vec_sz]u32);
+var owner_final_state = @zeros([2 * local_out_vec_sz]u32);
+var arithmetic_status_ptr: [*]u32 = &arithmetic_status;
+var directional_history_ptr: [*]u32 = &directional_history;
+var owner_arrivals_ptr: [*]u32 = &owner_arrivals;
+var owner_final_state_ptr: [*]u32 = &owner_final_state;
+
+
+const timestamp = @import_module("<time>");
+
+const sys_mod = @import_module( "<memcpy/memcpy>", memcpyParams);
+
+// Source-retained native module: only reset_diagnostics() is reachable from start.
+// No SpMV launch is exported or called. Compiler retention must be inspected.
+// WSE3: input/output queue namespaces may overlap; W/E sends explicitly use UT2/3.
+const spmv_mod = @import_module( "hypersparse_spmv/pe.csl", .{
+     .spmv_params = spmvParams,
+     .f_callback = native_complete,
+
+     .nrows = nrows,
+     .ncols = ncols,
+     .local_vec_sz = local_vec_sz,
+     .max_local_nnz = max_local_nnz,
+     .max_local_nnz_cols = max_local_nnz_cols,
+     .max_local_nnz_rows = max_local_nnz_rows,
+     .local_out_vec_sz = local_out_vec_sz,
+     .y_pad_start_row_idx = y_pad_start_row_idx,
+
+     .mat_vals_buf = &mat_vals_buf,
+     .mat_rows_buf = &mat_rows_buf,
+     .mat_col_idx_buf = &mat_col_idx_buf,
+     .mat_col_loc_buf = &mat_col_loc_buf,
+     .mat_col_len_buf = &mat_col_len_buf,
+     .y_rows_init_buf = &y_rows_init_buf,
+     .local_nnz = &local_nnz,
+     .local_nnz_cols = &local_nnz_cols,
+     .local_nnz_rows = &local_nnz_rows,
+
+     .arithmetic_status = &arithmetic_status,
+     .directional_history = &directional_history,
+     .owner_arrivals = &owner_arrivals,
+     .owner_final_state = &owner_final_state,
+
+     .input_queues=[4]u16{4, 5, 6, 7},
+     .output_queues=[4]u16{2,3,4,5},
+     .dest_dsr_ids = [6]u16{1, 4, 5, 6, 2, 3},
+     .src1_dsr_ids = [6]u16{4, 1, 6, 7, 2, 3},
+     });
+
+
+// PACKING-GATE-BEGIN
+// 0 = wrapper control, 1 = three serial scalar SUMs, 2 = one length-three SUM.
+// The body uses the same source-inherited allreduce instance as the wrapper.
+// Every call is callback-chained: its teardown has completed before next use.
+// Frozen body input is distinct from mutable protocol/working packets.
+const P: u32 = 64;
+const IS_ROOT: bool = px == 7 and py == 7;
+const READY: u32 = 0;
+const DONE: u32 = 1;
+const IDLE: u32 = 2;
+const BODY: u32 = 3;
+const PRECHECK: u32 = 4;
+const OUTPUT_POISON: u32 = 0xdeadbeef;
+
+var run_config = @zeros([2]u32); // epoch, mode
+var input_bits = @zeros([3]u32); // frozen host words, never written by device
+var input_echo_bits = @zeros([3]u32);
+var output_bits = @zeros([3]u32);
+// Lane-major {epoch, mode, completion_count, committed_result_bits}.
+var lane_status = @zeros([12]u32);
+// prepared, mode, SUM calls, SUM callbacks, committed lanes,
+// reset count, local body errors, finish count.
+var body_status = @zeros([8]u32);
+// completed, epoch, phase, local wrapper errors, root t0 count, root t1 count,
+// READY callbacks, DONE callbacks, preparation count, mode, last epoch, completions.
+var wrapper_status = @zeros([12]u32);
+var time_words = @zeros([6]u32); // root only: t0 low/mid/high then t1 low/mid/high
+var cumulative_errors = @zeros([1]u32);
+var precheck_result = @zeros([3]f32);
+var ready_result = @zeros([3]f32);
+var done_result = @zeros([3]f32);
+var collective = @zeros([3]f32); // protocol only
+var work = @zeros([3]f32); // SUM body only; input copies prepared in every mode
+var t0 = @zeros([3]u16);
+var t1 = @zeros([3]u16);
+var active: bool = false;
+var wrapper_phase: u32 = IDLE;
+var last_completed_epoch: u32 = 0;
+var total_completions: u32 = 0;
+var serial_lane: u16 = 0;
+var reduction_armed: bool = false;
+
+var run_config_ptr: [*]u32 = &run_config;
+var input_bits_ptr: [*]u32 = &input_bits;
+var input_echo_bits_ptr: [*]u32 = &input_echo_bits;
+var output_bits_ptr: [*]u32 = &output_bits;
+var lane_status_ptr: [*]u32 = &lane_status;
+var body_status_ptr: [*]u32 = &body_status;
+var wrapper_status_ptr: [*]u32 = &wrapper_status;
+var time_words_ptr: [*]u32 = &time_words;
+var cumulative_errors_ptr: [*]u32 = &cumulative_errors;
+var precheck_result_ptr: [*]f32 = &precheck_result;
+var ready_result_ptr: [*]f32 = &ready_result;
+var done_result_ptr: [*]f32 = &done_result;
+
+// Retain the original message-passing declaration and common init cost.
+// No send/receive, transpose, or native SpMV is executed by this primitive.
+// Unused message-passing operations may be eliminated by the compiler.
+const mp = @import_module("<message_passing>", .{
+    .enable_asserts = true, .bank_id = 14,
+    .input_queue_id = 2, .output_queue_id = 7,
+});
+
+fn record_wrapper_error() void {
+    if (wrapper_status[3] < 65535) { wrapper_status[3] += 1; }
+    if (cumulative_errors[0] < 65535) { cumulative_errors[0] += 1; }
+}
+
+fn record_body_error() void {
+    if (body_status[6] < 65535) { body_status[6] += 1; }
+    record_wrapper_error();
+}
+
+fn local_wrapper_errors() u32 {
+    var bad: u32 = 0;
+    if (run_config[0] == 0 or run_config[0] > 65535 or run_config[1] > 2 or
+        run_config[0] != last_completed_epoch + 1) { bad += 1; }
+    for (@range(u16, 3)) |j| {
+        if ((input_bits[j] & 0x7f800000) == 0x7f800000) { bad += 1; }
+    }
+    return bad;
+}
+
+// Retained imported native task callback must never run in this gate.
+fn native_complete() void {
+    record_body_error();
+}
+
+fn prepare_body() void {
+    // Source-retained setup only. This function performs no numerical SpMV.
+    spmv_mod.reset_diagnostics();
+    mp.init();
+    for (@range(u16, 8)) |j| { body_status[j] = 0; }
+    for (@range(u16, 3)) |j| {
+        output_bits[j] = OUTPUT_POISON;
+        lane_status[4 * j] = run_config[0];
+        lane_status[4 * j + 1] = run_config[1];
+        lane_status[4 * j + 2] = 0;
+        lane_status[4 * j + 3] = OUTPUT_POISON;
+        input_echo_bits[j] = input_bits[j];
+        work[j] = @bitcast(f32, input_bits[j]);
+    }
+    serial_lane = 0;
+    reduction_armed = false;
+    body_status[0] = 1;
+    body_status[1] = run_config[1];
+    body_status[5] = 1;
+    wrapper_status[8] += 1;
+    wrapper_status[9] = run_config[1];
+}
+
+fn commit_lane(lane: u16) void {
+    // Every lane is committed once in both work modes, after its allreduce callback.
+    // Do not skip future collectives on a local arithmetic/status error.
+    const bits: u32 = @bitcast(u32, work[lane]);
+    if (lane_status[4 * lane + 2] != 0 or output_bits[lane] != OUTPUT_POISON or
+        lane_status[4 * lane + 3] != OUTPUT_POISON or
+        (bits & 0x7f800000) == 0x7f800000 or bits == OUTPUT_POISON) {
+        record_body_error();
+    }
+    output_bits[lane] = bits;
+    lane_status[4 * lane + 2] += 1;
+    lane_status[4 * lane + 3] = bits;
+    body_status[4] += 1;
+}
+
+fn finish_body() void {
+    if (body_status[7] != 0 or reduction_armed) { record_body_error(); }
+    body_status[7] += 1;
+    wrapper_phase = DONE;
+    wrapper_status[2] = wrapper_phase;
+    collective[0] = 1.0;
+    collective[1] = @as(f32, run_config[0]);
+    collective[2] = @as(f32, cumulative_errors[0]);
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn begin_body_sum() void {
+    if (!active or wrapper_phase != BODY or reduction_armed or run_config[1] == 0) {
+        record_body_error();
+        return;
+    }
+    reduction_armed = true;
+    body_status[2] += 1;
+    if (run_config[1] == 1) {
+        // Call order is exactly lane0, then lane1, then lane2.
+        const lane_ptr = @ptrcast([*]f32, &work[serial_lane]);
+        reduce_mod.allreduce(1, lane_ptr, reduce_mod.TYPE_BINARY_OP.ADD);
+    } else {
+        reduce_mod.allreduce(3, &work, reduce_mod.TYPE_BINARY_OP.ADD);
+    }
+}
+
+fn before_root_broadcast() void {
+    if (!IS_ROOT or !active) { record_wrapper_error(); return; }
+    // Body broadcasts are not separate timers. PRECHECK is outside t0..t1.
+    if (wrapper_phase == PRECHECK or wrapper_phase == BODY) { return; }
+    if (wrapper_phase == READY) {
+        if (wrapper_status[4] != 0) { record_wrapper_error(); }
+        wrapper_status[4] += 1;
+        timestamp.get_timestamp(&t0);
+    } else if (wrapper_phase == DONE) {
+        if (wrapper_status[4] != 1 or wrapper_status[5] != 0) { record_wrapper_error(); }
+        wrapper_status[5] += 1;
+        timestamp.get_timestamp(&t1);
+    } else { record_wrapper_error(); }
+}
+
+fn external_completion() bool {
+    // Original derivative supports sharing its completed task with transpose.
+    // No such external operation is launched here; never consume an AR callback.
+    return false;
+}
+
+fn barrier_done() void {
+    if (!active) { record_wrapper_error(); return; }
+    if (wrapper_phase == PRECHECK) {
+        for (@range(u16, 3)) |j| { precheck_result[j] = collective[j]; }
+        // MAX plus each PE's equality check catches cross-PE epoch/mode mismatch.
+        // READY then aggregates those local errors before any body SUM can start.
+        if (collective[0] != @as(f32, run_config[0]) or
+            collective[1] != @as(f32, run_config[1]) or collective[2] != 0.0) {
+            record_wrapper_error();
+        }
+        wrapper_phase = READY;
+        wrapper_status[2] = wrapper_phase;
+        collective[0] = 1.0;
+        collective[1] = @as(f32, run_config[0]);
+        collective[2] = @as(f32, cumulative_errors[0]);
+        reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+        return;
+    }
+    if (wrapper_phase == READY) {
+        wrapper_status[6] += 1;
+        if (wrapper_status[6] != 1) { record_wrapper_error(); }
+        for (@range(u16, 3)) |j| { ready_result[j] = collective[j]; }
+        const failed: bool = collective[0] != @as(f32, P) or
+            collective[1] != @as(f32, P * run_config[0]) or collective[2] != 0.0;
+        prepare_body();
+        if (failed) {
+            record_wrapper_error();
+            finish_body();
+            return;
+        }
+        if (run_config[1] == 0) { finish_body(); return; }
+        wrapper_phase = BODY;
+        wrapper_status[2] = wrapper_phase;
+        begin_body_sum();
+        return;
+    }
+    if (wrapper_phase == BODY) {
+        if (!reduction_armed) { record_body_error(); return; }
+        reduction_armed = false;
+        body_status[3] += 1;
+        if (body_status[3] != body_status[2]) { record_body_error(); }
+        if (run_config[1] == 1) {
+            commit_lane(serial_lane);
+            if (serial_lane < 2) {
+                serial_lane += 1;
+                begin_body_sum();
+                return;
+            }
+        } else if (run_config[1] == 2) {
+            for (@range(u16, 3)) |j| { commit_lane(j); }
+        } else { record_body_error(); }
+        finish_body();
+        return;
+    }
+    if (wrapper_phase == DONE) {
+        wrapper_status[7] += 1;
+        if (wrapper_status[7] != 1 or wrapper_status[8] != 1) { record_wrapper_error(); }
+        for (@range(u16, 3)) |j| { done_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, P) or
+            collective[1] != @as(f32, P * run_config[0]) or collective[2] != 0.0) {
+            record_wrapper_error();
+        }
+        const expected_calls: u32 = if (run_config[1] == 1) @as(u32, 3)
+            else if (run_config[1] == 2) @as(u32, 1) else @as(u32, 0);
+        const expected_lanes: u32 = if (run_config[1] == 0) @as(u32, 0) else @as(u32, 3);
+        if (body_status[0] != 1 or body_status[1] != run_config[1] or
+            body_status[2] != expected_calls or body_status[3] != expected_calls or
+            body_status[4] != expected_lanes or body_status[5] != 1 or
+            body_status[6] != 0 or body_status[7] != 1) { record_body_error(); }
+        for (@range(u16, 3)) |j| {
+            const expected_commits: u32 = if (run_config[1] == 0) @as(u32, 0) else @as(u32, 1);
+            if (input_echo_bits[j] != input_bits[j] or
+                lane_status[4 * j] != run_config[0] or
+                lane_status[4 * j + 1] != run_config[1] or
+                lane_status[4 * j + 2] != expected_commits or
+                lane_status[4 * j + 3] != output_bits[j]) { record_body_error(); }
+            if (run_config[1] == 0 and output_bits[j] != OUTPUT_POISON) { record_body_error(); }
+        }
+        if (IS_ROOT) {
+            if (wrapper_status[4] != 1 or wrapper_status[5] != 1) { record_wrapper_error(); }
+            for (@range(u16, 3)) |j| {
+                time_words[j] = @as(u32, t0[j]);
+                time_words[j + 3] = @as(u32, t1[j]);
+            }
+        } else {
+            if (wrapper_status[4] != 0 or wrapper_status[5] != 0) { record_wrapper_error(); }
+        }
+        last_completed_epoch = run_config[0];
+        if (total_completions < 65535) { total_completions += 1; }
+        else { record_wrapper_error(); }
+        wrapper_status[10] = last_completed_epoch;
+        wrapper_status[11] = total_completions;
+        wrapper_phase = IDLE;
+        wrapper_status[2] = wrapper_phase;
+        wrapper_status[0] = 1;
+        active = false;
+        sys_mod.unblock_cmd_stream();
+        return;
+    }
+    record_wrapper_error();
+}
+
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+    .reduce_params = reduceParams, .f_callback = barrier_done,
+    .f_before_root_broadcast = before_root_broadcast,
+    .f_external_completion = external_completion,
+    .input_queues = [1]u16{3}, .output_queues = [1]u16{6},
+    .dest_dsr_ids = [1]u16{1}, .src0_dsr_ids = [1]u16{1}, .src1_dsr_ids = [1]u16{1},
+});
+
+fn start() void {
+    if (active) { record_wrapper_error(); return; }
+    for (@range(u16, 12)) |j| { wrapper_status[j] = 0; }
+    for (@range(u16, 6)) |j| { time_words[j] = 0; }
+    for (@range(u16, 3)) |j| {
+        precheck_result[j] = 0.0; ready_result[j] = 0.0; done_result[j] = 0.0;
+        t0[j] = 0; t1[j] = 0;
+    }
+    active = true;
+    wrapper_phase = PRECHECK;
+    wrapper_status[1] = run_config[0];
+    wrapper_status[2] = wrapper_phase;
+    const bad: u32 = local_wrapper_errors();
+    if (bad != 0) { record_wrapper_error(); }
+    timestamp.enable_tsc();
+    collective[0] = @as(f32, run_config[0]);
+    collective[1] = @as(f32, run_config[1]);
+    collective[2] = @as(f32, bad);
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.MAX);
+}
+
+var ptr_mat_vals_buf: [*]f32 = &mat_vals_buf;
+var ptr_x_tx_buf: [*]f32 = &x_tx_buf;
+var ptr_y_local_buf: [*]f32 = &y_local_buf;
+var ptr_mat_rows_buf: [*]u16 = &mat_rows_buf;
+var ptr_mat_col_idx_buf: [*]u16 = &mat_col_idx_buf;
+var ptr_mat_col_loc_buf: [*]u16 = &mat_col_loc_buf;
+var ptr_mat_col_len_buf: [*]u16 = &mat_col_len_buf;
+var ptr_y_rows_init_buf: [*]u16 = &y_rows_init_buf;
+var ptr_local_nnz: [*]u16 = &local_nnz;
+var ptr_local_nnz_cols: [*]u16 = &local_nnz_cols;
+var ptr_local_nnz_rows: [*]u16 = &local_nnz_rows;
+
+comptime {
+    @comptime_assert(@is_arch("wse3"));
+    @comptime_assert(nrows == 192 and ncols == 192 and px < 8 and py < 8);
+    @comptime_assert(local_vec_sz == 3 and local_out_vec_sz == 3);
+    @comptime_assert(max_local_nnz == 200 and max_local_nnz_cols == 24 and max_local_nnz_rows == 24);
+    @comptime_assert(y_pad_start_row_idx == 24);
+    @export_symbol(run_config_ptr, "run_config");
+    @export_symbol(input_bits_ptr, "input_bits");
+    @export_symbol(input_echo_bits_ptr, "input_echo_bits");
+    @export_symbol(output_bits_ptr, "output_bits");
+    @export_symbol(lane_status_ptr, "lane_status");
+    @export_symbol(body_status_ptr, "body_status");
+    @export_symbol(wrapper_status_ptr, "wrapper_status");
+    @export_symbol(time_words_ptr, "time_words");
+    @export_symbol(cumulative_errors_ptr, "cumulative_errors");
+    @export_symbol(precheck_result_ptr, "precheck_result");
+    @export_symbol(ready_result_ptr, "ready_result");
+    @export_symbol(done_result_ptr, "done_result");
+    @export_symbol(arithmetic_status_ptr, "arithmetic_status");
+    @export_symbol(directional_history_ptr, "directional_history");
+    @export_symbol(owner_arrivals_ptr, "owner_arrivals");
+    @export_symbol(owner_final_state_ptr, "owner_final_state");
+    @export_symbol(ptr_mat_vals_buf, "mat_vals_buf");
+    @export_symbol(ptr_x_tx_buf, "x_tx_buf");
+    @export_symbol(ptr_y_local_buf, "y_local_buf");
+    @export_symbol(ptr_mat_rows_buf, "mat_rows_buf");
+    @export_symbol(ptr_mat_col_idx_buf, "mat_col_idx_buf");
+    @export_symbol(ptr_mat_col_loc_buf, "mat_col_loc_buf");
+    @export_symbol(ptr_mat_col_len_buf, "mat_col_len_buf");
+    @export_symbol(ptr_y_rows_init_buf, "y_rows_init_buf");
+    @export_symbol(ptr_local_nnz, "local_nnz");
+    @export_symbol(ptr_local_nnz_cols, "local_nnz_cols");
+    @export_symbol(ptr_local_nnz_rows, "local_nnz_rows");
+    @export_symbol(start);
+}
+// PACKING-GATE-END

@@ -1,0 +1,299 @@
+{
+  "artifact_id": "m4-run002-q4-attempt001-failure-closure-v1-3d3a78f4",
+  "attempt": {
+    "governance_commit": "3d3a78f4c6442e4e9c3479360d0d942b81941041",
+    "identifier": "attempt-001",
+    "qualification": "Q4",
+    "source_branch": "agent/m4-sparse-multicast-v2",
+    "source_tree": "f8d8171bd20cd5cce02a3b2f0a5220d91a86a4bf"
+  },
+  "authority": {
+    "compile_authorized": false,
+    "fabric_simulator_execution_authorized": false,
+    "materialization_authorized": false,
+    "outcome_access_authorized": false,
+    "physical_wse3_execution_authorized": false,
+    "retained_timing_authorized": false,
+    "run002_claim_creation_authorized": false,
+    "run002_wrapper_execution_authorized": false
+  },
+  "claim_boundary": "External failure closure for the single consumed compiler-free Q4 attempt-001 invocation. It records retained filesystem observations and source-order proof only; it is not a chemistry result, performance result, compile result, simulator/runtime result, timing result, or physical WSE-3 observation.",
+  "failure": {
+    "combined_client_output": {
+      "line_ending": "LF",
+      "lines": [
+        "Your branch is up to date with 'origin/agent/m4-sparse-multicast-v2'.",
+        "Already on 'agent/m4-sparse-multicast-v2'",
+        "/usr/bin/mkdir: cannot create directory '/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4/results/m4-run002-q4-preactivation-3d3a78f4': No such file or directory"
+      ],
+      "retained_as_remote_file": false,
+      "terminal_lf": true
+    },
+    "exit_status": {
+      "observation": "client-observed wait status",
+      "retained_as_remote_file": false,
+      "value": 1
+    },
+    "failed_argv": [
+      "/usr/bin/mkdir",
+      "-m",
+      "700",
+      "--",
+      "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4/results/m4-run002-q4-preactivation-3d3a78f4"
+    ],
+    "failure_class": "missing-parent-directory",
+    "root_cause": "The retained Git worktree had no results directory. The exact mkdir call did not use -p, so creation of the nested Q4 evidence root failed with ENOENT before any substantive qualification callsite.",
+    "stderr_file": {
+      "bytes": null,
+      "path": null,
+      "retained": false,
+      "sha256": null
+    },
+    "stdout_file": {
+      "bytes": null,
+      "path": null,
+      "retained": false,
+      "sha256": null
+    },
+    "timestamps": {
+      "audit_timestamp_utc": null,
+      "invocation_end_utc": null,
+      "invocation_start_utc": null
+    }
+  },
+  "frozen_inputs": {
+    "builder": {
+      "bytes": 61877,
+      "group": "ubuntu",
+      "mode": "0400",
+      "owner": "ubuntu",
+      "path": "/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4/m4-run002-q4-build-3d3a78f4-v3.py",
+      "sha256": "c03096e53b5d5ba47fdde74793b6c98b413dff6829b3508e74c4b982f0b57665",
+      "symlink": false,
+      "type": "regular"
+    },
+    "bundle": {
+      "bytes": 3495520,
+      "group": "ubuntu",
+      "hard_link_same_inode": true,
+      "mode": "0400",
+      "owner": "ubuntu",
+      "package_path": "/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4/wafer-qeq-m4-g4r-3d3a78f4c644.bundle",
+      "sha256": "98ae3d3831445264eae038c09e6d8ff5546bdaa0ff1ef6a130f89fe5be85ae19",
+      "symlink": false,
+      "top_level_path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4c644.bundle",
+      "type": "regular"
+    },
+    "qualifier": {
+      "bytes": 46302,
+      "group": "ubuntu",
+      "mode": "0400",
+      "owner": "ubuntu",
+      "path": "/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4/m4-run002-q4-qualify-3d3a78f4.sh",
+      "sha256": "35cc0a5fbed094491687b45fa964f1f0ea64393a38a55e02fc06fdb862960aa9",
+      "symlink": false,
+      "type": "regular"
+    }
+  },
+  "invocation": {
+    "argv": [
+      "/usr/bin/env",
+      "-i",
+      "HOME=/home/ubuntu",
+      "USER=ubuntu",
+      "LOGNAME=ubuntu",
+      "PATH=/usr/bin:/bin",
+      "/usr/bin/bash",
+      "--noprofile",
+      "--norc",
+      "/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4/m4-run002-q4-qualify-3d3a78f4.sh",
+      "/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4/m4-run002-q4-build-3d3a78f4-v3.py",
+      "c03096e53b5d5ba47fdde74793b6c98b413dff6829b3508e74c4b982f0b57665",
+      "61877"
+    ],
+    "invocation_count": 1,
+    "transport_host": "16.171.34.189"
+  },
+  "observation": {
+    "date_utc": "2026-08-17",
+    "post_failure_process_census": {
+      "observation_scope": "Read-only point-in-time host process census after the failed invocation; not a global, historical, or future-state proof.",
+      "observed_timestamp_utc": null,
+      "relevant_process_count": 0,
+      "relevant_process_scope": "Q4 qualifier and Cerebras SDK-related processes"
+    }
+  },
+  "retained_state": {
+    "absence_observations": [
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4/results",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4/results/m4-run002-q4-preactivation-3d3a78f4",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4/data/generated/lammps-reaxff-cho105-exact-v1",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4/evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/waferqeq-q4-unbound-control-3d3a78f4.txt",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4/results/m4-v2-run-002",
+        "symlink": false
+      },
+      {
+        "exists": false,
+        "path": "/home/ubuntu/.waferqeq-m4-v2-run-002.claim",
+        "symlink": false
+      }
+    ],
+    "root": {
+      "git": {
+        "head": "3d3a78f4c6442e4e9c3479360d0d942b81941041",
+        "origin": "https://github.com/eyupbasaran/wafer-qeq.git",
+        "post_failure_audit_clean_porcelain_v1": true,
+        "symbolic_head": "refs/heads/agent/m4-sparse-multicast-v2",
+        "tree": "f8d8171bd20cd5cce02a3b2f0a5220d91a86a4bf"
+      },
+      "group": "ubuntu",
+      "mode": "0700",
+      "owner": "ubuntu",
+      "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4",
+      "symlink": false,
+      "type": "directory"
+    },
+    "scratch": {
+      "group": "ubuntu",
+      "inventory": [
+        {
+          "group": "ubuntu",
+          "mode": "0700",
+          "name": "logs",
+          "owner": "ubuntu",
+          "symlink": false,
+          "type": "directory"
+        },
+        {
+          "bytes": 2,
+          "content_utf8": "0\n",
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/bundle-verify.exit-status",
+          "owner": "ubuntu",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 58,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/bundle-verify.stderr",
+          "owner": "ubuntu",
+          "sha256": "31d2c4d22cee8fd8f42363b3a10d7128779ac846bd7cd9bf6c17af7f316a5de6",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 192,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/bundle-verify.stdout",
+          "owner": "ubuntu",
+          "sha256": "16342c34eeae799b786232e2c8ae221db0ce3c6a342fa37a374d84b4c0e8c4d8",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 2,
+          "content_utf8": "0\n",
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/clone.exit-status",
+          "owner": "ubuntu",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 60,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/clone.stderr",
+          "owner": "ubuntu",
+          "sha256": "989aca58c5c5b0f4cdbb0ea1a48b34922a4ecadb8393191c5cc83dfaeff0259d",
+          "symlink": false,
+          "type": "regular"
+        },
+        {
+          "bytes": 0,
+          "group": "ubuntu",
+          "mode": "0600",
+          "name": "logs/clone.stdout",
+          "owner": "ubuntu",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "symlink": false,
+          "type": "regular"
+        }
+      ],
+      "inventory_complete": true,
+      "mode": "0700",
+      "owner": "ubuntu",
+      "path": "/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-scratch",
+      "symlink": false,
+      "type": "directory"
+    }
+  },
+  "schema": "waferqeq.m4-run002-q4-attempt001-failure-closure-v1",
+  "stage_accounting": {
+    "completed_stages": [
+      "frozen-input-authentication",
+      "fresh-root-and-scratch-creation",
+      "G4R-bundle-verification",
+      "G4R-bundle-clone",
+      "exact-branch-checkout-and-lineage-verification"
+    ],
+    "failure_stage": "Q4-evidence-root-creation",
+    "never_reached_callsites": [
+      "internal-process-census",
+      "mount-probe",
+      "pytest-277-focused-tests",
+      "JUnit-verification",
+      "run001-failure-replay",
+      "host-only-oracle",
+      "inactive-activation-gate-check",
+      "Q4-record-builder"
+    ],
+    "nonexecution_basis": "The authenticated qualifier has set -Eeuo pipefail. Its exact mkdir call failed with status 1, and every item in never_reached_callsites occurs later in that source. The execution classes listed separately have no authorized callsite in this qualifier. The retained absence observations corroborate that the substantive Q4 and run-002 namespaces were not created by this invocation.",
+    "not_present_or_unauthorized_execution_classes": [
+      "CSL-compiler",
+      "Fabric-Simulator-or-Cerebras-runtime",
+      "retained-timing-sequence",
+      "physical-WSE-3",
+      "run002-wrapper",
+      "run002-claim-creation"
+    ],
+    "qualification_stages_completed": false
+  },
+  "status": "failed-closed-before-substantive-qualification",
+  "version": 1
+}

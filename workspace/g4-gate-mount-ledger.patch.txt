@@ -1,0 +1,76 @@
+*** Begin Patch
+*** Update File: wafer-qeq-m4/experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py
+@@
+ EXPECTED_RUN002_RESULTS_ABSENCE = {
+@@
+ }
++EXPECTED_CONTAINER_BIND_LEDGER_FIXED = {
++    "schema": "waferqeq.m4-run002-container-bind-qualification-v1",
++    "helper": "run_cs_python",
++    "host_working_directory": "repository-root",
++    "launcher": "/usr/bin/env -i",
++    "external_run001_archive": {
++        "path_role": "external-run001-archive",
++        "type": "file",
++        "mode": "ro",
++        "inside_visible": True,
++        "inside_bytes": EXTERNAL_ARCHIVE_BYTES,
++        "inside_sha256": EXTERNAL_ARCHIVE_SHA256,
++        "write_rejected_with_erofs": True,
++    },
++    "run001_claim": {
++        "path_role": "run001-claim",
++        "type": "directory",
++        "mode": "ro",
++        "inside_visible": True,
++        "inside_mode": "0500",
++        "claim_txt_sha256": (
++            "6e05d336f8408dded17182d38b6287953a559347db5893e0accdbc4cd3e45346"
++        ),
++        "activation_gate_sha256": (
++            "3e658c34489750a19863b3ab23cb954361eaad04b230f99f24e8e2f20a727992"
++        ),
++        "write_rejected_with_erofs": True,
++    },
++    "sdk_directory": {
++        "path_role": "frozen-sdk-directory",
++        "type": "directory",
++        "mode": "ro",
++        "inside_visible": True,
++        "sif_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT[
++            "sdk_artifact_sha256"
++        ],
++        "cs_python_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT[
++            "launcher_sha256"
++        ]["cs_python"],
++        "cslc_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT[
++            "launcher_sha256"
++        ]["cslc"],
++        "sdk_debug_shell_sha256": EXPECTED_PREACTIVATION_ENVIRONMENT[
++            "launcher_sha256"
++        ]["sdk_debug_shell"],
++        "write_rejected_with_erofs": True,
++    },
++    "repository_root_pwd_bind": {
++        "type": "directory",
++        "mode": "rw",
++        "source": "frozen-launcher-pwd-bind",
++    },
++    "broad_home_bind_present": False,
++    "unbound_home_control_visible": False,
++}
+@@
+ def _validate_preactivation(
+@@
+         "live_process_census",
++        "container_bind_contract",
+@@
+     if not _typed_equal(qualification.get("host_oracle"), EXPECTED_HOST_ORACLE):
+@@
+     if qualification.get("host_only_sha256") != EXPECTED_HOST_ONLY_SHA256:
+         raise ValueError("preactivation host-only digest differs")
++    _validate_container_bind_contract(
++        qualification.get("container_bind_contract"),
++        qualification.get("junit_sha256"),
++    )
+*** End Patch

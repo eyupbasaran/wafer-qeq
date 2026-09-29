@@ -1,0 +1,84 @@
+{
+  "status": "PASS_ACTUAL_FAILED_COMPILE_DIAGNOSTICS_ONLY",
+  "runtime_admitted": false,
+  "numerical_execution_proven": false,
+  "performance_claimed": false,
+  "actual_ack_required_separately": true,
+  "historical_pass_used_as_current_evidence": false,
+  "compiled_fit": false,
+  "retained_elf_count": 0,
+  "attributed_compute_images": 0,
+  "failure_operation": {
+    "status": "FAIL_COMPILE",
+    "compile_invocations": 1,
+    "runtime_sessions_requested": 0,
+    "performance_claimed": false,
+    "solver_accepted": false,
+    "initializer_replay_pending": true,
+    "automatic_retry": false,
+    "cleanup": false
+  },
+  "compiler_outcome": {
+    "status": "FAIL_COMMAND",
+    "args": [
+      "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+      "-B",
+      "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc",
+      "--arch=wse3",
+      "./layout.csl",
+      "--params=nrows:3000,ncols:3000,pcols:40,prows:25,max_local_nnz:1380,max_local_nnz_cols:75,max_local_nnz_rows:120,local_vec_sz:3,local_out_vec_sz:3,y_pad_start_row_idx:120",
+      "--fabric-dims=47,27",
+      "--fabric-offsets=4,1",
+      "-o",
+      "/home/ubuntu/qeq-sdkresident3000-20260928-compile-v1/build",
+      "--memcpy",
+      "--channels",
+      "1",
+      "--width-west-buf=0",
+      "--width-east-buf=0",
+      "--max-parallelism=2"
+    ],
+    "returncode": 1,
+    "timeout": false,
+    "trace_limit_exceeded": false,
+    "simlog_limit_exceeded": false,
+    "hostlog_limit_exceeded": false,
+    "monitor_error": null,
+    "termination": null,
+    "spawn_error": null,
+    "descendants_after_leader_exit": [],
+    "known_terminated": true,
+    "wall_seconds": 1048.9056892929948,
+    "scope": "Orchestration duration, not device performance; sampled trace cutoff may overshoot during shutdown"
+  },
+  "limitations": [
+    "Only retained images are described; missing failed linker maps cannot be reconstructed.",
+    "Partial images do not establish all-owner fit or a precise missing-image overflow.",
+    "No retry or modified compiler invocation is authorized by this report."
+  ],
+  "candidate_manifest_sha256": "6bc46cbec27541c57c5d9f1e0293b33065a55c26caa2a7ac5b0901db30c9bc74",
+  "compile_receipt_sha256": "4d52a3f2728884635ef8c97624522bc04c7434a35f2fb61130c76e5478e02c5c",
+  "producer": {
+    "bytes": 12881,
+    "sha256": "c531a423b8120e7e8b67ca6b69efb82e114b746e33b920632eb2af4ad000256b"
+  },
+  "inspection_helpers": {
+    "bytes": 18194,
+    "sha256": "e38cac74fe40a17059cd66ad31f5a375015962823245d1ccb131e051fc1dc0de"
+  },
+  "initializer_inspector": {
+    "bytes": 10002,
+    "sha256": "6449883002fa1cc65fe4020e84e04b8c7ed9fee22a6371fd48c8ebd72c859dd4"
+  },
+  "memory_inspector": {
+    "bytes": 15129,
+    "sha256": "49df3b3eaf1e47b7933bd6ad32165ce3614421e932f6b7c0f27b308e6accfa21"
+  },
+  "local_evidence": {
+    "retained-elf-symbols.json": {
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "wall_seconds": 2.64000000001397
+}

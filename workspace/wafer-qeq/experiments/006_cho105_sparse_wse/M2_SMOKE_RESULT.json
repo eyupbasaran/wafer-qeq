@@ -1,0 +1,101 @@
+{
+  "experiment": "006_cho105_sparse_wse_m2_linear_smoke",
+  "target": "wse3-fabric-simulator",
+  "status": "passed",
+  "date_utc": "2026-07-19",
+  "dataset_id": "lammps-reaxff-cho105-exact-v1",
+  "chemistry_payload_sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83",
+  "source_evidence_sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74",
+  "runner_sha256": "31d8eb63d835fbe5554fdde652d1f9259d04987bbf5f7547b1a6939a34723320",
+  "compiled_m1_tree_sha256": "61477984b828c91e03c0dc75b547150859e6b0b080e9838ec36089c9f04be487",
+  "sdk_image_sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a",
+  "arm": "linear_extrapolated",
+  "frames": [0, 1, 2],
+  "settings": {
+    "rtol": 2e-06,
+    "atol": 1e-07,
+    "max_iterations": 128,
+    "replace_interval": 8
+  },
+  "execution_scope": {
+    "single_loaded_program": true,
+    "frame_operators_streamed_by_host": true,
+    "predictor_history_from_prior_device_outputs": true,
+    "linear_predictor_computed_and_uploaded_by_host": true,
+    "simfab_instruction_trace_suppressed": true,
+    "timing": "per-frame solve only; excludes transfers, host predictor arithmetic, sync, and timestamp-reference launches"
+  },
+  "aggregate": {
+    "frame_count": 3,
+    "synchronized_updates": 96,
+    "rhs_updates": [96, 90],
+    "rhs_refreshes": [15, 13],
+    "simulator_cycles": 2662875,
+    "x_sequence_sha256": "81cc70589f37f6a43b92d9e027806d5e19b6bc2d89c64539e95d104d79b6081c",
+    "q_sequence_sha256": "76938aad49216a6e28b0b4d3c9478757b0d34300c990e1effedccdf6c2626edf",
+    "max_gate_metrics": {
+      "charge_max_error_vs_rounded_kkt": 2.402053776071056e-05,
+      "charge_max_error_vs_source": 2.408750123467085e-05,
+      "charge_rmse_vs_rounded_kkt": 4.949690980411584e-06,
+      "neutrality_error": 7.450580596923828e-07,
+      "stationarity_inf": 4.8500628788694655e-05,
+      "scaled_kkt_backward_error": 8.943137413167095e-07,
+      "energy_error_vs_rounded_kkt": 4.724781095699626e-06,
+      "dipole_error_vs_rounded_kkt": 0.00024631281576730364
+    }
+  },
+  "per_frame": [
+    {
+      "source_timestep": 0,
+      "initial_provenance": "frame-0-zero",
+      "simulator_cycles": 1353634,
+      "device_stats": [50, 50, 50, 0, 0, 0, 7, 7],
+      "ordered_host_rhs_updates": [50, 51],
+      "ordered_host_synchronized_updates": 51,
+      "fresh_residual2": [1.1620613804552704e-08, 3.8745895380998263e-10],
+      "threshold2": [1.6041004968769812e-08, 4.2410885914279106e-10],
+      "x_sha256": "cbaec2a6a2ae8ab2b16bce2c2f269d209544bef566e3a6c530ee220c07052a02",
+      "q_sha256": "9aff4692d971a9973c4923a5043109fdfe01f77d50043b5370ee92c84dbcb068"
+    },
+    {
+      "source_timestep": 1,
+      "initial_provenance": "frame-1 previous-solution fallback",
+      "simulator_cycles": 840051,
+      "device_stats": [30, 30, 29, 0, 0, 0, 5, 4],
+      "ordered_host_rhs_updates": [30, 29],
+      "ordered_host_synchronized_updates": 30,
+      "fresh_residual2": [8.52355697134044e-09, 3.161915174132446e-10],
+      "threshold2": [1.6041004968769812e-08, 4.2410885914279106e-10],
+      "x_sha256": "9f7d939756d1699c88d932b1ea3e787b84ffca7f7f17ea837ffc026b903afbf6",
+      "q_sha256": "111ff7a2e940af8b34647aa47cbe770ca9c1230f20d1aef02a53dc2ade2515a5"
+    },
+    {
+      "source_timestep": 2,
+      "initial_provenance": "2*x[t-1]-x[t-2], ordered float32",
+      "simulator_cycles": 469190,
+      "device_stats": [16, 16, 11, 0, 0, 0, 3, 2],
+      "ordered_host_rhs_updates": [16, 11],
+      "ordered_host_synchronized_updates": 16,
+      "fresh_residual2": [1.5861132851568982e-08, 3.7695002674809075e-10],
+      "threshold2": [1.6041004968769812e-08, 4.2410885914279106e-10],
+      "x_sha256": "ad72d450757620a45a2c2cdf7171d1b520f2eda6f4dc74ed0749db989a81d75c",
+      "q_sha256": "f508b9b530a008d6a255270fb4eaf8b9fd1f18013ba022a1cd85e6b21310ca7a"
+    }
+  ],
+  "replications": {
+    "description": "two separate deterministic replications of the same compiled binary, configuration, seed, and no-trace setting",
+    "result_json_sha256": "7d91cc600aead5a6fac504e34e6aaf72fd260af9c056cc92f6eddc513cbfbbca",
+    "result_json_byte_identical": true,
+    "run_log_sha256": "a96230c12fee695788f5aa55abb64db9ed2befc0374184921858c841cbab81a0",
+    "run_log_byte_identical": true,
+    "simconfig_sha256": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+    "run_a_sim_log_sha256": "e1442435bc25ccff9e1b8e39e2d3f75a63833ad700d518923d0c42f8de150e68",
+    "run_b_sim_log_sha256": "c45adb156730e146e5acd47b36201c072b6c43d87a9f17136466cb0d27a42155",
+    "run_a_sim_stats_sha256": "490a2405aa6a75785731c24960ba48e1623232dd0e9baa9943da85bb1ab5c6a6",
+    "run_b_sim_stats_sha256": "33199be4e08969164fedf797397c17f7772fbec5774c5b1916bbbecf9ca79a8f",
+    "run_a_total_simulator_cycles": 2824170,
+    "run_b_total_simulator_cycles": 2823327,
+    "raw_difference_scope": "host wall rate and idle shutdown bookkeeping only; explicit per-frame timestamp regions and scientific records are identical"
+  },
+  "claim_boundary": "three consecutive frames on the Fabric Simulator with a host-computed linear predictor and streamed operators; not a physical WSE-3, hardware latency, full-trajectory, or communication-ablation result"
+}

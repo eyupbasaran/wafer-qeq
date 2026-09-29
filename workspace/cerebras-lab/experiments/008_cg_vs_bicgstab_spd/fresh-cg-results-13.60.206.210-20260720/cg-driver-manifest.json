@@ -1,0 +1,30 @@
+{
+  "patch_version": 1,
+  "source": "/home/ubuntu/cerebras-lab/experiments/008_cg_vs_bicgstab_spd/worktree/benchmarks/conjugate-gradient/run.py",
+  "source_sha256": "21f89e85c7f26006e951a54f1d492919445bac678faf0b034be62915e77162be",
+  "output": "/home/ubuntu/cerebras-lab/experiments/008_cg_vs_bicgstab_spd/worktree/benchmarks/conjugate-gradient/run_spd_comparison.py",
+  "output_sha256": "d6157281aea49f216858c11ddcc25160bd7b44ef7a011f1bedb566675f3dc990",
+  "solver": "cg",
+  "matrix_class": "symmetric_positive_definite",
+  "controlled_changes": [
+    "x0 is the all-zero float32 vector",
+    "center stencil coefficient is 6+j",
+    "device iteration label is [CG-WSE]",
+    "host final label is [CG-HOST]",
+    "matrix, fingerprint, residual, solution, and timing diagnostics are added"
+  ],
+  "problem_fingerprint_schema": {
+    "version": "cg-spd-problem-v1",
+    "hash": "sha256",
+    "components": [
+      "matrix_shape:<i8",
+      "A_row:<i8",
+      "A_col:<i8",
+      "A_value:<f4",
+      "b:<f4",
+      "x0:<f4"
+    ],
+    "matrix_representation": "COO entries lexicographically sorted by (row,col)"
+  },
+  "kernel_policy": "Official SDK CSL sources are staged unchanged; this tool writes only a Python driver."
+}

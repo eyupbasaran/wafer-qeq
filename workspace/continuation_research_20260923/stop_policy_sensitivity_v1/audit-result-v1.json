@@ -1,0 +1,1292 @@
+{
+  "status": "PASS_ALL_FOUR_SENSITIVITY_OUTCOMES_AUDITED",
+  "qualified_case_count": 4,
+  "qualified_case_ids": [
+    "naive-east_then_west",
+    "naive-west_then_east",
+    "neumaier-east_then_west",
+    "neumaier-west_then_east"
+  ],
+  "planned_case_count": 4,
+  "cases": [
+    {
+      "case_id": "naive-east_then_west",
+      "case": {
+        "case_id": "naive-east_then_west",
+        "arm": "naive",
+        "mode": "checkpoint_only",
+        "own": "north",
+        "owner_interleave": "east_then_west"
+      },
+      "status": "PASS_SENSITIVITY_HOST_ENDPOINT_LEDGER_AND_CONDITIONAL_REPLAY",
+      "qualified": true,
+      "cpu_only": true,
+      "native_execution": false,
+      "native_prediction": false,
+      "performance_claimed": false,
+      "H_products_independently_replayed": false,
+      "fixed_own_chunk_assumption": "north",
+      "native_schedule_reproduced": false,
+      "watchdog": {
+        "command": [
+          "C:\\Users\\eyupa\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-B",
+          "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\stop_policy_sensitivity_v1\\run_case.py",
+          "--plan-sha256",
+          "2be8a1020ce14e992db0b53785e98fa88ee3b317f82dfaef22e4063771321a33",
+          "--case-id",
+          "naive-east_then_west"
+        ],
+        "processes": 1,
+        "limit_seconds": 120.0,
+        "known_terminated": true,
+        "failure": null,
+        "returncode": 0,
+        "cpu_seconds": 2.890625,
+        "wall_seconds": 2.9551682000164874,
+        "passed": true
+      },
+      "watchdog_files": {
+        "intent.json": {
+          "bytes": 476,
+          "sha256": "7bd6e1d017f1bfb077d0f6609f36c3aaf13ab81d657ad4ebf608f37ba680808b"
+        },
+        "result.json": {
+          "bytes": 581,
+          "sha256": "08d903200c320072be226fc2e330ecc981a5ab2dada6bcb7babefa23468bedb8"
+        },
+        "stdout.txt": {
+          "bytes": 3422,
+          "sha256": "c6b1e3e08ee702c0d393e3dae6dc697906e5000bb2673437c6c263f8a6e5f631"
+        },
+        "stderr.txt": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "candidate_status": "ONLINE_CANDIDATE_RETURNED",
+      "scientific_attempts": 1,
+      "actual_reported_counts": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 531,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 242,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "base_inverse_actions": 58,
+        "base_inverse_vector32_multiplications": 58,
+        "sum32_constraint": 58,
+        "division32_constraint": 58,
+        "vector32_multiply_constraint": 58,
+        "vector32_subtract_constraint": 58,
+        "dot32_rho": 58,
+        "sum32_rho": 58,
+        "constrained_inverse_actions": 58,
+        "projection32_search": 58,
+        "sum32_projection_search": 58,
+        "division32_projection_search": 58,
+        "vector32_subtract_projection_search": 58,
+        "H32_krylov": 58,
+        "coefficient_multiplications_krylov": 73060860,
+        "csr_products_krylov": 58,
+        "csr_logical_accumulated_entries_krylov": 73060860,
+        "dot32_pHp": 58,
+        "sum32_pHp": 58,
+        "projection32_operator": 58,
+        "sum32_projection_operator": 58,
+        "division32_projection_operator": 58,
+        "vector32_subtract_projection_operator": 58,
+        "dot32_pPHp": 58,
+        "sum32_pPHp": 58,
+        "division32_alpha": 58,
+        "vector32_multiply_q_update": 58,
+        "vector32_add_q_update": 58,
+        "vector32_multiply_r_update": 58,
+        "vector32_subtract_r_update": 58,
+        "projection32_residual": 58,
+        "sum32_projection_residual": 58,
+        "division32_projection_residual": 58,
+        "vector32_subtract_projection_residual": 58,
+        "completed_updates": 58,
+        "dot32_recursive_norm": 58,
+        "sum32_recursive_norm": 58,
+        "sqrt32_recursive_norm": 58,
+        "division32_recursive_ratio": 58,
+        "division32_beta": 49,
+        "vector32_multiply_p_update": 49,
+        "vector32_add_p_update": 49,
+        "projection32_charge_checkpoint": 18,
+        "sum32_projection_charge_checkpoint": 18,
+        "division32_projection_charge_checkpoint": 18,
+        "vector32_subtract_projection_charge_checkpoint": 18,
+        "H32_checkpoint": 9,
+        "coefficient_multiplications_checkpoint": 11337030,
+        "owner_first_model_calls_requested": 9,
+        "owner_first_model_calls_completed": 9,
+        "owner_first_naive_products_checkpoint": 9,
+        "owner_first_naive_terms_checkpoint": 11337030,
+        "owner_first_present_partials_checkpoint": 1079973,
+        "vector32_add_checkpoint_gradient": 9,
+        "projection32_replacement": 18,
+        "sum32_projection_replacement": 18,
+        "division32_projection_replacement": 18,
+        "vector32_subtract_projection_replacement": 18,
+        "vector32_negate_replacement": 9,
+        "dot32_online_norm": 9,
+        "sum32_online_norm": 9,
+        "sqrt32_online_norm": 9,
+        "division32_online_ratio": 9,
+        "vector32_abs_online_charge": 9,
+        "sum32_online_charge": 9,
+        "sum32_online_abs_charge": 9,
+        "scalar32_abs_online_charge": 9,
+        "division32_online_neutrality": 9,
+        "residual_replacements": 8,
+        "restarts": 8
+      },
+      "source_case_files": {
+        "intent.json": {
+          "bytes": 540,
+          "sha256": "097b89a7fc9d8a095c2391b04642e2f10329849e2d1a9a5164d5c6fd223ba28b"
+        },
+        "result.json": {
+          "bytes": 113562,
+          "sha256": "05415872db6160867f3ed2cb704380fa1bf127cdb119ff8084b991d753b2e5bc"
+        },
+        "vectors.npz": {
+          "bytes": 6946360,
+          "sha256": "fc3561205c8cec90a8628e1732a5eea82695cdba15b7d41790c35fb0daf022d1"
+        }
+      },
+      "model_ledger": {
+        "requested_calls": 9,
+        "completed_calls": 9,
+        "by_purpose": {
+          "checkpoint": 9
+        },
+        "coefficient_terms_per_call": {
+          "north": 654785,
+          "south": 604885
+        },
+        "present_row_blocks_per_completed_call": 119997,
+        "record_order_and_grouping_verified": true,
+        "recorded_counts_verified": true,
+        "complete_successful_path": true,
+        "H_products_independently_replayed": false,
+        "interpretation": "Recorded execution ledger and integer geometry verified; numerical Hp/Hq values are not recomputed."
+      },
+      "endpoint": {
+        "projected_relative_residual": 7.154874503098099e-07,
+        "charge_max_abs_error": 7.871664954306468e-07,
+        "charge_sum": -1.1324882507324219e-06,
+        "scaled_neutrality": 7.711022369510025e-10,
+        "old_absolute_neutrality_pass": false,
+        "offline_joint_pass": true
+      },
+      "replay": {
+        "updates": 58,
+        "checkpoints": 9,
+        "restarts": 8,
+        "total_H": 67,
+        "logical_scalar_reductions": 531,
+        "formula": "8*completed_updates + 4 + 7*checkpoints",
+        "per_purpose_sums": {
+          "projection_initial": 2,
+          "recursive_denominator": 1,
+          "constraint_setup": 1,
+          "constraint": 58,
+          "rho": 58,
+          "projection_search": 58,
+          "pHp": 58,
+          "projection_operator": 58,
+          "pPHp": 58,
+          "projection_residual": 58,
+          "recursive_norm": 58,
+          "projection_charge_checkpoint": 18,
+          "projection_replacement": 18,
+          "online_norm": 9,
+          "online_charge": 9,
+          "online_abs_charge": 9
+        },
+        "vector_scalar_recurrence_replayed": true,
+        "changed_search_and_residual_projections_bitwise_verified": true,
+        "checkpoint_projection_and_online_gate_bits_verified": true,
+        "all_floating_operations_independently_replayed": false,
+        "H_products_independently_replayed": false,
+        "scope": "FP32 vector/scalar replay conditional on saved Hp and Hq; no solver rerun."
+      },
+      "completed_scientific_outcome": true,
+      "full_replay_performed": true,
+      "checkpoints": [
+        {
+          "step": 16,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 0.00445101413991913,
+          "charge_max_abs_error": 0.002059200055072097,
+          "charge_sum": -2.8312206268310547e-06,
+          "scaled_neutrality": 1.927758768517541e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 32,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 4.078852235445716e-05,
+          "charge_max_abs_error": 1.9899867059525178e-05,
+          "charge_sum": -2.2649765014648438e-06,
+          "scaled_neutrality": 1.5422070059576133e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 46,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.2720875606870323e-06,
+          "charge_max_abs_error": 1.1467165652589983e-06,
+          "charge_sum": -8.374452590942383e-06,
+          "scaled_neutrality": 5.702098535655668e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 48,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.606637292628503e-06,
+          "charge_max_abs_error": 8.959067528957476e-07,
+          "charge_sum": -3.7848949432373047e-06,
+          "scaled_neutrality": 2.577104969479615e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 51,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.1834051689983324e-06,
+          "charge_max_abs_error": 7.871664954306468e-07,
+          "charge_sum": -4.76837158203125e-06,
+          "scaled_neutrality": 3.2467463421465775e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 54,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.051337978914563e-06,
+          "charge_max_abs_error": 7.613958264984788e-07,
+          "charge_sum": -5.0067901611328125e-06,
+          "scaled_neutrality": 3.409083601698072e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 56,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.1495212436267771e-06,
+          "charge_max_abs_error": 8.467711402060374e-07,
+          "charge_sum": -6.139278411865234e-06,
+          "scaled_neutrality": 4.180185815929147e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 57,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 9.363400894451483e-07,
+          "charge_max_abs_error": 7.871664954306468e-07,
+          "charge_sum": -3.635883331298828e-06,
+          "scaled_neutrality": 2.475644023493435e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 58,
+          "online_pass": true,
+          "restart": false,
+          "projected_relative_residual": 7.154874503098099e-07,
+          "charge_max_abs_error": 7.871664954306468e-07,
+          "charge_sum": -1.1324882507324219e-06,
+          "scaled_neutrality": 7.711022369510025e-10,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        }
+      ],
+      "endpoint_acceptance_proven": true,
+      "independent_endpoint_gates_pass": true,
+      "terminal_interpretation": {
+        "classification": "ONLINE_CANDIDATE_WITH_INDEPENDENT_ENDPOINT_AUDIT",
+        "reference_fp64_online_budget_pass": true,
+        "independent_endpoint_gates_pass": true,
+        "actual_device_gate_evaluated": false,
+        "scope": "FP64 reference residual/neutrality use the same numerical online thresholds; this is a host diagnostic, not native gate replay."
+      },
+      "all_floating_operations_independently_replayed": false
+    },
+    {
+      "case_id": "naive-west_then_east",
+      "case": {
+        "case_id": "naive-west_then_east",
+        "arm": "naive",
+        "mode": "checkpoint_only",
+        "own": "north",
+        "owner_interleave": "west_then_east"
+      },
+      "status": "PASS_SENSITIVITY_HOST_ENDPOINT_LEDGER_AND_CONDITIONAL_REPLAY",
+      "qualified": true,
+      "cpu_only": true,
+      "native_execution": false,
+      "native_prediction": false,
+      "performance_claimed": false,
+      "H_products_independently_replayed": false,
+      "fixed_own_chunk_assumption": "north",
+      "native_schedule_reproduced": false,
+      "watchdog": {
+        "command": [
+          "C:\\Users\\eyupa\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-B",
+          "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\stop_policy_sensitivity_v1\\run_case.py",
+          "--plan-sha256",
+          "2be8a1020ce14e992db0b53785e98fa88ee3b317f82dfaef22e4063771321a33",
+          "--case-id",
+          "naive-west_then_east"
+        ],
+        "processes": 1,
+        "limit_seconds": 120.0,
+        "known_terminated": true,
+        "failure": null,
+        "returncode": 0,
+        "cpu_seconds": 3.359375,
+        "wall_seconds": 3.432346400048118,
+        "passed": true
+      },
+      "watchdog_files": {
+        "intent.json": {
+          "bytes": 476,
+          "sha256": "1d42fd3658da3b6856e3c607e01d6aafda77047ee502971e27e0bc62892c2873"
+        },
+        "result.json": {
+          "bytes": 580,
+          "sha256": "eef7a5060c9b28d774f2e20076a15d17b44cc90f9bd2defeb68fcb8395d3105b"
+        },
+        "stdout.txt": {
+          "bytes": 3441,
+          "sha256": "0e163c9d8dd57359b83c2ea66bdac3194916a92036e826fce63c5948e21a74aa"
+        },
+        "stderr.txt": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "candidate_status": "ONLINE_CANDIDATE_RETURNED",
+      "scientific_attempts": 1,
+      "actual_reported_counts": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 585,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 264,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "base_inverse_actions": 63,
+        "base_inverse_vector32_multiplications": 63,
+        "sum32_constraint": 63,
+        "division32_constraint": 63,
+        "vector32_multiply_constraint": 63,
+        "vector32_subtract_constraint": 63,
+        "dot32_rho": 63,
+        "sum32_rho": 63,
+        "constrained_inverse_actions": 63,
+        "projection32_search": 63,
+        "sum32_projection_search": 63,
+        "division32_projection_search": 63,
+        "vector32_subtract_projection_search": 63,
+        "H32_krylov": 63,
+        "coefficient_multiplications_krylov": 79359210,
+        "csr_products_krylov": 63,
+        "csr_logical_accumulated_entries_krylov": 79359210,
+        "dot32_pHp": 63,
+        "sum32_pHp": 63,
+        "projection32_operator": 63,
+        "sum32_projection_operator": 63,
+        "division32_projection_operator": 63,
+        "vector32_subtract_projection_operator": 63,
+        "dot32_pPHp": 63,
+        "sum32_pPHp": 63,
+        "division32_alpha": 63,
+        "vector32_multiply_q_update": 63,
+        "vector32_add_q_update": 63,
+        "vector32_multiply_r_update": 63,
+        "vector32_subtract_r_update": 63,
+        "projection32_residual": 63,
+        "sum32_projection_residual": 63,
+        "division32_projection_residual": 63,
+        "vector32_subtract_projection_residual": 63,
+        "completed_updates": 63,
+        "dot32_recursive_norm": 63,
+        "sum32_recursive_norm": 63,
+        "sqrt32_recursive_norm": 63,
+        "division32_recursive_ratio": 63,
+        "division32_beta": 52,
+        "vector32_multiply_p_update": 52,
+        "vector32_add_p_update": 52,
+        "projection32_charge_checkpoint": 22,
+        "sum32_projection_charge_checkpoint": 22,
+        "division32_projection_charge_checkpoint": 22,
+        "vector32_subtract_projection_charge_checkpoint": 22,
+        "H32_checkpoint": 11,
+        "coefficient_multiplications_checkpoint": 13856370,
+        "owner_first_model_calls_requested": 11,
+        "owner_first_model_calls_completed": 11,
+        "owner_first_naive_products_checkpoint": 11,
+        "owner_first_naive_terms_checkpoint": 13856370,
+        "owner_first_present_partials_checkpoint": 1319967,
+        "vector32_add_checkpoint_gradient": 11,
+        "projection32_replacement": 22,
+        "sum32_projection_replacement": 22,
+        "division32_projection_replacement": 22,
+        "vector32_subtract_projection_replacement": 22,
+        "vector32_negate_replacement": 11,
+        "dot32_online_norm": 11,
+        "sum32_online_norm": 11,
+        "sqrt32_online_norm": 11,
+        "division32_online_ratio": 11,
+        "vector32_abs_online_charge": 11,
+        "sum32_online_charge": 11,
+        "sum32_online_abs_charge": 11,
+        "scalar32_abs_online_charge": 11,
+        "division32_online_neutrality": 11,
+        "residual_replacements": 10,
+        "restarts": 10
+      },
+      "source_case_files": {
+        "intent.json": {
+          "bytes": 540,
+          "sha256": "059f23752a89c6e4afb73ed1c8bbfb9757b92c77090dc5c6ff5269041b81b00e"
+        },
+        "result.json": {
+          "bytes": 136680,
+          "sha256": "1631cada5a5801f2bc2fe18315a04e30c120ac00416724a8452b0f6ce815d463"
+        },
+        "vectors.npz": {
+          "bytes": 7504360,
+          "sha256": "485a68385540ebbc77349b774b7c21564684e6eec489dd4fe8116392a8899212"
+        }
+      },
+      "model_ledger": {
+        "requested_calls": 11,
+        "completed_calls": 11,
+        "by_purpose": {
+          "checkpoint": 11
+        },
+        "coefficient_terms_per_call": {
+          "north": 654785,
+          "south": 604885
+        },
+        "present_row_blocks_per_completed_call": 119997,
+        "record_order_and_grouping_verified": true,
+        "recorded_counts_verified": true,
+        "complete_successful_path": true,
+        "H_products_independently_replayed": false,
+        "interpretation": "Recorded execution ledger and integer geometry verified; numerical Hp/Hq values are not recomputed."
+      },
+      "endpoint": {
+        "projected_relative_residual": 7.145474474511654e-07,
+        "charge_max_abs_error": 6.303395650997246e-07,
+        "charge_sum": -1.6748905181884766e-05,
+        "scaled_neutrality": 1.1404196211601498e-08,
+        "old_absolute_neutrality_pass": false,
+        "offline_joint_pass": true
+      },
+      "replay": {
+        "updates": 63,
+        "checkpoints": 11,
+        "restarts": 10,
+        "total_H": 74,
+        "logical_scalar_reductions": 585,
+        "formula": "8*completed_updates + 4 + 7*checkpoints",
+        "per_purpose_sums": {
+          "projection_initial": 2,
+          "recursive_denominator": 1,
+          "constraint_setup": 1,
+          "constraint": 63,
+          "rho": 63,
+          "projection_search": 63,
+          "pHp": 63,
+          "projection_operator": 63,
+          "pPHp": 63,
+          "projection_residual": 63,
+          "recursive_norm": 63,
+          "projection_charge_checkpoint": 22,
+          "projection_replacement": 22,
+          "online_norm": 11,
+          "online_charge": 11,
+          "online_abs_charge": 11
+        },
+        "vector_scalar_recurrence_replayed": true,
+        "changed_search_and_residual_projections_bitwise_verified": true,
+        "checkpoint_projection_and_online_gate_bits_verified": true,
+        "all_floating_operations_independently_replayed": false,
+        "H_products_independently_replayed": false,
+        "scope": "FP32 vector/scalar replay conditional on saved Hp and Hq; no solver rerun."
+      },
+      "completed_scientific_outcome": true,
+      "full_replay_performed": true,
+      "checkpoints": [
+        {
+          "step": 16,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 0.00445101413991913,
+          "charge_max_abs_error": 0.002059200055072097,
+          "charge_sum": -2.8312206268310547e-06,
+          "scaled_neutrality": 1.927758768517541e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 32,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 4.078704501512958e-05,
+          "charge_max_abs_error": 1.9363425256546662e-05,
+          "charge_sum": -2.9802322387695312e-08,
+          "scaled_neutrality": 2.0292197018978276e-11,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 46,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.252711592067285e-06,
+          "charge_max_abs_error": 1.2417732899727696e-06,
+          "charge_sum": -1.4007091522216797e-06,
+          "scaled_neutrality": 9.537317897755878e-10,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 48,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.6385284679886337e-06,
+          "charge_max_abs_error": 9.115934453962637e-07,
+          "charge_sum": -5.0067901611328125e-06,
+          "scaled_neutrality": 3.409083786540855e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 51,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.166066187892583e-06,
+          "charge_max_abs_error": 7.8868160074963e-07,
+          "charge_sum": -6.16908073425293e-06,
+          "scaled_neutrality": 4.20047811723014e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 54,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.1513568541078894e-06,
+          "charge_max_abs_error": 7.29484051831264e-07,
+          "charge_sum": -8.07642936706543e-06,
+          "scaled_neutrality": 5.499176535661513e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 57,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.0062246366650284e-06,
+          "charge_max_abs_error": 6.679572058798655e-07,
+          "charge_sum": -9.894371032714844e-06,
+          "scaled_neutrality": 6.736998523792699e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 59,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.092155487501585e-06,
+          "charge_max_abs_error": 6.083525611044749e-07,
+          "charge_sum": -1.3977289199829102e-05,
+          "scaled_neutrality": 9.517025004722103e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 61,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 9.438415223878545e-07,
+          "charge_max_abs_error": 6.083525611044749e-07,
+          "charge_sum": -1.3947486877441406e-05,
+          "scaled_neutrality": 9.49673280642339e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 62,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 9.251200880019565e-07,
+          "charge_max_abs_error": 6.303395650997246e-07,
+          "charge_sum": -2.03549861907959e-05,
+          "scaled_neutrality": 1.3859548100144037e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 63,
+          "online_pass": true,
+          "restart": false,
+          "projected_relative_residual": 7.145474474511654e-07,
+          "charge_max_abs_error": 6.303395650997246e-07,
+          "charge_sum": -1.6748905181884766e-05,
+          "scaled_neutrality": 1.1404196211601498e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        }
+      ],
+      "endpoint_acceptance_proven": true,
+      "independent_endpoint_gates_pass": true,
+      "terminal_interpretation": {
+        "classification": "ONLINE_CANDIDATE_WITH_INDEPENDENT_ENDPOINT_AUDIT",
+        "reference_fp64_online_budget_pass": true,
+        "independent_endpoint_gates_pass": true,
+        "actual_device_gate_evaluated": false,
+        "scope": "FP64 reference residual/neutrality use the same numerical online thresholds; this is a host diagnostic, not native gate replay."
+      },
+      "all_floating_operations_independently_replayed": false
+    },
+    {
+      "case_id": "neumaier-east_then_west",
+      "case": {
+        "case_id": "neumaier-east_then_west",
+        "arm": "neumaier",
+        "mode": "checkpoint_only",
+        "own": "north",
+        "owner_interleave": "east_then_west"
+      },
+      "status": "PASS_SENSITIVITY_HOST_ENDPOINT_LEDGER_AND_CONDITIONAL_REPLAY",
+      "qualified": true,
+      "cpu_only": true,
+      "native_execution": false,
+      "native_prediction": false,
+      "performance_claimed": false,
+      "H_products_independently_replayed": false,
+      "fixed_own_chunk_assumption": "north",
+      "native_schedule_reproduced": false,
+      "watchdog": {
+        "command": [
+          "C:\\Users\\eyupa\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-B",
+          "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\stop_policy_sensitivity_v1\\run_case.py",
+          "--plan-sha256",
+          "2be8a1020ce14e992db0b53785e98fa88ee3b317f82dfaef22e4063771321a33",
+          "--case-id",
+          "neumaier-east_then_west"
+        ],
+        "processes": 1,
+        "limit_seconds": 120.0,
+        "known_terminated": true,
+        "failure": null,
+        "returncode": 0,
+        "cpu_seconds": 1.890625,
+        "wall_seconds": 1.9253139000502415,
+        "passed": true
+      },
+      "watchdog_files": {
+        "intent.json": {
+          "bytes": 479,
+          "sha256": "91bf591c6738a73d906be76158116f99010811ff7d02453045869adac884d52c"
+        },
+        "result.json": {
+          "bytes": 584,
+          "sha256": "f008ce7d966ce64270ed0cc921cc4b526d8a4142c316ce7fe06e6e58da71a308"
+        },
+        "stdout.txt": {
+          "bytes": 3423,
+          "sha256": "dd70d82a60d01ab0fa71455ade2a7bab7fd15e3cd25ec7a5fae087c8b53ed380"
+        },
+        "stderr.txt": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "candidate_status": "ONLINE_CANDIDATE_RETURNED",
+      "scientific_attempts": 1,
+      "actual_reported_counts": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 408,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 193,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "base_inverse_actions": 47,
+        "base_inverse_vector32_multiplications": 47,
+        "sum32_constraint": 47,
+        "division32_constraint": 47,
+        "vector32_multiply_constraint": 47,
+        "vector32_subtract_constraint": 47,
+        "dot32_rho": 47,
+        "sum32_rho": 47,
+        "constrained_inverse_actions": 47,
+        "projection32_search": 47,
+        "sum32_projection_search": 47,
+        "division32_projection_search": 47,
+        "vector32_subtract_projection_search": 47,
+        "H32_krylov": 47,
+        "coefficient_multiplications_krylov": 59204490,
+        "csr_products_krylov": 47,
+        "csr_logical_accumulated_entries_krylov": 59204490,
+        "dot32_pHp": 47,
+        "sum32_pHp": 47,
+        "projection32_operator": 47,
+        "sum32_projection_operator": 47,
+        "division32_projection_operator": 47,
+        "vector32_subtract_projection_operator": 47,
+        "dot32_pPHp": 47,
+        "sum32_pPHp": 47,
+        "division32_alpha": 47,
+        "vector32_multiply_q_update": 47,
+        "vector32_add_q_update": 47,
+        "vector32_multiply_r_update": 47,
+        "vector32_subtract_r_update": 47,
+        "projection32_residual": 47,
+        "sum32_projection_residual": 47,
+        "division32_projection_residual": 47,
+        "vector32_subtract_projection_residual": 47,
+        "completed_updates": 47,
+        "dot32_recursive_norm": 47,
+        "sum32_recursive_norm": 47,
+        "sqrt32_recursive_norm": 47,
+        "division32_recursive_ratio": 47,
+        "division32_beta": 43,
+        "vector32_multiply_p_update": 43,
+        "vector32_add_p_update": 43,
+        "projection32_charge_checkpoint": 8,
+        "sum32_projection_charge_checkpoint": 8,
+        "division32_projection_charge_checkpoint": 8,
+        "vector32_subtract_projection_charge_checkpoint": 8,
+        "H32_checkpoint": 4,
+        "coefficient_multiplications_checkpoint": 5038680,
+        "owner_first_model_calls_requested": 4,
+        "owner_first_model_calls_completed": 4,
+        "owner_first_neumaier_products_checkpoint": 4,
+        "owner_first_neumaier_terms_checkpoint": 5038680,
+        "owner_first_present_partials_checkpoint": 479988,
+        "vector32_add_checkpoint_gradient": 4,
+        "projection32_replacement": 8,
+        "sum32_projection_replacement": 8,
+        "division32_projection_replacement": 8,
+        "vector32_subtract_projection_replacement": 8,
+        "vector32_negate_replacement": 4,
+        "dot32_online_norm": 4,
+        "sum32_online_norm": 4,
+        "sqrt32_online_norm": 4,
+        "division32_online_ratio": 4,
+        "vector32_abs_online_charge": 4,
+        "sum32_online_charge": 4,
+        "sum32_online_abs_charge": 4,
+        "scalar32_abs_online_charge": 4,
+        "division32_online_neutrality": 4,
+        "residual_replacements": 3,
+        "restarts": 3
+      },
+      "source_case_files": {
+        "intent.json": {
+          "bytes": 546,
+          "sha256": "d3557377f7c2ff44d5fe92ce845c7470a60d8a1323860e3d1543d601e1d388e5"
+        },
+        "result.json": {
+          "bytes": 56552,
+          "sha256": "1ee4958902e0db4b1b5e670325e49634afb2e4a21a47b32fd05ac2acb583778e"
+        },
+        "vectors.npz": {
+          "bytes": 5712829,
+          "sha256": "1de1b94b9fc4120e9753d3b86149e0043b8b92b314cd8d980cb2986c484bfc04"
+        }
+      },
+      "model_ledger": {
+        "requested_calls": 4,
+        "completed_calls": 4,
+        "by_purpose": {
+          "checkpoint": 4
+        },
+        "coefficient_terms_per_call": {
+          "north": 654785,
+          "south": 604885
+        },
+        "present_row_blocks_per_completed_call": 119997,
+        "record_order_and_grouping_verified": true,
+        "recorded_counts_verified": true,
+        "complete_successful_path": true,
+        "H_products_independently_replayed": false,
+        "interpretation": "Recorded execution ledger and integer geometry verified; numerical Hp/Hq values are not recomputed."
+      },
+      "endpoint": {
+        "projected_relative_residual": 7.966000958329905e-07,
+        "charge_max_abs_error": 7.583825097912111e-07,
+        "charge_sum": -6.884336471557617e-06,
+        "scaled_neutrality": 4.6874902767868594e-09,
+        "old_absolute_neutrality_pass": false,
+        "offline_joint_pass": true
+      },
+      "replay": {
+        "updates": 47,
+        "checkpoints": 4,
+        "restarts": 3,
+        "total_H": 51,
+        "logical_scalar_reductions": 408,
+        "formula": "8*completed_updates + 4 + 7*checkpoints",
+        "per_purpose_sums": {
+          "projection_initial": 2,
+          "recursive_denominator": 1,
+          "constraint_setup": 1,
+          "constraint": 47,
+          "rho": 47,
+          "projection_search": 47,
+          "pHp": 47,
+          "projection_operator": 47,
+          "pPHp": 47,
+          "projection_residual": 47,
+          "recursive_norm": 47,
+          "projection_charge_checkpoint": 8,
+          "projection_replacement": 8,
+          "online_norm": 4,
+          "online_charge": 4,
+          "online_abs_charge": 4
+        },
+        "vector_scalar_recurrence_replayed": true,
+        "changed_search_and_residual_projections_bitwise_verified": true,
+        "checkpoint_projection_and_online_gate_bits_verified": true,
+        "all_floating_operations_independently_replayed": false,
+        "H_products_independently_replayed": false,
+        "scope": "FP32 vector/scalar replay conditional on saved Hp and Hq; no solver rerun."
+      },
+      "completed_scientific_outcome": true,
+      "full_replay_performed": true,
+      "checkpoints": [
+        {
+          "step": 16,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 0.00445101413991913,
+          "charge_max_abs_error": 0.002059200055072097,
+          "charge_sum": -2.8312206268310547e-06,
+          "scaled_neutrality": 1.927758768517541e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 32,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 4.068035357324083e-05,
+          "charge_max_abs_error": 1.9423029901322053e-05,
+          "charge_sum": -2.6226043701171875e-06,
+          "scaled_neutrality": 1.7857133699564065e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 46,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.0325015753588063e-06,
+          "charge_max_abs_error": 7.583825097912111e-07,
+          "charge_sum": -7.092952728271484e-06,
+          "scaled_neutrality": 4.8295354424715936e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 47,
+          "online_pass": true,
+          "restart": false,
+          "projected_relative_residual": 7.966000958329905e-07,
+          "charge_max_abs_error": 7.583825097912111e-07,
+          "charge_sum": -6.884336471557617e-06,
+          "scaled_neutrality": 4.6874902767868594e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        }
+      ],
+      "endpoint_acceptance_proven": true,
+      "independent_endpoint_gates_pass": true,
+      "terminal_interpretation": {
+        "classification": "ONLINE_CANDIDATE_WITH_INDEPENDENT_ENDPOINT_AUDIT",
+        "reference_fp64_online_budget_pass": true,
+        "independent_endpoint_gates_pass": true,
+        "actual_device_gate_evaluated": false,
+        "scope": "FP64 reference residual/neutrality use the same numerical online thresholds; this is a host diagnostic, not native gate replay."
+      },
+      "all_floating_operations_independently_replayed": false
+    },
+    {
+      "case_id": "neumaier-west_then_east",
+      "case": {
+        "case_id": "neumaier-west_then_east",
+        "arm": "neumaier",
+        "mode": "checkpoint_only",
+        "own": "north",
+        "owner_interleave": "west_then_east"
+      },
+      "status": "PASS_SENSITIVITY_HOST_ENDPOINT_LEDGER_AND_CONDITIONAL_REPLAY",
+      "qualified": true,
+      "cpu_only": true,
+      "native_execution": false,
+      "native_prediction": false,
+      "performance_claimed": false,
+      "H_products_independently_replayed": false,
+      "fixed_own_chunk_assumption": "north",
+      "native_schedule_reproduced": false,
+      "watchdog": {
+        "command": [
+          "C:\\Users\\eyupa\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-B",
+          "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\stop_policy_sensitivity_v1\\run_case.py",
+          "--plan-sha256",
+          "2be8a1020ce14e992db0b53785e98fa88ee3b317f82dfaef22e4063771321a33",
+          "--case-id",
+          "neumaier-west_then_east"
+        ],
+        "processes": 1,
+        "limit_seconds": 120.0,
+        "known_terminated": true,
+        "failure": null,
+        "returncode": 0,
+        "cpu_seconds": 1.90625,
+        "wall_seconds": 1.9702075999812223,
+        "passed": true
+      },
+      "watchdog_files": {
+        "intent.json": {
+          "bytes": 479,
+          "sha256": "3c8aa1119c96187eed5450fb865d1f68d8d0e65f89b8200dbd4b75c910301bce"
+        },
+        "result.json": {
+          "bytes": 583,
+          "sha256": "ac7d62fc53b77c72729be4b46025210e962c674f478927bcdb6c5d15d71daec7"
+        },
+        "stdout.txt": {
+          "bytes": 3423,
+          "sha256": "1221acbd62906e2e6f70bf876ed1e6de89205e17abe48662f1abb6d0903172dc"
+        },
+        "stderr.txt": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "candidate_status": "ONLINE_CANDIDATE_RETURNED",
+      "scientific_attempts": 1,
+      "actual_reported_counts": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 408,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 193,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "base_inverse_actions": 47,
+        "base_inverse_vector32_multiplications": 47,
+        "sum32_constraint": 47,
+        "division32_constraint": 47,
+        "vector32_multiply_constraint": 47,
+        "vector32_subtract_constraint": 47,
+        "dot32_rho": 47,
+        "sum32_rho": 47,
+        "constrained_inverse_actions": 47,
+        "projection32_search": 47,
+        "sum32_projection_search": 47,
+        "division32_projection_search": 47,
+        "vector32_subtract_projection_search": 47,
+        "H32_krylov": 47,
+        "coefficient_multiplications_krylov": 59204490,
+        "csr_products_krylov": 47,
+        "csr_logical_accumulated_entries_krylov": 59204490,
+        "dot32_pHp": 47,
+        "sum32_pHp": 47,
+        "projection32_operator": 47,
+        "sum32_projection_operator": 47,
+        "division32_projection_operator": 47,
+        "vector32_subtract_projection_operator": 47,
+        "dot32_pPHp": 47,
+        "sum32_pPHp": 47,
+        "division32_alpha": 47,
+        "vector32_multiply_q_update": 47,
+        "vector32_add_q_update": 47,
+        "vector32_multiply_r_update": 47,
+        "vector32_subtract_r_update": 47,
+        "projection32_residual": 47,
+        "sum32_projection_residual": 47,
+        "division32_projection_residual": 47,
+        "vector32_subtract_projection_residual": 47,
+        "completed_updates": 47,
+        "dot32_recursive_norm": 47,
+        "sum32_recursive_norm": 47,
+        "sqrt32_recursive_norm": 47,
+        "division32_recursive_ratio": 47,
+        "division32_beta": 43,
+        "vector32_multiply_p_update": 43,
+        "vector32_add_p_update": 43,
+        "projection32_charge_checkpoint": 8,
+        "sum32_projection_charge_checkpoint": 8,
+        "division32_projection_charge_checkpoint": 8,
+        "vector32_subtract_projection_charge_checkpoint": 8,
+        "H32_checkpoint": 4,
+        "coefficient_multiplications_checkpoint": 5038680,
+        "owner_first_model_calls_requested": 4,
+        "owner_first_model_calls_completed": 4,
+        "owner_first_neumaier_products_checkpoint": 4,
+        "owner_first_neumaier_terms_checkpoint": 5038680,
+        "owner_first_present_partials_checkpoint": 479988,
+        "vector32_add_checkpoint_gradient": 4,
+        "projection32_replacement": 8,
+        "sum32_projection_replacement": 8,
+        "division32_projection_replacement": 8,
+        "vector32_subtract_projection_replacement": 8,
+        "vector32_negate_replacement": 4,
+        "dot32_online_norm": 4,
+        "sum32_online_norm": 4,
+        "sqrt32_online_norm": 4,
+        "division32_online_ratio": 4,
+        "vector32_abs_online_charge": 4,
+        "sum32_online_charge": 4,
+        "sum32_online_abs_charge": 4,
+        "scalar32_abs_online_charge": 4,
+        "division32_online_neutrality": 4,
+        "residual_replacements": 3,
+        "restarts": 3
+      },
+      "source_case_files": {
+        "intent.json": {
+          "bytes": 546,
+          "sha256": "16dbe11fa43a36257b4a2769f22d0a0679a77fbd635f74967aa4f2727f9d32fe"
+        },
+        "result.json": {
+          "bytes": 56552,
+          "sha256": "e46b6539b34c936d4ba8b701bfb75b50e44a9374b19d9a6be8c1323958b76a25"
+        },
+        "vectors.npz": {
+          "bytes": 5712829,
+          "sha256": "1de1b94b9fc4120e9753d3b86149e0043b8b92b314cd8d980cb2986c484bfc04"
+        }
+      },
+      "model_ledger": {
+        "requested_calls": 4,
+        "completed_calls": 4,
+        "by_purpose": {
+          "checkpoint": 4
+        },
+        "coefficient_terms_per_call": {
+          "north": 654785,
+          "south": 604885
+        },
+        "present_row_blocks_per_completed_call": 119997,
+        "record_order_and_grouping_verified": true,
+        "recorded_counts_verified": true,
+        "complete_successful_path": true,
+        "H_products_independently_replayed": false,
+        "interpretation": "Recorded execution ledger and integer geometry verified; numerical Hp/Hq values are not recomputed."
+      },
+      "endpoint": {
+        "projected_relative_residual": 7.966000958329905e-07,
+        "charge_max_abs_error": 7.583825097912111e-07,
+        "charge_sum": -6.884336471557617e-06,
+        "scaled_neutrality": 4.6874902767868594e-09,
+        "old_absolute_neutrality_pass": false,
+        "offline_joint_pass": true
+      },
+      "replay": {
+        "updates": 47,
+        "checkpoints": 4,
+        "restarts": 3,
+        "total_H": 51,
+        "logical_scalar_reductions": 408,
+        "formula": "8*completed_updates + 4 + 7*checkpoints",
+        "per_purpose_sums": {
+          "projection_initial": 2,
+          "recursive_denominator": 1,
+          "constraint_setup": 1,
+          "constraint": 47,
+          "rho": 47,
+          "projection_search": 47,
+          "pHp": 47,
+          "projection_operator": 47,
+          "pPHp": 47,
+          "projection_residual": 47,
+          "recursive_norm": 47,
+          "projection_charge_checkpoint": 8,
+          "projection_replacement": 8,
+          "online_norm": 4,
+          "online_charge": 4,
+          "online_abs_charge": 4
+        },
+        "vector_scalar_recurrence_replayed": true,
+        "changed_search_and_residual_projections_bitwise_verified": true,
+        "checkpoint_projection_and_online_gate_bits_verified": true,
+        "all_floating_operations_independently_replayed": false,
+        "H_products_independently_replayed": false,
+        "scope": "FP32 vector/scalar replay conditional on saved Hp and Hq; no solver rerun."
+      },
+      "completed_scientific_outcome": true,
+      "full_replay_performed": true,
+      "checkpoints": [
+        {
+          "step": 16,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 0.00445101413991913,
+          "charge_max_abs_error": 0.002059200055072097,
+          "charge_sum": -2.8312206268310547e-06,
+          "scaled_neutrality": 1.927758768517541e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 32,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 4.068035357324083e-05,
+          "charge_max_abs_error": 1.9423029901322053e-05,
+          "charge_sum": -2.6226043701171875e-06,
+          "scaled_neutrality": 1.7857133699564065e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 46,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.0325015753588063e-06,
+          "charge_max_abs_error": 7.583825097912111e-07,
+          "charge_sum": -7.092952728271484e-06,
+          "scaled_neutrality": 4.8295354424715936e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 47,
+          "online_pass": true,
+          "restart": false,
+          "projected_relative_residual": 7.966000958329905e-07,
+          "charge_max_abs_error": 7.583825097912111e-07,
+          "charge_sum": -6.884336471557617e-06,
+          "scaled_neutrality": 4.6874902767868594e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        }
+      ],
+      "endpoint_acceptance_proven": true,
+      "independent_endpoint_gates_pass": true,
+      "terminal_interpretation": {
+        "classification": "ONLINE_CANDIDATE_WITH_INDEPENDENT_ENDPOINT_AUDIT",
+        "reference_fp64_online_budget_pass": true,
+        "independent_endpoint_gates_pass": true,
+        "actual_device_gate_evaluated": false,
+        "scope": "FP64 reference residual/neutrality use the same numerical online thresholds; this is a host diagnostic, not native gate replay."
+      },
+      "all_floating_operations_independently_replayed": false
+    }
+  ],
+  "no_case_omitted": true,
+  "audited_outcome_count": 4,
+  "audited_case_ids": [
+    "naive-east_then_west",
+    "naive-west_then_east",
+    "neumaier-east_then_west",
+    "neumaier-west_then_east"
+  ],
+  "cap_outcomes_are_scientific_results_not_infrastructure_failures": true,
+  "cpu_only": true,
+  "native_execution": false,
+  "native_prediction": false,
+  "performance_claimed": false,
+  "H_products_independently_replayed": false,
+  "count_to_native_SUM_phases_claimed": false,
+  "fixed_own_chunk_assumption": "north",
+  "native_schedule_reproduced": false,
+  "scope": "Matched saved-output host checkpoint controls, fixed own=north and two owner-first train-preserving interleaves. Recurrence replay is conditional on saved Hp/Hq; no H model or solver rerun.",
+  "compensation_necessity_assumed": false,
+  "plan": {
+    "bytes": 7954,
+    "sha256": "2be8a1020ce14e992db0b53785e98fa88ee3b317f82dfaef22e4063771321a33"
+  },
+  "auditor": {
+    "bytes": 3360,
+    "sha256": "8e97efadc96fa95c86bae2952be8a522857394b930b906eabe9787351e194662"
+  },
+  "preserved_audit_helper": {
+    "bytes": 16253,
+    "sha256": "d26f2541c4a6cbc3a3fbfddb0ad6d0ac301680de4d009ad42092be2ab91c8c3a"
+  },
+  "recurrence_auditor": {
+    "bytes": 17799,
+    "sha256": "52a27909518b42af8cc36d1e175ef4c5976c6b198f4ba5a3def82756ded40484"
+  },
+  "kkt_relative_residual": 2.3309544755895975e-15,
+  "terminal_adaptation_sha256": "afccd278fd3bb792a54baeb69b6b2bb14209b25e88e6ab7cc372b603b32fe761",
+  "reference": {
+    "bytes": 158821,
+    "sha256": "c4982c3643fa4061200017bdbf6db91b1015471e859d7a692711acef0fcba8e9"
+  },
+  "reference_audit": {
+    "bytes": 3145,
+    "sha256": "8b5fa6e2f5edfaf978629ac9f2a427ce9aec45a7f8b7d73a9af29c6203178ad6"
+  },
+  "geometry_census": {
+    "coefficient_terms": {
+      "north": 654785,
+      "south": 604885
+    },
+    "present_row_blocks": 119997
+  },
+  "elapsed_seconds_operational": 0.5780000000377186,
+  "stop_policy_sensitivity": true,
+  "online_eta": 1e-06,
+  "parent_online_eta": 5e-07,
+  "offline_eta": 1e-06,
+  "offline_charge_max": 1e-06,
+  "neutrality": 5.960464477539063e-08,
+  "original_online_policy_qualified": false,
+  "old_traces_reused_as_counterfactual": false,
+  "sensitivity_auditor": {
+    "bytes": 3360,
+    "sha256": "8e97efadc96fa95c86bae2952be8a522857394b930b906eabe9787351e194662"
+  },
+  "preserved_owner_first_auditor_sha256": "c4f23866ccdf3a02f1a1ca87f23082693d7e9b06ff73c13a76bde97d4cfa0137",
+  "adaptation_sha256": "89ae3c251e37767cd93439f726fa9b8e392fc238b8cbd6ddc52ca503a945dafd"
+}

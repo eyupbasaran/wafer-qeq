@@ -1,0 +1,1764 @@
+#Requires -Version 5.1
+
+[CmdletBinding()]
+param(
+    [ValidateSet('Materialize', 'Audit', 'Launch', 'HarnessDefinitions')]
+    [string] $Mode = 'Materialize'
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+# Q7 attempt-009 one-connection materializer v1. Materialize and Audit never
+# start ssh. Only an explicit Launch can perform the one frozen connection.
+$TemplateName = 'q7-attempt009-one-connection-driver-v1.template.sh'
+$PackageTarName = 'wafer-qeq-m4-q7-package-4082134d8c6b-attempt-009.tar'
+$KnownHostsName = 'q7-attempt009-known-hosts-v1'
+$OutputName = 'q7-attempt009-one-connection-driver-v1.materialized-v1.sh'
+$RetrievedOutputName = 'm4_sparse_multicast_run002_preactivation_v7.attempt-009.retrieved-v1.json'
+
+$TemplatePath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $TemplateName))
+$PackageTarPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $PackageTarName))
+$KnownHostsPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $KnownHostsName))
+$OutputPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $OutputName))
+$RetrievedOutputPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $RetrievedOutputName))
+
+$TemplateBytesExpected = 143683L
+$TemplateSha256Expected = '7f906fd5b8687e4d8bcbdd20a83ae88d80e183092c08ba5251150b4a1d002eaf'
+$PackageTarBytesExpected = 563200L
+$PackageTarSha256Expected = '25984467bcca875939f2d7aa9784b14b5ffbe987aba7f0a850eacfaa8286b46a'
+$KnownHostsBytesExpected = 95L
+$KnownHostsSha256Expected = '54a143596ae5edb071e560ae007781fe9618273be6a7c893f8159adb5412cebd'
+$MaterializedBytesExpected = 904458L
+$MaterializedSha256Expected = 'a7778fd0a104cdb918a6f48703f788982bc06eacec116bb7981496cffcbdedf6'
+
+$PackageMarker = '__Q7_G12_ATTEMPT009_PACKAGE_TAR_PAYLOAD__'
+$PackageDelimiter = '__Q7_G12_ATTEMPT009_PACKAGE_TAR_BASE64__'
+$PackagePayloadStartAnchor = "--keep-old-files --no-same-owner`n"
+$DiagnosticFrameBegin = 'ATTEMPT009_DIAGNOSTIC_BEGIN'
+$DiagnosticFrameEnd = 'ATTEMPT009_DIAGNOSTIC_END'
+$CompletionFrameBegin = 'ATTEMPT009_DIAGNOSTIC_BRACKET_COMPLETE_BEGIN'
+$CompletionFrameEnd = 'ATTEMPT009_DIAGNOSTIC_BRACKET_COMPLETE_END'
+$FrameBegin = 'ATTEMPT009_Q7_PAYLOAD_BEGIN'
+$FrameEnd = 'ATTEMPT009_Q7_PAYLOAD_END'
+$SuccessMarker = 'ATTEMPT009_QUALIFICATION_COMPLETE'
+$ExpectedGovernance = '4082134d8c6b6a0137ae0dfb898d2bf026eb7d5e'
+$ExpectedGovernanceTree = 'b5205b43444c042836e550c5dd0378aaaa954ea5'
+$ExpectedBundlePath = '/home/ubuntu/wafer-qeq-m4-g12-4082134d8c6b.bundle'
+$ExpectedPrior007Scratch = '/home/ubuntu/wafer-qeq-m4-g10-9c920868-q4-attempt-007-scratch'
+$ExpectedPrior008Package = '/home/ubuntu/wafer-qeq-m4-q7-package-4082134d8c6b-attempt-008'
+$ExpectedPackagePath = '/home/ubuntu/wafer-qeq-m4-q7-package-4082134d8c6b-attempt-009'
+$ExpectedRoot = '/home/ubuntu/wafer-qeq-m4-g12-4082134d8c6b-q7-attempt-009'
+$ExpectedScratch = $ExpectedRoot + '-scratch'
+$ExpectedEvidence = $ExpectedRoot + '/results/m4-run002-q7-preactivation-4082134d8c6b-attempt-009'
+$ExpectedHostEvidencePath = 'results/m4-run002-q7-preactivation-4082134d8c6b-attempt-009/records/host-machine-identity.json'
+$ExpectedControlPath = '/home/ubuntu/waferqeq-q7-unbound-control-4082134d8c6b-attempt-009.txt'
+$ExpectedPrior008Root = '/home/ubuntu/wafer-qeq-m4-g12-4082134d8c6b-q7-attempt-008'
+$ExpectedPrior008Scratch = $ExpectedPrior008Root + '-scratch'
+$ExpectedPrior008Evidence = $ExpectedPrior008Root + '/results/m4-run002-q7-preactivation-4082134d8c6b-attempt-008'
+$ExpectedPrior008Control = '/home/ubuntu/waferqeq-q7-unbound-control-4082134d8c6b-attempt-008.txt'
+$ExpectedPrior008Q7 = $ExpectedPrior008Root + '/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v7.json'
+$ExpectedRun002Claim = '/home/ubuntu/.waferqeq-m4-v2-run-002.claim'
+$ExpectedClaimBoundary = 'Compiler-free qualification of repaired run-002 governance only; no CSL compile, simulator/runtime execution, timing, chemistry outcome, performance result, or physical WSE-3 observation.'
+$Utf8Strict = New-Object Text.UTF8Encoding($false, $true)
+
+$SshPath = 'C:\Windows\System32\OpenSSH\ssh.exe'
+$IdentityPath = 'C:\Users\eyupa\Desktop\crbrs.pem'
+$RemoteTarget = 'ubuntu@16.171.34.189'
+$RemoteCommand = '/usr/bin/env -i HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu PATH=/usr/bin:/bin /usr/bin/bash --noprofile --norc -s'
+$KnownHostsSshPath = $KnownHostsPath.Replace('\', '/')
+$SshArguments = @(
+    '-F', 'NUL',
+    '-T',
+    '-i', $IdentityPath,
+    '-o', 'IdentitiesOnly=yes',
+    '-o', 'IdentityAgent=none',
+    '-o', 'BatchMode=yes',
+    '-o', 'PasswordAuthentication=no',
+    '-o', 'KbdInteractiveAuthentication=no',
+    '-o', 'PreferredAuthentications=publickey',
+    '-o', 'NumberOfPasswordPrompts=0',
+    '-o', 'ConnectionAttempts=1',
+    '-o', ('UserKnownHostsFile="' + $KnownHostsSshPath + '"'),
+    '-o', 'GlobalKnownHostsFile=NUL',
+    '-o', 'StrictHostKeyChecking=yes',
+    '-o', 'HostKeyAlgorithms=ssh-ed25519',
+    '-o', 'HostKeyAlias=16.171.34.189',
+    '-o', 'CheckHostIP=yes',
+    '-o', 'CanonicalizeHostname=no',
+    '-o', 'UpdateHostKeys=no',
+    '-o', 'VerifyHostKeyDNS=no',
+    '-o', 'ProxyCommand=none',
+    '-o', 'ProxyJump=none',
+    '-o', 'ProxyUseFdpass=no',
+    '-o', 'ControlMaster=no',
+    '-o', 'ControlPath=none',
+    '-o', 'ControlPersist=no',
+    '-o', 'ClearAllForwardings=yes',
+    '-o', 'ExitOnForwardFailure=yes',
+    '-o', 'GatewayPorts=no',
+    '-o', 'ForwardAgent=no',
+    '-o', 'ForwardX11=no',
+    '-o', 'ForwardX11Trusted=no',
+    '-o', 'Tunnel=no',
+    '-o', 'PermitLocalCommand=no',
+    '-o', 'KnownHostsCommand=none',
+    '-o', 'EscapeChar=none',
+    '-o', 'RequestTTY=no',
+    '-o', 'LogLevel=ERROR',
+    $RemoteTarget,
+    $RemoteCommand
+)
+
+function Stop-Materializer {
+    param([Parameter(Mandatory = $true)][string] $Message)
+    throw "ATTEMPT009_MATERIALIZER_ERROR: $Message"
+}
+
+function Get-Sha256Hex {
+    param([Parameter(Mandatory = $true)][byte[]] $Bytes)
+    $sha256 = [Security.Cryptography.SHA256]::Create()
+    try {
+        return ([BitConverter]::ToString($sha256.ComputeHash($Bytes))).Replace('-', '').ToLowerInvariant()
+    }
+    finally {
+        $sha256.Dispose()
+    }
+}
+
+function Assert-FrozenIdentityContract {
+    param(
+        [Parameter(Mandatory = $true)][string] $Label,
+        [Parameter(Mandatory = $true)][long] $ExpectedBytes,
+        [Parameter(Mandatory = $true)][string] $ExpectedSha256
+    )
+    if ($ExpectedBytes -le 0) {
+        Stop-Materializer "$Label byte identity is not frozen"
+    }
+    if ($ExpectedSha256 -cnotmatch '^[0-9a-f]{64}$') {
+        Stop-Materializer "$Label SHA-256 identity is not frozen"
+    }
+}
+
+function Assert-RegularNonReparseFile {
+    param([Parameter(Mandatory = $true)][string] $LiteralPath)
+    if (-not [IO.File]::Exists($LiteralPath)) {
+        Stop-Materializer "required file is absent: $LiteralPath"
+    }
+    $attributes = [IO.File]::GetAttributes($LiteralPath)
+    if (($attributes -band [IO.FileAttributes]::Directory) -ne 0) {
+        Stop-Materializer "required file is a directory: $LiteralPath"
+    }
+    if (($attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+        Stop-Materializer "required file is a reparse point: $LiteralPath"
+    }
+}
+
+function Test-AnyPathEntry {
+    param([Parameter(Mandatory = $true)][string] $LiteralPath)
+    if ([IO.File]::Exists($LiteralPath) -or [IO.Directory]::Exists($LiteralPath)) {
+        return $true
+    }
+    return [bool] (Get-Item -Force -LiteralPath $LiteralPath -ErrorAction SilentlyContinue)
+}
+
+function Assert-ReadOnlyFile {
+    param([Parameter(Mandatory = $true)][string] $LiteralPath)
+    Assert-RegularNonReparseFile $LiteralPath
+    $attributes = [IO.File]::GetAttributes($LiteralPath)
+    if (($attributes -band [IO.FileAttributes]::ReadOnly) -eq 0) {
+        Stop-Materializer "required file is not read-only: $LiteralPath"
+    }
+}
+
+function Read-AuthenticatedFile {
+    param(
+        [Parameter(Mandatory = $true)][string] $LiteralPath,
+        [Parameter(Mandatory = $true)][long] $ExpectedBytes,
+        [Parameter(Mandatory = $true)][string] $ExpectedSha256
+    )
+    Assert-RegularNonReparseFile $LiteralPath
+    $bytes = [IO.File]::ReadAllBytes($LiteralPath)
+    if ($bytes.LongLength -ne $ExpectedBytes) {
+        Stop-Materializer "wrong byte length for ${LiteralPath}: expected $ExpectedBytes, observed $($bytes.LongLength)"
+    }
+    $observedSha256 = Get-Sha256Hex $bytes
+    if ($observedSha256 -cne $ExpectedSha256) {
+        Stop-Materializer "wrong SHA-256 for ${LiteralPath}: expected $ExpectedSha256, observed $observedSha256"
+    }
+    return ,$bytes
+}
+
+function Assert-TextExactlyOnce {
+    param(
+        [Parameter(Mandatory = $true)][string] $Text,
+        [Parameter(Mandatory = $true)][string] $Needle,
+        [Parameter(Mandatory = $true)][string] $Label
+    )
+    $first = $Text.IndexOf($Needle, [StringComparison]::Ordinal)
+    $last = $Text.LastIndexOf($Needle, [StringComparison]::Ordinal)
+    if ($first -lt 0 -or $first -ne $last) {
+        Stop-Materializer "$Label must occur exactly once"
+    }
+}
+
+function ConvertTo-GnuBase64Payload {
+    param([Parameter(Mandatory = $true)][byte[]] $Bytes)
+
+    $flat = [Convert]::ToBase64String($Bytes)
+    $builder = New-Object Text.StringBuilder
+    for ($offset = 0; $offset -lt $flat.Length; $offset += 76) {
+        if ($offset -gt 0) {
+            [void] $builder.Append("`n")
+        }
+        $count = [Math]::Min(76, $flat.Length - $offset)
+        [void] $builder.Append($flat, $offset, $count)
+    }
+    return $builder.ToString()
+}
+
+function Assert-ByteArraysEqual {
+    param(
+        [Parameter(Mandatory = $true)][byte[]] $Expected,
+        [Parameter(Mandatory = $true)][byte[]] $Observed,
+        [Parameter(Mandatory = $true)][string] $Label
+    )
+    if ($Expected.LongLength -ne $Observed.LongLength) {
+        Stop-Materializer "$Label length differs: expected $($Expected.LongLength), observed $($Observed.LongLength)"
+    }
+    for ($index = 0L; $index -lt $Expected.LongLength; $index++) {
+        if ($Expected[$index] -ne $Observed[$index]) {
+            Stop-Materializer "$Label differs at byte offset $index"
+        }
+    }
+}
+
+function Get-ReverseDecodedHeredoc {
+    param(
+        [Parameter(Mandatory = $true)][string] $MaterializedText,
+        [Parameter(Mandatory = $true)][string] $Delimiter,
+        [Parameter(Mandatory = $true)][string] $PayloadStartAnchor,
+        [Parameter(Mandatory = $true)][byte[]] $ExpectedBytes,
+        [Parameter(Mandatory = $true)][string] $Label
+    )
+
+    $openingToken = "<<'$Delimiter'"
+    $closingToken = "`n$Delimiter`n"
+    Assert-TextExactlyOnce $MaterializedText $openingToken "$Label heredoc opening"
+    Assert-TextExactlyOnce $MaterializedText $closingToken "$Label heredoc closing"
+    Assert-TextExactlyOnce $MaterializedText $PayloadStartAnchor "$Label payload-start anchor"
+    $openingOffset = $MaterializedText.IndexOf($openingToken, [StringComparison]::Ordinal)
+    $anchorOffset = $MaterializedText.IndexOf($PayloadStartAnchor, [StringComparison]::Ordinal)
+    $payloadOffset = $anchorOffset + $PayloadStartAnchor.Length
+    $closingOffset = $MaterializedText.IndexOf($closingToken, $payloadOffset, [StringComparison]::Ordinal)
+    if ($anchorOffset -lt $openingOffset -or $payloadOffset -le 0 -or $closingOffset -lt $payloadOffset) {
+        Stop-Materializer "$Label heredoc boundaries are invalid"
+    }
+    $encoded = $MaterializedText.Substring($payloadOffset, $closingOffset - $payloadOffset)
+    if ($encoded.Length -eq 0 -or $encoded.Contains("`r") -or $encoded.Contains("`0")) {
+        Stop-Materializer "$Label base64 payload is empty or non-canonical"
+    }
+    try {
+        $decoded = [Convert]::FromBase64String($encoded.Replace("`n", [String]::Empty))
+    }
+    catch {
+        Stop-Materializer "$Label base64 payload cannot be decoded: $($_.Exception.Message)"
+    }
+    $canonical = ConvertTo-GnuBase64Payload $decoded
+    if ($encoded -cne $canonical) {
+        Stop-Materializer "$Label base64 payload is not canonical 76-column GNU form"
+    }
+    Assert-ByteArraysEqual $ExpectedBytes $decoded "$Label reverse-decoded payload"
+    return ,$decoded
+}
+
+function Get-MaterializedBytes {
+    Assert-FrozenIdentityContract 'template' $TemplateBytesExpected $TemplateSha256Expected
+    Assert-FrozenIdentityContract 'package tar' $PackageTarBytesExpected $PackageTarSha256Expected
+    Assert-FrozenIdentityContract 'known-hosts' $KnownHostsBytesExpected $KnownHostsSha256Expected
+    Assert-FrozenIdentityContract 'materialized script' $MaterializedBytesExpected $MaterializedSha256Expected
+    $templateBytes = Read-AuthenticatedFile $TemplatePath $TemplateBytesExpected $TemplateSha256Expected
+    $packageTarBytes = Read-AuthenticatedFile $PackageTarPath $PackageTarBytesExpected $PackageTarSha256Expected
+    [void] (Read-AuthenticatedFile $KnownHostsPath $KnownHostsBytesExpected $KnownHostsSha256Expected)
+    Assert-ReadOnlyFile $TemplatePath
+    Assert-ReadOnlyFile $PackageTarPath
+    Assert-ReadOnlyFile $KnownHostsPath
+
+    $templateText = $Utf8Strict.GetString($templateBytes)
+    if ($templateText.Contains("`0") -or $templateText.Contains("`r")) {
+        Stop-Materializer 'template is not NUL-free, LF-only UTF-8'
+    }
+    if (-not $templateText.EndsWith("`n", [StringComparison]::Ordinal)) {
+        Stop-Materializer 'template lacks its final LF'
+    }
+    Assert-TextExactlyOnce $templateText $PackageMarker 'package payload marker'
+
+    $materializedText = $templateText.Replace(
+        $PackageMarker,
+        (ConvertTo-GnuBase64Payload $packageTarBytes)
+    )
+    if ($materializedText.Contains($PackageMarker)) {
+        Stop-Materializer 'a payload marker survived materialization'
+    }
+    if ($materializedText.Contains("`0") -or $materializedText.Contains("`r")) {
+        Stop-Materializer 'materialized script is not NUL-free, LF-only UTF-8'
+    }
+    if (-not $materializedText.EndsWith("`n", [StringComparison]::Ordinal)) {
+        Stop-Materializer 'materialized script lacks its final LF'
+    }
+
+    [void] (Get-ReverseDecodedHeredoc $materializedText $PackageDelimiter $PackagePayloadStartAnchor $packageTarBytes 'package')
+
+    $materializedBytes = $Utf8Strict.GetBytes($materializedText)
+    if ($materializedBytes.LongLength -ne $MaterializedBytesExpected) {
+        Stop-Materializer "canonical materialized length differs: expected $MaterializedBytesExpected, observed $($materializedBytes.LongLength)"
+    }
+    $materializedSha256 = Get-Sha256Hex $materializedBytes
+    if ($materializedSha256 -cne $MaterializedSha256Expected) {
+        Stop-Materializer "canonical materialized SHA-256 differs: expected $MaterializedSha256Expected, observed $materializedSha256"
+    }
+    return ,$materializedBytes
+}
+
+function Assert-MaterializedFile {
+    param([Parameter(Mandatory = $true)][byte[]] $ExpectedBytes)
+    Assert-ReadOnlyFile $OutputPath
+    $observedBytes = [IO.File]::ReadAllBytes($OutputPath)
+    Assert-ByteArraysEqual $ExpectedBytes $observedBytes 'materialized script'
+    $observedSha256 = Get-Sha256Hex $observedBytes
+    if ($observedSha256 -cne $MaterializedSha256Expected) {
+        Stop-Materializer "materialized script SHA-256 differs: expected $MaterializedSha256Expected, observed $observedSha256"
+    }
+    return [PSCustomObject]@{
+        Path = $OutputPath
+        Bytes = $observedBytes.LongLength
+        Sha256 = $observedSha256
+        ReadOnly = $true
+    }
+}
+
+function ConvertTo-WindowsCommandLineArgument {
+    param([Parameter(Mandatory = $true)][string] $Argument)
+    if ($Argument.Length -gt 0 -and $Argument -notmatch '[\s"]') {
+        return $Argument
+    }
+    $builder = New-Object Text.StringBuilder
+    [void] $builder.Append('"')
+    $backslashes = 0
+    foreach ($character in $Argument.ToCharArray()) {
+        if ($character -eq '\') {
+            $backslashes++
+            continue
+        }
+        if ($character -eq '"') {
+            [void] $builder.Append(('\' * (($backslashes * 2) + 1)))
+            [void] $builder.Append('"')
+            $backslashes = 0
+            continue
+        }
+        if ($backslashes -gt 0) {
+            [void] $builder.Append(('\' * $backslashes))
+            $backslashes = 0
+        }
+        [void] $builder.Append($character)
+    }
+    if ($backslashes -gt 0) {
+        [void] $builder.Append(('\' * ($backslashes * 2)))
+    }
+    [void] $builder.Append('"')
+    return $builder.ToString()
+}
+
+function Show-FrozenIdentityAndArgv {
+    param([Parameter(Mandatory = $true)] $Identity)
+    $argvJson = ConvertTo-Json -Compress -InputObject ([object[]](@($SshPath) + $SshArguments))
+    Write-Output "MATERIALIZED_PATH=$($Identity.Path)"
+    Write-Output "MATERIALIZED_BYTES=$($Identity.Bytes)"
+    Write-Output "MATERIALIZED_SHA256=$($Identity.Sha256)"
+    Write-Output "MATERIALIZED_READONLY=$($Identity.ReadOnly.ToString().ToLowerInvariant())"
+    Write-Output "SSH_ARGV_JSON=$argvJson"
+    Write-Output 'SSH_STDIN=exact materialized file bytes'
+}
+
+function Assert-ExactKeySet {
+    param(
+        [Parameter(Mandatory = $true)][Collections.IDictionary] $Value,
+        [Parameter(Mandatory = $true)][string[]] $Expected,
+        [Parameter(Mandatory = $true)][string] $Label
+    )
+    $observed = [string[]] @($Value.Keys | ForEach-Object { [string] $_ })
+    $observedSorted = [string[]] $observed.Clone()
+    $expectedSorted = [string[]] $Expected.Clone()
+    [Array]::Sort($observedSorted, [StringComparer]::Ordinal)
+    [Array]::Sort($expectedSorted, [StringComparer]::Ordinal)
+    if ($observedSorted.Length -ne $expectedSorted.Length) {
+        Stop-Materializer "$Label key count differs"
+    }
+    for ($index = 0; $index -lt $expectedSorted.Length; $index++) {
+        if ($observedSorted[$index] -cne $expectedSorted[$index]) {
+            Stop-Materializer "$Label key set differs"
+        }
+    }
+}
+
+function Assert-CanonicalJsonTree {
+    param(
+        [AllowNull()] $Value,
+        [Parameter(Mandatory = $true)][string] $Label
+    )
+    if ($Value -is [Collections.IDictionary]) {
+        $keys = [string[]] @($Value.Keys | ForEach-Object { [string] $_ })
+        $sorted = [string[]] $keys.Clone()
+        [Array]::Sort($sorted, [StringComparer]::Ordinal)
+        if ($keys.Length -ne $sorted.Length) {
+            Stop-Materializer "$Label object key cardinality differs"
+        }
+        for ($index = 0; $index -lt $keys.Length; $index++) {
+            if ($keys[$index] -cne $sorted[$index]) {
+                Stop-Materializer "$Label object keys are not in ordinal order"
+            }
+            Assert-CanonicalJsonTree $Value[$keys[$index]] "$Label.$($keys[$index])"
+        }
+        return
+    }
+    if ($Value -is [Collections.IEnumerable] -and $Value -isnot [string]) {
+        $index = 0
+        foreach ($item in $Value) {
+            Assert-CanonicalJsonTree $item "$Label[$index]"
+            $index++
+        }
+        return
+    }
+    if ($Value -is [double]) {
+        if ([double]::IsNaN($Value) -or [double]::IsInfinity($Value)) {
+            Stop-Materializer "$Label contains a non-finite double"
+        }
+    }
+    if ($Value -is [single]) {
+        if ([single]::IsNaN($Value) -or [single]::IsInfinity($Value)) {
+            Stop-Materializer "$Label contains a non-finite single"
+        }
+    }
+}
+
+function ConvertFrom-CanonicalAsciiJsonPayload {
+    param(
+        [Parameter(Mandatory = $true)][byte[]] $Bytes,
+        [Parameter(Mandatory = $true)][long] $MaximumBytes,
+        [Parameter(Mandatory = $true)][string] $Label
+    )
+    if ($Bytes.LongLength -lt 1 -or $Bytes.LongLength -gt $MaximumBytes) {
+        Stop-Materializer "$Label byte length is outside the frozen safe bound"
+    }
+    $lfCount = 0
+    foreach ($value in $Bytes) {
+        if ($value -eq 0 -or $value -eq 13 -or $value -gt 127) {
+            Stop-Materializer "$Label is not NUL-free, CR-free canonical ASCII"
+        }
+        if ($value -eq 10) {
+            $lfCount++
+        }
+    }
+    if ($Bytes[$Bytes.Length - 1] -ne 10 -or $lfCount -ne 1) {
+        Stop-Materializer "$Label is not compact JSON plus exactly one final LF"
+    }
+    try {
+        $text = $Utf8Strict.GetString($Bytes)
+    }
+    catch {
+        Stop-Materializer "$Label is not strict UTF-8: $($_.Exception.Message)"
+    }
+    try {
+        Add-Type -AssemblyName System.Web.Extensions
+        $serializer = New-Object Web.Script.Serialization.JavaScriptSerializer
+        $serializer.MaxJsonLength = [int] $MaximumBytes
+        $serializer.RecursionLimit = 256
+        $record = $serializer.DeserializeObject($text)
+    }
+    catch {
+        Stop-Materializer "$Label JSON parse failed: $($_.Exception.Message)"
+    }
+    if ($record -isnot [Collections.IDictionary]) {
+        Stop-Materializer "$Label top level is not an object"
+    }
+    Assert-CanonicalJsonTree $record $Label
+    try {
+        $rendered = $serializer.Serialize($record)
+    }
+    catch {
+        Stop-Materializer "$Label JSON re-render failed: $($_.Exception.Message)"
+    }
+    $rendered = $rendered.Replace('\u003e', '>').Replace('\u003c', '<')
+    $rendered = $rendered.Replace('\u0026', '&')
+    $rendered = $rendered.Replace('\u0027', [string][char] 39)
+    if (($rendered + [string][char] 10) -cne $text) {
+        Stop-Materializer "$Label is not exact canonical sorted JSON plus LF"
+    }
+    return $record
+}
+
+function Get-CanonicalJsonBytes {
+    param(
+        [Parameter(Mandatory = $true)] $Value,
+        [Parameter(Mandatory = $true)][bool] $AppendLf
+    )
+    Add-Type -AssemblyName System.Web.Extensions
+    $serializer = New-Object Web.Script.Serialization.JavaScriptSerializer
+    $serializer.MaxJsonLength = 8000000
+    $serializer.RecursionLimit = 256
+    $rendered = $serializer.Serialize($Value)
+    $rendered = $rendered.Replace('\u003e', '>').Replace('\u003c', '<')
+    $rendered = $rendered.Replace('\u0026', '&')
+    $rendered = $rendered.Replace('\u0027', [string][char] 39)
+    if ($AppendLf) {
+        $rendered += [string][char] 10
+    }
+    return ,$Utf8Strict.GetBytes($rendered)
+}
+
+function Assert-IntegerValue {
+    param(
+        [Parameter(Mandatory = $true)] $Value,
+        [Parameter(Mandatory = $true)][long] $Minimum,
+        [Parameter(Mandatory = $true)][long] $Maximum,
+        [Parameter(Mandatory = $true)][string] $Label
+    )
+    if (
+        $Value -is [bool] -or
+        ($Value -isnot [int] -and $Value -isnot [long]) -or
+        [long] $Value -lt $Minimum -or
+        [long] $Value -gt $Maximum
+    ) {
+        Stop-Materializer "$Label is not an integer in the frozen range"
+    }
+}
+
+function Assert-TypedBoolean {
+    param(
+        [Parameter(Mandatory = $true)] $Value,
+        [Parameter(Mandatory = $true)][bool] $Expected,
+        [Parameter(Mandatory = $true)][string] $Label
+    )
+    if ($Value -isnot [bool] -or $Value -ne $Expected) {
+        Stop-Materializer "$Label is not typed $($Expected.ToString().ToLowerInvariant())"
+    }
+}
+
+function Assert-LowerSha256 {
+    param(
+        [Parameter(Mandatory = $true)] $Value,
+        [Parameter(Mandatory = $true)][string] $Label
+    )
+    if ($Value -isnot [string] -or $Value -cnotmatch '^[0-9a-f]{64}$') {
+        Stop-Materializer "$Label is not a lowercase SHA-256"
+    }
+}
+
+function Assert-ExactString {
+    param(
+        [Parameter(Mandatory = $true)] $Value,
+        [Parameter(Mandatory = $true)][string] $Expected,
+        [Parameter(Mandatory = $true)][string] $Label
+    )
+    if ($Value -isnot [string] -or $Value -cne $Expected) {
+        Stop-Materializer "$Label is not the exact frozen string"
+    }
+}
+
+function ConvertFrom-CanonicalFramePayload {
+    param(
+        [Parameter(Mandatory = $true)][string] $BytesLine,
+        [Parameter(Mandatory = $true)][string] $Sha256Line,
+        [Parameter(Mandatory = $true)][string] $Base64Line,
+        [Parameter(Mandatory = $true)][string] $Prefix,
+        [Parameter(Mandatory = $true)][long] $MaximumBytes,
+        [Parameter(Mandatory = $true)][string] $Label
+    )
+    if ($BytesLine -cnotmatch ('^' + [regex]::Escape($Prefix) + '_BYTES=([1-9][0-9]*)$')) {
+        Stop-Materializer "$Label byte declaration is not canonical"
+    }
+    try {
+        $declaredBytes = [long]::Parse(
+            $Matches[1],
+            [Globalization.NumberStyles]::None,
+            [Globalization.CultureInfo]::InvariantCulture
+        )
+    }
+    catch {
+        Stop-Materializer "$Label byte declaration cannot be parsed"
+    }
+    if ($declaredBytes -gt $MaximumBytes) {
+        Stop-Materializer "$Label byte declaration exceeds the frozen safe bound"
+    }
+    if ($Sha256Line -cnotmatch ('^' + [regex]::Escape($Prefix) + '_SHA256=([0-9a-f]{64})$')) {
+        Stop-Materializer "$Label SHA-256 declaration is not canonical"
+    }
+    $declaredSha256 = $Matches[1]
+    $base64Prefix = $Prefix + '_BASE64='
+    if (-not $Base64Line.StartsWith($base64Prefix, [StringComparison]::Ordinal)) {
+        Stop-Materializer "$Label base64 declaration is absent"
+    }
+    $encoded = $Base64Line.Substring($base64Prefix.Length)
+    if ($encoded.Length -lt 4 -or ($encoded.Length % 4) -ne 0) {
+        Stop-Materializer "$Label base64 length is not canonical"
+    }
+    try {
+        [byte[]] $decoded = [Convert]::FromBase64String($encoded)
+    }
+    catch {
+        Stop-Materializer "$Label base64 is malformed: $($_.Exception.Message)"
+    }
+    if ([Convert]::ToBase64String($decoded) -cne $encoded) {
+        Stop-Materializer "$Label base64 is not canonical RFC4648 encoding"
+    }
+    if ($decoded.LongLength -ne $declaredBytes) {
+        Stop-Materializer "$Label decoded byte length differs from the declaration"
+    }
+    if ((Get-Sha256Hex $decoded) -cne $declaredSha256) {
+        Stop-Materializer "$Label decoded SHA-256 differs from the declaration"
+    }
+    return [PSCustomObject]@{
+        Bytes = $decoded
+        Sha256 = $declaredSha256
+    }
+}
+
+function Assert-DiagnosticManifest {
+    param(
+        [Parameter(Mandatory = $true)] $Manifest,
+        [Parameter(Mandatory = $true)][string[]] $ExpectedPaths,
+        [Parameter(Mandatory = $true)][ValidateSet('Package008', 'Prior007Scratch')][string] $Kind,
+        [Parameter(Mandatory = $true)][string] $Label
+    )
+    if (
+        $Manifest -is [string] -or
+        $Manifest -is [Collections.IDictionary] -or
+        $Manifest -isnot [Collections.IEnumerable]
+    ) {
+        Stop-Materializer "$Label is not an array"
+    }
+    [object[]] $entries = @($Manifest)
+    if ($entries.Length -ne $ExpectedPaths.Length) {
+        Stop-Materializer "$Label cardinality differs"
+    }
+    for ($index = 0; $index -lt $entries.Length; $index++) {
+        $entry = $entries[$index]
+        if ($entry -isnot [Collections.IDictionary]) {
+            Stop-Materializer "$Label entry $index is not an object"
+        }
+        $relativePath = $ExpectedPaths[$index]
+        Assert-ExactString $entry['relative_path'] $relativePath "$Label path order at index $index"
+        $isDirectory = $Kind -ceq 'Prior007Scratch' -and $relativePath -ceq 'logs'
+        $commonKeys = @(
+            'ctime_ns',
+            'device_inode',
+            'gid',
+            'mode',
+            'mtime_ns',
+            'nlink',
+            'relative_path',
+            'size',
+            'type',
+            'uid'
+        )
+        if ($isDirectory) {
+            Assert-ExactKeySet $entry $commonKeys "$Label.$relativePath"
+            Assert-ExactString $entry['type'] 'directory' "$Label.$relativePath.type"
+            Assert-ExactString $entry['mode'] '0700' "$Label.$relativePath.mode"
+            Assert-IntegerValue $entry['nlink'] 2 ([long]::MaxValue) "$Label.$relativePath.nlink"
+        }
+        else {
+            Assert-ExactKeySet $entry ($commonKeys + 'sha256') "$Label.$relativePath"
+            Assert-ExactString $entry['type'] 'regular' "$Label.$relativePath.type"
+            $expectedMode = if ($Kind -ceq 'Package008') { '0400' } else { '0600' }
+            Assert-ExactString $entry['mode'] $expectedMode "$Label.$relativePath.mode"
+            Assert-IntegerValue $entry['nlink'] 1 1 "$Label.$relativePath.nlink"
+            Assert-LowerSha256 $entry['sha256'] "$Label.$relativePath.sha256"
+        }
+        Assert-IntegerValue $entry['uid'] 0 ([long]::MaxValue) "$Label.$relativePath.uid"
+        Assert-IntegerValue $entry['gid'] 0 ([long]::MaxValue) "$Label.$relativePath.gid"
+        Assert-IntegerValue $entry['size'] 0 8000000 "$Label.$relativePath.size"
+        if ($entry['device_inode'] -isnot [string] -or $entry['device_inode'] -cnotmatch '^[0-9]+:[1-9][0-9]*$') {
+            Stop-Materializer "$Label device:inode is malformed: $relativePath"
+        }
+        foreach ($field in @('mtime_ns', 'ctime_ns')) {
+            if ($entry[$field] -isnot [string] -or $entry[$field] -cnotmatch '^[1-9][0-9]*$') {
+                Stop-Materializer "$Label timestamp is malformed: $relativePath.$field"
+            }
+        }
+    }
+}
+
+function Assert-Prior007PostBuilderSemanticRecord {
+    param(
+        [Parameter(Mandatory = $true)][Collections.IDictionary] $Record,
+        [Parameter(Mandatory = $true)][Collections.IDictionary] $ManifestEntry
+    )
+    Assert-ExactKeySet $Record @('observation', 'scope') 'prior007 post-builder record'
+    Assert-ExactString $Record['scope'] 'post-Q4-builder retained host closure; outside the Q4 record' 'prior007 post-builder scope'
+    $observation = $Record['observation']
+    if ($observation -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'prior007 post-builder observation is not an object'
+    }
+    Assert-ExactKeySet $observation @(
+        'observation_scope',
+        'observed_date_utc',
+        'run001_claim',
+        'run002_claim',
+        'run002_results_root'
+    ) 'prior007 post-builder observation'
+    if (
+        $observation['observed_date_utc'] -isnot [string] -or
+        $observation['observed_date_utc'] -cnotmatch '^2026-08-(?:1[7-9]|2[0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$'
+    ) {
+        Stop-Materializer 'prior007 post-builder observation UTC differs'
+    }
+    Assert-ExactString $observation['observation_scope'] (
+        'Read-only point-in-time filesystem observation on the authorized host; ' +
+        'not a global or future-state proof.'
+    ) 'prior007 post-builder observation scope'
+    $run001 = $observation['run001_claim']
+    if ($run001 -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'prior007 run001 claim ledger is not an object'
+    }
+    Assert-ExactKeySet $run001 @('members', 'mode', 'path', 'present', 'symlink') 'prior007 run001 claim'
+    Assert-ExactString $run001['mode'] '0500' 'prior007 run001 claim mode'
+    Assert-ExactString $run001['path'] '/home/ubuntu/.waferqeq-m4-v2-run-001.claim' 'prior007 run001 claim path'
+    Assert-TypedBoolean $run001['present'] $true 'prior007 run001 present'
+    Assert-TypedBoolean $run001['symlink'] $false 'prior007 run001 symlink'
+    [object[]] $members = @($run001['members'])
+    $expectedMembers = @(
+        [ordered]@{
+            bytes = 2653L
+            mode = '0400'
+            name = 'activation-gate-initial.json'
+            sha256 = '3e658c34489750a19863b3ab23cb954361eaad04b230f99f24e8e2f20a727992'
+        },
+        [ordered]@{
+            bytes = 196L
+            mode = '0400'
+            name = 'claim.txt'
+            sha256 = '6e05d336f8408dded17182d38b6287953a559347db5893e0accdbc4cd3e45346'
+        }
+    )
+    if ($members.Length -ne $expectedMembers.Length) {
+        Stop-Materializer 'prior007 run001 claim member count differs'
+    }
+    for ($index = 0; $index -lt $members.Length; $index++) {
+        $member = $members[$index]
+        $expected = $expectedMembers[$index]
+        if ($member -isnot [Collections.IDictionary]) {
+            Stop-Materializer "prior007 run001 member $index is not an object"
+        }
+        Assert-ExactKeySet $member @('bytes', 'mode', 'name', 'sha256', 'symlink', 'type') "prior007 run001 member $index"
+        Assert-IntegerValue $member['bytes'] $expected['bytes'] $expected['bytes'] "prior007 run001 member $index bytes"
+        Assert-TypedBoolean $member['symlink'] $false "prior007 run001 member $index symlink"
+        Assert-ExactString $member['mode'] $expected['mode'] "prior007 run001 member $index mode"
+        Assert-ExactString $member['name'] $expected['name'] "prior007 run001 member $index name"
+        Assert-ExactString $member['sha256'] $expected['sha256'] "prior007 run001 member $index sha256"
+        Assert-ExactString $member['type'] 'regular' "prior007 run001 member $index type"
+    }
+    foreach ($specification in @(
+        @('run002_claim', '/home/ubuntu/.waferqeq-m4-v2-run-002.claim'),
+        @('run002_results_root', 'results/m4-v2-run-002')
+    )) {
+        $name = $specification[0]
+        $expectedPath = $specification[1]
+        $value = $observation[$name]
+        if ($value -isnot [Collections.IDictionary]) {
+            Stop-Materializer "prior007 $name is not an object"
+        }
+        Assert-ExactKeySet $value @('exists', 'path', 'symlink') "prior007 $name"
+        Assert-TypedBoolean $value['exists'] $false "prior007 $name exists"
+        Assert-TypedBoolean $value['symlink'] $false "prior007 $name symlink"
+        Assert-ExactString $value['path'] $expectedPath "prior007 $name path"
+    }
+    [byte[]] $semanticBytes = Get-CanonicalJsonBytes $Record $true
+    if (
+        $ManifestEntry['size'] -ne $semanticBytes.LongLength -or
+        $ManifestEntry['sha256'] -cne (Get-Sha256Hex $semanticBytes)
+    ) {
+        Stop-Materializer 'prior007 post-builder semantic record does not match its manifest bytes'
+    }
+}
+
+function Assert-PrewriteDiagnosticPayload {
+    param(
+        [Parameter(Mandatory = $true)][byte[]] $Bytes,
+        [Parameter(Mandatory = $true)][string] $DeclaredBoundedStateSha256
+    )
+    $record = ConvertFrom-CanonicalAsciiJsonPayload $Bytes 8000000L 'prewrite diagnostic'
+    Assert-ExactKeySet $record @(
+        'authority',
+        'diagnostic',
+        'governance',
+        'observation_scope',
+        'observed_date_utc',
+        'schema',
+        'status',
+        'version'
+    ) 'prewrite diagnostic top level'
+    Assert-ExactString $record['schema'] 'waferqeq.m4-run002-q7-attempt009-integrated-readonly-prewrite.v1' 'prewrite diagnostic schema'
+    Assert-ExactString $record['status'] 'prewrite-preserved-failure-state-authenticated' 'prewrite diagnostic status'
+    Assert-IntegerValue $record['version'] 1 1 'prewrite diagnostic version'
+    if (
+        $record['observed_date_utc'] -isnot [string] -or
+        $record['observed_date_utc'] -cnotmatch '^2026-08-(?:1[7-9]|2[0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$'
+    ) {
+        Stop-Materializer 'prewrite diagnostic observation UTC differs'
+    }
+    Assert-ExactString $record['observation_scope'] (
+        'Point-in-time read-only authentication of the bounded preserved attempt-007 ' +
+        'and attempt-008 state plus fresh attempt-009 namespace absences; not a ' +
+        'qualification, scientific, execution, timing, or future-state proof.'
+    ) 'prewrite diagnostic observation scope'
+
+    $authority = $record['authority']
+    if ($authority -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'prewrite diagnostic authority is not an object'
+    }
+    $authorityKeys = @(
+        'compiler_authorized',
+        'physical_wse3_execution_authorized',
+        'retained_timing_authorized',
+        'run002_claim_authorized',
+        'simulator_or_runtime_authorized'
+    )
+    Assert-ExactKeySet $authority $authorityKeys 'prewrite diagnostic authority'
+    foreach ($key in $authorityKeys) {
+        Assert-TypedBoolean $authority[$key] $false "prewrite diagnostic authority.$key"
+    }
+    $governance = $record['governance']
+    if ($governance -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'prewrite diagnostic governance is not an object'
+    }
+    Assert-ExactKeySet $governance @('commit', 'tree') 'prewrite diagnostic governance'
+    Assert-ExactString $governance['commit'] $ExpectedGovernance 'prewrite diagnostic governance commit'
+    Assert-ExactString $governance['tree'] $ExpectedGovernanceTree 'prewrite diagnostic governance tree'
+
+    $diagnostic = $record['diagnostic']
+    if ($diagnostic -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'prewrite diagnostic ledger is not an object'
+    }
+    Assert-ExactKeySet $diagnostic @(
+        'attempt008_broader_state_digest',
+        'attempt008_broader_state_digest_only',
+        'attempt008_downstream_and_attempt009_prewrite_absences',
+        'attempt009_namespace_write_performed_before_observation',
+        'bounded_state_basis_sha256',
+        'g12_bundle',
+        'historical_hash_baseline_matched',
+        'package008_manifest',
+        'package008_manifest_complete',
+        'package008_manifest_sha256',
+        'postqualification_bracket_pending',
+        'prior007_broader_state_digest',
+        'prior007_broader_state_digest_only',
+        'prior007_post_builder_semantic_record',
+        'prior007_scratch_manifest',
+        'prior007_scratch_manifest_complete',
+        'prior007_scratch_manifest_sha256',
+        'process_census',
+        'scoped_inventory_deltas_excluded_at_observation',
+        'unscoped_remote_inventory_deltas_excluded'
+    ) 'prewrite diagnostic ledger'
+    foreach ($field in @(
+        'attempt008_broader_state_digest_only',
+        'package008_manifest_complete',
+        'postqualification_bracket_pending',
+        'prior007_broader_state_digest_only',
+        'prior007_scratch_manifest_complete',
+        'scoped_inventory_deltas_excluded_at_observation'
+    )) {
+        Assert-TypedBoolean $diagnostic[$field] $true "prewrite diagnostic.$field"
+    }
+    foreach ($field in @(
+        'attempt009_namespace_write_performed_before_observation',
+        'historical_hash_baseline_matched',
+        'unscoped_remote_inventory_deltas_excluded'
+    )) {
+        Assert-TypedBoolean $diagnostic[$field] $false "prewrite diagnostic.$field"
+    }
+    foreach ($field in @(
+        'attempt008_broader_state_digest',
+        'bounded_state_basis_sha256',
+        'package008_manifest_sha256',
+        'prior007_broader_state_digest',
+        'prior007_scratch_manifest_sha256'
+    )) {
+        Assert-LowerSha256 $diagnostic[$field] "prewrite diagnostic.$field"
+    }
+    Assert-ExactString $diagnostic['bounded_state_basis_sha256'] $DeclaredBoundedStateSha256 'prewrite diagnostic bounded-state declaration'
+
+    $scratchPaths = @(
+        'logs',
+        'logs/bundle-verify.exit-status',
+        'logs/bundle-verify.stderr',
+        'logs/bundle-verify.stdout',
+        'logs/clone.exit-status',
+        'logs/clone.stderr',
+        'logs/clone.stdout',
+        'post-builder-one-shot-state.json'
+    )
+    $packagePaths = @(
+        'm4-run002-q7-build-4082134d8c6b-v1.py',
+        'm4-run002-q7-qualify-4082134d8c6b-attempt-008-v1.sh',
+        'm4_run002_q4_attempt002_mount_probe_failure_closure_v1.json',
+        'm4_run002_q4_attempt003_attempt002_replay_failure_closure_v1.json',
+        'm4_run002_q4_attempt004_contained_home_mount_failure_closure_v1.json',
+        'm4_run002_q4_attempt005_run001_replay_failure_closure_v1.json',
+        'm4_run002_q4_attempt006_container_machine_id_failure_closure_v1.json',
+        'verify_m4_run002_q4_attempt002_mount_probe_failure_closure_v2.py',
+        'verify_m4_run002_q4_attempt003_attempt002_replay_failure_closure.py',
+        'verify_m4_run002_q4_attempt004_contained_home_mount_failure_closure.py',
+        'verify_m4_run002_q4_attempt005_run001_replay_failure_closure.py',
+        'verify_m4_run002_q4_attempt006_container_machine_id_failure_closure.py'
+    )
+    Assert-DiagnosticManifest $diagnostic['prior007_scratch_manifest'] $scratchPaths 'Prior007Scratch' 'prior007 scratch manifest'
+    Assert-DiagnosticManifest $diagnostic['package008_manifest'] $packagePaths 'Package008' 'package008 manifest'
+    [object[]] $scratchEntries = @($diagnostic['prior007_scratch_manifest'])
+    [object[]] $packageEntries = @($diagnostic['package008_manifest'])
+
+    $packageIdentity = @{
+        'm4-run002-q7-build-4082134d8c6b-v1.py' = @(113869L, 'b4efa4d299e6df96566b6924bcf2a8e1b13c977ecc4fc71aeb5600681bdfe6de')
+        'm4-run002-q7-qualify-4082134d8c6b-attempt-008-v1.sh' = @(166440L, 'b957a8bf3ecddedb813ab31115b5b310dce7bc12ccfcccf7b87321fc4002f464')
+        'm4_run002_q4_attempt002_mount_probe_failure_closure_v1.json' = @(26816L, '133b79012db7a67cc9118337514c05444961d5c63a802bc6c1077d0502e7df48')
+        'm4_run002_q4_attempt003_attempt002_replay_failure_closure_v1.json' = @(17802L, '68a662e76457df255cc0ebf2f5f761c27dbf304711c2cb37f62a0f09b97384c1')
+        'm4_run002_q4_attempt004_contained_home_mount_failure_closure_v1.json' = @(18933L, '53f01c0565a31714b21fa8fae3fd415a4940901dd62b46fe85f0e5d7e1e00e6b')
+        'm4_run002_q4_attempt005_run001_replay_failure_closure_v1.json' = @(29339L, 'e3e0e1c3fb46c293423f1dac8377cefa0958c5b1adf49b2e403c69f42126c46a')
+        'm4_run002_q4_attempt006_container_machine_id_failure_closure_v1.json' = @(14582L, '38c94bed7c5fe08464426f890221ba4a1192f060e5d7e4bc0de64a2515148ea8')
+        'verify_m4_run002_q4_attempt002_mount_probe_failure_closure_v2.py' = @(6400L, '086d88fb328075555ad6a1d5d74eae32b52eac00ab41838e6ec574e4c172862e')
+        'verify_m4_run002_q4_attempt003_attempt002_replay_failure_closure.py' = @(16408L, '095b3accb0349af21a92e7c1886809eee9ce433cf777656499727e37246c0cc0')
+        'verify_m4_run002_q4_attempt004_contained_home_mount_failure_closure.py' = @(21189L, '8ebd64521cf12f3a93af8d06e1a691b1ad81453013109d17d83ab01bab0f92c9')
+        'verify_m4_run002_q4_attempt005_run001_replay_failure_closure.py' = @(32906L, '04fab6f5cc03d04d902def995adaa6d5341b8f3b38e4b6ad049cd9f2f13539b3')
+        'verify_m4_run002_q4_attempt006_container_machine_id_failure_closure.py' = @(26620L, '416cda26dd181ce772a11269ea6d8a5fee0e083766e6f25875acf9b8bbd9bd10')
+    }
+    foreach ($entry in $packageEntries) {
+        $expected = $packageIdentity[[string] $entry['relative_path']]
+        if ($null -eq $expected -or $entry['size'] -ne $expected[0] -or $entry['sha256'] -cne $expected[1]) {
+            Stop-Materializer "package008 manifest identity differs: $($entry['relative_path'])"
+        }
+    }
+    foreach ($fixedName in @('logs/bundle-verify.exit-status', 'logs/clone.exit-status')) {
+        $entry = @($scratchEntries | Where-Object { $_['relative_path'] -ceq $fixedName })
+        if (
+            $entry.Count -ne 1 -or
+            $entry[0]['size'] -ne 2L -or
+            $entry[0]['sha256'] -cne '9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa'
+        ) {
+            Stop-Materializer "prior007 fixed scratch identity differs: $fixedName"
+        }
+    }
+    $remoteUid = $packageEntries[0]['uid']
+    $remoteGid = $packageEntries[0]['gid']
+    foreach ($entry in @($packageEntries + $scratchEntries)) {
+        if ($entry['uid'] -ne $remoteUid -or $entry['gid'] -ne $remoteGid) {
+            Stop-Materializer 'diagnostic manifest owner identity is inconsistent'
+        }
+    }
+    [byte[]] $packageManifestBytes = Get-CanonicalJsonBytes -Value $packageEntries -AppendLf $false
+    [byte[]] $scratchManifestBytes = Get-CanonicalJsonBytes -Value $scratchEntries -AppendLf $false
+    if ((Get-Sha256Hex $packageManifestBytes) -cne $diagnostic['package008_manifest_sha256']) {
+        Stop-Materializer 'package008 manifest SHA-256 differs'
+    }
+    if ((Get-Sha256Hex $scratchManifestBytes) -cne $diagnostic['prior007_scratch_manifest_sha256']) {
+        Stop-Materializer 'prior007 scratch manifest SHA-256 differs'
+    }
+
+    $postBuilder = $diagnostic['prior007_post_builder_semantic_record']
+    if ($postBuilder -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'prior007 post-builder semantic record is not an object'
+    }
+    $postEntry = @($scratchEntries | Where-Object { $_['relative_path'] -ceq 'post-builder-one-shot-state.json' })
+    if ($postEntry.Count -ne 1) {
+        Stop-Materializer 'prior007 post-builder manifest entry cardinality differs'
+    }
+    Assert-Prior007PostBuilderSemanticRecord $postBuilder $postEntry[0]
+
+    $bundle = $diagnostic['g12_bundle']
+    if ($bundle -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'diagnostic G12 bundle is not an object'
+    }
+    Assert-ExactKeySet $bundle @(
+        'complete_history_verified',
+        'ctime_ns',
+        'device_inode',
+        'gid',
+        'mode',
+        'mtime_ns',
+        'nlink',
+        'path',
+        'sha256',
+        'size',
+        'sole_ref_commit',
+        'sole_ref_name',
+        'type',
+        'uid'
+    ) 'diagnostic G12 bundle'
+    Assert-TypedBoolean $bundle['complete_history_verified'] $true 'diagnostic G12 complete-history flag'
+    Assert-IntegerValue $bundle['uid'] 0 ([long]::MaxValue) 'diagnostic G12 uid'
+    Assert-IntegerValue $bundle['gid'] 0 ([long]::MaxValue) 'diagnostic G12 gid'
+    Assert-IntegerValue $bundle['nlink'] 1 1 'diagnostic G12 nlink'
+    Assert-IntegerValue $bundle['size'] 3704752 3704752 'diagnostic G12 size'
+    Assert-ExactString $bundle['type'] 'regular' 'diagnostic G12 type'
+    Assert-ExactString $bundle['mode'] '0400' 'diagnostic G12 mode'
+    Assert-ExactString $bundle['path'] $ExpectedBundlePath 'diagnostic G12 path'
+    Assert-ExactString $bundle['sha256'] '535b9e56d33893730e11bbb86d7fe7ccda7172fe3946fa3ced6350147bbf4c90' 'diagnostic G12 sha256'
+    Assert-ExactString $bundle['sole_ref_commit'] $ExpectedGovernance 'diagnostic G12 sole ref commit'
+    Assert-ExactString $bundle['sole_ref_name'] 'refs/heads/agent/m4-sparse-multicast-v2' 'diagnostic G12 sole ref name'
+    if ($bundle['uid'] -ne $remoteUid -or $bundle['gid'] -ne $remoteGid) {
+        Stop-Materializer 'diagnostic G12 owner identity differs'
+    }
+    if (
+        $bundle['device_inode'] -isnot [string] -or
+        $bundle['device_inode'] -cnotmatch '^[0-9]+:[1-9][0-9]*$' -or
+        $bundle['mtime_ns'] -isnot [string] -or
+        $bundle['mtime_ns'] -cnotmatch '^[1-9][0-9]*$' -or
+        $bundle['ctime_ns'] -isnot [string] -or
+        $bundle['ctime_ns'] -cnotmatch '^[1-9][0-9]*$'
+    ) {
+        Stop-Materializer 'diagnostic G12 metadata fields are malformed'
+    }
+
+    $expectedAbsencePaths = [ordered]@{
+        attempt008_control = $ExpectedPrior008Control
+        attempt008_evidence = $ExpectedPrior008Evidence
+        attempt008_q7 = $ExpectedPrior008Q7
+        attempt008_root = $ExpectedPrior008Root
+        attempt008_run002_results = $ExpectedPrior008Root + '/results/m4-v2-run-002'
+        attempt008_scratch = $ExpectedPrior008Scratch
+        attempt009_control = $ExpectedControlPath
+        attempt009_evidence = $ExpectedEvidence
+        attempt009_package = $ExpectedPackagePath
+        attempt009_q7 = $ExpectedRoot + '/provenance/qualifications/m4_sparse_multicast_run002_preactivation_v7.json'
+        attempt009_root = $ExpectedRoot
+        attempt009_run002_results = $ExpectedRoot + '/results/m4-v2-run-002'
+        attempt009_scratch = $ExpectedScratch
+        run002_claim = $ExpectedRun002Claim
+    }
+    [object[]] $absences = @($diagnostic['attempt008_downstream_and_attempt009_prewrite_absences'])
+    if ($absences.Length -ne $expectedAbsencePaths.Count) {
+        Stop-Materializer 'diagnostic absence ledger cardinality differs'
+    }
+    [string[]] $expectedRoles = @($expectedAbsencePaths.Keys)
+    for ($index = 0; $index -lt $absences.Length; $index++) {
+        $absence = $absences[$index]
+        $role = $expectedRoles[$index]
+        if ($absence -isnot [Collections.IDictionary]) {
+            Stop-Materializer "diagnostic absence entry $index is not an object"
+        }
+        Assert-ExactKeySet $absence @('exists', 'path', 'role', 'symlink') "diagnostic absence.$role"
+        Assert-TypedBoolean $absence['exists'] $false "diagnostic absence.$role.exists"
+        Assert-TypedBoolean $absence['symlink'] $false "diagnostic absence.$role.symlink"
+        Assert-ExactString $absence['role'] $role "diagnostic absence.$role.role"
+        Assert-ExactString $absence['path'] $expectedAbsencePaths[$role] "diagnostic absence.$role.path"
+    }
+
+    $processCensus = $diagnostic['process_census']
+    if ($processCensus -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'diagnostic process census is not an object'
+    }
+    Assert-ExactKeySet $processCensus @(
+        'command',
+        'observation_scope',
+        'relevant_process_count',
+        'snapshot_sha256'
+    ) 'diagnostic process census'
+    Assert-ExactString $processCensus['command'] 'ps -ww -eo pid=,ppid=,args=' 'diagnostic process census command'
+    Assert-ExactString $processCensus['observation_scope'] (
+        'Strict point-in-time PID/PPID/argv census for frozen compiler, simulator, ' +
+        'runtime, wrapper, qualifier, and builder process classes.'
+    ) 'diagnostic process census scope'
+    Assert-IntegerValue $processCensus['relevant_process_count'] 0 0 'diagnostic relevant process count'
+    Assert-LowerSha256 $processCensus['snapshot_sha256'] 'diagnostic process snapshot'
+
+    $stateBasis = [ordered]@{
+        attempt008_broader_state_digest = $diagnostic['attempt008_broader_state_digest']
+        attempt008_downstream_and_attempt009_prewrite_absences = $absences
+        g12_bundle = $bundle
+        package008_manifest = $packageEntries
+        prior007_broader_state_digest = $diagnostic['prior007_broader_state_digest']
+        prior007_post_builder_semantic_record = $postBuilder
+        prior007_scratch_manifest = $scratchEntries
+        process_census = $processCensus
+    }
+    [byte[]] $stateBasisBytes = Get-CanonicalJsonBytes -Value $stateBasis -AppendLf $false
+    if ((Get-Sha256Hex $stateBasisBytes) -cne $DeclaredBoundedStateSha256) {
+        Stop-Materializer 'prewrite diagnostic bounded-state basis SHA-256 differs'
+    }
+    return $record
+}
+
+function Assert-BracketCompletionPayload {
+    param(
+        [Parameter(Mandatory = $true)][byte[]] $Bytes,
+        [Parameter(Mandatory = $true)][string] $DiagnosticPayloadSha256,
+        [Parameter(Mandatory = $true)][string] $BoundedStateBasisSha256
+    )
+    $record = ConvertFrom-CanonicalAsciiJsonPayload $Bytes 1000000L 'diagnostic bracket completion'
+    Assert-ExactKeySet $record @(
+        'bounded_state_basis_sha256',
+        'completed_date_utc',
+        'diagnostic_payload_sha256',
+        'postqualification_bracket_pending',
+        'schema',
+        'status',
+        'version'
+    ) 'diagnostic bracket completion'
+    Assert-ExactString $record['schema'] 'waferqeq.m4-run002-q7-attempt009-integrated-readonly-bracket-completion.v1' 'diagnostic completion schema'
+    Assert-ExactString $record['status'] 'preserved-failure-state-bracket-complete' 'diagnostic completion status'
+    Assert-ExactString $record['diagnostic_payload_sha256'] $DiagnosticPayloadSha256 'diagnostic completion payload SHA-256'
+    Assert-ExactString $record['bounded_state_basis_sha256'] $BoundedStateBasisSha256 'diagnostic completion bounded-state SHA-256'
+    Assert-IntegerValue $record['version'] 1 1 'diagnostic bracket completion version'
+    Assert-TypedBoolean $record['postqualification_bracket_pending'] $false 'diagnostic completion pending flag'
+    if (
+        $record['completed_date_utc'] -isnot [string] -or
+        $record['completed_date_utc'] -cnotmatch '^2026-08-(?:1[7-9]|2[0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$'
+    ) {
+        Stop-Materializer 'diagnostic bracket completion UTC differs'
+    }
+    return $record
+}
+
+function Assert-Q7Payload {
+    param([Parameter(Mandatory = $true)][byte[]] $Bytes)
+    if ($Bytes.LongLength -lt 1 -or $Bytes.LongLength -gt 1000000L) {
+        Stop-Materializer 'retrieved Q7 byte length is outside the frozen safe bound'
+    }
+    $lfCount = 0
+    foreach ($value in $Bytes) {
+        if ($value -eq 0 -or $value -eq 13 -or $value -gt 127) {
+            Stop-Materializer 'retrieved Q7 is not NUL-free, CR-free canonical ASCII'
+        }
+        if ($value -eq 10) {
+            $lfCount++
+        }
+    }
+    if ($Bytes[$Bytes.Length - 1] -ne 10 -or $lfCount -ne 1) {
+        Stop-Materializer 'retrieved Q7 is not compact JSON plus exactly one final LF'
+    }
+    try {
+        $text = $Utf8Strict.GetString($Bytes)
+    }
+    catch {
+        Stop-Materializer "retrieved Q7 is not strict UTF-8: $($_.Exception.Message)"
+    }
+    try {
+        Add-Type -AssemblyName System.Web.Extensions
+        $serializer = New-Object Web.Script.Serialization.JavaScriptSerializer
+        $serializer.MaxJsonLength = 1000000
+        $serializer.RecursionLimit = 256
+        $record = $serializer.DeserializeObject($text)
+    }
+    catch {
+        Stop-Materializer "retrieved Q7 JSON parse failed: $($_.Exception.Message)"
+    }
+    if ($record -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'retrieved Q7 top level is not an object'
+    }
+    Assert-CanonicalJsonTree $record 'Q7'
+    try {
+        $rendered = $serializer.Serialize($record)
+    }
+    catch {
+        Stop-Materializer "retrieved Q7 JSON re-render failed: $($_.Exception.Message)"
+    }
+    $rendered = $rendered.Replace('\u003e', '>').Replace('\u003c', '<')
+    $rendered = $rendered.Replace('\u0026', '&')
+    $rendered = $rendered.Replace('\u0027', [string][char] 39)
+    if (($rendered + [string][char] 10) -cne $text) {
+        Stop-Materializer 'retrieved Q7 is not exact canonical sorted JSON plus LF'
+    }
+
+    Assert-ExactKeySet $record @(
+        'authority',
+        'claim_boundary',
+        'execution_environment',
+        'inputs',
+        'pre_activation_observations',
+        'qualification',
+        'recorded_date_utc',
+        'schema',
+        'source',
+        'status',
+        'version'
+    ) 'Q7 top level'
+    if ($record['schema'] -cne 'waferqeq.m4-sparse-multicast-run002-preactivation-qualification') {
+        Stop-Materializer 'retrieved Q7 schema differs'
+    }
+    if (
+        $record['version'] -is [bool] -or
+        ($record['version'] -isnot [int] -and $record['version'] -isnot [long]) -or
+        [long] $record['version'] -ne 7L
+    ) {
+        Stop-Materializer 'retrieved Q7 version differs'
+    }
+    if ($record['status'] -cne 'compiler-free-run002-preactivation-passed') {
+        Stop-Materializer 'retrieved Q7 status differs'
+    }
+    if ($record['claim_boundary'] -cne $ExpectedClaimBoundary) {
+        Stop-Materializer 'retrieved Q7 claim boundary differs'
+    }
+
+    $source = $record['source']
+    if ($source -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'retrieved Q7 source ledger is not an object'
+    }
+    Assert-ExactKeySet $source @(
+        'branch',
+        'failure_closure_commit',
+        'governance_commit',
+        'private',
+        'remote',
+        'source_repair_commit'
+    ) 'Q7 source'
+    if ($source['governance_commit'] -cne $ExpectedGovernance) {
+        Stop-Materializer 'retrieved Q7 governance commit differs'
+    }
+    if ($source['branch'] -cne 'agent/m4-sparse-multicast-v2') {
+        Stop-Materializer 'retrieved Q7 source branch differs'
+    }
+    if ($source['remote'] -cne 'https://github.com/eyupbasaran/wafer-qeq.git') {
+        Stop-Materializer 'retrieved Q7 source remote differs'
+    }
+    if ($source['private'] -isnot [bool] -or $source['private'] -ne $true) {
+        Stop-Materializer 'retrieved Q7 source private field is not typed true'
+    }
+    if ($source['failure_closure_commit'] -cne 'c24ec9955f330a81c912a9005d00d938fe83898a') {
+        Stop-Materializer 'retrieved Q7 failure-closure commit differs'
+    }
+    if ($source['source_repair_commit'] -cne 'aac03152703fc91c3d9af7e5cb2ff291289f10a6') {
+        Stop-Materializer 'retrieved Q7 source-repair commit differs'
+    }
+
+    $authority = $record['authority']
+    $authorityKeys = @(
+        'compile_authorized',
+        'fabric_simulator_execution_authorized',
+        'materialization_authorized',
+        'outcome_access_authorized',
+        'physical_wse3_execution_authorized',
+        'retained_timing_authorized'
+    )
+    if ($authority -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'retrieved Q7 authority ledger is not an object'
+    }
+    Assert-ExactKeySet $authority $authorityKeys 'Q7 authority'
+    foreach ($key in $authorityKeys) {
+        if ($authority[$key] -isnot [bool] -or $authority[$key] -ne $false) {
+            Stop-Materializer "retrieved Q7 authority field is not typed false: $key"
+        }
+    }
+
+    $qualification = $record['qualification']
+    if ($qualification -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'retrieved Q7 qualification ledger is not an object'
+    }
+    $namespace = $qualification['qualification_namespace']
+    if ($namespace -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'retrieved Q7 qualification namespace is not an object'
+    }
+    Assert-ExactKeySet $namespace @('attempt', 'series') 'Q7 qualification namespace'
+    if ($namespace['series'] -cne 'q7') {
+        Stop-Materializer 'retrieved Q7 namespace series differs'
+    }
+    if (
+        $namespace['attempt'] -is [bool] -or
+        ($namespace['attempt'] -isnot [int] -and $namespace['attempt'] -isnot [long]) -or
+        [long] $namespace['attempt'] -ne 9L
+    ) {
+        Stop-Materializer 'retrieved Q7 namespace attempt differs'
+    }
+    $tests = $qualification['tests']
+    if ($tests -isnot [Collections.IDictionary]) {
+        Stop-Materializer 'retrieved Q7 test ledger is not an object'
+    }
+    Assert-ExactKeySet $tests @('count', 'errors', 'failures', 'skipped') 'Q7 tests'
+    foreach ($key in @('count', 'errors', 'failures', 'skipped')) {
+        if ($tests[$key] -is [bool] -or ($tests[$key] -isnot [int] -and $tests[$key] -isnot [long])) {
+            Stop-Materializer "retrieved Q7 test field is not an integer: $key"
+        }
+    }
+    if (
+        [long] $tests['count'] -ne 583L -or
+        [long] $tests['errors'] -ne 0L -or
+        [long] $tests['failures'] -ne 0L -or
+        [long] $tests['skipped'] -ne 0L
+    ) {
+        Stop-Materializer 'retrieved Q7 exact 583-pass test ledger differs'
+    }
+    $hostEvidence = $qualification['host_machine_identity_evidence']
+    if (
+        $hostEvidence -isnot [Collections.IDictionary] -or
+        $hostEvidence['path'] -cne $ExpectedHostEvidencePath
+    ) {
+        Stop-Materializer 'retrieved Q7 host-machine evidence path differs'
+    }
+    try {
+        $hostControl = $qualification['container_bind_contract']['contained_home_mount']['host_home_control']
+    }
+    catch {
+        Stop-Materializer 'retrieved Q7 contained-home control is absent'
+    }
+    if (
+        $hostControl -isnot [Collections.IDictionary] -or
+        $hostControl['path'] -cne $ExpectedControlPath
+    ) {
+        Stop-Materializer 'retrieved Q7 contained-home control path differs'
+    }
+}
+
+function Assert-SuccessfulRemoteOutput {
+    param(
+        [Parameter(Mandatory = $true)][byte[]] $StdoutBytes
+    )
+    if ($StdoutBytes.LongLength -lt 1) {
+        Stop-Materializer 'the sole SSH process produced empty stdout'
+    }
+    foreach ($value in $StdoutBytes) {
+        if ($value -eq 0 -or $value -eq 13 -or $value -gt 127) {
+            Stop-Materializer 'the sole SSH stdout is not NUL-free, CR-free ASCII'
+        }
+    }
+    try {
+        $stdout = $Utf8Strict.GetString($StdoutBytes)
+    }
+    catch {
+        Stop-Materializer "the sole SSH stdout is not strict UTF-8: $($_.Exception.Message)"
+    }
+    Assert-TextExactlyOnce $stdout $DiagnosticFrameBegin 'prewrite diagnostic begin marker'
+    Assert-TextExactlyOnce $stdout $DiagnosticFrameEnd 'prewrite diagnostic end marker'
+    Assert-TextExactlyOnce $stdout $CompletionFrameBegin 'diagnostic completion begin marker'
+    Assert-TextExactlyOnce $stdout $CompletionFrameEnd 'diagnostic completion end marker'
+    Assert-TextExactlyOnce $stdout $FrameBegin 'Q7 payload begin marker'
+    Assert-TextExactlyOnce $stdout $FrameEnd 'Q7 payload end marker'
+    Assert-TextExactlyOnce $stdout $SuccessMarker 'remote success marker'
+    if (-not $stdout.EndsWith(($SuccessMarker + [string][char] 10), [StringComparison]::Ordinal)) {
+        Stop-Materializer 'remote success marker is not the exact final stdout line'
+    }
+    $lines = $stdout.Split([char] 10)
+    if ($lines.Length -lt 21 -or $lines[$lines.Length - 1] -cne '') {
+        Stop-Materializer 'remote stdout lacks the exact diagnostic and terminal frames'
+    }
+    $diagnosticBase = [Array]::IndexOf($lines, $DiagnosticFrameBegin)
+    $completionBase = $lines.Length - 14
+    $q7Base = $lines.Length - 7
+    $expectedPreflight = (
+        'ATTEMPT009_PREFLIGHT_OK package_tar_name=' +
+        $PackageTarName +
+        ' package_tar_bytes=' +
+        $PackageTarBytesExpected.ToString([Globalization.CultureInfo]::InvariantCulture) +
+        ' package_tar_sha256=' +
+        $PackageTarSha256Expected
+    )
+    Assert-TextExactlyOnce $stdout $expectedPreflight 'exact attempt-009 preflight marker'
+    Assert-TextExactlyOnce $stdout 'ATTEMPT009_PRELAUNCH_OK' 'exact attempt-009 prelaunch marker'
+    if (
+        $diagnosticBase -lt 0 -or
+        $diagnosticBase + 6 -ge $lines.Length -or
+        $lines[$diagnosticBase + 5] -cne $DiagnosticFrameEnd -or
+        $lines[$diagnosticBase + 6] -cne $expectedPreflight
+    ) {
+        Stop-Materializer 'remote prewrite diagnostic or preflight chronology differs'
+    }
+    if (
+        $lines[$completionBase] -cne $CompletionFrameBegin -or
+        $lines[$completionBase + 6] -cne $CompletionFrameEnd -or
+        $lines[$completionBase + 7] -cne $FrameBegin -or
+        $lines[$q7Base] -cne $FrameBegin -or
+        $lines[$q7Base + 4] -cne $FrameEnd -or
+        $lines[$q7Base + 5] -cne $SuccessMarker
+    ) {
+        Stop-Materializer 'remote completion, Q7, and terminal frame order differs'
+    }
+    $evidenceEnd = [Array]::IndexOf($lines, 'ATTEMPT009_EVIDENCE_MANIFEST_END')
+    if ($evidenceEnd -lt 0 -or $evidenceEnd + 1 -ne $completionBase) {
+        Stop-Materializer 'remote completion frame is not immediately after final evidence custody'
+    }
+    Assert-TextExactlyOnce $stdout 'ATTEMPT009_EVIDENCE_MANIFEST_END' 'retained evidence manifest end'
+
+    $diagnosticPayload = ConvertFrom-CanonicalFramePayload `
+        $lines[$diagnosticBase + 1] `
+        $lines[$diagnosticBase + 2] `
+        $lines[$diagnosticBase + 4] `
+        'DIAGNOSTIC' `
+        8000000L `
+        'prewrite diagnostic'
+    if ($lines[$diagnosticBase + 3] -cnotmatch '^BOUNDED_STATE_BASIS_SHA256=([0-9a-f]{64})$') {
+        Stop-Materializer 'prewrite bounded-state basis declaration is not canonical'
+    }
+    $boundedStateBasisSha256 = $Matches[1]
+    $prewriteRecord = Assert-PrewriteDiagnosticPayload $diagnosticPayload.Bytes $boundedStateBasisSha256
+
+    $completionPayload = ConvertFrom-CanonicalFramePayload `
+        $lines[$completionBase + 1] `
+        $lines[$completionBase + 2] `
+        $lines[$completionBase + 5] `
+        'COMPLETION' `
+        1000000L `
+        'diagnostic bracket completion'
+    if ($lines[$completionBase + 3] -cne ('DIAGNOSTIC_SHA256=' + $diagnosticPayload.Sha256)) {
+        Stop-Materializer 'completion frame does not echo the exact prewrite diagnostic payload'
+    }
+    if ($lines[$completionBase + 4] -cne ('BOUNDED_STATE_BASIS_SHA256=' + $boundedStateBasisSha256)) {
+        Stop-Materializer 'completion frame does not echo the exact bounded-state basis'
+    }
+    $completionRecord = Assert-BracketCompletionPayload `
+        $completionPayload.Bytes `
+        $diagnosticPayload.Sha256 `
+        $boundedStateBasisSha256
+
+    $q7Payload = ConvertFrom-CanonicalFramePayload `
+        $lines[$q7Base + 1] `
+        $lines[$q7Base + 2] `
+        $lines[$q7Base + 3] `
+        'Q7' `
+        1000000L `
+        'terminal Q7'
+    [byte[]] $decoded = $q7Payload.Bytes
+    $declaredBytes = $decoded.LongLength
+    $declaredSha256 = $q7Payload.Sha256
+    $qualifierPattern = (
+        '(?m)^QUALIFICATION_COMPLETE root=' +
+        [regex]::Escape($ExpectedRoot) +
+        ' evidence=' +
+        [regex]::Escape($ExpectedEvidence) +
+        ' q7_bytes=(?<bytes>[1-9][0-9]*) q7_sha256=(?<sha>[0-9a-f]{64})$'
+    )
+    $qualifierMatches = [regex]::Matches($stdout, $qualifierPattern)
+    if ($qualifierMatches.Count -ne 1) {
+        Stop-Materializer 'remote stdout lacks exactly one matching qualifier success line'
+    }
+    if (
+        [long]::Parse(
+            $qualifierMatches[0].Groups['bytes'].Value,
+            [Globalization.NumberStyles]::None,
+            [Globalization.CultureInfo]::InvariantCulture
+        ) -ne $declaredBytes -or
+        $qualifierMatches[0].Groups['sha'].Value -cne $declaredSha256
+    ) {
+        Stop-Materializer 'qualifier success identity differs from the terminal Q7 frame'
+    }
+    $prelaunchIndex = [Array]::IndexOf($lines, 'ATTEMPT009_PRELAUNCH_OK')
+    $qualifierIndex = [Array]::IndexOf($lines, $qualifierMatches[0].Value)
+    if (
+        $prelaunchIndex -le $diagnosticBase + 6 -or
+        $qualifierIndex -le $prelaunchIndex -or
+        $qualifierIndex -ge $evidenceEnd -or
+        $evidenceEnd -ge $completionBase
+    ) {
+        Stop-Materializer 'remote preflight, prelaunch, qualification, and completion chronology differs'
+    }
+    $dateFormat = 'yyyy-MM-ddTHH:mm:ssZ'
+    $dateStyles = (
+        [Globalization.DateTimeStyles]::AssumeUniversal -bor
+        [Globalization.DateTimeStyles]::AdjustToUniversal
+    )
+    try {
+        $prewriteUtc = [datetime]::ParseExact(
+            [string] $prewriteRecord['observed_date_utc'],
+            $dateFormat,
+            [Globalization.CultureInfo]::InvariantCulture,
+            $dateStyles
+        )
+        $completionUtc = [datetime]::ParseExact(
+            [string] $completionRecord['completed_date_utc'],
+            $dateFormat,
+            [Globalization.CultureInfo]::InvariantCulture,
+            $dateStyles
+        )
+    }
+    catch {
+        Stop-Materializer 'diagnostic chronology UTC parsing failed'
+    }
+    if ($completionUtc -lt $prewriteUtc) {
+        Stop-Materializer 'diagnostic bracket completion precedes the prewrite observation'
+    }
+    Assert-Q7Payload $decoded
+    return ,$decoded
+}
+
+function Publish-CapturedSshStreams {
+    param(
+        [Parameter(Mandatory = $true)][byte[]] $StdoutBytes,
+        [Parameter(Mandatory = $true)][byte[]] $StderrBytes,
+        [Parameter(Mandatory = $true)][long] $InputBytesTotal,
+        [Parameter(Mandatory = $true)][long] $InputBytesConfirmed
+    )
+    [Console]::Error.WriteLine("SSH_STDIN_TOTAL_BYTES=$InputBytesTotal")
+    [Console]::Error.WriteLine("SSH_STDIN_CONFIRMED_BYTES=$InputBytesConfirmed")
+    [Console]::Error.WriteLine("SSH_STDOUT_BYTES=$($StdoutBytes.LongLength)")
+    [Console]::Error.WriteLine("SSH_STDOUT_SHA256=$(Get-Sha256Hex $StdoutBytes)")
+    [Console]::Error.WriteLine("SSH_STDOUT_BASE64=$([Convert]::ToBase64String($StdoutBytes))")
+    [Console]::Error.WriteLine("SSH_STDERR_BYTES=$($StderrBytes.LongLength)")
+    [Console]::Error.WriteLine("SSH_STDERR_SHA256=$(Get-Sha256Hex $StderrBytes)")
+    [Console]::Error.WriteLine("SSH_STDERR_BASE64=$([Convert]::ToBase64String($StderrBytes))")
+}
+
+function Write-CreateNewAuthenticatedQ7 {
+    param([Parameter(Mandatory = $true)][byte[]] $Bytes)
+    [void] (Assert-Q7Payload $Bytes)
+    if (Test-AnyPathEntry $RetrievedOutputPath) {
+        Stop-Materializer "no-clobber retrieved-output collision: $RetrievedOutputPath"
+    }
+    $expectedSha256 = Get-Sha256Hex $Bytes
+    $stream = [IO.File]::Open(
+        $RetrievedOutputPath,
+        [IO.FileMode]::CreateNew,
+        [IO.FileAccess]::Write,
+        [IO.FileShare]::None
+    )
+    try {
+        $stream.Write($Bytes, 0, $Bytes.Length)
+        $stream.Flush($true)
+    }
+    finally {
+        $stream.Dispose()
+    }
+
+    [byte[]] $observed = Read-AuthenticatedFile $RetrievedOutputPath $Bytes.LongLength $expectedSha256
+    Assert-ByteArraysEqual $Bytes $observed 'new retrieved Q7 staging file'
+    [void] (Assert-Q7Payload $observed)
+    $attributes = [IO.File]::GetAttributes($RetrievedOutputPath)
+    [IO.File]::SetAttributes(
+        $RetrievedOutputPath,
+        ($attributes -bor [IO.FileAttributes]::ReadOnly)
+    )
+    Assert-ReadOnlyFile $RetrievedOutputPath
+    [byte[]] $finalObserved = Read-AuthenticatedFile $RetrievedOutputPath $Bytes.LongLength $expectedSha256
+    Assert-ByteArraysEqual $Bytes $finalObserved 'read-only retrieved Q7 staging file'
+    [void] (Assert-Q7Payload $finalObserved)
+    return [PSCustomObject]@{
+        Path = $RetrievedOutputPath
+        Bytes = $finalObserved.LongLength
+        Sha256 = $expectedSha256
+        ReadOnly = $true
+    }
+}
+
+function Invoke-SingleSsh {
+    param([Parameter(Mandatory = $true)][byte[]] $InputBytes)
+    Assert-RegularNonReparseFile $SshPath
+    Assert-RegularNonReparseFile $IdentityPath
+    [void] (Read-AuthenticatedFile $KnownHostsPath $KnownHostsBytesExpected $KnownHostsSha256Expected)
+    Assert-ReadOnlyFile $KnownHostsPath
+
+    $quotedArguments = foreach ($argument in $SshArguments) {
+        ConvertTo-WindowsCommandLineArgument $argument
+    }
+    $startInfo = New-Object Diagnostics.ProcessStartInfo
+    $startInfo.FileName = $SshPath
+    $startInfo.Arguments = [String]::Join(' ', [string[]] $quotedArguments)
+    $startInfo.UseShellExecute = $false
+    $startInfo.RedirectStandardInput = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $startInfo.CreateNoWindow = $true
+
+    $process = New-Object Diagnostics.Process
+    $process.StartInfo = $startInfo
+    $stdoutBuffer = New-Object IO.MemoryStream
+    $stderrBuffer = New-Object IO.MemoryStream
+    $stdoutTask = $null
+    $stderrTask = $null
+    [byte[]] $stdoutBytes = @()
+    [byte[]] $stderrBytes = @()
+    $writeError = $null
+    $closeError = $null
+    $waitError = $null
+    $stdoutError = $null
+    $stderrError = $null
+    $exitCode = $null
+    $confirmedBytes = 0L
+    try {
+        if (Test-AnyPathEntry $RetrievedOutputPath) {
+            Stop-Materializer "retrieved-output collision before sole SSH start: $RetrievedOutputPath"
+        }
+        # Sole SSH start: no probe, retry, fallback, cleanup, or second call.
+        if (-not $process.Start()) {
+            Stop-Materializer 'the sole SSH process did not start'
+        }
+        # Start both asynchronous drains before sending any stdin bytes.
+        try {
+            $stdoutTask = $process.StandardOutput.BaseStream.CopyToAsync($stdoutBuffer)
+        }
+        catch {
+            $stdoutError = "drain start: $($_.Exception.Message)"
+        }
+        try {
+            $stderrTask = $process.StandardError.BaseStream.CopyToAsync($stderrBuffer)
+        }
+        catch {
+            $stderrError = "drain start: $($_.Exception.Message)"
+        }
+        try {
+            if ($null -eq $stdoutTask -or $null -eq $stderrTask) {
+                $writeError = 'stdin withheld because both raw stream drains did not start'
+            }
+            else {
+                $chunkBytes = 64 * 1024
+                while ($confirmedBytes -lt $InputBytes.LongLength) {
+                    $count = [Math]::Min($chunkBytes, $InputBytes.LongLength - $confirmedBytes)
+                    $process.StandardInput.BaseStream.Write($InputBytes, $confirmedBytes, $count)
+                    $confirmedBytes += $count
+                }
+                $process.StandardInput.BaseStream.Flush()
+            }
+        }
+        catch {
+            $writeError = $_.Exception.Message
+        }
+        finally {
+            try {
+                $process.StandardInput.Close()
+            }
+            catch {
+                $closeError = $_.Exception.Message
+            }
+        }
+
+        # Even after a stdin failure, close stdin, wait once, and drain both
+        # streams before deciding the sole connection's outcome.
+        try {
+            $process.WaitForExit()
+        }
+        catch {
+            $waitError = $_.Exception.Message
+        }
+        if ($null -ne $stdoutTask) {
+            try {
+                [void] $stdoutTask.GetAwaiter().GetResult()
+            }
+            catch {
+                $stdoutError = "drain completion: $($_.Exception.Message)"
+            }
+        }
+        if ($null -ne $stderrTask) {
+            try {
+                [void] $stderrTask.GetAwaiter().GetResult()
+            }
+            catch {
+                $stderrError = "drain completion: $($_.Exception.Message)"
+            }
+        }
+        try {
+            if ($process.HasExited) {
+                $exitCode = $process.ExitCode
+            }
+        }
+        catch {
+            if ($null -eq $waitError) {
+                $waitError = $_.Exception.Message
+            }
+        }
+
+        $stdoutBytes = $stdoutBuffer.ToArray()
+        $stderrBytes = $stderrBuffer.ToArray()
+        Publish-CapturedSshStreams $stdoutBytes $stderrBytes $InputBytes.LongLength $confirmedBytes
+
+        $failures = New-Object Collections.Generic.List[string]
+        if ($null -ne $writeError) { $failures.Add("stdin write: $writeError") }
+        if ($null -ne $closeError) { $failures.Add("stdin close: $closeError") }
+        if ($null -ne $waitError) { $failures.Add("process wait: $waitError") }
+        if ($null -ne $stdoutError) { $failures.Add("stdout capture: $stdoutError") }
+        if ($null -ne $stderrError) { $failures.Add("stderr capture: $stderrError") }
+        if ($confirmedBytes -ne $InputBytes.LongLength) {
+            $failures.Add("stdin confirmed bytes: $confirmedBytes/$($InputBytes.LongLength)")
+        }
+        if ($null -eq $exitCode) {
+            $failures.Add('exit code unavailable')
+        }
+        elseif ($exitCode -ne 0) {
+            $failures.Add("exit code: $exitCode")
+        }
+        if ($failures.Count -gt 0) {
+            Stop-Materializer (
+                'the sole SSH process failed after stream capture (' +
+                ([String]::Join('; ', $failures.ToArray())) +
+                '); state is preserved and no retry is attempted'
+            )
+        }
+        try {
+            [byte[]] $q7Bytes = Assert-SuccessfulRemoteOutput $stdoutBytes
+        }
+        catch {
+            throw
+        }
+        return [PSCustomObject]@{
+            StdoutBytes = $stdoutBytes
+            StderrBytes = $stderrBytes
+            Q7Bytes = $q7Bytes
+            InputBytesTotal = $InputBytes.LongLength
+            InputBytesConfirmed = $confirmedBytes
+        }
+    }
+    finally {
+        # Deliberately do not kill, retry, or clean up the sole connection;
+        # disposal only releases the local Process wrapper.
+        $process.Dispose()
+        $stdoutBuffer.Dispose()
+        $stderrBuffer.Dispose()
+    }
+}
+
+if ($Mode -ceq 'HarnessDefinitions') {
+    return
+}
+
+$expectedMaterializedBytes = Get-MaterializedBytes
+
+switch ($Mode) {
+    'Materialize' {
+        if (Test-AnyPathEntry $RetrievedOutputPath) {
+            Stop-Materializer "retrieved-output collision: $RetrievedOutputPath"
+        }
+        if (Test-AnyPathEntry $OutputPath) {
+            Stop-Materializer "no-clobber output collision: $OutputPath"
+        }
+        $stream = [IO.File]::Open(
+            $OutputPath,
+            [IO.FileMode]::CreateNew,
+            [IO.FileAccess]::Write,
+            [IO.FileShare]::None
+        )
+        try {
+            $stream.Write($expectedMaterializedBytes, 0, $expectedMaterializedBytes.Length)
+            $stream.Flush($true)
+        }
+        finally {
+            $stream.Dispose()
+        }
+
+        Assert-ByteArraysEqual $expectedMaterializedBytes ([IO.File]::ReadAllBytes($OutputPath)) 'new materialized script'
+        $attributes = [IO.File]::GetAttributes($OutputPath)
+        [IO.File]::SetAttributes($OutputPath, ($attributes -bor [IO.FileAttributes]::ReadOnly))
+        $identity = Assert-MaterializedFile $expectedMaterializedBytes
+        Show-FrozenIdentityAndArgv $identity
+        Write-Output 'SSH_EXECUTED=false'
+    }
+    'Audit' {
+        if (Test-AnyPathEntry $RetrievedOutputPath) {
+            Stop-Materializer "retrieved-output collision: $RetrievedOutputPath"
+        }
+        $identity = Assert-MaterializedFile $expectedMaterializedBytes
+        Show-FrozenIdentityAndArgv $identity
+        Write-Output 'RETRIEVED_OUTPUT_ABSENT=true'
+        Write-Output 'SSH_EXECUTED=false'
+    }
+    'Launch' {
+        if (Test-AnyPathEntry $RetrievedOutputPath) {
+            Stop-Materializer "retrieved-output collision: $RetrievedOutputPath"
+        }
+        $identity = Assert-MaterializedFile $expectedMaterializedBytes
+        Show-FrozenIdentityAndArgv $identity
+        $captured = Invoke-SingleSsh $expectedMaterializedBytes
+        $retrieved = Write-CreateNewAuthenticatedQ7 $captured.Q7Bytes
+        Write-Output "RETRIEVED_Q7_PATH=$($retrieved.Path)"
+        Write-Output "RETRIEVED_Q7_BYTES=$($retrieved.Bytes)"
+        Write-Output "RETRIEVED_Q7_SHA256=$($retrieved.Sha256)"
+        Write-Output "RETRIEVED_Q7_READONLY=$($retrieved.ReadOnly.ToString().ToLowerInvariant())"
+        Write-Output 'SSH_EXECUTED=true'
+        Write-Output 'SSH_INVOCATIONS=1'
+        [Console]::Out.Write($Utf8Strict.GetString($captured.StdoutBytes))
+    }
+}

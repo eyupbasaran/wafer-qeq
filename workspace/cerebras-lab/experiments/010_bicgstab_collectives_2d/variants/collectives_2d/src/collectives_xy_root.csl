@@ -1,0 +1,77 @@
+// Helper-column endpoint of the Experiment 010 rectangle sum-allreduce.
+
+param c2d_params;
+param f_callback: fn()void;
+param callback_task_id: local_task_id;
+
+const timestamp = @import_module("<time>");
+
+const mpi_x = @import_module("<collectives_2d/pe>", .{
+    .dim_params = c2d_params.x,
+    .queues = [2]u16{2, 3},
+    .dest_dsr_ids = [1]u16{1},
+    .src0_dsr_ids = [1]u16{1},
+    .src1_dsr_ids = [1]u16{1},
+    });
+const mpi_y = @import_module("<collectives_2d/pe>", .{
+    .dim_params = c2d_params.y,
+    .queues = [2]u16{4, 5},
+    .dest_dsr_ids = [1]u16{2},
+    .src0_dsr_ids = [1]u16{2},
+    .src1_dsr_ids = [1]u16{2},
+    });
+
+const TYPE_BINARY_OP = enum(u16) { ADD };
+const X_ROOT: u16 = @get_rectangle().width - 1;
+const Y_ROOT: u16 = @get_rectangle().height - 1;
+
+const PHASE_REDUCE_X_DONE: u16 = 0;
+const PHASE_REDUCE_Y_DONE: u16 = 1;
+const PHASE_BCAST_Y_DONE: u16 = 2;
+const PHASE_BCAST_X_DONE: u16 = 3;
+
+var initialized: bool = false;
+var phase: u16 = PHASE_REDUCE_X_DONE;
+var output: [*]f32;
+var row_sum = @zeros([1]f32);
+var global_sum = @zeros([1]f32);
+var tscRefBuffer = @zeros([timestamp.tsc_size_words]u16);
+
+fn allreduce(n: i16, in_tensor: [*]f32, op: TYPE_BINARY_OP) void {
+    @assert(n == 1);
+    @assert(op == TYPE_BINARY_OP.ADD);
+    if (!initialized) {
+        mpi_x.init();
+        mpi_y.init();
+        initialized = true;
+    }
+
+    output = in_tensor;
+    row_sum[0] = @as(f32, 0);
+    global_sum[0] = @as(f32, 0);
+    phase = PHASE_REDUCE_X_DONE;
+    mpi_x.reduce_fadds(X_ROOT, in_tensor, &row_sum, 1, callback_task_id);
+}
+
+task advance_allreduce() void {
+    if (phase == PHASE_REDUCE_X_DONE) {
+        phase = PHASE_REDUCE_Y_DONE;
+        mpi_y.reduce_fadds(Y_ROOT, &row_sum, &global_sum, 1, callback_task_id);
+    } else if (phase == PHASE_REDUCE_Y_DONE) {
+        phase = PHASE_BCAST_Y_DONE;
+        mpi_y.broadcast(
+            Y_ROOT, @ptrcast([*]u32, &global_sum), 1, callback_task_id);
+    } else if (phase == PHASE_BCAST_Y_DONE) {
+        phase = PHASE_BCAST_X_DONE;
+        mpi_x.broadcast(
+            X_ROOT, @ptrcast([*]u32, &global_sum), 1, callback_task_id);
+    } else {
+        output[0] = global_sum[0];
+        timestamp.get_timestamp(&tscRefBuffer);
+        f_callback();
+    }
+}
+
+comptime {
+    @bind_local_task(advance_allreduce, callback_task_id);
+}

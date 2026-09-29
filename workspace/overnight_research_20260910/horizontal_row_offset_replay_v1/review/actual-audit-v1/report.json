@@ -1,0 +1,3640 @@
+{
+  "status": "OFFSET_ZERO_SCRATCH_INTERVENTION_SUPPORTED",
+  "custody": {
+    "package": {
+      "bytes": 12586,
+      "sha256": "214d028f911e74d92cef7820a51f5ee06aa66ba11d5a0ddcee344fb6de1201d9"
+    },
+    "source_pins": {
+      "device/layout_halo.csl": "4251f1c5bc5d0177355c8ddcab2e9a117fcac6841bf715ce0a38aeed18a905c8",
+      "device/pe_replay.csl": "38d7b16e692714ef79f4e1d0f3b7e307db972b8a02828c9533d27084d3e06a3f",
+      "simulator_driver.py": "059454dbf675c7b1d9087c9498c435a104f38a77c4de7d7a1d260fcdf70a5377",
+      "remote_runner.py": "8163b30378069c20bf80203e76a5cda6783f679edac333ca9bb7287f7186c05f",
+      "elf_gate.py": "6c08f2b70c662eba4310a34a1d77e2a32b24e641b3c94105ed8199c664942833"
+    },
+    "returned_archive": {
+      "bytes": 72142,
+      "sha256": "659b67c2d11e52af3152b08f248f7737f185e6c6b98441f7a8f06ea8e48d9560"
+    },
+    "retrieved_files": 81,
+    "preserved_returned_files": 80,
+    "transport_status": {
+      "timeout": false,
+      "returncode": 0,
+      "elapsed_seconds": 12.280999999988126
+    },
+    "launch_command_sha256": "ac10a417f61127e28e095ad2735667ca8a119837b9b4cc02076c7c7dffed84e0",
+    "scope": "Evidence/source custody; captures do not independently prove absence of other SSH processes."
+  },
+  "operation": {
+    "status": "FRAMING_CONTROLS_COMPLETED",
+    "compile_invocations": 1,
+    "runtime_sessions_requested": 2,
+    "controls": [
+      {
+        "mode": 0,
+        "process_passed": false,
+        "driver_status": "FAIL_FRAMING_CONTENT",
+        "sdk_stop_error": null
+      },
+      {
+        "mode": 1,
+        "process_passed": true,
+        "driver_status": "PASS_FRAMING_REPLAY",
+        "sdk_stop_error": null
+      }
+    ],
+    "all_controls_passed": false
+  },
+  "compile": {
+    "args": [
+      "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+      "-B",
+      "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc",
+      "--arch=wse3",
+      "./layout_halo.csl",
+      "--params=width:2,height:1",
+      "--fabric-dims=9,3",
+      "--fabric-offsets=4,1",
+      "-o",
+      "/home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build",
+      "--memcpy",
+      "--channels",
+      "1",
+      "--width-west-buf=0",
+      "--width-east-buf=0"
+    ],
+    "returncode": 0,
+    "timeout": false,
+    "trace_limit_exceeded": false,
+    "trace_limit_bytes": 16777216,
+    "simlog_limit_exceeded": false,
+    "simlog_limit_bytes": 1048576,
+    "trace_limit_scope": "Sampled termination threshold, not a hard disk quota; shutdown may overshoot",
+    "monitor_error": null,
+    "termination_error": null,
+    "trace_inventory_error": null,
+    "wall_seconds": 3.1167795658111572,
+    "scope": "orchestration duration; not device performance"
+  },
+  "memory": {
+    "status": "PASS_STORED_ELF_STATIC_MEMORY_AND_PARAMETER_ECHO",
+    "expected_params": {
+      "width": "2",
+      "height": "1"
+    },
+    "stored_compute_images": 2,
+    "stored_all_images": 7,
+    "min_low_memory_end": 1248,
+    "max_low_memory_end": 35952,
+    "sram_limit_bytes": 49152,
+    "images": [
+      {
+        "file": "bin/out_0_0.elf",
+        "sha256": "97b6eb28e2da47c48d664572423333c61ed65c87f2316841babe954475d5e789",
+        "bytes": 34688,
+        "allocated_low_sections": [
+          {
+            "name": ".data.lo",
+            "address": 0,
+            "bytes": 112,
+            "type": 1
+          },
+          {
+            "name": ".text",
+            "address": 112,
+            "bytes": 6484,
+            "type": 1
+          },
+          {
+            "name": ".data",
+            "address": 6596,
+            "bytes": 78,
+            "type": 1
+          },
+          {
+            "name": ".bss",
+            "address": 6676,
+            "bytes": 2096,
+            "type": 8
+          },
+          {
+            "name": ".task_table",
+            "address": 8784,
+            "bytes": 1024,
+            "type": 1
+          }
+        ],
+        "excluded_high_sections": [
+          {
+            "name": ".entry_ival",
+            "address": 64572,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fpcw",
+            "address": 64536,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fscale",
+            "address": 64538,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ival",
+            "address": 64520,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".active_ival",
+            "address": 64524,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ut_ival",
+            "address": 64516,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".fabric_routes",
+            "address": 63488,
+            "bytes": 48,
+            "type": 1
+          },
+          {
+            "name": ".fabric_switches",
+            "address": 63744,
+            "bytes": 192,
+            "type": 1
+          },
+          {
+            "name": ".ce_in_q",
+            "address": 63360,
+            "bytes": 32,
+            "type": 1
+          },
+          {
+            "name": ".ce_out_q",
+            "address": 63232,
+            "bytes": 10,
+            "type": 1
+          },
+          {
+            "name": ".prng_state",
+            "address": 64416,
+            "bytes": 16,
+            "type": 1
+          },
+          {
+            "name": ".filters",
+            "address": 63104,
+            "bytes": 96,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_0",
+            "address": 64528,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_1",
+            "address": 64530,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_2",
+            "address": 64548,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_3",
+            "address": 64574,
+            "bytes": 2,
+            "type": 1
+          }
+        ],
+        "low_memory_end": 9808,
+        "program_header_count": 19,
+        "distinct_load_destination_tokens": 1,
+        "destination_tokens": [
+          "0xd0000100001"
+        ],
+        "load_segments_per_token": [
+          17
+        ],
+        "identical_load_templates_per_token": true
+      },
+      {
+        "file": "bin/out_1_0.elf",
+        "sha256": "3ff6ed7d4a68f8e4411929b5298122f95acf2f68c0ba5e5e0241a00c0399d1cc",
+        "bytes": 35216,
+        "allocated_low_sections": [
+          {
+            "name": ".data.lo",
+            "address": 0,
+            "bytes": 80,
+            "type": 1
+          },
+          {
+            "name": ".text",
+            "address": 80,
+            "bytes": 6656,
+            "type": 1
+          },
+          {
+            "name": ".data",
+            "address": 6736,
+            "bytes": 86,
+            "type": 1
+          },
+          {
+            "name": ".bss",
+            "address": 6824,
+            "bytes": 2092,
+            "type": 8
+          },
+          {
+            "name": ".task_table",
+            "address": 8928,
+            "bytes": 1024,
+            "type": 1
+          }
+        ],
+        "excluded_high_sections": [
+          {
+            "name": ".entry_ival",
+            "address": 64572,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fpcw",
+            "address": 64536,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fscale",
+            "address": 64538,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ival",
+            "address": 64520,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".active_ival",
+            "address": 64524,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ut_ival",
+            "address": 64516,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".fabric_routes",
+            "address": 63488,
+            "bytes": 48,
+            "type": 1
+          },
+          {
+            "name": ".fabric_switches",
+            "address": 63744,
+            "bytes": 192,
+            "type": 1
+          },
+          {
+            "name": ".ce_in_q",
+            "address": 63360,
+            "bytes": 32,
+            "type": 1
+          },
+          {
+            "name": ".ce_out_q",
+            "address": 63232,
+            "bytes": 10,
+            "type": 1
+          },
+          {
+            "name": ".prng_state",
+            "address": 64416,
+            "bytes": 16,
+            "type": 1
+          },
+          {
+            "name": ".filters",
+            "address": 63104,
+            "bytes": 96,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_0",
+            "address": 64528,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_1",
+            "address": 64530,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_2",
+            "address": 64548,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_3",
+            "address": 64574,
+            "bytes": 2,
+            "type": 1
+          }
+        ],
+        "low_memory_end": 9952,
+        "program_header_count": 19,
+        "distinct_load_destination_tokens": 1,
+        "destination_tokens": [
+          "0xe0000100001"
+        ],
+        "load_segments_per_token": [
+          17
+        ],
+        "identical_load_templates_per_token": true
+      },
+      {
+        "file": "east/bin/out_0_0.elf",
+        "sha256": "3ed31cff0fdc956404cce46eb87e3e976fac1fbc9c8627bc1ef53670f8d24b14",
+        "bytes": 11376,
+        "allocated_low_sections": [
+          {
+            "name": ".data.lo",
+            "address": 0,
+            "bytes": 16,
+            "type": 1
+          },
+          {
+            "name": ".text",
+            "address": 16,
+            "bytes": 176,
+            "type": 1
+          },
+          {
+            "name": ".data",
+            "address": 192,
+            "bytes": 6,
+            "type": 1
+          },
+          {
+            "name": ".bss",
+            "address": 200,
+            "bytes": 22,
+            "type": 8
+          },
+          {
+            "name": ".task_table",
+            "address": 224,
+            "bytes": 1024,
+            "type": 1
+          }
+        ],
+        "excluded_high_sections": [
+          {
+            "name": ".entry_ival",
+            "address": 64572,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fpcw",
+            "address": 64536,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fscale",
+            "address": 64538,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ival",
+            "address": 64520,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".active_ival",
+            "address": 64524,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ut_ival",
+            "address": 64516,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".fabric_routes",
+            "address": 63488,
+            "bytes": 48,
+            "type": 1
+          },
+          {
+            "name": ".fabric_switches",
+            "address": 63744,
+            "bytes": 192,
+            "type": 1
+          },
+          {
+            "name": ".ce_in_q",
+            "address": 63360,
+            "bytes": 12,
+            "type": 1
+          },
+          {
+            "name": ".ce_out_q",
+            "address": 63232,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".prng_state",
+            "address": 64416,
+            "bytes": 16,
+            "type": 1
+          },
+          {
+            "name": ".filters",
+            "address": 63104,
+            "bytes": 96,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_0",
+            "address": 64528,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_1",
+            "address": 64530,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_2",
+            "address": 64548,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_3",
+            "address": 64574,
+            "bytes": 2,
+            "type": 1
+          }
+        ],
+        "low_memory_end": 1248,
+        "program_header_count": 19,
+        "distinct_load_destination_tokens": 1,
+        "destination_tokens": [
+          "0xf0000100001"
+        ],
+        "load_segments_per_token": [
+          17
+        ],
+        "identical_load_templates_per_token": true
+      },
+      {
+        "file": "east/bin/out_1_0.elf",
+        "sha256": "56ef84b27857b6a7e066ec8cce1dc6c9fa3dfe918a41721155aacbed27a8116a",
+        "bytes": 12928,
+        "allocated_low_sections": [
+          {
+            "name": ".data.lo",
+            "address": 0,
+            "bytes": 40,
+            "type": 1
+          },
+          {
+            "name": ".text",
+            "address": 40,
+            "bytes": 480,
+            "type": 1
+          },
+          {
+            "name": ".data",
+            "address": 520,
+            "bytes": 6,
+            "type": 1
+          },
+          {
+            "name": ".bss",
+            "address": 528,
+            "bytes": 68,
+            "type": 8
+          },
+          {
+            "name": ".task_table",
+            "address": 608,
+            "bytes": 1024,
+            "type": 1
+          }
+        ],
+        "excluded_high_sections": [
+          {
+            "name": ".entry_ival",
+            "address": 64572,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fpcw",
+            "address": 64536,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fscale",
+            "address": 64538,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ival",
+            "address": 64520,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".active_ival",
+            "address": 64524,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ut_ival",
+            "address": 64516,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".fabric_routes",
+            "address": 63488,
+            "bytes": 48,
+            "type": 1
+          },
+          {
+            "name": ".fabric_switches",
+            "address": 63744,
+            "bytes": 192,
+            "type": 1
+          },
+          {
+            "name": ".ce_in_q",
+            "address": 63360,
+            "bytes": 8,
+            "type": 1
+          },
+          {
+            "name": ".ce_out_q",
+            "address": 63232,
+            "bytes": 10,
+            "type": 1
+          },
+          {
+            "name": ".prng_state",
+            "address": 64416,
+            "bytes": 16,
+            "type": 1
+          },
+          {
+            "name": ".filters",
+            "address": 63104,
+            "bytes": 96,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_0",
+            "address": 64528,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_1",
+            "address": 64530,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_2",
+            "address": 64548,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_3",
+            "address": 64574,
+            "bytes": 2,
+            "type": 1
+          }
+        ],
+        "low_memory_end": 1632,
+        "program_header_count": 19,
+        "distinct_load_destination_tokens": 1,
+        "destination_tokens": [
+          "0x100000100001"
+        ],
+        "load_segments_per_token": [
+          17
+        ],
+        "identical_load_templates_per_token": true
+      },
+      {
+        "file": "west/bin/out_0_0.elf",
+        "sha256": "a55adc3b70a68491aaf357e31efbe811213d6133c3117bf9d8d580cf7cdd010e",
+        "bytes": 11328,
+        "allocated_low_sections": [
+          {
+            "name": ".data.lo",
+            "address": 0,
+            "bytes": 16,
+            "type": 1
+          },
+          {
+            "name": ".text",
+            "address": 16,
+            "bytes": 188,
+            "type": 1
+          },
+          {
+            "name": ".data",
+            "address": 204,
+            "bytes": 6,
+            "type": 1
+          },
+          {
+            "name": ".bss",
+            "address": 212,
+            "bytes": 26,
+            "type": 8
+          },
+          {
+            "name": ".task_table",
+            "address": 240,
+            "bytes": 1024,
+            "type": 1
+          }
+        ],
+        "excluded_high_sections": [
+          {
+            "name": ".entry_ival",
+            "address": 64572,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fpcw",
+            "address": 64536,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fscale",
+            "address": 64538,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ival",
+            "address": 64520,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".active_ival",
+            "address": 64524,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ut_ival",
+            "address": 64516,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".fabric_routes",
+            "address": 63488,
+            "bytes": 48,
+            "type": 1
+          },
+          {
+            "name": ".fabric_switches",
+            "address": 63744,
+            "bytes": 192,
+            "type": 1
+          },
+          {
+            "name": ".ce_in_q",
+            "address": 63360,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".ce_out_q",
+            "address": 63232,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".prng_state",
+            "address": 64416,
+            "bytes": 16,
+            "type": 1
+          },
+          {
+            "name": ".filters",
+            "address": 63104,
+            "bytes": 96,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_0",
+            "address": 64528,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_1",
+            "address": 64530,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_2",
+            "address": 64548,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_3",
+            "address": 64574,
+            "bytes": 2,
+            "type": 1
+          }
+        ],
+        "low_memory_end": 1264,
+        "program_header_count": 19,
+        "distinct_load_destination_tokens": 1,
+        "destination_tokens": [
+          "0xb0000100001"
+        ],
+        "load_segments_per_token": [
+          17
+        ],
+        "identical_load_templates_per_token": true
+      },
+      {
+        "file": "west/bin/out_1_0.elf",
+        "sha256": "46d60207e6e414d09eebaec63fe9543ef855105256e270204cdb1c6b5e3c6c77",
+        "bytes": 12040,
+        "allocated_low_sections": [
+          {
+            "name": ".data.lo",
+            "address": 0,
+            "bytes": 32,
+            "type": 1
+          },
+          {
+            "name": ".text",
+            "address": 32,
+            "bytes": 384,
+            "type": 1
+          },
+          {
+            "name": ".data",
+            "address": 416,
+            "bytes": 6,
+            "type": 1
+          },
+          {
+            "name": ".bss",
+            "address": 424,
+            "bytes": 58,
+            "type": 8
+          },
+          {
+            "name": ".task_table",
+            "address": 496,
+            "bytes": 1024,
+            "type": 1
+          }
+        ],
+        "excluded_high_sections": [
+          {
+            "name": ".entry_ival",
+            "address": 64572,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fpcw",
+            "address": 64536,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fscale",
+            "address": 64538,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ival",
+            "address": 64520,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".active_ival",
+            "address": 64524,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ut_ival",
+            "address": 64516,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".fabric_routes",
+            "address": 63488,
+            "bytes": 48,
+            "type": 1
+          },
+          {
+            "name": ".fabric_switches",
+            "address": 63744,
+            "bytes": 192,
+            "type": 1
+          },
+          {
+            "name": ".ce_in_q",
+            "address": 63360,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".ce_out_q",
+            "address": 63232,
+            "bytes": 6,
+            "type": 1
+          },
+          {
+            "name": ".prng_state",
+            "address": 64416,
+            "bytes": 16,
+            "type": 1
+          },
+          {
+            "name": ".filters",
+            "address": 63104,
+            "bytes": 96,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_0",
+            "address": 64528,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_1",
+            "address": 64530,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_2",
+            "address": 64548,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_3",
+            "address": 64574,
+            "bytes": 2,
+            "type": 1
+          }
+        ],
+        "low_memory_end": 1520,
+        "program_header_count": 19,
+        "distinct_load_destination_tokens": 1,
+        "destination_tokens": [
+          "0xa0000100001"
+        ],
+        "load_segments_per_token": [
+          17
+        ],
+        "identical_load_templates_per_token": true
+      },
+      {
+        "file": "west/bin/out_2_0.elf",
+        "sha256": "e03370a8cec929ca402e9294e48eac12715890c166dd6f42b71b582b3f84e43d",
+        "bytes": 49656,
+        "allocated_low_sections": [
+          {
+            "name": ".data.lo",
+            "address": 0,
+            "bytes": 56,
+            "type": 1
+          },
+          {
+            "name": ".memcpy_cfg",
+            "address": 56,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".text",
+            "address": 64,
+            "bytes": 960,
+            "type": 1
+          },
+          {
+            "name": ".data",
+            "address": 1024,
+            "bytes": 28,
+            "type": 1
+          },
+          {
+            "name": ".bss",
+            "address": 1056,
+            "bytes": 33864,
+            "type": 8
+          },
+          {
+            "name": ".task_table",
+            "address": 34928,
+            "bytes": 1024,
+            "type": 1
+          }
+        ],
+        "excluded_high_sections": [
+          {
+            "name": ".entry_ival",
+            "address": 64572,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fpcw",
+            "address": 64536,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".fscale",
+            "address": 64538,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ival",
+            "address": 64520,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".active_ival",
+            "address": 64524,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".blocked_ut_ival",
+            "address": 64516,
+            "bytes": 4,
+            "type": 1
+          },
+          {
+            "name": ".s1ds",
+            "address": 64800,
+            "bytes": 16,
+            "type": 1
+          },
+          {
+            "name": ".dds",
+            "address": 64928,
+            "bytes": 16,
+            "type": 1
+          },
+          {
+            "name": ".xds",
+            "address": 64128,
+            "bytes": 16,
+            "type": 1
+          },
+          {
+            "name": ".fabric_routes",
+            "address": 63488,
+            "bytes": 48,
+            "type": 1
+          },
+          {
+            "name": ".fabric_switches",
+            "address": 63744,
+            "bytes": 192,
+            "type": 1
+          },
+          {
+            "name": ".ce_in_q",
+            "address": 63360,
+            "bytes": 20,
+            "type": 1
+          },
+          {
+            "name": ".ce_out_q",
+            "address": 63232,
+            "bytes": 12,
+            "type": 1
+          },
+          {
+            "name": ".prng_state",
+            "address": 64416,
+            "bytes": 16,
+            "type": 1
+          },
+          {
+            "name": ".filters",
+            "address": 63104,
+            "bytes": 96,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_0",
+            "address": 64528,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_1",
+            "address": 64530,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_2",
+            "address": 64548,
+            "bytes": 2,
+            "type": 1
+          },
+          {
+            "name": ".user_cfg_3",
+            "address": 64574,
+            "bytes": 2,
+            "type": 1
+          }
+        ],
+        "low_memory_end": 35952,
+        "program_header_count": 22,
+        "distinct_load_destination_tokens": 1,
+        "destination_tokens": [
+          "0xc0000100001"
+        ],
+        "load_segments_per_token": [
+          20
+        ],
+        "identical_load_templates_per_token": true
+      }
+    ],
+    "placement_observations": {
+      "distinct_PT_LOAD_paddr_tokens": 2,
+      "tokens_disjoint_across_compute_images": true,
+      "identical_load_templates_within_each_compute_image": true,
+      "low40bits": [
+        "0x100001"
+      ],
+      "authoritative_paddr_coordinate_encoding_verified": false,
+      "scope": "Raw header structure is observed; p_paddr coordinate semantics remain an inference and are not a PASS requirement.",
+      "candidate_decoding": "linear=p_paddr>>40; x=linear%fabric_width; y=linear//fabric_width",
+      "candidate_fabric_width": 9,
+      "candidate_coordinates": [
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          1
+        ]
+      ]
+    },
+    "limitations": [
+      "No required image filename count: identical code images may be shared.",
+      "Non-compute I/O images may have zero-length text; allocated sections and PT_LOAD bounds are still checked.",
+      "High-address hardware/configuration sections are listed separately and excluded from low-SRAM fit.",
+      "Stack, spills, runtime materialization, routing/liveness and complete destination coverage remain unproven.",
+      "Authenticated sources/compiler receipt plus all requested PE numerical readbacks are separate required execution gates."
+    ]
+  },
+  "compiled_parameters": {
+    "width": "2",
+    "height": "1"
+  },
+  "modes": [
+    {
+      "mode": 0,
+      "status": "OBSERVED_FRAMING_MISMATCH",
+      "process": {
+        "args": [
+          "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+          "-B",
+          "/home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/simulator_driver.py",
+          "--build",
+          "/home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build",
+          "--mode",
+          "0",
+          "--output",
+          "/home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/mode-0/runtime-output"
+        ],
+        "returncode": 2,
+        "timeout": false,
+        "trace_limit_exceeded": false,
+        "trace_limit_bytes": 16777216,
+        "simlog_limit_exceeded": false,
+        "simlog_limit_bytes": 1048576,
+        "trace_limit_scope": "Sampled termination threshold, not a hard disk quota; shutdown may overshoot",
+        "monitor_error": null,
+        "termination_error": null,
+        "trace_inventory_error": null,
+        "wall_seconds": 2.665776491165161,
+        "scope": "orchestration duration; not device performance"
+      },
+      "trace": {
+        "directory_exists": false,
+        "files": [],
+        "total_bytes": 0
+      },
+      "driver": {
+        "status": "FAIL_FRAMING_CONTENT",
+        "mode": 0,
+        "epoch": 1,
+        "differences": [
+          {
+            "symbol": "status",
+            "mismatch_count": 3,
+            "examples": [
+              {
+                "index": [
+                  0,
+                  0,
+                  0
+                ],
+                "actual": 2,
+                "expected": 1
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  6
+                ],
+                "actual": 2,
+                "expected": 0
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  7
+                ],
+                "actual": 2,
+                "expected": 0
+              }
+            ]
+          },
+          {
+            "symbol": "header_history",
+            "mismatch_count": 2,
+            "examples": [
+              {
+                "index": [
+                  0,
+                  0,
+                  2
+                ],
+                "actual": 8206,
+                "expected": 9
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  3
+                ],
+                "actual": 12297,
+                "expected": 7
+              }
+            ]
+          },
+          {
+            "symbol": "rows_history",
+            "mismatch_count": 21,
+            "examples": [
+              {
+                "index": [
+                  0,
+                  0,
+                  31
+                ],
+                "actual": 0,
+                "expected": 13
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  32
+                ],
+                "actual": 13,
+                "expected": 12
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  33
+                ],
+                "actual": 12,
+                "expected": 11
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  34
+                ],
+                "actual": 11,
+                "expected": 10
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  35
+                ],
+                "actual": 10,
+                "expected": 9
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  48
+                ],
+                "actual": 9,
+                "expected": 22
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  49
+                ],
+                "actual": 0,
+                "expected": 21
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  50
+                ],
+                "actual": 22,
+                "expected": 20
+              }
+            ]
+          },
+          {
+            "symbol": "value_history",
+            "mismatch_count": 28,
+            "examples": [
+              {
+                "index": [
+                  0,
+                  0,
+                  24
+                ],
+                "actual": 9,
+                "expected": 1065361411
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  25
+                ],
+                "actual": 1065361411,
+                "expected": 1065361412
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  26
+                ],
+                "actual": 1065361412,
+                "expected": 1065361413
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  27
+                ],
+                "actual": 1065361413,
+                "expected": 1065361414
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  28
+                ],
+                "actual": 1065361414,
+                "expected": 1065361415
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  29
+                ],
+                "actual": 1065361415,
+                "expected": 1065361416
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  30
+                ],
+                "actual": 1065361416,
+                "expected": 1065361417
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  31
+                ],
+                "actual": 1065361417,
+                "expected": 1065361418
+              }
+            ]
+          },
+          {
+            "symbol": "transition_history",
+            "mismatch_count": 6,
+            "examples": [
+              {
+                "index": [
+                  0,
+                  0,
+                  38
+                ],
+                "actual": 8206,
+                "expected": 9
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  42
+                ],
+                "actual": 8206,
+                "expected": 9
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  46
+                ],
+                "actual": 8206,
+                "expected": 9
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  54
+                ],
+                "actual": 12297,
+                "expected": 7
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  58
+                ],
+                "actual": 12297,
+                "expected": 7
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  62
+                ],
+                "actual": 12297,
+                "expected": 7
+              }
+            ]
+          }
+        ],
+        "checked_output_words": 728,
+        "limits": "Two-PE row-offset intervention only. Both modes prepare identical scratch; source transition offsets describe the original semantic subrange. Passing does not qualify full native SpMV or identify alignment/compiler cause.",
+        "runtime_sessions": 1,
+        "entrypoint_calls": 2,
+        "raw_words": 736
+      },
+      "raw": {
+        "complete": true,
+        "abi_errors": [],
+        "differences": [
+          {
+            "symbol": "header_history",
+            "count": 2,
+            "examples": [
+              {
+                "index": [
+                  0,
+                  0,
+                  2
+                ],
+                "actual": 8206,
+                "expected": 9
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  3
+                ],
+                "actual": 12297,
+                "expected": 7
+              }
+            ]
+          },
+          {
+            "symbol": "rows_history",
+            "count": 21,
+            "examples": [
+              {
+                "index": [
+                  0,
+                  0,
+                  31
+                ],
+                "actual": 0,
+                "expected": 13
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  32
+                ],
+                "actual": 13,
+                "expected": 12
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  33
+                ],
+                "actual": 12,
+                "expected": 11
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  34
+                ],
+                "actual": 11,
+                "expected": 10
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  35
+                ],
+                "actual": 10,
+                "expected": 9
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  48
+                ],
+                "actual": 9,
+                "expected": 22
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  49
+                ],
+                "actual": 0,
+                "expected": 21
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  50
+                ],
+                "actual": 22,
+                "expected": 20
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  51
+                ],
+                "actual": 21,
+                "expected": 19
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  52
+                ],
+                "actual": 20,
+                "expected": 18
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  53
+                ],
+                "actual": 19,
+                "expected": 17
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  54
+                ],
+                "actual": 18,
+                "expected": 16
+              }
+            ]
+          },
+          {
+            "symbol": "status",
+            "count": 3,
+            "examples": [
+              {
+                "index": [
+                  0,
+                  0,
+                  0
+                ],
+                "actual": 2,
+                "expected": 1
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  6
+                ],
+                "actual": 2,
+                "expected": 0
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  7
+                ],
+                "actual": 2,
+                "expected": 0
+              }
+            ]
+          },
+          {
+            "symbol": "transition_history",
+            "count": 6,
+            "examples": [
+              {
+                "index": [
+                  0,
+                  0,
+                  38
+                ],
+                "actual": 8206,
+                "expected": 9
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  42
+                ],
+                "actual": 8206,
+                "expected": 9
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  46
+                ],
+                "actual": 8206,
+                "expected": 9
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  54
+                ],
+                "actual": 12297,
+                "expected": 7
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  58
+                ],
+                "actual": 12297,
+                "expected": 7
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  62
+                ],
+                "actual": 12297,
+                "expected": 7
+              }
+            ]
+          },
+          {
+            "symbol": "value_history",
+            "count": 28,
+            "examples": [
+              {
+                "index": [
+                  0,
+                  0,
+                  24
+                ],
+                "actual": 9,
+                "expected": 1065361411
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  25
+                ],
+                "actual": 1065361411,
+                "expected": 1065361412
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  26
+                ],
+                "actual": 1065361412,
+                "expected": 1065361413
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  27
+                ],
+                "actual": 1065361413,
+                "expected": 1065361414
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  28
+                ],
+                "actual": 1065361414,
+                "expected": 1065361415
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  29
+                ],
+                "actual": 1065361415,
+                "expected": 1065361416
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  30
+                ],
+                "actual": 1065361416,
+                "expected": 1065361417
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  31
+                ],
+                "actual": 1065361417,
+                "expected": 1065361418
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  32
+                ],
+                "actual": 1065361418,
+                "expected": 1065361419
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  33
+                ],
+                "actual": 1065361419,
+                "expected": 1065361420
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  34
+                ],
+                "actual": 1065361420,
+                "expected": 1065361421
+              },
+              {
+                "index": [
+                  0,
+                  0,
+                  35
+                ],
+                "actual": 1065361421,
+                "expected": 1065361422
+              }
+            ]
+          }
+        ],
+        "matched": false,
+        "expected_output_words": 728,
+        "mismatched_words": 60
+      },
+      "config_checks": {
+        "prepared-config": true,
+        "completed-config": true
+      },
+      "receipts": [
+        {
+          "symbol": "run_config",
+          "label": "prepared-config",
+          "file": "prepared-config.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 223,
+          "sha256": "dd12e80f32e6d6bc8483c5ba13030ee6f8cdcb94b719ac6a28f4efa342a0a88f"
+        },
+        {
+          "symbol": "status",
+          "label": "completed-status",
+          "file": "completed-status.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 234,
+          "sha256": "024bf895eaf80c9ef4912297954dd9054650df4f3361e5ed54a0df3031f00564"
+        },
+        {
+          "symbol": "header_history",
+          "label": "completed-header_history",
+          "file": "completed-header_history.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 248,
+          "sha256": "c507beb47da6ce78b4af427f500734a2b82d0a9ce3780e07be5e9af12bc5b91c"
+        },
+        {
+          "symbol": "rows_history",
+          "label": "completed-rows_history",
+          "file": "completed-rows_history.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 323,
+          "sha256": "ac5954a993bf96024a69d9d59049259b47fa4cc565f3bce3a21484ecbb8be945"
+        },
+        {
+          "symbol": "value_history",
+          "label": "completed-value_history",
+          "file": "completed-value_history.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 426,
+          "sha256": "8cd38001d1b8fe3dd073f7ac13c4b7a67a5e185f03cd303239dd972bb2fe7c98"
+        },
+        {
+          "symbol": "transition_history",
+          "label": "completed-transition_history",
+          "file": "completed-transition_history.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 339,
+          "sha256": "407133cda9640f87e563d345a3483f70003142d93a5accdefaacced5913a450b"
+        },
+        {
+          "symbol": "scratch_history",
+          "label": "completed-scratch_history",
+          "file": "completed-scratch_history.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 298,
+          "sha256": "605cc7f91837d0a7fde2dd93f0050f0c951336e911fa9029c910f958f02d5cb1"
+        },
+        {
+          "symbol": "run_config",
+          "label": "completed-config",
+          "file": "completed-config.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 223,
+          "sha256": "dd12e80f32e6d6bc8483c5ba13030ee6f8cdcb94b719ac6a28f4efa342a0a88f"
+        }
+      ],
+      "incomplete_receipts": [],
+      "capture_ok": true,
+      "log_identity": {
+        "bytes": 3306,
+        "sha256": "053fbeae72c5ebd7be0844c09d4e17d164164efc4c34bf2c828431eddd4fc156"
+      },
+      "log": {
+        "records": [
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 0,
+            "stage": 0,
+            "buffer": 0,
+            "header": 65535,
+            "offset": 0,
+            "line": 34,
+            "prefix": "@7724 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 0,
+            "stage": 0,
+            "buffer": 1,
+            "header": 11,
+            "offset": 0,
+            "line": 35,
+            "prefix": "@8281 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 0,
+            "stage": 1,
+            "buffer": 0,
+            "header": 11,
+            "offset": 0,
+            "line": 36,
+            "prefix": "@8564 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 0,
+            "stage": 1,
+            "buffer": 1,
+            "header": 11,
+            "offset": 0,
+            "line": 37,
+            "prefix": "@8567 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 0,
+            "stage": 2,
+            "buffer": 1,
+            "header": 11,
+            "offset": 0,
+            "line": 38,
+            "prefix": "@8878 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 0,
+            "stage": 2,
+            "buffer": 0,
+            "header": 11,
+            "offset": 0,
+            "line": 39,
+            "prefix": "@8880 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 0,
+            "stage": 3,
+            "buffer": 0,
+            "header": 11,
+            "offset": 0,
+            "line": 40,
+            "prefix": "@9726 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 0,
+            "stage": 3,
+            "buffer": 1,
+            "header": 11,
+            "offset": 0,
+            "line": 41,
+            "prefix": "@9726 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 1,
+            "stage": 0,
+            "buffer": 1,
+            "header": 65535,
+            "offset": 0,
+            "line": 42,
+            "prefix": "@11419 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 1,
+            "stage": 0,
+            "buffer": 0,
+            "header": 12,
+            "offset": 3,
+            "line": 43,
+            "prefix": "@12510 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 1,
+            "stage": 1,
+            "buffer": 1,
+            "header": 12,
+            "offset": 0,
+            "line": 44,
+            "prefix": "@12795 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 1,
+            "stage": 1,
+            "buffer": 0,
+            "header": 12,
+            "offset": 3,
+            "line": 45,
+            "prefix": "@12798 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 1,
+            "stage": 2,
+            "buffer": 0,
+            "header": 12,
+            "offset": 3,
+            "line": 46,
+            "prefix": "@13108 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 1,
+            "stage": 2,
+            "buffer": 1,
+            "header": 12,
+            "offset": 0,
+            "line": 47,
+            "prefix": "@13110 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 1,
+            "stage": 3,
+            "buffer": 1,
+            "header": 12,
+            "offset": 0,
+            "line": 48,
+            "prefix": "@13956 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 1,
+            "stage": 3,
+            "buffer": 0,
+            "header": 12,
+            "offset": 3,
+            "line": 49,
+            "prefix": "@13957 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 2,
+            "stage": 0,
+            "buffer": 0,
+            "header": 65535,
+            "offset": 0,
+            "line": 50,
+            "prefix": "@15649 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 2,
+            "stage": 1,
+            "buffer": 0,
+            "header": 8206,
+            "offset": 0,
+            "line": 51,
+            "prefix": "@15916 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 2,
+            "stage": 0,
+            "buffer": 1,
+            "header": 9,
+            "offset": 1,
+            "line": 52,
+            "prefix": "@16726 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 2,
+            "stage": 1,
+            "buffer": 1,
+            "header": 9,
+            "offset": 1,
+            "line": 53,
+            "prefix": "@17012 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 2,
+            "stage": 2,
+            "buffer": 0,
+            "header": 8206,
+            "offset": 0,
+            "line": 54,
+            "prefix": "@17319 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 2,
+            "stage": 2,
+            "buffer": 1,
+            "header": 9,
+            "offset": 1,
+            "line": 55,
+            "prefix": "@17321 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 2,
+            "stage": 3,
+            "buffer": 0,
+            "header": 8206,
+            "offset": 0,
+            "line": 56,
+            "prefix": "@18165 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 2,
+            "stage": 3,
+            "buffer": 1,
+            "header": 9,
+            "offset": 1,
+            "line": 57,
+            "prefix": "@18166 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 3,
+            "stage": 0,
+            "buffer": 1,
+            "header": 65535,
+            "offset": 0,
+            "line": 58,
+            "prefix": "@19858 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 3,
+            "stage": 1,
+            "buffer": 1,
+            "header": 12297,
+            "offset": 0,
+            "line": 59,
+            "prefix": "@20123 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 3,
+            "stage": 0,
+            "buffer": 0,
+            "header": 7,
+            "offset": 2,
+            "line": 60,
+            "prefix": "@20925 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 3,
+            "stage": 1,
+            "buffer": 0,
+            "header": 7,
+            "offset": 2,
+            "line": 61,
+            "prefix": "@21213 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 3,
+            "stage": 2,
+            "buffer": 1,
+            "header": 12297,
+            "offset": 0,
+            "line": 62,
+            "prefix": "@21520 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 3,
+            "stage": 2,
+            "buffer": 0,
+            "header": 7,
+            "offset": 2,
+            "line": 63,
+            "prefix": "@21522 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 0,
+            "coach": 3,
+            "stage": 3,
+            "buffer": 0,
+            "header": 7,
+            "offset": 2,
+            "line": 64,
+            "prefix": "@22362 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 0,
+            "coach": 3,
+            "stage": 3,
+            "buffer": 1,
+            "header": 12297,
+            "offset": 0,
+            "line": 65,
+            "prefix": "@22365 "
+          }
+        ],
+        "record_count": 32,
+        "per_pe": [
+          {
+            "x": 0,
+            "records": 16,
+            "complete": true,
+            "last": {
+              "epoch": 1,
+              "x": 0,
+              "mode": 0,
+              "coach": 3,
+              "stage": 3,
+              "buffer": 1,
+              "header": 12297,
+              "offset": 0,
+              "line": 65,
+              "prefix": "@22365 "
+            },
+            "issues": [
+              {
+                "line": 51,
+                "mismatch": {
+                  "header": {
+                    "actual": 8206,
+                    "expected": 9
+                  }
+                }
+              },
+              {
+                "line": 54,
+                "mismatch": {
+                  "header": {
+                    "actual": 8206,
+                    "expected": 9
+                  }
+                }
+              },
+              {
+                "line": 56,
+                "mismatch": {
+                  "header": {
+                    "actual": 8206,
+                    "expected": 9
+                  }
+                }
+              },
+              {
+                "line": 59,
+                "mismatch": {
+                  "header": {
+                    "actual": 12297,
+                    "expected": 7
+                  }
+                }
+              },
+              {
+                "line": 62,
+                "mismatch": {
+                  "header": {
+                    "actual": 12297,
+                    "expected": 7
+                  }
+                }
+              },
+              {
+                "line": 65,
+                "mismatch": {
+                  "header": {
+                    "actual": 12297,
+                    "expected": 7
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "x": 1,
+            "records": 16,
+            "complete": true,
+            "last": {
+              "epoch": 1,
+              "x": 1,
+              "mode": 0,
+              "coach": 3,
+              "stage": 3,
+              "buffer": 0,
+              "header": 7,
+              "offset": 2,
+              "line": 64,
+              "prefix": "@22362 "
+            },
+            "issues": []
+          }
+        ],
+        "malformed": [],
+        "unparsed": [
+          {
+            "line": 1,
+            "text": "@0 GITREV=4586d3f0d8b1e12bc435ce5c7e6436ee6ae2b9b8, GITCLEAN=1"
+          },
+          {
+            "line": 2,
+            "text": "@0 Create from elfs"
+          },
+          {
+            "line": 3,
+            "text": "@0 sizeof(struct hwtile):     209888 bytes"
+          },
+          {
+            "line": 4,
+            "text": "@0 sizeof(      instr_t):       1584 bytes"
+          },
+          {
+            "line": 5,
+            "text": "@0 sizeof(     decode_t):        148 bytes"
+          },
+          {
+            "line": 6,
+            "text": "@0 sizeof(     memreq_t):         24 bytes"
+          },
+          {
+            "line": 7,
+            "text": "@0 sizeof(        dsr_t):        304 bytes"
+          },
+          {
+            "line": 8,
+            "text": "@0 sizeof(      exops_t):       6584 bytes"
+          },
+          {
+            "line": 9,
+            "text": "@0 sizeof(hwtile_follow):     207840 bytes"
+          },
+          {
+            "line": 10,
+            "text": "@0 sizeof(struct hwtile):     209888 bytes"
+          },
+          {
+            "line": 11,
+            "text": "@0 sizeof(      instr_t):       1584 bytes"
+          },
+          {
+            "line": 12,
+            "text": "@0 sizeof(     decode_t):        148 bytes"
+          },
+          {
+            "line": 13,
+            "text": "@0 sizeof(     memreq_t):         24 bytes"
+          },
+          {
+            "line": 14,
+            "text": "@0 sizeof(        dsr_t):        304 bytes"
+          },
+          {
+            "line": 15,
+            "text": "@0 sizeof(      exops_t):       6584 bytes"
+          },
+          {
+            "line": 16,
+            "text": "@0 sizeof(hwtile_follow):     207840 bytes"
+          },
+          {
+            "line": 17,
+            "text": "@0 dimX=9, dimY=3"
+          },
+          {
+            "line": 18,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/generated/default.elf"
+          },
+          {
+            "line": 19,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/generated/coord.elf"
+          },
+          {
+            "line": 20,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/bin/out_1_0.elf"
+          },
+          {
+            "line": 21,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/bin/out_0_0.elf"
+          },
+          {
+            "line": 22,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/east/bin/out_1_0.elf"
+          },
+          {
+            "line": 23,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/east/bin/out_0_0.elf"
+          },
+          {
+            "line": 24,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/west/bin/out_1_0.elf"
+          },
+          {
+            "line": 25,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/west/bin/out_0_0.elf"
+          },
+          {
+            "line": 26,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/west/bin/out_2_0.elf"
+          },
+          {
+            "line": 27,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/generated/MEMCPY_XY_ROUTES.elf"
+          },
+          {
+            "line": 28,
+            "text": "@0 Invocation key is: sim9C9F8196C812E56975A5A64F7D07DAEC"
+          },
+          {
+            "line": 29,
+            "text": "@0 Plan key is: plan99153A3CB5F45E1ACD0B9E97CCCBF540"
+          },
+          {
+            "line": 30,
+            "text": "@0 Architecture is: SDR"
+          },
+          {
+            "line": 31,
+            "text": "@0 Simtile is: hwtile"
+          },
+          {
+            "line": 32,
+            "text": "@0 Sim stats: config-time=0.02, nodes=1, threads=5"
+          },
+          {
+            "line": 33,
+            "text": "@0 Sim stats: tiles=51, simulated_tiles=15, hwtile=11, iotile=4, nultile=36"
+          },
+          {
+            "line": 66,
+            "text": "@50382 50 cycles since an instruction was executed, 100 cycles since a wavelet landed"
+          },
+          {
+            "line": 67,
+            "text": "@50382 No data movement in the last 50 cycles; stopping."
+          },
+          {
+            "line": 68,
+            "text": "@50382 Simulation used 1.56 seconds, init-time=0.02, total-time=1.58, cycles=50382, cyc/sec=32307.86, tile-cyc/sec=484617.86, tile-cyc/sec-thread=96923.57"
+          }
+        ],
+        "complete_and_exact": false,
+        "scope": "Only per-PE line order is interpreted; simprint lines are not assumed globally atomic."
+      },
+      "log_raw_errors": [],
+      "verified_words": null
+    },
+    {
+      "mode": 1,
+      "status": "PASS_INDEPENDENT_FRAMING_REPLAY",
+      "process": {
+        "args": [
+          "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+          "-B",
+          "/home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/simulator_driver.py",
+          "--build",
+          "/home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build",
+          "--mode",
+          "1",
+          "--output",
+          "/home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/mode-1/runtime-output"
+        ],
+        "returncode": 0,
+        "timeout": false,
+        "trace_limit_exceeded": false,
+        "trace_limit_bytes": 16777216,
+        "simlog_limit_exceeded": false,
+        "simlog_limit_bytes": 1048576,
+        "trace_limit_scope": "Sampled termination threshold, not a hard disk quota; shutdown may overshoot",
+        "monitor_error": null,
+        "termination_error": null,
+        "trace_inventory_error": null,
+        "wall_seconds": 2.765617847442627,
+        "scope": "orchestration duration; not device performance"
+      },
+      "trace": {
+        "directory_exists": false,
+        "files": [],
+        "total_bytes": 0
+      },
+      "driver": {
+        "status": "PASS_FRAMING_REPLAY",
+        "mode": 1,
+        "epoch": 1,
+        "differences": [],
+        "checked_output_words": 728,
+        "limits": "Two-PE row-offset intervention only. Both modes prepare identical scratch; source transition offsets describe the original semantic subrange. Passing does not qualify full native SpMV or identify alignment/compiler cause.",
+        "runtime_sessions": 1,
+        "entrypoint_calls": 2,
+        "raw_words": 736
+      },
+      "raw": {
+        "complete": true,
+        "abi_errors": [],
+        "differences": [],
+        "matched": true,
+        "expected_output_words": 728,
+        "mismatched_words": 0
+      },
+      "config_checks": {
+        "prepared-config": true,
+        "completed-config": true
+      },
+      "receipts": [
+        {
+          "symbol": "run_config",
+          "label": "prepared-config",
+          "file": "prepared-config.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 223,
+          "sha256": "b5af2346e0648dc203abe00492ec036364d1ca9360f50f0cc8db809a08d68876"
+        },
+        {
+          "symbol": "status",
+          "label": "completed-status",
+          "file": "completed-status.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 229,
+          "sha256": "9da8191d1b1d2a0331233e7a8110c86ff8b01131fab8c78b8d58fe7be774293e"
+        },
+        {
+          "symbol": "header_history",
+          "label": "completed-header_history",
+          "file": "completed-header_history.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 241,
+          "sha256": "e0c991f65e43ad31a783b6d95b470ff8805528286923db7537bb094402ef07c1"
+        },
+        {
+          "symbol": "rows_history",
+          "label": "completed-rows_history",
+          "file": "completed-rows_history.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 315,
+          "sha256": "fac72220409da626ed1f5f2dcbf0bea0282eebf564f6cbe373d84a4d18a525a9"
+        },
+        {
+          "symbol": "value_history",
+          "label": "completed-value_history",
+          "file": "completed-value_history.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 418,
+          "sha256": "e7f7085e24ab80ca5947788dcb3e57a61068144422fc27747a07f4aaccbc0c18"
+        },
+        {
+          "symbol": "transition_history",
+          "label": "completed-transition_history",
+          "file": "completed-transition_history.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 338,
+          "sha256": "3cb23886af030f778a493f0ca3f1a212cbf425fc9f97d0ab53f9177eeaec96b6"
+        },
+        {
+          "symbol": "scratch_history",
+          "label": "completed-scratch_history",
+          "file": "completed-scratch_history.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 298,
+          "sha256": "605cc7f91837d0a7fde2dd93f0050f0c951336e911fa9029c910f958f02d5cb1"
+        },
+        {
+          "symbol": "run_config",
+          "label": "completed-config",
+          "file": "completed-config.npz",
+          "complete": true,
+          "error": null,
+          "bytes": 223,
+          "sha256": "b5af2346e0648dc203abe00492ec036364d1ca9360f50f0cc8db809a08d68876"
+        }
+      ],
+      "incomplete_receipts": [],
+      "capture_ok": true,
+      "log_identity": {
+        "bytes": 3285,
+        "sha256": "f434f344d0677c2a3ac7f0f5128e4aea96033da9a499254b7df1c44bc047ff5b"
+      },
+      "log": {
+        "records": [
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 0,
+            "stage": 0,
+            "buffer": 0,
+            "header": 65535,
+            "offset": 0,
+            "line": 34,
+            "prefix": "@7750 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 0,
+            "stage": 0,
+            "buffer": 1,
+            "header": 11,
+            "offset": 0,
+            "line": 35,
+            "prefix": "@8307 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 0,
+            "stage": 1,
+            "buffer": 0,
+            "header": 11,
+            "offset": 0,
+            "line": 36,
+            "prefix": "@8590 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 0,
+            "stage": 1,
+            "buffer": 1,
+            "header": 11,
+            "offset": 0,
+            "line": 37,
+            "prefix": "@8593 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 0,
+            "stage": 2,
+            "buffer": 1,
+            "header": 11,
+            "offset": 0,
+            "line": 38,
+            "prefix": "@8884 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 0,
+            "stage": 2,
+            "buffer": 0,
+            "header": 11,
+            "offset": 0,
+            "line": 39,
+            "prefix": "@8906 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 0,
+            "stage": 3,
+            "buffer": 1,
+            "header": 11,
+            "offset": 0,
+            "line": 40,
+            "prefix": "@9732 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 0,
+            "stage": 3,
+            "buffer": 0,
+            "header": 11,
+            "offset": 0,
+            "line": 41,
+            "prefix": "@9736 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 1,
+            "stage": 0,
+            "buffer": 1,
+            "header": 65535,
+            "offset": 0,
+            "line": 42,
+            "prefix": "@11429 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 1,
+            "stage": 0,
+            "buffer": 0,
+            "header": 12,
+            "offset": 3,
+            "line": 43,
+            "prefix": "@12516 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 1,
+            "stage": 1,
+            "buffer": 1,
+            "header": 12,
+            "offset": 0,
+            "line": 44,
+            "prefix": "@12801 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 1,
+            "stage": 1,
+            "buffer": 0,
+            "header": 12,
+            "offset": 3,
+            "line": 45,
+            "prefix": "@12804 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 1,
+            "stage": 2,
+            "buffer": 0,
+            "header": 12,
+            "offset": 3,
+            "line": 46,
+            "prefix": "@13095 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 1,
+            "stage": 2,
+            "buffer": 1,
+            "header": 12,
+            "offset": 0,
+            "line": 47,
+            "prefix": "@13116 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 1,
+            "stage": 3,
+            "buffer": 0,
+            "header": 12,
+            "offset": 3,
+            "line": 48,
+            "prefix": "@13944 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 1,
+            "stage": 3,
+            "buffer": 1,
+            "header": 12,
+            "offset": 0,
+            "line": 49,
+            "prefix": "@13946 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 2,
+            "stage": 0,
+            "buffer": 0,
+            "header": 65535,
+            "offset": 0,
+            "line": 50,
+            "prefix": "@15639 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 2,
+            "stage": 0,
+            "buffer": 1,
+            "header": 9,
+            "offset": 1,
+            "line": 51,
+            "prefix": "@16713 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 2,
+            "stage": 1,
+            "buffer": 0,
+            "header": 9,
+            "offset": 0,
+            "line": 52,
+            "prefix": "@16996 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 2,
+            "stage": 1,
+            "buffer": 1,
+            "header": 9,
+            "offset": 1,
+            "line": 53,
+            "prefix": "@16999 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 2,
+            "stage": 2,
+            "buffer": 1,
+            "header": 9,
+            "offset": 1,
+            "line": 54,
+            "prefix": "@17290 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 2,
+            "stage": 2,
+            "buffer": 0,
+            "header": 9,
+            "offset": 0,
+            "line": 55,
+            "prefix": "@17311 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 2,
+            "stage": 3,
+            "buffer": 1,
+            "header": 9,
+            "offset": 1,
+            "line": 56,
+            "prefix": "@18135 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 2,
+            "stage": 3,
+            "buffer": 0,
+            "header": 9,
+            "offset": 0,
+            "line": 57,
+            "prefix": "@18139 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 3,
+            "stage": 0,
+            "buffer": 1,
+            "header": 65535,
+            "offset": 0,
+            "line": 58,
+            "prefix": "@19832 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 3,
+            "stage": 0,
+            "buffer": 0,
+            "header": 7,
+            "offset": 2,
+            "line": 59,
+            "prefix": "@20894 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 3,
+            "stage": 1,
+            "buffer": 1,
+            "header": 7,
+            "offset": 0,
+            "line": 60,
+            "prefix": "@21179 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 3,
+            "stage": 1,
+            "buffer": 0,
+            "header": 7,
+            "offset": 2,
+            "line": 61,
+            "prefix": "@21182 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 3,
+            "stage": 2,
+            "buffer": 0,
+            "header": 7,
+            "offset": 2,
+            "line": 62,
+            "prefix": "@21472 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 3,
+            "stage": 2,
+            "buffer": 1,
+            "header": 7,
+            "offset": 0,
+            "line": 63,
+            "prefix": "@21492 "
+          },
+          {
+            "epoch": 1,
+            "x": 1,
+            "mode": 1,
+            "coach": 3,
+            "stage": 3,
+            "buffer": 0,
+            "header": 7,
+            "offset": 2,
+            "line": 64,
+            "prefix": "@22312 "
+          },
+          {
+            "epoch": 1,
+            "x": 0,
+            "mode": 1,
+            "coach": 3,
+            "stage": 3,
+            "buffer": 1,
+            "header": 7,
+            "offset": 0,
+            "line": 65,
+            "prefix": "@22317 "
+          }
+        ],
+        "record_count": 32,
+        "per_pe": [
+          {
+            "x": 0,
+            "records": 16,
+            "complete": true,
+            "last": {
+              "epoch": 1,
+              "x": 0,
+              "mode": 1,
+              "coach": 3,
+              "stage": 3,
+              "buffer": 1,
+              "header": 7,
+              "offset": 0,
+              "line": 65,
+              "prefix": "@22317 "
+            },
+            "issues": []
+          },
+          {
+            "x": 1,
+            "records": 16,
+            "complete": true,
+            "last": {
+              "epoch": 1,
+              "x": 1,
+              "mode": 1,
+              "coach": 3,
+              "stage": 3,
+              "buffer": 0,
+              "header": 7,
+              "offset": 2,
+              "line": 64,
+              "prefix": "@22312 "
+            },
+            "issues": []
+          }
+        ],
+        "malformed": [],
+        "unparsed": [
+          {
+            "line": 1,
+            "text": "@0 GITREV=4586d3f0d8b1e12bc435ce5c7e6436ee6ae2b9b8, GITCLEAN=1"
+          },
+          {
+            "line": 2,
+            "text": "@0 Create from elfs"
+          },
+          {
+            "line": 3,
+            "text": "@0 sizeof(struct hwtile):     209888 bytes"
+          },
+          {
+            "line": 4,
+            "text": "@0 sizeof(      instr_t):       1584 bytes"
+          },
+          {
+            "line": 5,
+            "text": "@0 sizeof(     decode_t):        148 bytes"
+          },
+          {
+            "line": 6,
+            "text": "@0 sizeof(     memreq_t):         24 bytes"
+          },
+          {
+            "line": 7,
+            "text": "@0 sizeof(        dsr_t):        304 bytes"
+          },
+          {
+            "line": 8,
+            "text": "@0 sizeof(      exops_t):       6584 bytes"
+          },
+          {
+            "line": 9,
+            "text": "@0 sizeof(hwtile_follow):     207840 bytes"
+          },
+          {
+            "line": 10,
+            "text": "@0 sizeof(struct hwtile):     209888 bytes"
+          },
+          {
+            "line": 11,
+            "text": "@0 sizeof(      instr_t):       1584 bytes"
+          },
+          {
+            "line": 12,
+            "text": "@0 sizeof(     decode_t):        148 bytes"
+          },
+          {
+            "line": 13,
+            "text": "@0 sizeof(     memreq_t):         24 bytes"
+          },
+          {
+            "line": 14,
+            "text": "@0 sizeof(        dsr_t):        304 bytes"
+          },
+          {
+            "line": 15,
+            "text": "@0 sizeof(      exops_t):       6584 bytes"
+          },
+          {
+            "line": 16,
+            "text": "@0 sizeof(hwtile_follow):     207840 bytes"
+          },
+          {
+            "line": 17,
+            "text": "@0 dimX=9, dimY=3"
+          },
+          {
+            "line": 18,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/generated/default.elf"
+          },
+          {
+            "line": 19,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/generated/coord.elf"
+          },
+          {
+            "line": 20,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/bin/out_1_0.elf"
+          },
+          {
+            "line": 21,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/bin/out_0_0.elf"
+          },
+          {
+            "line": 22,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/east/bin/out_1_0.elf"
+          },
+          {
+            "line": 23,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/east/bin/out_0_0.elf"
+          },
+          {
+            "line": 24,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/west/bin/out_1_0.elf"
+          },
+          {
+            "line": 25,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/west/bin/out_0_0.elf"
+          },
+          {
+            "line": 26,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/west/bin/out_2_0.elf"
+          },
+          {
+            "line": 27,
+            "text": "@0 Reading ELF file /home/ubuntu/qeq-horizontal-row-offset-replay-20260910-v1/build/generated/MEMCPY_XY_ROUTES.elf"
+          },
+          {
+            "line": 28,
+            "text": "@0 Invocation key is: sim43136F96C4453C333032D6FC2F2BE025"
+          },
+          {
+            "line": 29,
+            "text": "@0 Plan key is: plan99153A3CB5F45E1ACD0B9E97CCCBF540"
+          },
+          {
+            "line": 30,
+            "text": "@0 Architecture is: SDR"
+          },
+          {
+            "line": 31,
+            "text": "@0 Simtile is: hwtile"
+          },
+          {
+            "line": 32,
+            "text": "@0 Sim stats: config-time=0.02, nodes=1, threads=5"
+          },
+          {
+            "line": 33,
+            "text": "@0 Sim stats: tiles=51, simulated_tiles=15, hwtile=11, iotile=4, nultile=36"
+          },
+          {
+            "line": 66,
+            "text": "@50327 50 cycles since an instruction was executed, 100 cycles since a wavelet landed"
+          },
+          {
+            "line": 67,
+            "text": "@50327 No data movement in the last 50 cycles; stopping."
+          },
+          {
+            "line": 68,
+            "text": "@50327 Simulation used 1.57 seconds, init-time=0.02, total-time=1.59, cycles=50327, cyc/sec=32130.44, tile-cyc/sec=481956.59, tile-cyc/sec-thread=96391.32"
+          }
+        ],
+        "complete_and_exact": true,
+        "scope": "Only per-PE line order is interpreted; simprint lines are not assumed globally atomic."
+      },
+      "log_raw_errors": [],
+      "verified_words": 736
+    }
+  ],
+  "verified_raw_words": null,
+  "mode_comparison": [
+    {
+      "symbol": "status",
+      "status": "DIFFERENT",
+      "raw_differing_words": 5,
+      "mode_normalized_differing_words": 3,
+      "first_differences": [
+        {
+          "index": [
+            0,
+            0,
+            0
+          ],
+          "original": 2,
+          "scratch": 1
+        },
+        {
+          "index": [
+            0,
+            0,
+            6
+          ],
+          "original": 2,
+          "scratch": 0
+        },
+        {
+          "index": [
+            0,
+            0,
+            7
+          ],
+          "original": 2,
+          "scratch": 0
+        }
+      ]
+    },
+    {
+      "symbol": "header_history",
+      "status": "DIFFERENT",
+      "raw_differing_words": 2,
+      "mode_normalized_differing_words": 2,
+      "first_differences": [
+        {
+          "index": [
+            0,
+            0,
+            2
+          ],
+          "original": 8206,
+          "scratch": 9
+        },
+        {
+          "index": [
+            0,
+            0,
+            3
+          ],
+          "original": 12297,
+          "scratch": 7
+        }
+      ]
+    },
+    {
+      "symbol": "rows_history",
+      "status": "DIFFERENT",
+      "raw_differing_words": 21,
+      "mode_normalized_differing_words": 21,
+      "first_differences": [
+        {
+          "index": [
+            0,
+            0,
+            31
+          ],
+          "original": 0,
+          "scratch": 13
+        },
+        {
+          "index": [
+            0,
+            0,
+            32
+          ],
+          "original": 13,
+          "scratch": 12
+        },
+        {
+          "index": [
+            0,
+            0,
+            33
+          ],
+          "original": 12,
+          "scratch": 11
+        },
+        {
+          "index": [
+            0,
+            0,
+            34
+          ],
+          "original": 11,
+          "scratch": 10
+        },
+        {
+          "index": [
+            0,
+            0,
+            35
+          ],
+          "original": 10,
+          "scratch": 9
+        },
+        {
+          "index": [
+            0,
+            0,
+            48
+          ],
+          "original": 9,
+          "scratch": 22
+        },
+        {
+          "index": [
+            0,
+            0,
+            49
+          ],
+          "original": 0,
+          "scratch": 21
+        },
+        {
+          "index": [
+            0,
+            0,
+            50
+          ],
+          "original": 22,
+          "scratch": 20
+        },
+        {
+          "index": [
+            0,
+            0,
+            51
+          ],
+          "original": 21,
+          "scratch": 19
+        },
+        {
+          "index": [
+            0,
+            0,
+            52
+          ],
+          "original": 20,
+          "scratch": 18
+        },
+        {
+          "index": [
+            0,
+            0,
+            53
+          ],
+          "original": 19,
+          "scratch": 17
+        },
+        {
+          "index": [
+            0,
+            0,
+            54
+          ],
+          "original": 18,
+          "scratch": 16
+        }
+      ]
+    },
+    {
+      "symbol": "value_history",
+      "status": "DIFFERENT",
+      "raw_differing_words": 28,
+      "mode_normalized_differing_words": 28,
+      "first_differences": [
+        {
+          "index": [
+            0,
+            0,
+            24
+          ],
+          "original": 9,
+          "scratch": 1065361411
+        },
+        {
+          "index": [
+            0,
+            0,
+            25
+          ],
+          "original": 1065361411,
+          "scratch": 1065361412
+        },
+        {
+          "index": [
+            0,
+            0,
+            26
+          ],
+          "original": 1065361412,
+          "scratch": 1065361413
+        },
+        {
+          "index": [
+            0,
+            0,
+            27
+          ],
+          "original": 1065361413,
+          "scratch": 1065361414
+        },
+        {
+          "index": [
+            0,
+            0,
+            28
+          ],
+          "original": 1065361414,
+          "scratch": 1065361415
+        },
+        {
+          "index": [
+            0,
+            0,
+            29
+          ],
+          "original": 1065361415,
+          "scratch": 1065361416
+        },
+        {
+          "index": [
+            0,
+            0,
+            30
+          ],
+          "original": 1065361416,
+          "scratch": 1065361417
+        },
+        {
+          "index": [
+            0,
+            0,
+            31
+          ],
+          "original": 1065361417,
+          "scratch": 1065361418
+        },
+        {
+          "index": [
+            0,
+            0,
+            32
+          ],
+          "original": 1065361418,
+          "scratch": 1065361419
+        },
+        {
+          "index": [
+            0,
+            0,
+            33
+          ],
+          "original": 1065361419,
+          "scratch": 1065361420
+        },
+        {
+          "index": [
+            0,
+            0,
+            34
+          ],
+          "original": 1065361420,
+          "scratch": 1065361421
+        },
+        {
+          "index": [
+            0,
+            0,
+            35
+          ],
+          "original": 1065361421,
+          "scratch": 1065361422
+        }
+      ]
+    },
+    {
+      "symbol": "transition_history",
+      "status": "DIFFERENT",
+      "raw_differing_words": 6,
+      "mode_normalized_differing_words": 6,
+      "first_differences": [
+        {
+          "index": [
+            0,
+            0,
+            38
+          ],
+          "original": 8206,
+          "scratch": 9
+        },
+        {
+          "index": [
+            0,
+            0,
+            42
+          ],
+          "original": 8206,
+          "scratch": 9
+        },
+        {
+          "index": [
+            0,
+            0,
+            46
+          ],
+          "original": 8206,
+          "scratch": 9
+        },
+        {
+          "index": [
+            0,
+            0,
+            54
+          ],
+          "original": 12297,
+          "scratch": 7
+        },
+        {
+          "index": [
+            0,
+            0,
+            58
+          ],
+          "original": 12297,
+          "scratch": 7
+        },
+        {
+          "index": [
+            0,
+            0,
+            62
+          ],
+          "original": 12297,
+          "scratch": 7
+        }
+      ]
+    },
+    {
+      "symbol": "scratch_history",
+      "status": "MATCH",
+      "raw_differing_words": 0,
+      "mode_normalized_differing_words": 0,
+      "first_differences": []
+    }
+  ],
+  "interpretation": "Same-binary original-offset failure and exact offset-zero scratch success support this row-source intervention. This does not establish a documented alignment restriction, toolchain fault, or full native correctness.",
+  "scope": "Compiler/session counts are recorded evidence, not a global process census. No scientific arithmetic or timing comparison."
+}

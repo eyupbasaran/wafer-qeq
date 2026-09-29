@@ -1,0 +1,70 @@
+{
+  "schema": "waferqeq.lammps-export-run-provenance",
+  "schema_version": 1,
+  "lammps": {
+    "commit": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+    "base_executable_sha256": "b1f50c8155c4150e7b1292796ae10d9f67ce0c0269df1dbdb540c09eb244319b",
+    "export_executable_sha256": "3b67d0883989aa798177fbeded777afc61863d93f4d19b343c9939bf7943e70e",
+    "architecture": "x86_64",
+    "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "compile_flags": "-g -O3 -std=c++17",
+    "link_flags": "-g -O -std=c++17",
+    "libc": "glibc 2.39"
+  },
+  "exporter": {
+    "spdx": "GPL-2.0-only",
+    "cpp_sha256": "c651e5e6fee3725a83ea79109aa5603f097bfa47beb10c0cb5bd29c33a404568",
+    "header_sha256": "7a50eaee195f578d83c4bbb0c57b5ade4b7f6c5ef507ca1f2498a82fe73e43a8"
+  },
+  "source_files": {
+    "data.CHO": "c99bf5d142fc881d8bb80bc0f16360ec7d4a8f2abb81bc1897e78475f141f068",
+    "ffield.reax.cho": "c7f3893219a7808028c94ec8c3567c4f1c238f8a9d564ff788ff4a6f85949713",
+    "lmp_control": "c5fe45666e9e05b3572a027783249bd2404cbed0e040d2215525e931d601909c",
+    "param.qeq": "bfbf20a458d8a976589d4004e1fbb526279b4b634d2605ca6cc1de9ed7dc2f95"
+  },
+  "trajectory": {
+    "input_sha256": "b60b0de283f591273fa34d86819ad43da310c308c7cd2a2295e33ab99af78d5e",
+    "atom_count": 105,
+    "composition": {
+      "H": 60,
+      "C": 25,
+      "O": 20
+    },
+    "velocity_seed": 20260719,
+    "initial_temperature_kelvin": 500.0,
+    "thermostat": "temp/berendsen 500.0 500.0 100.0",
+    "integrator": "nve",
+    "timestep_femtosecond": 0.25,
+    "equilibration_steps": 100,
+    "production_timesteps": [
+      0,
+      15
+    ],
+    "production_frame_count": 16,
+    "qeq": {
+      "cutlo_angstrom": 0.0,
+      "cuthi_angstrom": 10.0,
+      "tolerance": 1e-12,
+      "max_iterations": 1000,
+      "parameter_source": "pair_style reaxff"
+    },
+    "two_export_directories_byte_identical": true
+  },
+  "nonperturbation": {
+    "result_sha256": "acf1734806292ce5220712f5b2a372056572e41fbe4cb01c0d4dadb45b8b6754",
+    "input_sha256": "bb8533ad30fac253b222767040058ce0645219a80793ef76a640c9ab9611e3ca",
+    "frames": 5,
+    "charge_values": 525,
+    "charge_dump_sha256": "2b06d8b6b08ae3c958bc71a03b4be0a50c9efa0d3cf2afecd4b79f5542a1e6ac",
+    "max_abs_charge_difference": 0.0,
+    "rms_charge_difference": 0.0
+  },
+  "conversion": {
+    "dataset_id": "lammps-reaxff-cho105-exact-v1",
+    "manifest_sha256": "2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b",
+    "arrays_sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83",
+    "source_evidence_sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74",
+    "two_conversions_byte_identical": true
+  },
+  "redistribution_status": "local-only-pending-review"
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "exact-water3000-per-owner-counts-v1",
+  "status": "FAIL",
+  "script_sha256": "eeeb8a64f9d05df2a1aadc71222ef130c5cf89b035005fff202b8e42c323f485",
+  "records": [],
+  "assumptions": {
+    "matrix": "Full bidirectional numerical CSR including diagonal; no value dropping or half-matrix optimization.",
+    "ownership": "Fixed uniform rows per owner; permutation maps new row index to original authenticated row.",
+    "csr": "Per-owner FP32 values, u16 indices into owned+retained-halo vector, u32 row pointers; each independent array rounded up to4bytes.",
+    "halo": "Unique remote scalar input per destination owner. Two RHS doubles numerical words, not schedule entries. Retained buffers are a chosen contract; streaming may require less storage.",
+    "send_schedule": "Proposed point-to-point list grouped by source word: u32 offsets[k+1], u16 destination owners[D], u16 destination combined owned+halo slots[D], each array align4. D counts scalar(sourceword,destinationowner)deliveries, not messages or2RHS payloads.",
+    "factor": "One dense triangular FP32 factor of size rows_per_owner per owner; no factorization or SPD check is run.",
+    "ELL": "Report k*global max rownnz, k*owner max rownnz, and max(sumrownnz perowner)capacities separately. Main kernel audit must identify which contract its implementation uses.",
+    "excluded": "Compiled code, runtime/routes, stack, scratch, full solver vector inventory, receive protocol metadata, message headers, network contention, performance, factorization workspace and setup.",
+    "partial_combined_peaks": "Each partial quantity is summed within one actual owner before taking a maximum; none is a device-fit certificate.",
+    "strength": "Existing lowest-unassigned seed, maximal summed abs(Hij)/sqrt(Hii*Hjj), lowest-index tie break. Group size varies3/6/12; groups remain in seed order. No CG runs or molecule labels."
+  },
+  "exception": {
+    "type": "FileNotFoundError",
+    "message": "[Errno 2] No such file or directory: 'C:\\\\Users\\\\eyupa\\\\Documents\\\\Cerebras 2\\\\water3000_memory_feasibility_20260909\\\\v1\\\\count-tests-d5vh9z7c\\\\missing\\\\validation.json'"
+  },
+  "elapsed_host_seconds_not_device_timing": 7.919999916339293e-05
+}

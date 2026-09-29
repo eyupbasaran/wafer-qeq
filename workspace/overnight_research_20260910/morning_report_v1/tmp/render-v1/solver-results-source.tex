@@ -1,0 +1,34 @@
+\textbf{A conventional grouping improves both saved-control metrics.}
+The direct constrained-CG screen uses a diagonal or three-row block-Jacobi
+inverse $B$. Its constraint-preserving action is
+$C(r)=Br-(B\one)(\one\T Br)/(\one\T B\one)$.
+Every update includes a separate $Hq$ product for the fresh charge certificate.
+Both quality gates are observed along the same continuous trajectory.
+
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+\textbf{Control} & \multicolumn{2}{c}{\textbf{Updates to joint gate}} & \textbf{Unique halo inputs} & \textbf{Peer packets}\\
+ & $10^{-6}$ & $10^{-8}$ & & \\
+\midrule
+Jacobi / identity ownership & 44 & 58 & 548,660 & 236,136\\
+Identity three-row blocks & 40 & 50 & 548,660 & 236,136\\
+Atom-Morton three-row blocks & 48 & 65 & 560,925 & 244,456\\
+Strength-based three-row blocks & 38 & 46 & 477,869 & 181,796\\
+\bottomrule
+\end{tabularx}
+\captext{Full 3,000-row source, FP64 CPU arithmetic; 1,000 owners for structural counts. A halo input is counted once per destination owner, even when several owned rows reuse it. Packets count communicating owner pairs for one scalar exchange, not measured device traffic.}
+
+Strength grouping improves the primary iteration count by only two updates
+relative to identity blocks (5\%). It also reduces aggregate subscriptions and
+packets. This removes the apparent convergence-versus-communication conflict
+among these saved controls. The incomplete graph-partitioner comparison and
+one-frame scope prevent a general optimality claim.
+
+\textbf{The dual formulation must meet the same charge gate.}
+Ordinary dual PCG solves $Hs=-\chi$ and $Ht=-\one$, then forms
+$u=(\one\T s)/(\one\T t)$ and $q=s-ut$; the KKT multiplier is $-u$.
+The two recurrences are independent. A pair round advances each active
+right-hand side once; it is not a block-CG iteration or an implemented paired
+device call. A separate quality-matched two-control capture has completed and
+is undergoing independent trace review. Its comparison is withheld here until
+that review is complete.

@@ -1,0 +1,160 @@
+{
+  "caveats": [
+    "The two regions are exclusive and additive within each PE; their reported means are PE-local quantities.",
+    "Mean PE-local time is not the whole-solve envelope; PE start/end skew is retained separately.",
+    "P-gather includes its existing launch/completion work and waiting, not pure network service.",
+    "The remainder includes SpMV, other arithmetic, scalar and X collectives, preparation, checks, traces and control.",
+    "No detailed ON phase share is applied to these OFF totals.",
+    "CHO105 frame zero and two simulator repeats per geometry only."
+  ],
+  "independent_recheck_sha256": "c81d6dc819a6225230af80eb47938282e6f81f98224ce4ee509888d314bd921c",
+  "mean_local_differences": {
+    "all_other_local_cycles_per_pe": {
+      "percent_vs_r1_mean": 48.61967702318913,
+      "r3_minus_r1_mean_cycles": 272782.63809523813
+    },
+    "p_gather_local_cycles_per_pe": {
+      "percent_vs_r1_mean": -43.02660566005762,
+      "r3_minus_r1_mean_cycles": -116794.0
+    },
+    "whole_local_cycles_per_pe": {
+      "percent_vs_r1_mean": 18.737374159729725,
+      "r3_minus_r1_mean_cycles": 155988.63809523813
+    }
+  },
+  "runs": {
+    "r1": {
+      "all_other_local_cycles_per_pe": {
+        "count": 105,
+        "maximum": 561056,
+        "mean": 561053.9904761905,
+        "minimum": 561051,
+        "sum": 58910669
+      },
+      "captures": [
+        "0-r1-off",
+        "7-r1-off"
+      ],
+      "p_gather_local_cycles_per_pe": {
+        "count": 105,
+        "maximum": 271446,
+        "mean": 271446.0,
+        "minimum": 271446,
+        "sum": 28501830
+      },
+      "per_event_completion_skew_cycles": {
+        "count": 46,
+        "maximum": 20,
+        "mean": 20.0,
+        "minimum": 20,
+        "sum": 920
+      },
+      "per_event_gather_envelope_cycles": {
+        "count": 46,
+        "maximum": 5921,
+        "mean": 5921.0,
+        "minimum": 5921,
+        "sum": 272366
+      },
+      "per_event_launch_skew_cycles": {
+        "count": 46,
+        "maximum": 20,
+        "mean": 20.0,
+        "minimum": 20,
+        "sum": 920
+      },
+      "physical_pes": 105,
+      "repeat_equal": true,
+      "whole_completion_lag_cycles": {
+        "count": 105,
+        "maximum": 20,
+        "mean": 10.028571428571428,
+        "minimum": 0,
+        "sum": 1053
+      },
+      "whole_local_cycles_per_pe": {
+        "count": 105,
+        "maximum": 832502,
+        "mean": 832499.9904761905,
+        "minimum": 832497,
+        "sum": 87412499
+      },
+      "whole_solve_envelope_cycles": 832520,
+      "whole_start_skew_cycles": {
+        "count": 105,
+        "maximum": 19,
+        "mean": 9.980952380952381,
+        "minimum": 0,
+        "sum": 1048
+      }
+    },
+    "r3": {
+      "all_other_local_cycles_per_pe": {
+        "count": 35,
+        "maximum": 833837,
+        "mean": 833836.6285714286,
+        "minimum": 833833,
+        "sum": 29184282
+      },
+      "captures": [
+        "1-r3-off",
+        "6-r3-off"
+      ],
+      "p_gather_local_cycles_per_pe": {
+        "count": 35,
+        "maximum": 154652,
+        "mean": 154652.0,
+        "minimum": 154652,
+        "sum": 5412820
+      },
+      "per_event_completion_skew_cycles": {
+        "count": 46,
+        "maximum": 10,
+        "mean": 10.0,
+        "minimum": 10,
+        "sum": 460
+      },
+      "per_event_gather_envelope_cycles": {
+        "count": 46,
+        "maximum": 3372,
+        "mean": 3372.0,
+        "minimum": 3372,
+        "sum": 155112
+      },
+      "per_event_launch_skew_cycles": {
+        "count": 46,
+        "maximum": 10,
+        "mean": 10.0,
+        "minimum": 10,
+        "sum": 460
+      },
+      "physical_pes": 35,
+      "repeat_equal": true,
+      "whole_completion_lag_cycles": {
+        "count": 35,
+        "maximum": 10,
+        "mean": 5.085714285714285,
+        "minimum": 0,
+        "sum": 178
+      },
+      "whole_local_cycles_per_pe": {
+        "count": 35,
+        "maximum": 988489,
+        "mean": 988488.6285714286,
+        "minimum": 988485,
+        "sum": 34597102
+      },
+      "whole_solve_envelope_cycles": 988498,
+      "whole_start_skew_cycles": {
+        "count": 35,
+        "maximum": 12,
+        "mean": 4.285714285714286,
+        "minimum": 0,
+        "sum": 150
+      }
+    }
+  },
+  "schema": "qeq-multirow-off-gather-accounting-v1",
+  "source_sha256": "ec8feca11853dad76b308a5005151e8c24ca17de3887e91e29f37a7244aa0605",
+  "status": "validated-off-gather-accounting"
+}

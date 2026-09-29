@@ -1,0 +1,25 @@
+{
+  "command": [
+    "C:/Windows/System32/OpenSSH/ssh.exe",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "HostKeyAlias=13.48.56.68",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=15",
+    "-o",
+    "ServerAliveCountMax=2",
+    "ubuntu@16.171.5.14",
+    "/usr/bin/python3 -B -"
+  ],
+  "script": "\nimport json,os,pathlib,time\nP=pathlib.Path\nassert os.getuid()==1000\nassert P('/sys/devices/virtual/dmi/id/board_asset_tag').read_text().strip()=='i-05427334d0e0bf830'\nroot=P('/home/ubuntu/qeq-resident-pcg-clockfix50x30-threads2-20260916-runtime-v1')\nassert root.is_dir() and not root.is_symlink() and root.stat().st_uid==1000\ndef tail(path,limit=8192):\n    if not path.exists():return None\n    assert path.is_file() and not path.is_symlink()\n    with path.open('rb') as f:\n        f.seek(max(0,path.stat().st_size-limit));return f.read(limit).decode('utf8',errors='replace')\ndef procs():\n    rows=[]\n    for p in P('/proc').glob('[0-9]*/comm'):\n        try:\n            name=p.read_text().strip();s=p.with_name('stat').read_text();v=s[s.rfind(')')+2:].split()\n        except FileNotFoundError:continue\n        if v[0]!='Z' and any(k in name.lower() for k in ('simfab','simulator','python','apptainer')):\n            rows.append(dict(pid=int(p.parent.name),name=name,utime=int(v[11]),stime=int(v[12]),threads=int(v[17]),rss_pages=int(v[21])))\n    return rows\na=procs();begin=time.monotonic();time.sleep(1);b=procs()\nprint(json.dumps(dict(status='PASS_READ_ONLY_RUNNING_JOB_OBSERVATION',\n    sampled_seconds=time.monotonic()-begin,clock_ticks=os.sysconf('SC_CLK_TCK'),page_bytes=os.sysconf('SC_PAGE_SIZE'),\n    before=a,after=b,runtime_log_tail=tail(root/'logs/runtime.stderr'),\n    runtime_status=tail(root/'logs/runtime.status.json'),operation=tail(root/'operation.json'),\n    sim_stats=tail(root/'sim_stats.json'),simconfig=tail(root/'simconfig.json'),remote_writes=0,scientific_invocations=0),indent=2))\n",
+  "retries": 0
+}

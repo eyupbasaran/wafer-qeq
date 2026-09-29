@@ -1,0 +1,22 @@
+test_abi_missing_field_and_signed_type (__main__.Tests.test_abi_missing_field_and_signed_type) ... ok
+test_exact_original_bytes_recovered_after_strip (__main__.Tests.test_exact_original_bytes_recovered_after_strip) ... ok
+test_inactive_noop_and_stale_full_call_rejected (__main__.Tests.test_inactive_noop_and_stale_full_call_rejected) ... ok
+test_invalid_timestamp_words_order_and_root_locations (__main__.Tests.test_invalid_timestamp_words_order_and_root_locations) ... ok
+test_missing_duplicate_masks_and_error_counter (__main__.Tests.test_missing_duplicate_masks_and_error_counter) ... ok
+test_record_indices_and_duplicate_saturation_model (__main__.Tests.test_record_indices_and_duplicate_saturation_model) ... ok
+test_source_hooks_resources_masks_and_memory (__main__.Tests.test_source_hooks_resources_masks_and_memory) ... FAIL
+test_valid_six_calls_and_unchanged_coordinate_independence (__main__.Tests.test_valid_six_calls_and_unchanged_coordinate_independence) ... ok
+test_wrapper_endpoint_reuse_and_root_local_brackets (__main__.Tests.test_wrapper_endpoint_reuse_and_root_local_brackets) ... ok
+
+======================================================================
+FAIL: test_source_hooks_resources_masks_and_memory (__main__.Tests.test_source_hooks_resources_masks_and_memory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\scalar_phase_profile_v1\design\test_profile.py", line 131, in test_source_hooks_resources_masks_and_memory
+    self.assertNotIn(bad,helper)
+AssertionError: 'mp.' unexpectedly found in '\n// Profiling errors are diagnostic only. They never change protocol execution.\nfn profile_error() void {\n  if (profile_status[2] < 65535) { profile_status[2] += 1; }\n}\nfn capture_root_phase(event: i16) void {\n  if (!IS_ROOT or event < 1 or event > 13) { profile_error(); return; }\n  const mask: u32 = @as(u32, 1) << @as(u16, event);\n  if ((profile_status[0] & mask) != 0) { profile_error(); return; }\n  timestamp.get_timestamp(&phase_profile_scratch);\n  for (@range(i16, 3)) |j| {\n    root_phase_time_words[3 * event + j] = @as(u32, phase_profile_scratch[j]);\n  }\n  profile_status[0] |= mask;\n}\nfn begin_arithmetic_profile() void {\n  timestamp.get_timestamp(&arithmetic_profile_start);\n}\nfn end_arithmetic_profile(offset: i16) void {\n  timestamp.get_timestamp(&arithmetic_profile_end);\n  if (offset != 0 and offset != 6) { profile_error(); return; }\n  const mask: u32 = @as(u32, 3) << @as(u16, offset / 3);\n  if ((profile_status[1] & mask) != 0) { profile_error(); return; }\n  for (@range(i16, 3)) |j| {\n    arithmetic_time_words[offset + j] = @as(u32, arithmetic_profile_start[j]);\n    arithmetic_time_words[offset + 3 + j] = @as(u32, arithmetic_profile_end[j]);\n  }\n  profile_status[1] |= mask;\n}\n// Copy the existing wrapper endpoints only after DONE has been measured.\n// READY and DONE receive no additional timestamp reads.\nfn capture_wrapper_profile_endpoints() void {\n  if (!IS_ROOT) { profile_error(); return; }\n  const mask: u32 = 0x4001;\n  if ((profile_status[0] & mask) != 0) { profile_error(); return; }\n  if (wrapper_status[4] != 1 or wrapper_status[5] != 1) { profile_error(); }\n  for (@range(i16, 3)) |j| {\n    root_phase_time_words[j] = @as(u32, t0[j]);\n    root_phase_time_words[42 + j] = @as(u32, t1[j]);\n  }\n  profile_status[0] |= mask;\n}\n'
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.096s
+
+FAILED (failures=1)

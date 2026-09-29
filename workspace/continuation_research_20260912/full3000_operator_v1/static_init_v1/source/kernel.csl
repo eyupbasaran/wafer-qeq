@@ -1,0 +1,13 @@
+// Static initialization through ordinary CSL module constants.
+param memcpy_params;
+param init_module;
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+const init = @import_module(init_module);
+var initialized_f32: [4]f32 = init.f32_data;
+var initialized_u16: [6]u16 = init.u16_data;
+var f32_ptr: [*]f32 = &initialized_f32;
+var u16_ptr: [*]u16 = &initialized_u16;
+comptime {
+    @export_symbol(f32_ptr, "initialized_f32");
+    @export_symbol(u16_ptr, "initialized_u16");
+}

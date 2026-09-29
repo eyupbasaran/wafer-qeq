@@ -1,0 +1,63 @@
+#!/usr/bin/env cs_python
+
+import argparse
+import numpy as np
+
+from cerebras.sdk.runtime.sdkruntimepybind import (  # pylint: disable=no-name-in-module
+    MemcpyDataType,
+    MemcpyOrder,
+    SdkRuntime,
+)
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--name", required=True, help="compile output directory")
+parser.add_argument("--n", required=True, type=int, help="vector length")
+parser.add_argument("--cmaddr", help="IP:port for CS system")
+args = parser.parse_args()
+
+x = np.arange(args.n, dtype=np.float32)
+expected = 2.0 * x + 1.0
+
+runner = SdkRuntime(args.name, cmaddr=args.cmaddr)
+x_symbol = runner.get_id("x")
+y_symbol = runner.get_id("y")
+
+runner.load()
+runner.run()
+
+runner.memcpy_h2d(
+    x_symbol,
+    x,
+    0,
+    0,
+    1,
+    1,
+    args.n,
+    streaming=False,
+    order=MemcpyOrder.ROW_MAJOR,
+    data_type=MemcpyDataType.MEMCPY_32BIT,
+    nonblock=False,
+)
+
+runner.launch("compute", nonblock=False)
+
+result = np.zeros([args.n], dtype=np.float32)
+runner.memcpy_d2h(
+    result,
+    y_symbol,
+    0,
+    0,
+    1,
+    1,
+    args.n,
+    streaming=False,
+    order=MemcpyOrder.ROW_MAJOR,
+    data_type=MemcpyDataType.MEMCPY_32BIT,
+    nonblock=False,
+)
+
+runner.stop()
+
+np.testing.assert_allclose(result, expected, rtol=1e-5, atol=1e-5)
+print("SUCCESS!")

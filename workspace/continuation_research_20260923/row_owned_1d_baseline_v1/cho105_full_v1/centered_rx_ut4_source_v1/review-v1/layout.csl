@@ -1,0 +1,74 @@
+// Fixed7x5 complete-row baseline with unchanged SDK-derived allreduce.
+param pcols: u16;
+param prows: u16;
+param nrows: u32;
+param ncols: u32;
+param max_row_group_nnz: u16;
+const memcpy = @import_module("<memcpy/get_params>", .{ .width = pcols, .height = prows });
+const reduce = @import_module("third_party/cerebras_allreduce/layout.csl", .{
+    .colors = [1]color{@get_color(7)},
+    .entrypoints = [4]local_task_id{@get_local_task_id(8), @get_local_task_id(9), @get_local_task_id(22), @get_local_task_id(23)},
+    .width = @as(i16, pcols), .height = @as(i16, prows),
+});
+layout {
+    @comptime_assert(pcols == 7 and prows == 5 and nrows == 105 and ncols == 105 and max_row_group_nnz == 196);
+    @set_rectangle(pcols, prows);
+    @set_tile_code(0, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(0), .reduceParams = reduce.get_params(0, 0), .px = @as(u16, 0), .py = @as(u16, 0), .initialization_module = "matrix/pe_0000.csl" });
+    @set_tile_code(1, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(1), .reduceParams = reduce.get_params(1, 0), .px = @as(u16, 1), .py = @as(u16, 0), .initialization_module = "matrix/pe_0001.csl" });
+    @set_tile_code(2, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(2), .reduceParams = reduce.get_params(2, 0), .px = @as(u16, 2), .py = @as(u16, 0), .initialization_module = "matrix/pe_0002.csl" });
+    @set_tile_code(3, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(3), .reduceParams = reduce.get_params(3, 0), .px = @as(u16, 3), .py = @as(u16, 0), .initialization_module = "matrix/pe_0003.csl" });
+    @set_tile_code(4, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(4), .reduceParams = reduce.get_params(4, 0), .px = @as(u16, 4), .py = @as(u16, 0), .initialization_module = "matrix/pe_0004.csl" });
+    @set_tile_code(5, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(5), .reduceParams = reduce.get_params(5, 0), .px = @as(u16, 5), .py = @as(u16, 0), .initialization_module = "matrix/pe_0005.csl" });
+    @set_tile_code(6, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(6), .reduceParams = reduce.get_params(6, 0), .px = @as(u16, 6), .py = @as(u16, 0), .initialization_module = "matrix/pe_0006.csl" });
+    @set_tile_code(0, 1, "kernel.csl", .{ .memcpyParams = memcpy.get_params(0), .reduceParams = reduce.get_params(0, 1), .px = @as(u16, 0), .py = @as(u16, 1), .initialization_module = "matrix/pe_0007.csl" });
+    @set_tile_code(1, 1, "kernel.csl", .{ .memcpyParams = memcpy.get_params(1), .reduceParams = reduce.get_params(1, 1), .px = @as(u16, 1), .py = @as(u16, 1), .initialization_module = "matrix/pe_0008.csl" });
+    @set_tile_code(2, 1, "kernel.csl", .{ .memcpyParams = memcpy.get_params(2), .reduceParams = reduce.get_params(2, 1), .px = @as(u16, 2), .py = @as(u16, 1), .initialization_module = "matrix/pe_0009.csl" });
+    @set_tile_code(3, 1, "kernel.csl", .{ .memcpyParams = memcpy.get_params(3), .reduceParams = reduce.get_params(3, 1), .px = @as(u16, 3), .py = @as(u16, 1), .initialization_module = "matrix/pe_0010.csl" });
+    @set_tile_code(4, 1, "kernel.csl", .{ .memcpyParams = memcpy.get_params(4), .reduceParams = reduce.get_params(4, 1), .px = @as(u16, 4), .py = @as(u16, 1), .initialization_module = "matrix/pe_0011.csl" });
+    @set_tile_code(5, 1, "kernel.csl", .{ .memcpyParams = memcpy.get_params(5), .reduceParams = reduce.get_params(5, 1), .px = @as(u16, 5), .py = @as(u16, 1), .initialization_module = "matrix/pe_0012.csl" });
+    @set_tile_code(6, 1, "kernel.csl", .{ .memcpyParams = memcpy.get_params(6), .reduceParams = reduce.get_params(6, 1), .px = @as(u16, 6), .py = @as(u16, 1), .initialization_module = "matrix/pe_0013.csl" });
+    @set_tile_code(0, 2, "kernel.csl", .{ .memcpyParams = memcpy.get_params(0), .reduceParams = reduce.get_params(0, 2), .px = @as(u16, 0), .py = @as(u16, 2), .initialization_module = "matrix/pe_0014.csl" });
+    @set_tile_code(1, 2, "kernel.csl", .{ .memcpyParams = memcpy.get_params(1), .reduceParams = reduce.get_params(1, 2), .px = @as(u16, 1), .py = @as(u16, 2), .initialization_module = "matrix/pe_0015.csl" });
+    @set_tile_code(2, 2, "kernel.csl", .{ .memcpyParams = memcpy.get_params(2), .reduceParams = reduce.get_params(2, 2), .px = @as(u16, 2), .py = @as(u16, 2), .initialization_module = "matrix/pe_0016.csl" });
+    @set_tile_code(3, 2, "kernel.csl", .{ .memcpyParams = memcpy.get_params(3), .reduceParams = reduce.get_params(3, 2), .px = @as(u16, 3), .py = @as(u16, 2), .initialization_module = "matrix/pe_0017.csl" });
+    @set_tile_code(4, 2, "kernel.csl", .{ .memcpyParams = memcpy.get_params(4), .reduceParams = reduce.get_params(4, 2), .px = @as(u16, 4), .py = @as(u16, 2), .initialization_module = "matrix/pe_0018.csl" });
+    @set_tile_code(5, 2, "kernel.csl", .{ .memcpyParams = memcpy.get_params(5), .reduceParams = reduce.get_params(5, 2), .px = @as(u16, 5), .py = @as(u16, 2), .initialization_module = "matrix/pe_0019.csl" });
+    @set_tile_code(6, 2, "kernel.csl", .{ .memcpyParams = memcpy.get_params(6), .reduceParams = reduce.get_params(6, 2), .px = @as(u16, 6), .py = @as(u16, 2), .initialization_module = "matrix/pe_0020.csl" });
+    @set_tile_code(0, 3, "kernel.csl", .{ .memcpyParams = memcpy.get_params(0), .reduceParams = reduce.get_params(0, 3), .px = @as(u16, 0), .py = @as(u16, 3), .initialization_module = "matrix/pe_0021.csl" });
+    @set_tile_code(1, 3, "kernel.csl", .{ .memcpyParams = memcpy.get_params(1), .reduceParams = reduce.get_params(1, 3), .px = @as(u16, 1), .py = @as(u16, 3), .initialization_module = "matrix/pe_0022.csl" });
+    @set_tile_code(2, 3, "kernel.csl", .{ .memcpyParams = memcpy.get_params(2), .reduceParams = reduce.get_params(2, 3), .px = @as(u16, 2), .py = @as(u16, 3), .initialization_module = "matrix/pe_0023.csl" });
+    @set_tile_code(3, 3, "kernel.csl", .{ .memcpyParams = memcpy.get_params(3), .reduceParams = reduce.get_params(3, 3), .px = @as(u16, 3), .py = @as(u16, 3), .initialization_module = "matrix/pe_0024.csl" });
+    @set_tile_code(4, 3, "kernel.csl", .{ .memcpyParams = memcpy.get_params(4), .reduceParams = reduce.get_params(4, 3), .px = @as(u16, 4), .py = @as(u16, 3), .initialization_module = "matrix/pe_0025.csl" });
+    @set_tile_code(5, 3, "kernel.csl", .{ .memcpyParams = memcpy.get_params(5), .reduceParams = reduce.get_params(5, 3), .px = @as(u16, 5), .py = @as(u16, 3), .initialization_module = "matrix/pe_0026.csl" });
+    @set_tile_code(6, 3, "kernel.csl", .{ .memcpyParams = memcpy.get_params(6), .reduceParams = reduce.get_params(6, 3), .px = @as(u16, 6), .py = @as(u16, 3), .initialization_module = "matrix/pe_0027.csl" });
+    @set_tile_code(0, 4, "kernel.csl", .{ .memcpyParams = memcpy.get_params(0), .reduceParams = reduce.get_params(0, 4), .px = @as(u16, 0), .py = @as(u16, 4), .initialization_module = "matrix/pe_0028.csl" });
+    @set_tile_code(1, 4, "kernel.csl", .{ .memcpyParams = memcpy.get_params(1), .reduceParams = reduce.get_params(1, 4), .px = @as(u16, 1), .py = @as(u16, 4), .initialization_module = "matrix/pe_0029.csl" });
+    @set_tile_code(2, 4, "kernel.csl", .{ .memcpyParams = memcpy.get_params(2), .reduceParams = reduce.get_params(2, 4), .px = @as(u16, 2), .py = @as(u16, 4), .initialization_module = "matrix/pe_0030.csl" });
+    @set_tile_code(3, 4, "kernel.csl", .{ .memcpyParams = memcpy.get_params(3), .reduceParams = reduce.get_params(3, 4), .px = @as(u16, 3), .py = @as(u16, 4), .initialization_module = "matrix/pe_0031.csl" });
+    @set_tile_code(4, 4, "kernel.csl", .{ .memcpyParams = memcpy.get_params(4), .reduceParams = reduce.get_params(4, 4), .px = @as(u16, 4), .py = @as(u16, 4), .initialization_module = "matrix/pe_0032.csl" });
+    @set_tile_code(5, 4, "kernel.csl", .{ .memcpyParams = memcpy.get_params(5), .reduceParams = reduce.get_params(5, 4), .px = @as(u16, 5), .py = @as(u16, 4), .initialization_module = "matrix/pe_0033.csl" });
+    @set_tile_code(6, 4, "kernel.csl", .{ .memcpyParams = memcpy.get_params(6), .reduceParams = reduce.get_params(6, 4), .px = @as(u16, 6), .py = @as(u16, 4), .initialization_module = "matrix/pe_0034.csl" });
+    @export_name("csr_values", [*]f32, true);
+    @export_name("csr_columns", [*]u16, true);
+    @export_name("csr_rowptr", [*]u32, true);
+    @export_name("input_bits", [*]u32, true);
+    @export_name("output_bits", [*]u32, true);
+    @export_name("global_q", [*]f32, true);
+    @export_name("run_config", [*]u32, true);
+    @export_name("status", [*]u32, true);
+    @export_name("time_words", [*]u16, true);
+    @export_name("precheck_result", [*]f32, true);
+    @export_name("ready_result", [*]f32, true);
+    @export_name("done_result", [*]f32, true);
+    @export_name("operator_lifecycle", [*]u32, true);
+    @export_name("sum_input_bits", [*]u32, true);
+    @export_name("sum_result_bits", [*]u32, true);
+    @export_name("sum_status", [*]u32, true);
+    @export_name("aux_input_bits", [*]u32, true);
+    @export_name("aux_status", [*]u32, true);
+    @export_name("aux_vectors", [*]u32, true);
+    @export_name("aux_scalars", [*]u32, true);
+    @export_name("aux_phase_counts", [*]u32, true);
+    @export_name("aux_time", [*]u16, true);
+    @export_name("start", fn()void);
+}

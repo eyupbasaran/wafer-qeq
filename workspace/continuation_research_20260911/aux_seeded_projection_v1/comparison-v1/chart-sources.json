@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "hybrid-paid-cost",
+      "title": "Aynı doğrulukta H ve reduction maliyeti",
+      "queries": [
+        {
+          "id": "hybrid-paid-cost",
+          "source": {
+            "label": "Water3000 R1: s/t + düzeltme ve lineer-q karşılaştırması",
+            "files": [
+              {
+                "label": "aux_seeded_projection_v1/comparison-v1/comparison.json"
+              },
+              {
+                "label": "aux_seeded_projection_v1/review/evidence-v1/result.json"
+              },
+              {
+                "label": "linear_q_v1/review/evidence-v1/result.json"
+              }
+            ],
+            "filters": [
+              "Sistem: water3000 R1",
+              "Değerlendirme: 1001–1016",
+              "Başlangıç dahil: 997–1016"
+            ],
+            "caveats": [
+              "Her iki yöntemin yirmi son yükü aynı mevcut residual, yük hatası ve ölçeklenmiş nötrlük koşullarını geçti; eski mutlak nötrlük koşulu her iki yöntemde de başarısız.",
+              "H çarpımları farklı maliyetli sıradan CSR ürünlerini ve Kahan kontrollerini içerir. Mantıksal reduction sayısı gerçek ağ kolektifi sayısı değildir.",
+              "Bunlar işlem sayılarıdır; Cerebras veya simülatör hızlanması ölçülmedi.",
+              "Yöntem önceden incelenmiş tek bir MD dizisinde seçildi; genelleme veya yeni algoritma kanıtı değildir.",
+              "Hibrit s/t geçmişi 96 KB, lineer-q geçmişi 24 KB tutar; grafik tam bellek veya vektör işlemi maliyetini göstermez."
+            ]
+          },
+          "rows": [
+            {
+              "metric": "H çarpımı",
+              "window": "16 değerlendirme adımı",
+              "baseline_count": 745,
+              "hybrid_count": 734,
+              "relative_percent": 98.52348993288591
+            },
+            {
+              "metric": "H çarpımı",
+              "window": "20 adım, başlangıç dahil",
+              "baseline_count": 948,
+              "hybrid_count": 1096,
+              "relative_percent": 115.61181434599156
+            },
+            {
+              "metric": "Mantıksal reduction",
+              "window": "16 değerlendirme adımı",
+              "baseline_count": 7226,
+              "hybrid_count": 4133,
+              "relative_percent": 57.1962358151121
+            },
+            {
+              "metric": "Mantıksal reduction",
+              "window": "20 adım, başlangıç dahil",
+              "baseline_count": 9200,
+              "hybrid_count": 5547,
+              "relative_percent": 60.29347826086956
+            }
+          ],
+          "columns": [
+            {
+              "field": "metric",
+              "label": "İşlem"
+            },
+            {
+              "field": "window",
+              "label": "Kapsam"
+            },
+            {
+              "field": "baseline_count",
+              "label": "Lineer-q sayısı"
+            },
+            {
+              "field": "hybrid_count",
+              "label": "Hibrit sayısı"
+            },
+            {
+              "field": "relative_percent",
+              "label": "Lineer-q'ya göre (%)"
+            }
+          ],
+          "reportingPeriod": "Kayıtlı MD adımları 997–1016; değerlendirme altkümesi 1001–1016",
+          "methods": [
+            {
+              "language": "calculation",
+              "code": "relative_percent = 100 * hybrid_count / baseline_count\nH_count = auxiliary_initial + auxiliary_updates + correction_updates + paid_checkpoints\nlogical_reductions = auxiliary_reductions + correction_and_check_reductions + reconstruction_reductions"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "schema": "waferqeq.a12-e1-preregistration",
+  "version": 1,
+  "status": "preregistered-before-a12-scale-and-new-heldout-results",
+  "frozen_date": "2026-07-26",
+  "purpose": "Freeze the A1.2 deterministic-complexity experiment and the E1 lexicographic truth experiment before optimization or unblinding.",
+  "baseline": {
+    "experiment010_manifest_sha256": "74cb9795ceb3d80327b5176780dfef69e9ba25f6e07540095cb5b6ab87a846c1",
+    "experiment010_content_sha256": "115a16b0711b1212f78c21fd287fcf864c7baa97deaf9aba88c31c095ff8af3d",
+    "experiment010_case_set_sha256": "9306710f435025939d9061094a34f6b1d5069b655845c3a83f5813d7ff6be9f1",
+    "experiment010_summary_sha256": "077c3f9b4583ff203913a2f645e79c5ff8f9e2a5d300dec6d0499ca135c810c1",
+    "experiment012_evidence_sha256": "20e4ca052222dfe66e6f91e5d520d4d110ad67d6a3d700e7a7945cf0b408fde7",
+    "experiment013_evidence_sha256": "12433d9c271ec72b2637ecb7d1ba5e14de8c521f671bfe7ab39aa227e44ae70f",
+    "scalable_v2_source_sha256": "b8e99a953566a8d6b8a36f8d090f1d56a5b5842999b33de6b1bb391cf793bae8",
+    "m4": {
+      "dataset_id": "lammps-reaxff-cho105-exact-v1",
+      "workload_sha256": "ea3da5aa6eeb30799174f02e2a4343d7d76db987d3edff9d967a6c188074d15f",
+      "fixed_tree_set_sha256": "b3e0150bf03d6ff40ce510f3603094583600183512b182ec0543ffdb6d1499e7",
+      "abstract_profile_id": "m4-compatibility-abstract-link-slot-v1",
+      "abstract_profile_sha256": "fc3536b1a8105d633fbbaf8f40020e6294fc45cc781fbfd4c25afceeda386964",
+      "operation_count": 6288,
+      "a11_schedule_sha256": "84003bbc426b75d4ee6acac5bb843153cb069527f54c20b652e15218c51eae9b",
+      "a11_epoch_count": 19,
+      "a11_batch_count": 962,
+      "a11_used_step_count": 33,
+      "a11_packing_fallback_count": 0,
+      "a11_packing_truncation_count": 0
+    }
+  },
+  "experiment014_a12_scaling": {
+    "claim_level": "host_abstract_scheduler_only",
+    "primary_question": "Does A1.2 remove the observed superlinear implementation paths without losing verifier soundness or the frozen M4 quality anchor?",
+    "families": [
+      {
+        "id": "same-directed-link-heterogeneous",
+        "sizes": [120, 240, 480, 960],
+        "primary_size": "fixed_tree_operation_count",
+        "generator": {
+          "mesh": [2, 1],
+          "value_count": "N",
+          "source_pe": 0,
+          "terminal_pe": 1,
+          "tree": "one-hop 0->1",
+          "payload_words": "repeat [1,2,3,5,8,11]",
+          "max_batch_words": 30,
+          "slots_per_epoch": 1,
+          "named_send_resources_per_pe": 1,
+          "named_receive_resources_per_pe": 1
+        }
+      },
+      {
+        "id": "directed-row-column-grid",
+        "sizes": [6, 8, 12, 16],
+        "primary_size": "fixed_tree_operation_count",
+        "generator": {
+          "mesh": "side x side",
+          "value_count": "2*side",
+          "row_values": "one line multicast per row; even rows left-to-right and odd rows right-to-left",
+          "column_values": "one line multicast per column; even columns top-to-bottom and odd columns bottom-to-top",
+          "terminals": "every PE on the corresponding row or column except the source",
+          "payload_words": "1 + (value_id mod 3)",
+          "max_batch_words": 30,
+          "slots_per_epoch": 1,
+          "named_send_resources_per_pe": 1,
+          "named_receive_resources_per_pe": 1
+        }
+      },
+      {
+        "id": "strict-causal-chain",
+        "sizes": [128, 256, 512, 1024],
+        "primary_size": "fixed_tree_operation_count",
+        "generator": {
+          "mesh": "[N+1,1]",
+          "value_count": 1,
+          "source_pe": 0,
+          "terminal_pe": "N",
+          "tree": "directed line of exactly N edges",
+          "payload_words": 1,
+          "max_batch_words": 30,
+          "slots_per_epoch": 1,
+          "named_send_resources_per_pe": 1,
+          "named_receive_resources_per_pe": 1
+        }
+      },
+      {
+        "id": "frozen-m4-quality-anchor",
+        "sizes": [6288],
+        "primary_size": "fixed_tree_operation_count",
+        "generator": "none; load the exact content-addressed baseline.m4 instance"
+      }
+    ],
+    "compile_configuration": {
+      "policies": [
+        "due-first-stagewise-capacity-bmatching-v1",
+        "reverse-urgency-greedy-admission-v1"
+      ],
+      "secondary_slack_horizons": 4,
+      "family_specific_tuning": false,
+      "prepare_workload_trees_profile_and_dag_once_per_compile": true,
+      "failed_attempt_is_infeasibility_proof": false
+    },
+    "required_work_counters": [
+      "tree_operation_records_built",
+      "dependency_arcs_visited",
+      "ready_queue_pushes",
+      "ready_queue_pops",
+      "frontier_record_visits",
+      "frontier_rebuilds",
+      "deadline_bucket_updates",
+      "packing_item_inspections",
+      "packing_dp_transitions",
+      "packing_candidates_materialized",
+      "packing_sort_proxy_units",
+      "matching_nodes_materialized",
+      "matching_edges_materialized",
+      "matching_edge_relaxations",
+      "matching_augmentations",
+      "greedy_admission_candidate_visits",
+      "verifier_batch_value_checks"
+    ],
+    "aggregate_work_definition": "Sum every required work counter. sort_proxy_units for a sort of n records is n*ceil(log2(max(2,n))). No counter may be removed after results are observed; new counters must be added to both numerator and denominator for every size.",
+    "required_structural_peak_counters": [
+      "peak_live_operation_records",
+      "peak_ready_queue_entries",
+      "peak_frontier_records",
+      "peak_deadline_bucket_entries",
+      "peak_packing_dp_states",
+      "peak_packing_candidates",
+      "peak_matching_nodes",
+      "peak_matching_edges"
+    ],
+    "aggregate_structural_peak_definition": "Maximum, over instrumented event boundaries, of the sum of all simultaneously live required structural record counts.",
+    "diagnostic_only": [
+      "host_elapsed_seconds",
+      "process_peak_rss_bytes",
+      "tracemalloc_peak_bytes"
+    ],
+    "execution": {
+      "python_hash_seeds": ["0", "1", "777"],
+      "canonical_runs_per_case": 1,
+      "host_diagnostic_warmups": 1,
+      "host_diagnostic_repetitions": 5,
+      "host_diagnostic_summary": "median and interquartile range",
+      "concurrent_user_experiments_allowed_during_diagnostic_runs": false,
+      "timeout_or_memory_failure_policy": "record as a failed gate; never omit the case"
+    },
+    "growth_metric": {
+      "adjacent_pair_exponent": "alpha=log(metric_large/metric_small)/log(size_large/size_small)",
+      "implied_doubling_growth": "2**alpha",
+      "zero_denominator_policy": "undefined metric is a failed gate",
+      "work_gate": "implied doubling growth <= 2.5 for every adjacent pair after the first pair",
+      "structural_peak_gate": "implied doubling growth <= 2.5 for every adjacent pair after the first pair",
+      "redesign_threshold": "two or more adjacent pairs in any family above 3.0 prohibits a scalability claim"
+    },
+    "correctness_and_quality_gates": {
+      "independent_verifier_success_rate": 1.0,
+      "hash_seed_canonical_record_equality": true,
+      "unexpected_fallback_count": 0,
+      "unexpected_truncation_count": 0,
+      "development_exact_case_epoch_matches": "50/50",
+      "m4_epoch_count_max": 19,
+      "m4_batch_count_max": 1010,
+      "m4_packing_fallback_count_max": 0,
+      "m4_packing_truncation_count_max": 0
+    }
+  },
+  "experiment015_lexicographic_truth": {
+    "claim_level": "exact fixed_tree abstract profile only",
+    "objective": [
+      "minimize occupied contiguous epoch count E",
+      "fix E=E_star and minimize active directed-link slot batches B",
+      "fix E and B and canonicalize the witness without a huge weighted integer objective"
+    ],
+    "canonicalization": "Use canonical variable ordering with iterative feasibility fixing, or an independently equivalent exact enumeration. Do not encode the full tie break as an exponentially large integer coefficient.",
+    "required_certificate_fields": [
+      "workload_sha256",
+      "fixed_tree_set_sha256",
+      "abstract_profile_sha256",
+      "epoch_model_sha256",
+      "batch_model_sha256",
+      "optimal_epoch_count",
+      "optimal_batch_count",
+      "epoch_solver_status",
+      "batch_solver_status",
+      "epoch_primal_bound_hex",
+      "epoch_dual_bound_hex",
+      "batch_primal_bound_hex",
+      "batch_dual_bound_hex",
+      "integer_row_replay_passed",
+      "independent_schedule_verification_passed",
+      "schedule_sha256"
+    ],
+    "shared_small_case_gates": {
+      "brute_force_oracle_milp_epoch_agreement": 1.0,
+      "brute_force_oracle_milp_batch_agreement_at_E_star": 1.0,
+      "false_feasible_count": 0,
+      "false_infeasible_count": 0,
+      "false_optimal_count": 0,
+      "capped_case_optimality_claim": false,
+      "hash_seed_canonical_record_equality": true
+    },
+    "future_blind_cohort": {
+      "case_count": 240,
+      "generator_group_count": 24,
+      "cases_per_group": 10,
+      "seed_source": "SHA256('WaferQEq-E1-blind-v1|' || NIST Randomness Beacon pulse output at 2026-08-10T00:00:00Z)",
+      "beacon_selection_rule": "Use the first chain-valid NIST pulse whose timestamp is greater than or equal to 2026-08-10T00:00:00Z.",
+      "beacon_unavailable_policy": "If no chain-valid pulse can be retrieved within 24 hours, publish a protocol amendment before generating or inspecting any case; do not choose an alternate seed retrospectively.",
+      "generator_and_split_code_freeze_deadline": "2026-08-09T23:59:59Z",
+      "validation_groups": 8,
+      "final_blind_groups": 16,
+      "split_rule": "Use the beacon-derived Fisher-Yates permutation of group IDs; first 8 validation, remaining 16 final blind.",
+      "group_integrity": "All cases from one generator group remain in one cohort. Chemistry-derived groups are defined at whole system/trajectory level; adjacent frames never cross cohorts.",
+      "stratification": {
+        "mesh": ["2x2", "3x2", "3x3", "4x3"],
+        "fanout": ["1", "2", "3+"],
+        "congestion": ["low", "medium", "high"],
+        "payload": ["unit", "bimodal", "heterogeneous"],
+        "resource_capacity": ["symmetric", "asymmetric"],
+        "intended_feasibility": ["feasible", "infeasible"]
+      }
+    },
+    "scalable_scheduler_quality_gates_on_exact_feasible_blind_cases": {
+      "independent_verifier_success_rate": 1.0,
+      "epoch_optimal_fraction_min": 0.95,
+      "maximum_epoch_excess": 1,
+      "batch_gap_definition": "B_scheduler/B_star-1, evaluated only when E_scheduler=E_star",
+      "batch_gap_median_max": 0.10,
+      "batch_gap_p95_max": 0.20,
+      "heuristic_failure_is_infeasibility_proof": false
+    },
+    "bounded_m4_E19_run": {
+      "objective": "minimize batches subject to E=19 on the frozen M4 workload, placement, trees, and abstract profile",
+      "wall_clock_limit_hours": 12,
+      "memory_limit_gib": 80,
+      "incomplete_policy": "Record incumbent, certified lower bound, solver gap, and cap reason; make no optimality claim.",
+      "near_optimal_language_gate": "Allowed only if 962 is proved optimal or the certified batch lower bound reaches at least 866."
+    }
+  },
+  "reporting_and_claim_rules": {
+    "canonical_evidence_excludes": [
+      "absolute_paths",
+      "hostnames",
+      "wall_clock_timestamps other than the preregistered protocol dates",
+      "elapsed_seconds",
+      "process_ids",
+      "unordered_map_iteration_order"
+    ],
+    "host_time_is_wse_performance": false,
+    "abstract_epoch_or_batch_is_device_cycle": false,
+    "fabric_simulator_is_physical_wse3": false,
+    "a12_scalable_claim_requires_every_experiment014_gate": true,
+    "near_optimal_claim_requires_experiment015_language_gate": true,
+    "protocol_change_policy": "Any change after viewing a corresponding validation or blind result creates a new protocol version and invalidates that result for confirmatory use.",
+    "negative_results": "Retain and report all failures, fallbacks, truncations, timeouts, and capped solves."
+  }
+}

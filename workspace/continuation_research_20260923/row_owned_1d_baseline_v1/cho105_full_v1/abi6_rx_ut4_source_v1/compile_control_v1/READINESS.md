@@ -1,0 +1,3 @@
+# Deferred RX-UT4 compiler
+
+Corresponding actual parent compile receipt and exact ACK are required. The actual corrected complete source candidate is replayed against its reviewed deterministic freezer output before packaging. The existing single compiler, two workers, compiler timeout, guard, absolute deadline, full35 compute-ELF CSR initializer checks and48128-byte reserve gate remain unchanged. No SDK session is requested. Actual same-depth package preparation and `lifecycle.launch` with only subprocess stubbed must pass before source generation. The stub cannot create a remote namespace or run a compiler. Current operation serialization remains a root responsibility and the retained remote no-live-work guard.

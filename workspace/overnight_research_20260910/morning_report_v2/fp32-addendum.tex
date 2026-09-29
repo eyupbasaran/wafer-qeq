@@ -1,0 +1,68 @@
+\sect{Appendix\quad FP32 stopping without reference feedback}
+A CPU-only test evaluates stopping without FP64 correction or reference
+feedback. It uses the same represented 3,000-row FP32 problem and local Jacobi
+preconditioner. Two fixed arms share the maintained projected-CG recurrence,
+initial charge $q=0$, maximum 200 updates and checkpoint schedule. Checkpoints
+occur every 16 updates, whenever the recursive residual indicates a candidate,
+and at the 200-update cap.
+
+At each checkpoint the solver corrects charge drift by subtracting the FP32
+mean twice, computes a fresh FP32 $Hq+\chi$, and projects that residual twice.
+It returns the first candidate with estimated stationarity at most $5\times10^{-7}$
+and scaled neutrality at most $2^{-24}$. Nonterminal checkpoints that fail
+this rule restart from the fresh residual. The fixed factor-two stationarity
+margin is a heuristic; it does not
+prove a charge-error bound.
+
+The arms differ in checkpoint accumulation. The control retains ordinary
+CSR accumulation. The second arm rounds each coefficient--charge product to
+FP32, pads each complete row to its own next power of two, and sums adjacent
+pairs in a fixed tree. The ordinary Krylov products remain unchanged in both
+arms. All recurrence and stopping operations use FP32 values. The solver
+process receives no reference charge or FP64 correction.
+
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\textbf{Returned result} & \textbf{CSR checkpoint} & \textbf{Pairwise checkpoint}\\
+\midrule
+Disposition & Cap at 200 updates & First online return at 58\\
+Checkpoints / restarts & 45 / 44 & 7 / 6\\
+True stationarity, $\eta$ & $8.65\times10^{-7}$ & $3.71\times10^{-7}$\\
+Maximum charge error, e & $2.37\times10^{-6}$ & $3.57\times10^{-7}$\\
+Scaled neutrality, $|\one\T q|/\|q\|_1$ & $1.58\times10^{-8}$ & $9.56\times10^{-10}$\\
+Absolute charge sum, e & $2.32\times10^{-5}$ & $1.40\times10^{-6}$\\
+Prespecified FP32 feasibility gate & Fail: charge error & Pass\\
+\bottomrule
+\end{tabularx}
+\captext{Independent post-run checks use the represented FP32 matrix in FP64 and its qualified KKT reference. The common gate requires $\eta\le10^{-6}$, maximum charge error $\le10^{-6}$ e and scaled neutrality $\le2^{-24}$. Both arms fail the older absolute-neutrality threshold of $10^{-10}$ e on page 3; these are different contracts.}
+
+All 258 updates and 52 checkpoints were independently reconstructed. An earlier
+pairwise checkpoint already passed the offline quality gate at update 48;
+the implemented online rule returned only at 58. We retain that actual return
+and do not choose a more favorable saved vector afterward. No CSR checkpoint
+passed all three offline criteria.
+
+\textbf{The cost includes maintenance.} The pairwise arm executes 58 Krylov
+and seven checkpoint matrix products, 58 constrained Jacobi actions and 633
+logical scalar reductions, including diagnostics. Its checkpoint trees perform
+10,731,000 additions including padding. Comparing a failed 200-update cap with
+a successful return does not establish a measured speedup.
+
+\textbf{A small simulator replay verifies the row arithmetic.} Four source rows
+were selected by a fixed index/row-length rule and evaluated at the returned
+58-update charge. One CSL kernel on four PEs reproduced every product, pairwise
+tree node and sequential prefix in two reset-separated calls. All 16,480 output
+words, including status, passed an independent bitwise check. These rows contain
+430, 426, 433 and 445 coefficients; all use a 512-leaf tree. The replay covers
+these fixed rows and finite normal values with zero padding. It does not
+evaluate the distributed native SpMV or a complete checkpoint.
+
+\textbf{The remaining device gap is specific.} This result qualifies a
+stopping-and-replacement policy for one matrix under the stated scaled-neutrality
+criterion. Pairwise summation and residual replacement are established methods.
+The complete-row tree differs from the SDK-derived 2-D accumulation, which
+combines distributed row partials. Full native arithmetic, global reduction order,
+memory requirements and full-solver cost require separate qualification.
+Chemical tolerances and trajectory robustness remain open.
+
+\captext{Evidence: resident\_fp32\_stopping\_v1, independently audited first-return capture. This addendum extends the preserved earlier report; it does not replace any prior version.}

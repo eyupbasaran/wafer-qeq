@@ -1,0 +1,150 @@
+{
+  "array_identities": {
+    "input_a_bits": {
+      "dtype": "<u4",
+      "raw_sha256": "1e7252df248952286ca86b62f6879e6602a104def7276adac3749d4f3d48bc9f",
+      "shape": [
+        8,
+        32
+      ]
+    },
+    "input_b_bits": {
+      "dtype": "<u4",
+      "raw_sha256": "622754c7435eb51d97dff6c708969e66fb9ea7cc4a09e2a32b23699a83c87f57",
+      "shape": [
+        8,
+        32
+      ]
+    },
+    "input_lengths": {
+      "dtype": "<u4",
+      "raw_sha256": "13258ae94fadbbbbcd64e88f0b1a6abc977d799222d37b36d26e3f53554647f7",
+      "shape": [
+        8
+      ]
+    }
+  },
+  "capacity": 32,
+  "case_definitions": [
+    {
+      "index": 0,
+      "kind": "synthetic_fixed_bits",
+      "length": 3,
+      "name": "positive_cancellation"
+    },
+    {
+      "index": 1,
+      "kind": "synthetic_fixed_bits",
+      "length": 3,
+      "name": "negative_cancellation"
+    },
+    {
+      "index": 2,
+      "kind": "synthetic_fixed_bits",
+      "length": 3,
+      "name": "changed_operand_dominance"
+    },
+    {
+      "index": 3,
+      "kind": "synthetic_fixed_bits",
+      "length": 4,
+      "name": "separate_multiplication_and_fusion"
+    },
+    {
+      "index": 4,
+      "kind": "synthetic_fixed_bits",
+      "length": 4,
+      "name": "signed_zero"
+    },
+    {
+      "index": 5,
+      "kind": "synthetic_fixed_bits",
+      "length": 0,
+      "name": "empty_reset"
+    },
+    {
+      "column_block": 0,
+      "index": 6,
+      "kind": "represented_real_terms",
+      "length": 11,
+      "name": "q55_row0_block0",
+      "permuted_columns": [
+        0,
+        6,
+        16,
+        23,
+        31,
+        34,
+        35,
+        37,
+        39,
+        48,
+        64
+      ],
+      "permuted_row": 0
+    },
+    {
+      "column_block": 20,
+      "index": 7,
+      "kind": "represented_real_terms",
+      "length": 9,
+      "name": "q55_row1499_block20",
+      "permuted_columns": [
+        1505,
+        1507,
+        1527,
+        1528,
+        1529,
+        1533,
+        1539,
+        1564,
+        1565
+      ],
+      "permuted_row": 1499
+    }
+  ],
+  "cases": 8,
+  "completed_terms": 37,
+  "expected_outputs_in_archive": false,
+  "final_fields": [
+    "naive_sum",
+    "kahan_sum",
+    "kahan_c",
+    "neumaier_sum",
+    "neumaier_c",
+    "neumaier_final"
+  ],
+  "input_archive": {
+    "bytes": 837,
+    "path": "native-inputs.npz",
+    "sha256": "c43c08756774431d82f98f33b3ee4fade21652457a355dfb1c9b44dea78e64b1"
+  },
+  "native_execution": false,
+  "padding_sentinel": 2143338718,
+  "repetitions": 2,
+  "schema": "qeq-compensated-arithmetic-input-v1",
+  "source_identities": {
+    "h32": {
+      "bytes": 5605107,
+      "sha256": "762d698c587afed8fa16e09a7946b3fee3e844ec3c4d4936ba6bf52305bb7421"
+    },
+    "permutation": {
+      "bytes": 14538,
+      "sha256": "0589af575fe66a19fe30980607c9f0657cf54e952f8699d7b6a38f4e3a11c182"
+    },
+    "vectors": {
+      "bytes": 6552650,
+      "sha256": "d0f9f158bb4e3c338fbb9847b2cbb48dd13a567b5dc817d2efefcef1c21886b3"
+    }
+  },
+  "status": "PASS_FROZEN_INPUTS_ONLY",
+  "trace_fields": [
+    "product",
+    "naive_sum",
+    "kahan_sum",
+    "kahan_c",
+    "neumaier_sum",
+    "neumaier_c",
+    "neumaier_branch"
+  ]
+}

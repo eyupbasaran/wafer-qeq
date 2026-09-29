@@ -1,0 +1,74 @@
+WaferQEq expert research talk — source notes
+Date prepared: 2026-09-04
+
+Communication job
+By the end of the talk, experienced Cerebras engineers should understand why
+communication volume alone failed as a latency predictor for this QEq workload,
+trust the controlled simulator evidence, and see the exact experiment still needed
+for a stronger publication claim.
+
+Primary repository evidence
+
+1. Chemistry and numerical contract
+   - wafer-qeq/docs/numerical-contract.md
+   - wafer-qeq/src/waferqeq/chemistry.py
+   - wafer-qeq/src/waferqeq/direct.py
+   - wafer-qeq/src/waferqeq/pcg.py
+   - wafer-qeq/src/waferqeq/problem.py
+   - wafer-qeq/src/waferqeq/reaxff_qeq.py
+   - wafer-qeq/src/waferqeq/observables.py
+
+2. Dataset and mapping
+   - wafer-qeq/data/generated/lammps-reaxff-cho105-exact-v1/manifest.json
+   - wafer-qeq/data/generated/lammps-reaxff-cho105-exact-v1/arrays.npz
+   - wafer-qeq/experiments/006_cho105_sparse_wse/preprocess.py
+
+3. Measured simulator results
+   - wafer-qeq/experiments/006_cho105_sparse_wse/M1_RESULTS.md
+   - wafer-qeq/experiments/006_cho105_sparse_wse/M2_RESULTS.md
+   - wafer-qeq/experiments/006_cho105_sparse_wse/M3_EXCHANGE_COMPARISON.md
+   - wafer-qeq/experiments/006_cho105_sparse_wse/M3_PCG_FULL_SOLVE_RESULT.json
+   - wafer-qeq/experiments/006_cho105_sparse_wse/M3_DUAL_RHS_BATCHING_RESULT.md
+   - wafer-qeq/experiments/006_cho105_sparse_wse/M3_GEOMETRY_BATCHING_RESULT.md
+   - wafer-qeq/evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz
+     SHA-256 d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f
+
+4. M4 host-derived model and current status
+   - wafer-qeq-m4/experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_DESIGN.md
+   - wafer-qeq-m4/experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION.md
+   - wafer-qeq-m4/experiments/006_cho105_sparse_wse/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_4.md
+   - m4_run002_g16_science_attempt004_compiled_tree_audit_failure_closure_v1.json
+
+Primary literature checked for novelty boundary
+
+1. Rappe, A. K.; Goddard, W. A. Charge Equilibration for Molecular Dynamics
+   Simulations. J. Phys. Chem. 1991, 95, 3358–3363.
+   https://pubs.acs.org/doi/10.1021/j100161a070
+
+2. van Duin, A. C. T. et al. ReaxFF: A Reactive Force Field for Hydrocarbons.
+   J. Phys. Chem. A 2001, 105, 9396–9409.
+   https://pubs.acs.org/doi/10.1021/jp004368u
+
+3. Breaking the Molecular Dynamics Timescale Barrier Using a Wafer-Scale System.
+   arXiv:2405.07898 (2024).
+   https://arxiv.org/abs/2405.07898
+
+4. Exploring Sparse Matrix Multiplication Kernels on the Cerebras CS-3.
+   arXiv:2604.27985 (2026).
+   https://arxiv.org/abs/2604.27985
+
+Approved claim boundary
+
+- Defensible: a chemistry-specific WSE systems study demonstrating, under
+  controlled and bitwise-validated conditions, that payload minimization is
+  insufficient and that dual-RHS transfer structure produces consistent
+  finite-grid gains.
+- Standard/non-novel: QEq, KKT elimination, Jacobi PCG, warm starts, generic
+  batching, collectives/multicast, one atom per PE, sparse SpMV.
+- Candidate repo-original systems work: chemistry-derived fixed-union schedule
+  compiler, deterministic owner-specific row-spine multicast, same-image packed
+  exact control, and raw-bit/route-census/ordered-f32 acceptance gates.
+- Not established: global literature priority, hardware performance, CPU/GPU
+  speedup, physical WSE-3 results, M4 latency, route optimality, sparse memory,
+  general chemistry scaling, or statistical confidence intervals.
+

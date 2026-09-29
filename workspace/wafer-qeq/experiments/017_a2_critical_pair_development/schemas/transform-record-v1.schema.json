@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waferqeq.invalid/schemas/experiment017-transform-record-v1.schema.json",
+  "title": "WaferQEq Experiment017 grid/value transform record v1",
+  "description": "Closed, outcome-free record for one D4 x C2 action and its transported semantic frame.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "spatial_action",
+    "reverse_values",
+    "source_dimensions",
+    "realized_dimensions",
+    "source_semantic_frame",
+    "coordinate_transport",
+    "source_semantic_role_ordinals",
+    "value_transport",
+    "inverse",
+    "row_major_rank_is_semantic_tie_key",
+    "workload_constructed",
+    "schedule_constructed",
+    "optimizer_executed",
+    "simulator_or_device_used",
+    "evidence_eligible"
+  ],
+  "properties": {
+    "schema": {
+      "const": "waferqeq.a2-critical-pair-grid-action"
+    },
+    "version": {
+      "const": 1
+    },
+    "spatial_action": {
+      "$ref": "#/$defs/spatial_action"
+    },
+    "reverse_values": {
+      "type": "boolean"
+    },
+    "source_dimensions": {
+      "$ref": "#/$defs/dimensions"
+    },
+    "realized_dimensions": {
+      "$ref": "#/$defs/dimensions"
+    },
+    "source_semantic_frame": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/coordinate"
+      }
+    },
+    "coordinate_transport": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/coordinate_transport"
+      }
+    },
+    "source_semantic_role_ordinals": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/nonnegative_integer"
+      }
+    },
+    "value_transport": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/value_transport"
+      }
+    },
+    "inverse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spatial_action",
+        "reverse_values"
+      ],
+      "properties": {
+        "spatial_action": {
+          "$ref": "#/$defs/spatial_action"
+        },
+        "reverse_values": {
+          "type": "boolean"
+        }
+      }
+    },
+    "row_major_rank_is_semantic_tie_key": {
+      "const": false
+    },
+    "workload_constructed": {
+      "const": false
+    },
+    "schedule_constructed": {
+      "const": false
+    },
+    "optimizer_executed": {
+      "const": false
+    },
+    "simulator_or_device_used": {
+      "const": false
+    },
+    "evidence_eligible": {
+      "const": false
+    }
+  },
+  "$defs": {
+    "spatial_action": {
+      "enum": [
+        "identity",
+        "rotate-90",
+        "rotate-180",
+        "rotate-270",
+        "mirror-x",
+        "mirror-y",
+        "transpose-main",
+        "transpose-anti"
+      ]
+    },
+    "positive_integer": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "nonnegative_integer": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999999999999
+    },
+    "dimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "height": {
+          "$ref": "#/$defs/positive_integer"
+        }
+      }
+    },
+    "coordinate": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        {
+          "$ref": "#/$defs/nonnegative_integer"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "coordinate_transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_coordinate",
+        "source_pe",
+        "realized_coordinate",
+        "realized_pe",
+        "transported_semantic_label"
+      ],
+      "properties": {
+        "source_coordinate": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "source_pe": {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        "realized_coordinate": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "realized_pe": {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        "transported_semantic_label": {
+          "$ref": "#/$defs/coordinate"
+        }
+      }
+    },
+    "value_transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_value_id",
+        "realized_value_id",
+        "transported_semantic_role_ordinal"
+      ],
+      "properties": {
+        "source_value_id": {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        "realized_value_id": {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        "transported_semantic_role_ordinal": {
+          "$ref": "#/$defs/nonnegative_integer"
+        }
+      }
+    }
+  }
+}

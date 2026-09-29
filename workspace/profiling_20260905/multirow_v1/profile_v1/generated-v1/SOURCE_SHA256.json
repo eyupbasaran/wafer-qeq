@@ -1,0 +1,207 @@
+{
+  "generated_sources": {
+    "layout_multirow_profile.csl": {
+      "bytes": 4450,
+      "sha256": "9dcccbe70c42a1a7fb1294eb357901cbbf14017f7fe40db7b0a478715daddab2"
+    },
+    "pe_multirow_profile.csl": {
+      "bytes": 51256,
+      "sha256": "5a60b7d083893682f8d24250be46e1f11ae7df57d053af83ec7e1c734a6e1f63"
+    }
+  },
+  "generator_sha256": "d1969de1583f5fc0ad4321195a4ac0829e956e28d396d266738a9ad26ba83309",
+  "input_sources": {
+    "layout_multirow_control.csl": {
+      "bytes": 3997,
+      "sha256": "6d95092fec3e7de1ebfe7854138cc4e6c13fb815ed80dd950d4285c176800cab"
+    },
+    "pe_multirow_control.csl": {
+      "bytes": 44269,
+      "sha256": "f0d11f33759857b43f7ff41e41541f3a245d365a74f7c58ec5e186c08ae325ea"
+    }
+  },
+  "operations": {
+    "layout_multirow_profile.csl": [
+      {
+        "label": "profile compile parameter",
+        "new": "param MAX_GATHER_RECORDS: i16;\nparam ENABLE_PROFILE: i16 = 0;",
+        "old": "param MAX_GATHER_RECORDS: i16;"
+      },
+      {
+        "label": "profile parameter bounds",
+        "new": "layout {\n  @comptime_assert((ENABLE_PROFILE == 0) or (ENABLE_PROFILE == 1));",
+        "old": "layout {"
+      },
+      {
+        "label": "new PE filename",
+        "new": "\"pe_multirow_profile.csl\"",
+        "old": "\"pe_multirow_control.csl\""
+      },
+      {
+        "label": "forward compile parameter",
+        "new": "        .MAX_GATHER_RECORDS = MAX_GATHER_RECORDS,\n        .ENABLE_PROFILE = ENABLE_PROFILE,",
+        "old": "        .MAX_GATHER_RECORDS = MAX_GATHER_RECORDS,"
+      },
+      {
+        "label": "profile ABI exports",
+        "new": "  @export_name(\"profile_cycles\", [*]u32, true);\n  @export_name(\"profile_counts\", [*]u32, true);\n  @export_name(\"profile_scalar_phase_cycles\", [*]u32, true);\n  @export_name(\"profile_scalar_phase_counts\", [*]u32, true);\n  @export_name(\"profile_meta\", [*]u32, true);\n  @export_name(\"profile_bounds\", [*]u16, true);\n  @export_name(\"diag\", [*]f32, true);",
+        "old": "  @export_name(\"diag\", [*]f32, true);"
+      }
+    ],
+    "pe_multirow_profile.csl": [
+      {
+        "label": "profile compile parameter",
+        "new": "param MAX_GATHER_RECORDS: i16;\nparam ENABLE_PROFILE: i16;",
+        "old": "param MAX_GATHER_RECORDS: i16;"
+      },
+      {
+        "label": "profile declarations and local helpers",
+        "new": "\n// Cumulative profile ABI v1: no fabric communication and no scientific decisions.\n// Each timestamp closes the previous exclusive category and starts the next.\n// 300 exported bytes per PE; no event buffer or profile-triggered collective.\nconst PROFILE_LOCAL: i16 = 0;\nconst PROFILE_SETUP: i16 = 1;\nconst PROFILE_P_PREP: i16 = 2;\nconst PROFILE_P_COMM: i16 = 3;\nconst PROFILE_X_PREP: i16 = 4;\nconst PROFILE_X_COMM: i16 = 5;\nconst PROFILE_SPMV: i16 = 6;\nconst PROFILE_SCALAR_COMM: i16 = 7;\nconst PROFILE_INITIAL_LOCAL: i16 = 8;\nconst PROFILE_UPDATE_LOCAL: i16 = 9;\nconst PROFILE_JACOBI_LOCAL: i16 = 10;\nconst PROFILE_DIRECTION_LOCAL: i16 = 11;\nconst PROFILE_REFRESH_LOCAL: i16 = 12;\nconst PROFILE_FINAL_LOCAL: i16 = 13;\nconst PROFILE_CHARGE_LOCAL: i16 = 14;\nconst PROFILE_DONE: i16 = 15;\nconst PROFILE_LIMIT: u32 = 0x7fffffff;\nconst PROFILE_MAX_MARKERS: u32 = 4096;\nvar profile_cycles = @zeros([16]u32);\nvar profile_counts = @zeros([16]u32);\nvar profile_scalar_phase_cycles = @zeros([16]u32);\nvar profile_scalar_phase_counts = @zeros([16]u32);\n// version,enabled,markers,errors,lifecycle,total,sequence hash A,sequence hash B\nvar profile_meta = @zeros([8]u32);\nvar profile_bounds = @zeros([6]u16);\nvar profile_tsc = @zeros([timestamp.tsc_size_words]u16);\nvar profile_active: bool = false;\nvar profile_category: i16 = PROFILE_SETUP;\nvar profile_phase: i16 = PHASE_IDLE;\nvar profile_last_low: u32 = 0;\nvar profile_last_high: u32 = 0;\nvar profile_cycles_ptr: [*]u32 = &profile_cycles;\nvar profile_counts_ptr: [*]u32 = &profile_counts;\nvar profile_scalar_phase_cycles_ptr: [*]u32 = &profile_scalar_phase_cycles;\nvar profile_scalar_phase_counts_ptr: [*]u32 = &profile_scalar_phase_counts;\nvar profile_meta_ptr: [*]u32 = &profile_meta;\nvar profile_bounds_ptr: [*]u16 = &profile_bounds;\n\nfn profile_low32(words: [*]u16) u32 {\n  return @as(u32, words[0]) | (@as(u32, words[1]) << 16);\n}\n\nfn profile_note_marker(category: i16) void {\n  const value: u32 = @as(u32, 16 * category + phase + 1);\n  profile_meta[2] += 1;\n  // Every intermediate is below 2^25; no integer-overflow semantics are used.\n  profile_meta[6] = (251 * profile_meta[6] + value) & @as(u32, 65535);\n  profile_meta[7] = (257 * profile_meta[7] + value) & @as(u32, 65535);\n}\n\nfn reset_profile() void {\n  profile_active = false;\n  profile_category = PROFILE_SETUP;\n  profile_phase = PHASE_IDLE;\n  profile_last_low = 0;\n  profile_last_high = 0;\n  for (@range(i16, 16)) |i| {\n    profile_cycles[i] = 0;\n    profile_counts[i] = 0;\n    profile_scalar_phase_cycles[i] = 0;\n    profile_scalar_phase_counts[i] = 0;\n  }\n  for (@range(i16, 8)) |i| { profile_meta[i] = 0; }\n  for (@range(i16, 6)) |i| { profile_bounds[i] = 0; }\n  profile_meta[0] = 1;\n  profile_meta[1] = @as(u32, ENABLE_PROFILE);\n}\n\nfn profile_begin(words: [*]u16, diagnostic: bool) void {\n  if ((ENABLE_PROFILE == 1) and (!diagnostic)) {\n    profile_bounds[0] = words[0];\n    profile_bounds[1] = words[1];\n    profile_bounds[2] = words[2];\n    profile_last_low = profile_low32(words);\n    profile_last_high = @as(u32, words[2]);\n    profile_category = PROFILE_SETUP;\n    profile_phase = phase;\n    profile_active = true;\n    profile_meta[4] = 1;\n    profile_note_marker(PROFILE_SETUP);\n  }\n}\n\nfn profile_record(category: i16, words: [*]u16) void {\n  if ((ENABLE_PROFILE == 1) and profile_active) {\n    if ((category < 0) or (category > PROFILE_DONE) or\n        (phase < PHASE_IDLE) or (phase > PHASE_DONE)) {\n      profile_meta[3] = profile_meta[3] | @as(u32, 1);\n      return;\n    }\n    if (profile_meta[2] >= PROFILE_MAX_MARKERS) {\n      profile_meta[3] = profile_meta[3] | @as(u32, 16);\n      return;\n    }\n    const now_low: u32 = profile_low32(words);\n    const now_high: u32 = @as(u32, words[2]);\n    var delta: u32 = 0;\n    var carry: u32 = 0;\n    if (now_low < profile_last_low) {\n      // now_low < previous makes both additions representable in u32.\n      delta = (@as(u32, 0xffffffff) - profile_last_low) + now_low + @as(u32, 1);\n      carry = 1;\n    } else {\n      delta = now_low - profile_last_low;\n    }\n    if (now_high != ((profile_last_high + carry) & @as(u32, 65535))) {\n      profile_meta[3] = profile_meta[3] | @as(u32, 2);\n      return;\n    }\n    if (delta > PROFILE_LIMIT) {\n      profile_meta[3] = profile_meta[3] | @as(u32, 4);\n      return;\n    }\n    if (delta > PROFILE_LIMIT - profile_meta[5]) {\n      profile_meta[3] = profile_meta[3] | @as(u32, 8);\n      return;\n    }\n    // Each category/scalar subtotal is <= the already bounded whole total.\n    profile_meta[5] += delta;\n    profile_cycles[profile_category] += delta;\n    profile_counts[profile_category] += 1;\n    if (profile_category == PROFILE_SCALAR_COMM) {\n      profile_scalar_phase_cycles[profile_phase] += delta;\n      profile_scalar_phase_counts[profile_phase] += 1;\n    }\n    profile_last_low = now_low;\n    profile_last_high = now_high;\n    profile_category = category;\n    profile_phase = phase;\n    profile_note_marker(category);\n  }\n}\n\nfn profile_mark(category: i16) void {\n  if ((ENABLE_PROFILE == 1) and profile_active) {\n    timestamp.get_timestamp(&profile_tsc);\n    profile_record(category, &profile_tsc);\n  }\n}\n\nfn profile_end(words: [*]u16) void {\n  if ((ENABLE_PROFILE == 1) and profile_active) {\n    profile_record(PROFILE_DONE, words);\n    profile_bounds[3] = words[0];\n    profile_bounds[4] = words[1];\n    profile_bounds[5] = words[2];\n    profile_meta[4] = 2;\n    profile_active = false;\n  }\n}\n\nfn abs_f32(value: f32) f32 {",
+        "old": "fn abs_f32(value: f32) f32 {"
+      },
+      {
+        "label": "reuse original whole start",
+        "new": "  reset_profile();\n  timestamp.get_timestamp(&tsc_start);\n  profile_begin(&tsc_start, diagnostic);",
+        "old": "  timestamp.get_timestamp(&tsc_start);"
+      },
+      {
+        "label": "reuse original whole end",
+        "new": "  timestamp.get_timestamp(&tsc_end);\n  profile_end(&tsc_end);",
+        "old": "  timestamp.get_timestamp(&tsc_end);"
+      },
+      {
+        "label": "p preparation entry",
+        "new": "fn gather_p() void {\n  profile_mark(PROFILE_P_PREP);",
+        "old": "fn gather_p() void {"
+      },
+      {
+        "label": "reuse original p launch timestamp",
+        "new": "  timestamp.get_timestamp(&gather_tsc_start);\n  profile_record(PROFILE_P_COMM, &gather_tsc_start);",
+        "old": "  timestamp.get_timestamp(&gather_tsc_start);"
+      },
+      {
+        "label": "reuse original p completion timestamp",
+        "new": "  timestamp.get_timestamp(&gather_tsc_end);\n  profile_record(PROFILE_LOCAL, &gather_tsc_end);",
+        "old": "  timestamp.get_timestamp(&gather_tsc_end);"
+      },
+      {
+        "label": "x preparation entry",
+        "new": "fn gather_x(next_phase: i16) void {\n  profile_mark(PROFILE_X_PREP);",
+        "old": "fn gather_x(next_phase: i16) void {"
+      },
+      {
+        "label": "x launch boundary",
+        "new": "  phase = next_phase;\n  profile_mark(PROFILE_X_COMM);\n  reduce_mod.allreduce",
+        "old": "  phase = next_phase;\n  reduce_mod.allreduce"
+      },
+      {
+        "label": "SpMV entry",
+        "new": "fn fused_spmv(vector: [*]f32) void {\n  profile_mark(PROFILE_SPMV);",
+        "old": "fn fused_spmv(vector: [*]f32) void {"
+      },
+      {
+        "label": "prepare_initial_scalars after SpMV",
+        "new": "fn prepare_initial_scalars() void {\n  fused_spmv(&global_vector);\n  profile_mark(PROFILE_INITIAL_LOCAL);",
+        "old": "fn prepare_initial_scalars() void {\n  fused_spmv(&global_vector);"
+      },
+      {
+        "label": "prepare_php_scalars after SpMV",
+        "new": "fn prepare_php_scalars() void {\n  fused_spmv(&global_vector);\n  profile_mark(PROFILE_LOCAL);",
+        "old": "fn prepare_php_scalars() void {\n  fused_spmv(&global_vector);"
+      },
+      {
+        "label": "prepare_refresh_scalars after SpMV",
+        "new": "fn prepare_refresh_scalars() void {\n  fused_spmv(&global_vector);\n  profile_mark(PROFILE_REFRESH_LOCAL);",
+        "old": "fn prepare_refresh_scalars() void {\n  fused_spmv(&global_vector);"
+      },
+      {
+        "label": "prepare_final_scalars after SpMV",
+        "new": "fn prepare_final_scalars() void {\n  fused_spmv(&global_vector);\n  profile_mark(PROFILE_FINAL_LOCAL);",
+        "old": "fn prepare_final_scalars() void {\n  fused_spmv(&global_vector);"
+      },
+      {
+        "label": "start_rho_reduction(restart: bool) entry",
+        "new": "fn start_rho_reduction(restart: bool) void {\n  profile_mark(PROFILE_JACOBI_LOCAL);",
+        "old": "fn start_rho_reduction(restart: bool) void {"
+      },
+      {
+        "label": "process_php_scalars() entry",
+        "new": "fn process_php_scalars() void {\n  profile_mark(PROFILE_UPDATE_LOCAL);",
+        "old": "fn process_php_scalars() void {"
+      },
+      {
+        "label": "process_rho_scalars() entry",
+        "new": "fn process_rho_scalars() void {\n  profile_mark(PROFILE_DIRECTION_LOCAL);",
+        "old": "fn process_rho_scalars() void {"
+      },
+      {
+        "label": "process_final_scalars() entry",
+        "new": "fn process_final_scalars() void {\n  profile_mark(PROFILE_CHARGE_LOCAL);",
+        "old": "fn process_final_scalars() void {"
+      },
+      {
+        "label": "process_charge_scalars() entry",
+        "new": "fn process_charge_scalars() void {\n  profile_mark(PROFILE_CHARGE_LOCAL);",
+        "old": "fn process_charge_scalars() void {"
+      },
+      {
+        "label": "scalar launch PHASE_INITIAL_SCALARS",
+        "new": "  phase = PHASE_INITIAL_SCALARS;\n  profile_mark(PROFILE_SCALAR_COMM);\n  reduce_mod.allreduce(8, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+        "old": "  phase = PHASE_INITIAL_SCALARS;\n  reduce_mod.allreduce(8, &collective, reduce_mod.TYPE_BINARY_OP.ADD);"
+      },
+      {
+        "label": "scalar launch PHASE_PHP_SCALARS",
+        "new": "  phase = PHASE_PHP_SCALARS;\n  profile_mark(PROFILE_SCALAR_COMM);\n  reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+        "old": "  phase = PHASE_PHP_SCALARS;\n  reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);"
+      },
+      {
+        "label": "scalar launch PHASE_RESIDUAL_SCALARS",
+        "new": "  phase = PHASE_RESIDUAL_SCALARS;\n  profile_mark(PROFILE_SCALAR_COMM);\n  reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+        "old": "  phase = PHASE_RESIDUAL_SCALARS;\n  reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);"
+      },
+      {
+        "label": "scalar launch PHASE_REFRESH_SCALARS",
+        "new": "  phase = PHASE_REFRESH_SCALARS;\n  profile_mark(PROFILE_SCALAR_COMM);\n  reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+        "old": "  phase = PHASE_REFRESH_SCALARS;\n  reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);"
+      },
+      {
+        "label": "scalar launch PHASE_RHO_SCALARS",
+        "new": "  phase = PHASE_RHO_SCALARS;\n  profile_mark(PROFILE_SCALAR_COMM);\n  reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+        "old": "  phase = PHASE_RHO_SCALARS;\n  reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);"
+      },
+      {
+        "label": "scalar launch PHASE_DIRECTION_FLAGS",
+        "new": "  phase = PHASE_DIRECTION_FLAGS;\n  profile_mark(PROFILE_SCALAR_COMM);\n  reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+        "old": "  phase = PHASE_DIRECTION_FLAGS;\n  reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);"
+      },
+      {
+        "label": "scalar launch PHASE_FINAL_SCALARS",
+        "new": "  phase = PHASE_FINAL_SCALARS;\n  profile_mark(PROFILE_SCALAR_COMM);\n  reduce_mod.allreduce(7, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+        "old": "  phase = PHASE_FINAL_SCALARS;\n  reduce_mod.allreduce(7, &collective, reduce_mod.TYPE_BINARY_OP.ADD);"
+      },
+      {
+        "label": "scalar launch PHASE_CHARGE_SCALARS",
+        "new": "  phase = PHASE_CHARGE_SCALARS;\n  profile_mark(PROFILE_SCALAR_COMM);\n  reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+        "old": "  phase = PHASE_CHARGE_SCALARS;\n  reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);"
+      },
+      {
+        "label": "scalar launch PHASE_VALIDATE",
+        "new": "  phase = PHASE_VALIDATE;\n  profile_mark(PROFILE_SCALAR_COMM);\n  reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);",
+        "old": "  phase = PHASE_VALIDATE;\n  reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);"
+      },
+      {
+        "label": "async completion boundary",
+        "new": "fn advance_collective() void {\n  // p completion reuses its existing timestamp; sync/probe are inactive.\n  if ((phase != PHASE_SYNC) and (phase != PHASE_P_VECTOR)) {\n    profile_mark(PROFILE_LOCAL);\n  }",
+        "old": "fn advance_collective() void {"
+      },
+      {
+        "label": "profile exports",
+        "new": "  @export_symbol(profile_cycles_ptr, \"profile_cycles\");\n  @export_symbol(profile_counts_ptr, \"profile_counts\");\n  @export_symbol(profile_scalar_phase_cycles_ptr, \"profile_scalar_phase_cycles\");\n  @export_symbol(profile_scalar_phase_counts_ptr, \"profile_scalar_phase_counts\");\n  @export_symbol(profile_meta_ptr, \"profile_meta\");\n  @export_symbol(profile_bounds_ptr, \"profile_bounds\");\n  @export_symbol(diag_ptr, \"diag\");",
+        "old": "  @export_symbol(diag_ptr, \"diag\");"
+      }
+    ]
+  },
+  "reversibility": "Reverse ordered exact substitutions reproduce normalized frozen source byte-for-byte",
+  "schema": "waferqeq-multirow-cumulative-profile-source-v1",
+  "source_normalization": "CRLF to LF only, before exact anchored edits"
+}

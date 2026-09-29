@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waferqeq.invalid/schemas/a2-objective-transduction-protocol-v1.schema.json",
+  "title": "WaferQEq A2 objective transduction protocol v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "protocol_id",
+    "document_status",
+    "date_utc",
+    "purpose",
+    "activation_contract",
+    "cohort_contract",
+    "backend_contract",
+    "comparison_contract",
+    "cycle_measurement_contract",
+    "analysis_contract",
+    "advance_and_kill_gates",
+    "evidence_contract",
+    "claim_boundary",
+    "activation_blockers"
+  ],
+  "properties": {
+    "schema": {
+      "const": "waferqeq.a2-objective-transduction-protocol"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "protocol_id": {
+      "const": "waferqeq-a2-objective-transduction-v1"
+    },
+    "document_status": {
+      "enum": [
+        "freeze-candidate-not-activated",
+        "externally-reviewed-and-activated"
+      ]
+    },
+    "date_utc": {
+      "type": "string",
+      "format": "date"
+    },
+    "purpose": {
+      "$ref": "#/$defs/text"
+    },
+    "activation_contract": {
+      "$ref": "#/$defs/object"
+    },
+    "cohort_contract": {
+      "$ref": "#/$defs/object"
+    },
+    "backend_contract": {
+      "$ref": "#/$defs/object"
+    },
+    "comparison_contract": {
+      "$ref": "#/$defs/object"
+    },
+    "cycle_measurement_contract": {
+      "$ref": "#/$defs/object"
+    },
+    "analysis_contract": {
+      "$ref": "#/$defs/object"
+    },
+    "advance_and_kill_gates": {
+      "$ref": "#/$defs/object"
+    },
+    "evidence_contract": {
+      "$ref": "#/$defs/object"
+    },
+    "claim_boundary": {
+      "$ref": "#/$defs/text"
+    },
+    "activation_blockers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "object": {
+      "type": "object",
+      "minProperties": 1
+    }
+  }
+}

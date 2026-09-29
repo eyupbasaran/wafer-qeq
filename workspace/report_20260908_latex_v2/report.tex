@@ -1,0 +1,416 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,microtype}
+\usepackage[margin=0.65in,top=0.55in,bottom=0.60in]{geometry}
+\usepackage{booktabs,tabularx,array,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blueink,urlcolor=blueink]{hyperref}
+\definecolor{blueink}{HTML}{37678A}
+\definecolor{remote}{HTML}{AF792A}
+\definecolor{rulegray}{HTML}{D5D9DD}
+\definecolor{muted}{HTML}{50565C}
+\hypersetup{pdftitle={Charge equilibration on Cerebras},pdfauthor={Eyup Ahmet Basaran},pdfsubject={Model, data ownership, communication and measured evidence}}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{muted}Eyup Ahmet Basaran\quad /\quad 8 September 2026}
+\fancyfoot[R]{\footnotesize\color{muted}\thepage}
+\setlength{\footskip}{22pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\sect}[1]{\par\vspace{5pt}{\large\bfseries #1}\par\vspace{2pt}}
+\newcommand{\subsect}[1]{\par\vspace{3pt}{\bfseries #1}\par}
+\newcommand{\captiontext}[1]{{\footnotesize\color{muted}#1\par}}
+\newcommand{\ones}{\mathbf{1}}
+\newcommand{\trans}{^{\mathsf T}}
+\newcommand{\refone}{\href{https://docs.lammps.org/fix_qeq_reaxff.html}{[1]}}
+\newcommand{\reftwo}{\href{https://github.com/Cerebras/sdk-examples/tree/rel-sdk-2.10.0/benchmarks/spmv-hypersparse}{[2]}}
+\newcommand{\refthree}{\href{https://petsc.org/release/src/mat/impls/aij/mpi/mpiaij.c.html}{[3]}}
+\newcommand{\reffour}{\href{https://doi.org/10.1145/3625549.3658693}{[4]}}
+\begin{document}
+
+{\fontsize{23}{27}\selectfont\bfseries Charge equilibration on Cerebras\par}
+{\large Model, data ownership and communication\par}
+\vspace{4pt}
+We solve a charge-equilibration problem with two PCG streams. Each processing
+element (PE) owns complete matrix rows and the corresponding vector entries.
+The measured implementations replicate both input vectors on every PE.
+Selective delivery is a proposed next step. Current results show implementation
+improvements on one small system; the external-baseline comparison is unfinished.
+
+\sect{1\quad From atomic charges to a linear system}
+Charge equilibration (QEq) assigns a partial charge $q_i$ to each atom while
+preserving the total charge $Q$. These charges enter electrostatic energies and
+forces and change as atoms move. Electronegativity $\chi_i$ favors charge transfer;
+hardness sets the local charging cost, and electrostatic terms couple charges on
+different atoms. We use the established ReaxFF/QEq model\,\refone, with $Q=0$:
+\begin{equation}
+  \min_q\; E(q)=\chi\trans q+\tfrac12 q\trans Hq,
+  \qquad \text{subject to}\quad \ones\trans q=Q.
+  \label{eq:energy}
+\end{equation}
+Here $H_{ii}$ is the self term and $H_{ij}$ is a shielded, tapered electrostatic
+coupling between atoms $i$ and $j$. The exported cutoff is $10$\,\AA; absent
+interactions give zeros. This is an electrostatic dependency graph, distinct
+from a chemical bond list.
+
+The constrained minimum is obtained from two systems with the same matrix:
+\begin{equation}
+ Hs=-\chi,\qquad Ht=\ones,\qquad
+ q=s-\lambda t,\qquad
+ \lambda=\frac{\ones\trans s-Q}{\ones\trans t}.
+ \label{eq:two-solves}
+\end{equation}
+The vector $\ones$ contains all ones; $\lambda$ is the charge-constraint
+Lagrange multiplier. The auxiliary solutions $s$ and $t$ are combined into
+the physical charges $q$.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth,box/.style={draw=rulegray,rounded corners=1pt,
+  align=center,text width=2.80cm,minimum height=1.05cm,font=\small}]
+ \node[box] (a) {Atomic input\\{\footnotesize positions, types}};
+ \node[box,right=0.43cm of a] (b) {QEq system\\{\footnotesize $H$, $\chi$, $Q$}};
+ \node[box,right=0.43cm of b] (c) {Two PCG solves\\{\footnotesize $s$ and $t$}};
+ \node[box,right=0.43cm of c] (d) {Atomic charges\\{\footnotesize $q=s-\lambda t$}};
+ \draw[->,muted] (a)--(b); \draw[->,muted] (b)--(c); \draw[->,muted] (c)--(d);
+ \node[below=4pt of a.south west,anchor=north west,font=\footnotesize,text=muted]
+   {Host preparation};
+ \node[below=4pt of c.south west,anchor=north west,font=\footnotesize,text=muted]
+   {Measured device solver};
+\end{tikzpicture}
+\end{center}
+\captiontext{Figure 1. Timings cover the device solver, including charge reconstruction and checks. They exclude a complete molecular-dynamics step.}
+
+\begin{tabularx}{\linewidth}{@{}p{0.19\linewidth}Y@{}}
+\toprule
+\textbf{Object} & \textbf{Meaning in this implementation}\\
+\midrule
+$H$, $\chi$, $Q$ & $H$ is $105\times105$, $\chi$ has 105 entries, and $Q$ is a scalar. They stay fixed during a solve.\\
+$p$, $v$, $r$, $z$ & For each right-hand side: search direction $p$, product $v=Hp$, residual $r$, and preconditioned residual $z=M^{-1}r$.\\
+$M$, $\alpha$, $\beta$ & Jacobi preconditioner $M=\operatorname{diag}(H)$. Each solve has its own update scalars and stopping state.\\
+\bottomrule
+\end{tabularx}
+
+PCG requires a symmetric positive-definite $H$, checked on the host for this
+input. The two solves share matrix and index loads but retain independent
+scalar recurrences. This is a fused implementation of two PCG streams, not
+block CG.
+
+\newpage
+\sect{2\quad What each PE owns, receives and computes}
+Rows follow the original atom-ID order. R1 assigns one row per PE on a
+$15\times7$ rectangle (105 PEs); R3 assigns three consecutive rows per PE on a
+$7\times5$ rectangle (35 PEs). For zero-based row $i$ and $R$ rows per PE,
+\[
+ \text{owner}(i)=\lfloor i/R\rfloor,\qquad
+ \text{local row}(i)=i\bmod R.
+\]
+PE rank $k$ maps to logical coordinates $(k\bmod W,\lfloor k/W\rfloor)$ for
+rectangle width $W$. This is contiguous row assignment, with no graph partitioning.
+
+Each PE initially stores its matrix coefficients, column indices and diagonal,
+plus its owned entries of $x$, $r$, $z$ and $p$ for both solves ($x=s$ or $t$).
+
+For one right-hand side, row $i$ computes $v_i=\sum_j H_{ij}p_j$. It needs only
+the entries $p_j$ referenced by nonzeros in that row. The following example
+makes the required inputs explicit.
+
+\begin{center}
+\begin{minipage}[c]{0.32\linewidth}
+\centering
+\begin{tikzpicture}[x=0.47cm,y=-0.47cm,font=\footnotesize]
+ \foreach \i in {0,...,5}{
+   \node[anchor=east] at (-0.16,\i+0.5) {\i};
+   \node at (\i+0.5,-0.40) {\i};
+ }
+ \foreach \i/\j in {0/0,0/1,1/0,1/1,2/2,2/3,3/2,3/3,4/4,4/5,5/4,5/5}
+   \fill[blueink] (\j,\i) rectangle +(1,1);
+ \foreach \i/\j in {0/2,2/0,1/3,3/1,2/4,4/2,3/5,5/3}
+   \fill[remote] (\j,\i) rectangle +(1,1);
+ \draw[step=1,rulegray,thin] (0,0) grid (6,6);
+ \foreach \i in {0,2,4,6}{\draw[muted] (0,\i)--(6,\i);\draw[muted] (\i,0)--(\i,6);}
+ \node[rotate=90] at (-1.3,3) {output row $i$};
+ \node at (3,-1.0) {input column $j$};
+ \node[anchor=west,text=blueink,font=\scriptsize] at (-0.5,6.75) {\rule{6pt}{6pt}\ local input};
+ \node[anchor=west,text=remote,font=\scriptsize] at (-0.5,7.4) {\rule{6pt}{6pt}\ remote input};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.65\linewidth}
+\small
+\textbf{Illustrative six-row system: two rows per PE}\par\vspace{3pt}
+\begin{tabularx}{\linewidth}{@{}lYYY@{}}
+\toprule
+ & Initially owns & Needs remotely & Computes\\
+\midrule
+PE 0 & Rows 0, 1; $p_0,p_1$ & $p_2,p_3$ & $v_0,v_1$\\
+PE 1 & Rows 2, 3; $p_2,p_3$ & $p_0,p_1,$ $p_4,p_5$ & $v_2,v_3$\\
+PE 2 & Rows 4, 5; $p_4,p_5$ & $p_2,p_3$ & $v_4,v_5$\\
+\bottomrule
+\end{tabularx}
+\par\vspace{6pt}
+For example, $v_0=H_{00}p_0+H_{01}p_1+H_{02}p_2$.
+PE 0 needs $p_2,p_3$, owned by PE 1; PE 1 needs $p_0,p_1$, owned by PE 0.
+The matrix rows remain on their owners.
+\end{minipage}
+\end{center}
+\captiontext{Figure 2. Colored cells are nonzeros in an illustrative pattern, not a CHO105 submatrix. Local means that the input entry and output row have the same owner.}
+
+Both solves use the same input indices. The logical input at index $j$ is the
+FP32 pair $(p_j^{(s)},p_j^{(t)})$; its packing depends on the exchange path.
+In the measured paths, every PE
+receives \emph{all} pairs, including entries unused by its rows. After the
+multiplication, it holds only its owned entries of each output vector.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}p{0.19\linewidth}Yp{0.22\linewidth}@{}}
+\toprule
+\textbf{Exchange path} & \textbf{How input values are distributed} & \textbf{Inputs available}\\
+\midrule
+Measured control & Zero-fill 210 FP32 slots, insert the $2R$ owned values, then use SDK example-library ADD AllReduce. Unique ownership makes the sum a gather. & All 105 pairs on every PE.\\[3pt]
+Measured custom route (``exact'') & Propagate owner values along a fixed 2-D route. Co-packing sends the two right-hand sides together. & The same 105 pairs on every PE.\\[3pt]
+Proposed selective exchange & Send entries only to PEs whose rows use them (halo exchange). No validated speed result yet. & Local entries and required remote pairs.\\
+\bottomrule
+\end{tabularx}}
+
+Full replication uses 840 bytes of vector payload per PE, before other buffers
+and solver state. ``Exact'' names the owner-value route; it does not mean exact
+arithmetic or selective delivery. Only search-direction gathers use this
+custom route. Initialization, residual-refresh and final-solution gathers
+retain SDK AllReduce, as do scalar reductions. Appendix B gives the workload.
+
+\newpage
+\sect{3\quad Measurements and what they establish}
+These are FP32 Fabric Simulator results for CHO105 frame zero. The whole-solver
+interval includes device-side numerical checks and recording; it excludes
+compilation, host transfers, matrix construction and schedule preparation.
+Each variant has two identical captures. This checks deterministic repeatability
+and gives no hardware timing distribution.
+
+\begin{center}
+\begin{tikzpicture}[x=8.4cm,y=0.78cm,font=\small]
+ \node[anchor=west,font=\bfseries] at (-0.42,3.65) {Whole-solver cycles at common accuracy settings};
+ \foreach \y/\val/\name/\col in {3/0.832521/{R1: 105 PEs}/blueink,2/0.988488/{R3: 35 PEs}/blueink!55,1/0.925451/{R3 unrolled: 35 PEs}/remote}{
+   \node[anchor=east] at (-0.018,\y) {\name};
+   \fill[\col] (0,\y-0.16) rectangle (\val,\y+0.16);
+ }
+ \node[anchor=west] at (0.845,3) {832,521};
+ \node[anchor=west] at (1.001,2) {988,488};
+ \node[anchor=west] at (0.938,1) {925,451};
+ \draw[rulegray] (0,0.58)--(1,0.58);
+ \foreach \x/\lab in {0/0,0.5/{500,000},1/{1,000,000}}{
+   \draw[rulegray] (\x,0.58)--(\x,0.48);
+   \node[anchor=north,font=\footnotesize,text=muted] at (\x,0.42) {\lab};
+ }
+\end{tikzpicture}
+\end{center}
+\captiontext{Figure 3. Lower is better. All three variants finish in 46 updates and pass the same chemistry criteria. The R1 result predates the unrolling test; that comparison is historical.}
+
+Two-slot loop unrolling reduces R3 latency by 6.38\%, from 988,488 to 925,451
+cycles. R1 remains the fastest measured option here: the unrolled R3 result
+uses one third as many compute PEs but takes 11.16\% more cycles. Changing R1
+to R3 also changes the rectangle, local work and reduction grouping; these
+results do not isolate a single cause or measure energy or throughput.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}p{0.28\linewidth}p{0.27\linewidth}Y@{}}
+\toprule
+\textbf{Separate controlled test} & \textbf{Baseline $\to$ candidate cycles} & \textbf{Supported result}\\
+\midrule
+Vector and scalar buffer clearing & $1{,}196{,}301\to781{,}717$ & 34.66\% lower latency in the earlier 43-update configuration.\\[3pt]
+Optimized control vs.\ older custom route & $781{,}717\to822{,}868$ & The custom route is 5.26\% slower than its matched control.\\[3pt]
+R3 two-slot loop unrolling & $988{,}488\to925{,}451$ & 6.38\% lower latency; all 22 non-timing output fields remain bitwise identical.\\
+\bottomrule
+\end{tabularx}}
+
+The percentages use different baselines and cannot be compounded. Buffer
+clearing and loop unrolling are standard optimizations. The evidence supports
+an implementation improvement on this input. It does not yet establish an
+algorithmic advance or an application speedup over a mature external solver.
+
+\subsect{Profiling is still incomplete}
+A focused R3 probe assigns a mean 28.78\% of PE-local instrumented time to the
+local SpMV row loop, with 2.66\% timing overhead. That interval includes loads,
+indexing and loop control; vector exchange is outside it. The remainder
+contains other work and waiting. A broader profiler added about 19\% overhead,
+so it cannot provide a precise whole-solver phase breakdown.
+
+\subsect{The next experiments should resolve three questions}
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=2pt,parsep=0pt]
+ \item \textbf{How strong is the baseline?} Qualify the SDK hypersparse SpMV
+ kernel\,\reftwo. Adapted code compiles; no validated product or timing exists
+ yet. Compare the same $H$ and two-vector work, including PCG redistribution.
+ \item \textbf{Does locality help at a useful scale?} Test larger genuine QEq
+ systems, balanced row blocks and selective delivery, then overlap local
+ products with remote transfer.
+ \item \textbf{Does the full application benefit?} Measure time to accepted
+ charge accuracy, including structure preparation and changing-frame costs.
+\end{enumerate}
+
+\newpage
+\sect{Appendix A\quad The input matrix and row assignment}
+The input is an exact LAMMPS ReaxFF/QEq export: 105 atoms (60 H, 25 C, 20 O)
+in a periodic $25$\,\AA\ cubic cell. Sixteen consecutive frames are available;
+frame zero is timed. The storage structure is prepared offline from the union
+of all 16 known frames, including later frames. Online structure updates for
+unseen trajectories have not been demonstrated.
+
+\begin{center}
+\begin{minipage}[c]{0.48\linewidth}
+\centering
+\textbf{Frame-zero nonzero pattern}\par\vspace{5pt}
+\begin{tikzpicture}[x=0.045cm,y=-0.045cm,font=\footnotesize]
+ \input{figures/matrix-pattern.tex}
+ \draw[rulegray] (0,0) rectangle (105,105);
+ \foreach \v in {0,25,50,75,104}{
+   \node[anchor=east] at (-2,\v+0.5) {\v};
+   \node[anchor=north] at (\v+0.5,107) {\v};
+ }
+ \node[rotate=90] at (-17,52.5) {Output row index};
+ \node at (52.5,123) {Input column index};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.49\linewidth}
+\centering
+\textbf{Remote peers needed by each row}\par
+{\small R1: mean 39.37, maximum 65 of 104 peers}\par\vspace{9pt}
+\begin{tikzpicture}[x=0.95cm,y=0.095cm,font=\scriptsize]
+ \draw[rulegray] (-0.05,0)--(6.9,0);
+ \foreach \x/\n/\label in {0/6/{10--19},1/32/{20--29},2/15/{30--39},3/15/{40--49},4/26/{50--59},5/11/{60--69},6/0/{70--79}}{
+   \fill[blueink] (\x,0) rectangle (\x+0.7,\n);
+   \node[anchor=south] at (\x+0.35,\n+0.7) {\n};
+   \node[anchor=north] at (\x+0.35,-1) {\label};
+ }
+ \node[anchor=west,font=\footnotesize,text=muted] at (-0.1,39) {Rows in each bin};
+ \node[font=\footnotesize,text=muted] at (3.4,-10) {Required remote owners per row};
+\end{tikzpicture}
+\end{minipage}
+\end{center}
+\captiontext{Figure A1. Actual preserved frame-zero structure, in original atom order. Each mark is a nonzero; gold marks the diagonal. There are 4,239 nonzeros including 105 diagonals (38.45\% density). Histogram counts sum to 105 rows.}
+
+\subsect{Stored sparse representation}
+The device uses fixed-width ELL storage: a separate diagonal and capacity
+for 66 off-diagonal FP32 values and unsigned 32-bit column indices per row,
+plus a row length. The loops traverse 4,148 active union slots across all
+rows. Fourteen of these slots have value zero in frame zero. Thus capacity,
+union slots and current numerical nonzeros are different counts.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+\textbf{Frame-zero ownership} & \textbf{R1 original} & \textbf{R3 original} & \textbf{R3 with RCM}\\
+\midrule
+Rows per PE / compute PEs & 1 / 105 & 3 / 35 & 3 / 35\\
+Remote input indices per PE: mean / max & 39.37 / 65 & 46.94 / 84 & 47.57 / 72\\
+Remote owner PEs: mean / max & 39.37 / 65 & 19.43 / 32 & 18.97 / 27\\
+Total required remote input copies & 4,134 & 1,643 & 1,665\\
+\bottomrule
+\end{tabularx}}
+
+These are graph counts for one vector, not measured traffic or cycles. Each
+remote input index is counted once per destination PE, even if several local
+rows use it. RCM (symmetric reverse Cuthill--McKee ordering) reduces the largest
+R3 input demand but raises total demand. It has only been evaluated offline;
+the narrower band does not establish a faster implementation.
+
+With three rows per PE, 289 of 4,239 nonzeros (6.82\%) use locally owned
+input entries. Those products are candidates for overlap with remote-vector
+transfer. This coefficient fraction is neither a measured time share nor a
+speedup bound.
+
+\subsect{Limits of this input}
+CHO105 is a small, relatively dense atomic system. Sixteen frames of it do
+not constitute 16 independent systems. Supporting larger inputs requires
+validated storage, routing and per-PE memory choices, together with their
+preparation costs. Enlarging the PE rectangle alone is insufficient.
+
+\newpage
+\sect{Appendix B\quad Solver work, checks and related work}
+{\small
+For each right-hand side, $x$ denotes $s$ or $t$, $b$ is $-\chi$ or $\ones$,
+and $\rho=r\trans z$. Both streams share a matrix traversal and exchange
+values together; each retains its own recurrence and stopping state.
+
+\begin{tabularx}{\linewidth}{@{}p{0.17\linewidth}Yp{0.28\linewidth}@{}}
+\toprule
+\textbf{Step} & \textbf{Local computation} & \textbf{Communication}\\
+\midrule
+Form product & $v=Hp$ for owned rows & Exchange both search directions.\\
+Update solution & $\alpha=\rho/(p\trans v)$; $x\leftarrow x+\alpha p$; $r\leftarrow r-\alpha v$ & Reduce $p\trans v$ and $r\trans r$, with error flags.\\
+Update direction & $z=M^{-1}r$; $\beta=\rho_{\mathrm{new}}/\rho_{\mathrm{old}}$; $p\leftarrow z+\beta p$ & Reduce $r\trans z$ and direction-error flags.\\
+Refresh / finish & Recompute $r=b-Hx$; reconstruct $q$ & Additional gathers, products and scalar reductions.\\
+\bottomrule
+\end{tabularx}
+
+Zero initial guesses, at most 128 updates, and residual replacement every
+eight updates and on apparent convergence are used. A fresh residual is
+checked at the end. The stopping rule is
+\[
+ \|b-Hx\|_2\leq 10^{-7}+5\times10^{-6}\|b\|_2.
+\]
+The 46-update configuration executes 55 full-vector exchanges, 55 dual-RHS
+SpMVs and 193 scalar-collective calls, including initialization, refresh and
+final checks. Pre-timer synchronization is excluded. These are software call
+counts, not measured link traffic.
+
+\textbf{Custom-route detail.} On the $15\times7$ mesh, owner values propagate
+through 14 horizontal and six vertical row-block stages. Co-packing replaces
+two 15-word RHS transfers per direction with one 30-word transfer. Only the
+search-direction gather changes; other vector gathers and scalar reductions
+keep SDK AllReduce.
+
+\subsect{Checking the final charges}
+We compare the charges with independent references, verify total charge,
+and check the constrained energy minimum. The references are a dense FP64
+bordered-KKT solve of the FP32-rounded device problem, exported LAMMPS charges,
+and ordered FP32 host PCG for each layout. They are correctness references;
+no CPU performance comparison is made.
+
+\begin{tabularx}{\linewidth}{@{}YlYl@{}}
+\toprule
+\textbf{Acceptance quantity} & \textbf{Limit} & \textbf{Acceptance quantity} & \textbf{Limit}\\
+\midrule
+Max charge error vs.\ KKT & $10^{-4}$ e & Max charge error vs.\ LAMMPS & $10^{-4}$ e\\
+Total-charge error & $2\!\times\!10^{-5}$ e & Stationarity infinity norm & $5\!\times\!10^{-4}$ eV/e\\
+Scaled stationarity & $5\!\times\!10^{-6}$ & QEq energy error & $2\!\times\!10^{-4}$ eV\\
+Dipole error norm & $5\!\times\!10^{-4}$ e\AA & & \\
+\bottomrule
+\end{tabularx}
+
+Stationarity is $g=Hq+\chi+\lambda\ones$; its scaled error is
+$\|g\|_\infty/(\|H\|_\infty\|q\|_\infty+\|\chi\|_\infty+|\lambda|)$.
+R1 and R3 attain $1.9303\times10^{-6}$ and $1.8379\times10^{-6}$, respectively.
+Neutrality is checked separately. The energy criterion uses the QEq quadratic
+energy in Eq.\,\eqref{eq:energy}.
+
+\subsect{What is established, and what this study adds}
+QEq and the two auxiliary solves are established\,\refone. The SDK hypersparse
+kernel uses a 2-D matrix-block and vector layout\,\reftwo; our measured control
+owns whole rows and gathers vectors through AllReduce. Standard distributed
+SpMV separates local and remote contributions\,\refthree. Wafer-scale
+collective research studies Reduce and AllReduce algorithms and models\,\reffour.
+Our current work is an application-specific implementation and controlled
+case study. Broader algorithmic novelty remains an open question.
+
+\textbf{Separate experiment.} The BiCGStab work uses a scalar adapter built
+from SDK \texttt{collectives\_2d} primitives, with a helper column for queue
+resources. It supplies no QEq measurements in this report.
+
+\vspace{2pt}
+{\footnotesize
+[1] \href{https://docs.lammps.org/fix_qeq_reaxff.html}{LAMMPS: \texttt{fix qeq/reaxff}, QEq formulation and dual option.}\\
+{}[2] \href{https://github.com/Cerebras/sdk-examples/tree/rel-sdk-2.10.0/benchmarks/spmv-hypersparse}{Cerebras SDK 2.10: hypersparse SpMV example.}\\
+{}[3] \href{https://petsc.org/release/src/mat/impls/aij/mpi/mpiaij.c.html}{PETSc: \texttt{MatMult\_MPIAIJ}, local and remote product contributions.}\\
+{}[4] \href{https://doi.org/10.1145/3625549.3658693}{Luczynski et al., \emph{Near-Optimal Wafer-Scale Reduce}, HPDC 2024.}
+\par}
+}
+\end{document}

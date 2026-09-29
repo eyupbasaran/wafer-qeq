@@ -1,0 +1,142 @@
+param memcpy_params;
+param px: i16;
+param N: i16;
+param width: i16;
+param send_color: color;
+param recv_color: color;
+param SEND_DONE_TASK: local_task_id;
+param RECV_DONE_TASK: local_task_id;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+const SOURCE_BASE: i16 = 3 * width;
+const DESTINATION_BASE: i16 = 5 * width;
+const WORDS: i16 = 2 * width;
+
+const iq_recv = @get_input_queue(4);
+const oq_send = @get_output_queue(3);
+const send_ut: ut_id = @get_ut_id(2);
+
+const dest_dsr_send = @get_dsr(dsr_dest, 2);
+const src1_dsr_send = @get_dsr(dsr_src1, 2);
+const dest_dsr_recv = @get_dsr(dsr_dest, 3);
+const src1_dsr_recv = @get_dsr(dsr_src1, 3);
+
+const send_xdsr = @get_xdsr(0);
+const send_sr0 = @get_sr(0);
+const send_sr1 = @get_sr(1);
+const send_sr2 = @get_sr(2);
+const recv_xdsr = @get_xdsr(1);
+const recv_sr0 = @get_sr(3);
+const recv_sr1 = @get_sr(4);
+const recv_sr2 = @get_sr(5);
+
+var buffer = @zeros([2 * N]f32);
+var dummy_send = @zeros([2 * N]f32);
+var dummy_recv = @zeros([2 * N]f32);
+var planar_send = @get_dsd(mem4d_dsd, .{
+  .tensor_access = |rhs, i|{2, width} -> dummy_send[rhs * N + i],
+});
+var planar_recv = @get_dsd(mem4d_dsd, .{
+  .tensor_access = |rhs, i|{2, width} -> dummy_recv[rhs * N + i],
+});
+
+const fabric_out = @get_dsd(fabout_dsd, .{
+  .extent = WORDS,
+  .output_queue = oq_send,
+});
+const fabric_in = @get_dsd(fabin_dsd, .{
+  .extent = WORDS,
+  .input_queue = iq_recv,
+});
+
+var status = @zeros([6]u32);
+var buffer_ptr: [*]f32 = &buffer;
+var status_ptr: [*]u32 = &status;
+
+fn maybe_finish() void {
+  if (status[0] == 3) {
+    status[1] = @as(u32, px);
+    status[2] = @as(u32, SOURCE_BASE);
+    status[3] = @as(u32, DESTINATION_BASE);
+    status[4] = @as(u32, width);
+    status[5] = @as(u32, WORDS);
+    sys_mod.unblock_cmd_stream();
+  }
+}
+
+task send_done() void {
+  status[0] += 1;
+  maybe_finish();
+}
+
+task recv_done() void {
+  status[0] += 2;
+  maybe_finish();
+}
+
+fn run_probe() void {
+  for (@range(i16, 6)) |i| {
+    status[i] = 0;
+  }
+
+  const destination = @ptrcast([*]f32, &buffer[DESTINATION_BASE]);
+  planar_recv = @set_dsd_base_addr(planar_recv, destination);
+  @load_to_dsr_xdsr_sr(
+    dest_dsr_recv,
+    recv_xdsr,
+    .{recv_sr0, recv_sr1, recv_sr2},
+    planar_recv
+  );
+  @load_to_dsr(src1_dsr_recv, fabric_in, .{
+    .async = true,
+    .activate = RECV_DONE_TASK,
+  });
+  @mov32(dest_dsr_recv, src1_dsr_recv, .{ .async = true });
+
+  const source = @ptrcast([*]f32, &buffer[SOURCE_BASE]);
+  planar_send = @set_dsd_base_addr(planar_send, source);
+  @load_to_dsr(dest_dsr_send, fabric_out, .{
+    .async = true,
+    .activate = SEND_DONE_TASK,
+    .ut_id = send_ut,
+  });
+  @load_to_dsr_xdsr_sr(
+    src1_dsr_send,
+    send_xdsr,
+    .{send_sr0, send_sr1, send_sr2},
+    planar_send
+  );
+  @mov32(dest_dsr_send, src1_dsr_send, .{
+    .async = true,
+    .ut_id = send_ut,
+  });
+}
+
+comptime {
+  @bind_local_task(send_done, SEND_DONE_TASK);
+  @bind_local_task(recv_done, RECV_DONE_TASK);
+  @export_symbol(buffer_ptr, "buffer");
+  @export_symbol(status_ptr, "status");
+  @export_symbol(run_probe);
+}
+
+comptime {
+  if (px == 0) {
+    @set_local_color_config(send_color, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{EAST} },
+    });
+    @set_local_color_config(recv_color, .{
+      .routes = .{ .rx = .{EAST}, .tx = .{RAMP} },
+    });
+  } else {
+    @set_local_color_config(send_color, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{WEST} },
+    });
+    @set_local_color_config(recv_color, .{
+      .routes = .{ .rx = .{WEST}, .tx = .{RAMP} },
+    });
+  }
+  @initialize_queue(oq_send, .{ .color = send_color });
+  @initialize_queue(iq_recv, .{ .color = recv_color });
+}

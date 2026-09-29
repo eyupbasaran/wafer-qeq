@@ -1,0 +1,1167 @@
+{
+  "schema": "waferqeq.chemistry-acquisition-qualification",
+  "schema_version": 1,
+  "as_of_utc": "2026-07-27",
+  "state": "plan-only-no-payload-acquisition-authorized",
+  "policy": {
+    "payloads_downloaded_by_this_plan": false,
+    "payload_acquisition_enabled": false,
+    "hash_algorithm": "sha256",
+    "unlock_requirements": [
+      "Capture and hash item-level license bytes that explicitly cover every force-field, QEq-parameter, atomic-structure, and input file.",
+      "Capture a hashed per-system applicability and warning receipt and obtain a chemistry review decision for its declared scope.",
+      "Select the WaferQEq project license and approve the GPL compatibility and source-offer policy.",
+      "Approve a private-cache acquisition command and whitelist in a separate owner decision.",
+      "Port and qualify the QEq exporter against the frozen reference-engine commit.",
+      "Obtain chemistry-domain approval of each parameterization, structure, and thermodynamic condition."
+    ],
+    "fail_closed_rule": "A null acquired_sha256, unresolved per-asset license receipt, changed upstream blob, missing hashed per-system applicability/warning receipt, unresolved chemistry gate, or non-exact required-asset set keeps the system and the cohort ineligible."
+  },
+  "phase_state": {
+    "state": "blocked-pre-acquisition",
+    "cohort_eligible": false,
+    "eligible_candidate_system_count": 0,
+    "required_asset_paths_by_system": {
+      "cho-hydrocarbon-oxidation": [
+        "examples/reaxff/CHO/ffield.reax.cho",
+        "examples/reaxff/CHO/param.qeq",
+        "examples/reaxff/CHO/data.CHO",
+        "examples/reaxff/CHO/in.CHO",
+        "examples/reaxff/CHO/lmp_control"
+      ],
+      "bulk-water-qeq": [
+        "examples/reaxff/water/qeq_ff.water",
+        "examples/reaxff/water/data.water",
+        "examples/reaxff/water/in.water.qeq"
+      ],
+      "znoh-aqueous-oxide": [
+        "examples/reaxff/ZnOH2/ffield.reax.ZnOH",
+        "examples/reaxff/ZnOH2/param.qeq",
+        "examples/reaxff/ZnOH2/data.ZnOH2",
+        "examples/reaxff/ZnOH2/in.ZnOH2",
+        "examples/reaxff/ZnOH2/lmp_control"
+      ],
+      "rdx-energetic": [
+        "examples/reaxff/RDX/ffield.reax.rdx",
+        "examples/reaxff/RDX/param.qeq",
+        "examples/reaxff/RDX/data.RDX",
+        "examples/reaxff/RDX/in.RDX",
+        "examples/reaxff/RDX/lmp_control"
+      ],
+      "feoh-aqueous-oxide-alternate": [
+        "examples/reaxff/FeOH3/ffield.reax.Fe_O_C_H",
+        "examples/reaxff/FeOH3/param.qeq",
+        "examples/reaxff/FeOH3/data.FeOH3",
+        "examples/reaxff/FeOH3/in.FeOH3"
+      ],
+      "hns-energetic-alternate": [
+        "examples/reaxff/HNS/ffield.reax.hns",
+        "examples/reaxff/HNS/data.hns-equil",
+        "examples/reaxff/HNS/in.reaxff.hns"
+      ]
+    },
+    "eligibility_requirements": [
+      "The candidate system asset paths exactly equal its frozen required-asset set; missing and extra assets both fail.",
+      "Every required asset has a verified acquired_sha256 and an item-level license receipt with captured bytes, SHA-256, scope, and an affirmative decision.",
+      "The system has a captured and hashed applicability/warning receipt with a chemistry-reviewed scope and affirmative decision.",
+      "All production-condition and source/reference-engine gates pass under frozen criteria."
+    ],
+    "validator_rule": "Eligibility is derived fail-closed from the records above. A declared true value is invalid unless every prerequisite is complete; this plan phase requires every candidate system and the aggregate cohort to remain false."
+  },
+  "current_repository_inventory": [
+    {
+      "artifact_id": "local-cho17-trajectory-v1",
+      "artifact_class": "generated-trajectory-and-operator-payload",
+      "paths": [
+        {
+          "path": "data/generated/lammps-reaxff-cho-pentane-17-v1/arrays.npz",
+          "bytes": 52938,
+          "sha256": "13b8885ad78ebbfe7044285bd66bf162807bde44fbb8b446c77f1d55e75cd0e8"
+        },
+        {
+          "path": "data/generated/lammps-reaxff-cho-pentane-17-v1/manifest.json",
+          "bytes": 2426,
+          "sha256": "eee396613eaaa2345b34404f4bd22a78543e5ee175737d2c4079d66e75256902"
+        },
+        {
+          "path": "data/generated/lammps-reaxff-cho-pentane-17-v1/raw/ffield.reax.cho",
+          "bytes": 8159,
+          "sha256": "c7f3893219a7808028c94ec8c3567c4f1c238f8a9d564ff788ff4a6f85949713"
+        },
+        {
+          "path": "data/generated/lammps-reaxff-cho-pentane-17-v1/raw/param.qeq",
+          "bytes": 72,
+          "sha256": "bfbf20a458d8a976589d4004e1fbb526279b4b634d2605ca6cc1de9ed7dc2f95"
+        },
+        {
+          "path": "data/generated/lammps-reaxff-cho-pentane-17-v1/raw/pentane.data",
+          "bytes": 939,
+          "sha256": "7a3c7d0327df4616cb87d61836c6bdce47c5f27bf001c051c8cca01097f46ec1"
+        },
+        {
+          "path": "data/generated/lammps-reaxff-cho-pentane-17-v1/raw/trajectory.lammpstrj",
+          "bytes": 26075,
+          "sha256": "de6a8d05e276f8d3a8f13615a6c8cd48093e9345f67a1c62a0663cce9f519e3d"
+        }
+      ],
+      "license_status": "local-only-pending-review",
+      "new_cohort_eligibility": "ineligible",
+      "reason": "The local manifest is explicitly local-only pending review; this is a 17-atom development fixture rather than an independently acquired cohort group."
+    },
+    {
+      "artifact_id": "local-cho105-exact-v1",
+      "artifact_class": "generated-trajectory-operator-and-source-evidence",
+      "paths": [
+        {
+          "path": "data/generated/lammps-reaxff-cho105-exact-v1/arrays.npz",
+          "bytes": 1485578,
+          "sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83"
+        },
+        {
+          "path": "data/generated/lammps-reaxff-cho105-exact-v1/manifest.json",
+          "bytes": 7098,
+          "sha256": "2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b"
+        },
+        {
+          "path": "data/generated/lammps-reaxff-cho105-exact-v1/source-evidence.npz",
+          "bytes": 1746382,
+          "sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74"
+        }
+      ],
+      "license_status": "local-only-pending-review",
+      "new_cohort_eligibility": "ineligible",
+      "reason": "It remains a restricted historical golden differential. Prehardening and replay directories duplicate the same arrays and source evidence and are not independent chemistry groups."
+    },
+    {
+      "artifact_id": "local-gate-e-campaign-v4",
+      "artifact_class": "historical-fabric-simulator-campaign-archive",
+      "paths": [
+        {
+          "path": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+          "bytes": 30082067,
+          "sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f"
+        }
+      ],
+      "license_status": "restricted-sdk-eula-review-required",
+      "new_cohort_eligibility": "ineligible",
+      "reason": "The archive depends on restricted CHO105, includes SDK-derived artifacts, and predates the new group split and chemistry acquisition protocol."
+    }
+  ],
+  "third_party_status": {
+    "project_release_state": "blocked",
+    "project_license": "unselected",
+    "lammps_exporter_boundary": "unresolved-release-blocking",
+    "lammps_reconstruction_authorship": "unresolved-release-blocking",
+    "cerebras_sdk_examples_status": "provenance-documented-not-project-wide-legal-clearance",
+    "authoritative_inventory": "THIRD_PARTY.json"
+  },
+  "frozen_upstream_release": {
+    "project": "LAMMPS",
+    "repository": "https://github.com/lammps/lammps",
+    "release_url": "https://github.com/lammps/lammps/releases/tag/stable_22Jul2025_update4",
+    "tag": "stable_22Jul2025_update4",
+    "annotated_tag_sha1": "086c08949663fa58f7caa49020aa680b52f3d1e8",
+    "commit_sha1": "611ca3b7f8525ba802373b04f9e3d632d515f7e3",
+    "tag_signature_verified_by_github": true,
+    "repository_license": {
+      "spdx_expression": "GPL-2.0-only",
+      "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/LICENSE",
+      "bytes": 17712,
+      "git_blob_sha1": "202b8cd796b992878c21245f7b80a51ab54b63c6",
+      "sha256": "be38e38d9482c2beae35408e413045b4363e0e067b0d9f31549047948637a7ed"
+    },
+    "item_level_license_conclusion": "unresolved",
+    "item_level_license_reason": "The repository license is explicit, but the candidate parameter and data files have no per-item license file or SPDX header captured by this audit. Repository-level licensing is not treated as item-level release clearance."
+  },
+  "candidate_systems": [
+    {
+      "system_id": "cho-hydrocarbon-oxidation",
+      "regime": "moderate-churn",
+      "cohort_role": "primary",
+      "status": "candidate-not-acquired",
+      "cohort_eligible": false,
+      "eligibility_state": "blocked-unacquired-and-unreviewed",
+      "scope": "C/H/O hydrocarbon oxidation within the Chenoweth-van Duin-Goddard training domain.",
+      "applicability_warning_receipt": {
+        "source_kind": "upstream-readme",
+        "source_path": "examples/reaxff/CHO/README",
+        "source_url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/CHO/README",
+        "receipt_bytes": null,
+        "receipt_sha256": null,
+        "scope": null,
+        "decision": "unresolved"
+      },
+      "force_field_warning_required": true,
+      "assets": [
+        {
+          "asset_class": "force-field-parameters",
+          "path": "examples/reaxff/CHO/ffield.reax.cho",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/CHO/ffield.reax.cho",
+          "bytes": 8159,
+          "git_blob_sha1": "e16d1e11bc9d8d4682af9f9140f1f3a1853c96a1",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "qeq-parameters",
+          "path": "examples/reaxff/CHO/param.qeq",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/CHO/param.qeq",
+          "bytes": 72,
+          "git_blob_sha1": "c863880d0f59973976f09b104aaf11966bb8c845",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "atomic-structure",
+          "path": "examples/reaxff/CHO/data.CHO",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/CHO/data.CHO",
+          "bytes": 4336,
+          "git_blob_sha1": "74e16ac92c1c6cf2d86200d24d23ccc24b0b3dec",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "simulation-input",
+          "path": "examples/reaxff/CHO/in.CHO",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/CHO/in.CHO",
+          "bytes": 493,
+          "git_blob_sha1": "3baa885ae5aa0a0f7bb4a96e0be28494bfd8f31c",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "reaxff-control",
+          "path": "examples/reaxff/CHO/lmp_control",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/CHO/lmp_control",
+          "bytes": 406,
+          "git_blob_sha1": "b97ad8a67f55bb22975262f60a4d2fc25347b1fd",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        }
+      ]
+    },
+    {
+      "system_id": "bulk-water-qeq",
+      "regime": "stable-aqueous-sentinel",
+      "cohort_role": "qualification",
+      "status": "candidate-not-acquired",
+      "cohort_eligible": false,
+      "eligibility_state": "blocked-unacquired-and-unreviewed",
+      "scope": "Bulk O/H water used as a stable QEq and drift sentinel, not as the oxide primary.",
+      "applicability_warning_receipt": {
+        "source_kind": "simulation-input",
+        "source_path": "examples/reaxff/water/in.water.qeq",
+        "source_url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/water/in.water.qeq",
+        "receipt_bytes": null,
+        "receipt_sha256": null,
+        "scope": null,
+        "decision": "unresolved"
+      },
+      "force_field_warning_required": true,
+      "assets": [
+        {
+          "asset_class": "force-field-and-qeq-parameters",
+          "path": "examples/reaxff/water/qeq_ff.water",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/water/qeq_ff.water",
+          "bytes": 6737,
+          "git_blob_sha1": "5d71e747b7799f10f6be39340855bac8e406ce72",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "atomic-structure",
+          "path": "examples/reaxff/water/data.water",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/water/data.water",
+          "bytes": 316016,
+          "git_blob_sha1": "5da2c434ebcec542f7a84d147274baab1be2d900",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "simulation-input",
+          "path": "examples/reaxff/water/in.water.qeq",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/water/in.water.qeq",
+          "bytes": 687,
+          "git_blob_sha1": "85a56a0e60bc89c43f3b3846e0b31cb52260b59d",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        }
+      ]
+    },
+    {
+      "system_id": "znoh-aqueous-oxide",
+      "regime": "stable-to-moderate-aqueous-oxide",
+      "cohort_role": "primary",
+      "status": "candidate-not-acquired",
+      "cohort_eligible": false,
+      "eligibility_state": "blocked-unacquired-and-unreviewed",
+      "scope": "Zn/O/H chemistry trained against Zn, ZnO, and zinc-hydroxide clusters and crystals.",
+      "applicability_warning_receipt": {
+        "source_kind": "upstream-readme",
+        "source_path": "examples/reaxff/ZnOH2/README",
+        "source_url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/ZnOH2/README",
+        "receipt_bytes": null,
+        "receipt_sha256": null,
+        "scope": null,
+        "decision": "unresolved"
+      },
+      "force_field_warning_required": true,
+      "assets": [
+        {
+          "asset_class": "force-field-parameters",
+          "path": "examples/reaxff/ZnOH2/ffield.reax.ZnOH",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/ZnOH2/ffield.reax.ZnOH",
+          "bytes": 8096,
+          "git_blob_sha1": "3f09251df4a6b3168db1aa7bb918e8ef1a37b6fa",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "qeq-parameters",
+          "path": "examples/reaxff/ZnOH2/param.qeq",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/ZnOH2/param.qeq",
+          "bytes": 72,
+          "git_blob_sha1": "9cf8035184bd3c40e8173800862c3a4a42a8cb44",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "atomic-structure",
+          "path": "examples/reaxff/ZnOH2/data.ZnOH2",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/ZnOH2/data.ZnOH2",
+          "bytes": 4338,
+          "git_blob_sha1": "af14cfb5b485abe681da7142cee7c270693a2930",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "simulation-input",
+          "path": "examples/reaxff/ZnOH2/in.ZnOH2",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/ZnOH2/in.ZnOH2",
+          "bytes": 501,
+          "git_blob_sha1": "75a2d05f4b2dde0dff795509d23c071c30d1182b",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "reaxff-control",
+          "path": "examples/reaxff/ZnOH2/lmp_control",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/ZnOH2/lmp_control",
+          "bytes": 365,
+          "git_blob_sha1": "10c27d025dc393d7daf1e94e2705d1be3352d1fa",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        }
+      ]
+    },
+    {
+      "system_id": "rdx-energetic",
+      "regime": "reactive-energetic",
+      "cohort_role": "primary",
+      "status": "candidate-not-acquired",
+      "cohort_eligible": false,
+      "eligibility_state": "blocked-unacquired-and-unreviewed",
+      "scope": "C/H/N/O nitramine and RDX chemistry within the Strachan et al. training domain.",
+      "applicability_warning_receipt": {
+        "source_kind": "upstream-readme",
+        "source_path": "examples/reaxff/RDX/README",
+        "source_url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/RDX/README",
+        "receipt_bytes": null,
+        "receipt_sha256": null,
+        "scope": null,
+        "decision": "unresolved"
+      },
+      "force_field_warning_required": true,
+      "assets": [
+        {
+          "asset_class": "force-field-parameters",
+          "path": "examples/reaxff/RDX/ffield.reax.rdx",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/RDX/ffield.reax.rdx",
+          "bytes": 12745,
+          "git_blob_sha1": "eb4fecd7a0ae2a98477d9f0a7a4d594f9d61020e",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "qeq-parameters",
+          "path": "examples/reaxff/RDX/param.qeq",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/RDX/param.qeq",
+          "bytes": 96,
+          "git_blob_sha1": "e515b3a7b16ee5461e8723878e111fd0651a7a4d",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "atomic-structure",
+          "path": "examples/reaxff/RDX/data.RDX",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/RDX/data.RDX",
+          "bytes": 4346,
+          "git_blob_sha1": "e7b327cd6bc5511422867097dfcaf106753c73b8",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "simulation-input",
+          "path": "examples/reaxff/RDX/in.RDX",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/RDX/in.RDX",
+          "bytes": 508,
+          "git_blob_sha1": "a510390a03d8b2bf74eb2fcd8a29310e27f73a68",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "reaxff-control",
+          "path": "examples/reaxff/RDX/lmp_control",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/RDX/lmp_control",
+          "bytes": 406,
+          "git_blob_sha1": "b97ad8a67f55bb22975262f60a4d2fc25347b1fd",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        }
+      ]
+    },
+    {
+      "system_id": "feoh-aqueous-oxide-alternate",
+      "regime": "stable-to-moderate-aqueous-oxide",
+      "cohort_role": "alternate",
+      "status": "candidate-not-acquired",
+      "cohort_eligible": false,
+      "eligibility_state": "blocked-unacquired-and-unreviewed",
+      "scope": "Fe/H/O chemistry with Fe/O parameters fitted to the Aryanpour et al. quantum-mechanical set.",
+      "applicability_warning_receipt": {
+        "source_kind": "upstream-readme",
+        "source_path": "examples/reaxff/FeOH3/README",
+        "source_url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/FeOH3/README",
+        "receipt_bytes": null,
+        "receipt_sha256": null,
+        "scope": null,
+        "decision": "unresolved"
+      },
+      "force_field_warning_required": true,
+      "assets": [
+        {
+          "asset_class": "force-field-parameters",
+          "path": "examples/reaxff/FeOH3/ffield.reax.Fe_O_C_H",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/FeOH3/ffield.reax.Fe_O_C_H",
+          "bytes": 13157,
+          "git_blob_sha1": "97c836fc558a0339c7648b8b2c876b0de810a097",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "qeq-parameters",
+          "path": "examples/reaxff/FeOH3/param.qeq",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/FeOH3/param.qeq",
+          "bytes": 72,
+          "git_blob_sha1": "f8c1b935306bbab27ae7f2524cad1e0797a6a898",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "atomic-structure",
+          "path": "examples/reaxff/FeOH3/data.FeOH3",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/FeOH3/data.FeOH3",
+          "bytes": 4339,
+          "git_blob_sha1": "aa2138e862db4ef0375254fa4c0eec078b162be6",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "simulation-input",
+          "path": "examples/reaxff/FeOH3/in.FeOH3",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/FeOH3/in.FeOH3",
+          "bytes": 505,
+          "git_blob_sha1": "72afbe54165677ac742fd15b883abc95f953b86e",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        }
+      ]
+    },
+    {
+      "system_id": "hns-energetic-alternate",
+      "regime": "reactive-energetic",
+      "cohort_role": "alternate",
+      "status": "candidate-not-acquired",
+      "cohort_eligible": false,
+      "eligibility_state": "blocked-unacquired-and-unreviewed",
+      "scope": "Crystalline hexanitrostilbene benchmark with an upstream integer-replication interface.",
+      "applicability_warning_receipt": {
+        "source_kind": "upstream-readme",
+        "source_path": "examples/reaxff/HNS/README.txt",
+        "source_url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/HNS/README.txt",
+        "receipt_bytes": null,
+        "receipt_sha256": null,
+        "scope": null,
+        "decision": "unresolved"
+      },
+      "force_field_warning_required": true,
+      "assets": [
+        {
+          "asset_class": "force-field-parameters",
+          "path": "examples/reaxff/HNS/ffield.reax.hns",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/HNS/ffield.reax.hns",
+          "bytes": 13576,
+          "git_blob_sha1": "ccf7ab71a0869c2c0916f81f63abe1604f363db2",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "atomic-structure",
+          "path": "examples/reaxff/HNS/data.hns-equil",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/HNS/data.hns-equil",
+          "bytes": 54692,
+          "git_blob_sha1": "5adda8822aa35803b9718f31f4ba749ccdc1553e",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        },
+        {
+          "asset_class": "simulation-input",
+          "path": "examples/reaxff/HNS/in.reaxff.hns",
+          "url": "https://github.com/lammps/lammps/blob/stable_22Jul2025_update4/examples/reaxff/HNS/in.reaxff.hns",
+          "bytes": 840,
+          "git_blob_sha1": "0f40814bfff0aae944e13f64ed64c54885fc81d5",
+          "acquired_sha256": null,
+          "license_receipt": {
+            "bytes": null,
+            "sha256": null,
+            "scope": null,
+            "decision": "unresolved"
+          }
+        }
+      ]
+    }
+  ],
+  "metadata_only_cross_references": [
+    {
+      "system_id": "cho-hydrocarbon-oxidation",
+      "openkim_id": "Sim_LAMMPS_ReaxFF_ChenowethVanDuinGoddard_2008_CHO__SM_584143153761_001",
+      "url": "https://openkim.org/id/Sim_LAMMPS_ReaxFF_ChenowethVanDuinGoddard_2008_CHO__SM_584143153761_001",
+      "doi": "10.25950/3e955762",
+      "license_file_present_in_official_file_list": false,
+      "payload_use": "prohibited-until-item-level-license-resolved"
+    },
+    {
+      "system_id": "znoh-aqueous-oxide",
+      "openkim_id": "Sim_LAMMPS_ReaxFF_RaymandVanDuinBaudin_2008_ZnOH__SM_449472104549_001",
+      "url": "https://openkim.org/id/Sim_LAMMPS_ReaxFF_RaymandVanDuinBaudin_2008_ZnOH__SM_449472104549_001",
+      "doi": "10.25950/6f36a392",
+      "license_file_present_in_official_file_list": false,
+      "payload_use": "prohibited-until-item-level-license-resolved"
+    },
+    {
+      "system_id": "feoh-aqueous-oxide-alternate",
+      "openkim_id": "Sim_LAMMPS_ReaxFF_AryanpourVanDuinKubicki_2010_FeHO__SM_222964216001_001",
+      "url": "https://openkim.org/id/Sim_LAMMPS_ReaxFF_AryanpourVanDuinKubicki_2010_FeHO__SM_222964216001_001",
+      "doi": "10.25950/9d8caa79",
+      "license_file_present_in_official_file_list": false,
+      "payload_use": "prohibited-until-item-level-license-resolved"
+    },
+    {
+      "system_id": "rdx-energetic",
+      "openkim_id": "Sim_LAMMPS_ReaxFF_StrachanVanDuinChakraborty_2003_CHNO__SM_107643900657_001",
+      "url": "https://openkim.org/id/Sim_LAMMPS_ReaxFF_StrachanVanDuinChakraborty_2003_CHNO__SM_107643900657_001",
+      "doi": "10.25950/ecee6dc8",
+      "license_file_present_in_official_file_list": false,
+      "payload_use": "prohibited-until-item-level-license-resolved"
+    }
+  ],
+  "condition_qualification": {
+    "upstream_example_classification": "smoke-configuration-only",
+    "upstream_smoke_examples": "The upstream CHO, ZnOH2, and RDX 105-atom, approximately 25-Angstrom periodic examples and their example inputs are format/execution smoke configurations, not production state points.",
+    "production_condition_inheritance_allowed": false,
+    "gate_state": "unresolved-no-aqueous-or-energetic-claims",
+    "claim_restriction": "No aqueous, oxide, hydrocarbon-oxidation, or energetic-material claim is allowed until every gate passes for that system under chemistry-reviewed frozen criteria.",
+    "gate_evaluation_unit": "candidate system x declared production size cell; the minimum inferential cohort has six root-size evaluation units",
+    "minimum_inferential_evaluation_unit_count": 6,
+    "evaluation_rule": "Every required gate must pass separately for every applicable evaluation unit. Do not pool a passing root/size into another root/size or infer a per-system pass from the global gate list.",
+    "minimum_inferential_evaluation_unit_ids": [
+      "cho-hydrocarbon-oxidation::S0",
+      "cho-hydrocarbon-oxidation::S1",
+      "znoh-aqueous-oxide::S0",
+      "znoh-aqueous-oxide::S1",
+      "rdx-energetic::S0",
+      "rdx-energetic::S1"
+    ],
+    "per_gate_evidence_ledger_contract": {
+      "ledger_state": "unresolved-not-created",
+      "ledger_sha256": null,
+      "required_row_count": 42,
+      "row_primary_key": [
+        "evaluation_unit_id",
+        "gate_id"
+      ],
+      "required_row_fields": [
+        "evaluation_unit_id",
+        "gate_id",
+        "state",
+        "acceptance_criteria_sha256",
+        "review_decision",
+        "review_receipt_sha256",
+        "evidence_sha256"
+      ],
+      "coverage_rule": "The ledger rows must equal the exact Cartesian product of the six minimum_inferential_evaluation_unit_ids and seven required_gates gate IDs: 42 unique rows, with no missing, duplicate, or extra key.",
+      "seal_rule": "ledger_sha256 hashes the canonical UTF-8 JSON ledger after rows are sorted by evaluation_unit_id then gate_id; each row separately binds its frozen acceptance criteria, individual decision receipt, and evidence hashes.",
+      "eligibility_rule": "No evaluation unit, system, or cohort is eligible and no aqueous/energetic claim is allowed until the sealed ledger has exact coverage and all 42 individual rows pass. A single global gate decision or receipt cannot substitute for per-unit rows."
+    },
+    "required_gates": [
+      {
+        "gate_id": "chemistry-reviewed-densification",
+        "state": "unresolved",
+        "acceptance_criteria": null,
+        "review_decision": "unresolved",
+        "review_receipt_sha256": null,
+        "evidence_sha256": null
+      },
+      {
+        "gate_id": "ensemble-and-state-point",
+        "state": "unresolved",
+        "acceptance_criteria": null,
+        "review_decision": "unresolved",
+        "review_receipt_sha256": null,
+        "evidence_sha256": null
+      },
+      {
+        "gate_id": "stationarity",
+        "state": "unresolved",
+        "acceptance_criteria": null,
+        "review_decision": "unresolved",
+        "review_receipt_sha256": null,
+        "evidence_sha256": null
+      },
+      {
+        "gate_id": "density",
+        "state": "unresolved",
+        "acceptance_criteria": null,
+        "review_decision": "unresolved",
+        "review_receipt_sha256": null,
+        "evidence_sha256": null
+      },
+      {
+        "gate_id": "pressure",
+        "state": "unresolved",
+        "acceptance_criteria": null,
+        "review_decision": "unresolved",
+        "review_receipt_sha256": null,
+        "evidence_sha256": null
+      },
+      {
+        "gate_id": "species-and-bond-state",
+        "state": "unresolved",
+        "acceptance_criteria": null,
+        "review_decision": "unresolved",
+        "review_receipt_sha256": null,
+        "evidence_sha256": null
+      },
+      {
+        "gate_id": "correlation-time-and-frame-stride",
+        "state": "unresolved",
+        "acceptance_criteria": null,
+        "review_decision": "unresolved",
+        "review_receipt_sha256": null,
+        "evidence_sha256": null
+      }
+    ],
+    "gate_rule": "A chemistry reviewer must freeze the densification method, ensemble/state point, equilibration and stationarity diagnostics, density and pressure bounds, species/bond-state diagnostics, correlation-time estimator, and frame stride before validation generation; failure or an unresolved gate is retained and fails closed."
+  },
+  "reference_engines": [
+    {
+      "engine_id": "lammps-stock-reference",
+      "version": "stable_22Jul2025_update4",
+      "commit_sha1": "611ca3b7f8525ba802373b04f9e3d632d515f7e3",
+      "required_packages": [
+        "REAXFF"
+      ],
+      "required_modes": [
+        "one-rank-double-precision",
+        "four-rank-differential",
+        "qeq/reaxff with parameters extracted from reaxff",
+        "qeq/reaxff with explicit param.qeq where supplied"
+      ],
+      "qualification_status": "not-built"
+    },
+    {
+      "engine_id": "waferqeq-fp64-independent-kkt",
+      "version": "future-clean-source-seal-required",
+      "required_modes": [
+        "direct constrained solve when tractable",
+        "strict iterative solve plus independently recomputed residual and KKT checks"
+      ],
+      "qualification_status": "implementation-exists-source-seal-pending"
+    },
+    {
+      "engine_id": "lammps-qeq-exporter",
+      "version": "port-to-611ca3b7f8525ba802373b04f9e3d632d515f7e3-required",
+      "required_modes": [
+        "exact neighbor-image and operator export",
+        "source charge and iteration export",
+        "round-trip operator-action replay"
+      ],
+      "qualification_status": "blocked-on-port-and-source-custody"
+    }
+  ],
+  "cohort_plan": {
+    "qualification_systems": [
+      "bulk-water-qeq",
+      "cho-hydrocarbon-oxidation",
+      "znoh-aqueous-oxide",
+      "rdx-energetic"
+    ],
+    "minimum_inferential_systems": [
+      "cho-hydrocarbon-oxidation",
+      "znoh-aqueous-oxide",
+      "rdx-energetic"
+    ],
+    "sizes_per_inferential_system": 2,
+    "size_rules": [
+      "The upstream 105-atom, approximately 25-Angstrom example boxes are smoke configurations only and cannot be treated as inferential S0 state points.",
+      "S0 is a chemistry-reviewed, densified and equilibrated production configuration that passes every condition gate and has every periodic dimension greater than the QEq upper cutoff.",
+      "S1 is a deterministic 2-by-2-by-2 replication derived from qualified S0 and paired to S0 by chemistry root and seed index; record the affine cell transform, atom-ID map, element counts, pair ID, and output hash.",
+      "Do not crop atoms, split molecules, or use an unreviewed ad hoc packing/densification procedure for the minimum cohort."
+    ],
+    "independent_seeds_per_system_size": 5,
+    "host_frames_per_group": 64,
+    "device_frames_per_group": 16,
+    "group_count": 30,
+    "host_frame_count": 1920,
+    "device_frame_count": 480,
+    "group_definition": "system x size x trajectory seed; the whole trajectory group is the primary conditional unit",
+    "inferential_hierarchy": {
+      "chemistry_roots": [
+        "cho-hydrocarbon-oxidation",
+        "znoh-aqueous-oxide",
+        "rdx-energetic"
+      ],
+      "chemistry_root_count": 3,
+      "system_size_cells_per_root": 2,
+      "system_size_cell_count": 6,
+      "trajectory_groups_per_system_size_cell": 5,
+      "trajectory_group_count": 30,
+      "primary_conditional_unit": "whole trajectory group",
+      "conditioning_statement": "The 30 group units are nested in six frozen system-size cells and three chemistry roots; they are conditionally replicated trajectory groups, not 30 independent chemistry samples.",
+      "size_pairing": "For each chemistry-root and seed-index pair ID, S1 is deterministically derived from and paired with S0. Size-specific random streams are domain-separated branches of that pair; S0 and S1 are not independent chemistry roots.",
+      "frame_nesting": {
+        "host_frames_per_group": 64,
+        "device_frames_per_group": 16,
+        "device_frame_relation": "one preselected contiguous 16-frame subset of the same group's 64 host frames"
+      },
+      "aggregation_order": [
+        "Compute frame-level diagnostics without treating frames as independent units.",
+        "Aggregate repeated frames and schedule chains within each trajectory group first.",
+        "Compare paired S0/S1 group summaries within chemistry root and seed-index pair ID.",
+        "Summarize the six system-size cells within their three roots, then report the finite three-root cohort."
+      ],
+      "n_inflation_prohibitions": [
+        "Do not use 1,920 host frames or 480 device frames as the inferential sample size.",
+        "Do not count the 16 device frames as observations additional to their containing 64 host frames.",
+        "Do not count deterministic S1 replication as an independent chemistry root.",
+        "Do not count schedule-null chains, mappings, solver starts, or source replays as additional trajectory groups."
+      ],
+      "generalization_boundary": "Claims are conditional on the preregistered finite CHO, ZnOH, and RDX chemistry-root cohort. No population-level generalization to reactive chemistry, aqueous systems, energetic materials, or force fields beyond these three roots is permitted."
+    },
+    "scope_boundary": "Simulator cycles are not physical WSE-3 time, energy, or cross-platform speedup."
+  },
+  "selection_and_split": {
+    "split_unit": "whole trajectory group",
+    "roles_by_seed_index": {
+      "0": "development",
+      "1": "development",
+      "2": "validation",
+      "3": "blind",
+      "4": "blind"
+    },
+    "seed_derivation": "SHA-256 domain separation over cohort-id, system-id, size-id, and seed-index; convert to a documented positive LAMMPS seed without modulo bias.",
+    "frame_rule": "After a chemistry-reviewed frozen equilibration, retain 64 consecutive export frames at a fixed development-selected stride. Select one contiguous 16-frame device window by a predeclared SHA-256-derived start offset. Retain every failed or nonconverged frame.",
+    "start_controls": {
+      "freeze_deadline": "freeze the mode set, formulas, reset/fallback rules, and accounting after development and before validation",
+      "start_state_basis": "Controls are declared in charge-space q0; each candidate algorithm uses one sealed deterministic adapter from q0 to its complete iterative solver state.",
+      "dual_rhs_adapter_rule": "For a dual-RHS S/T implementation, derive, record, and reset both s0 and t0 histories together; hash the adapter configuration and never reuse an original-order auxiliary state after a boundary or temporal permutation.",
+      "candidate_modes": [
+        {
+          "start_id": "cold-neutral",
+          "definition": "q0 is the all-zero vector for the declared neutral group",
+          "candidate_history_frames_required": 0
+        },
+        {
+          "start_id": "previous-candidate-frame",
+          "definition": "q0 is the candidate result from the immediately preceding frame only, within the same group, role, and evaluated order. An invalid/nonconverged predecessor triggers a counted cold-neutral fallback; never scan backward or use a source-LAMMPS result.",
+          "candidate_history_frames_required": 1
+        },
+        {
+          "start_id": "projected-extrapolated-candidate",
+          "definition": "When both immediately preceding candidate frame results are valid, form qhat = 2*q_candidate[t-1] - q_candidate[t-2], then project onto sum(q)=Q by q0 = qhat - ((sum(qhat)-Q)/N)*1. Missing/invalid history triggers a counted cold-neutral fallback; never skip frames.",
+          "candidate_history_frames_required": 2
+        }
+      ],
+      "diagnostic_only_mode": {
+        "start_id": "source-lammps-start",
+        "definition": "Use the exported LAMMPS source start state when present; if only source q is available, apply the same sealed q-to-complete-state adapter used by candidate controls.",
+        "purpose": "diagnose solver basin and implementation differences only",
+        "eligible_for_primary_correctness_or_performance": false,
+        "may_feed_candidate_history": false
+      },
+      "history_boundary_rule": "Reset all candidate q history and every auxiliary history, including dual-RHS s and t state, at every trajectory-group boundary and every development/validation/blind role boundary; no history crosses either boundary.",
+      "boundary_and_missing_history_fallback": "cold-neutral",
+      "temporal_permutation_rule": "Discard original-order start vectors and recompute candidate history in the sealed permuted order. Because starts change, temporal permutation cannot claim preservation of per-frame numerical endpoints.",
+      "predictor_accounting": {
+        "required_counts": [
+          "predictor invocations by start_id",
+          "cold-neutral fallbacks by reason",
+          "charge-projection applications",
+          "invalid or nonfinite predictor rejections"
+        ],
+        "required_timing_views": [
+          "predictor-only construction, projection, and validation cost",
+          "end-to-end candidate cost including predictor work"
+        ],
+        "performance_rule": "Predictor construction, projection, validation, and fallback work must be counted; an excluded predictor cost may only be shown as an explicitly labeled diagnostic."
+      }
+    },
+    "leakage_guards": [
+      "No adjacent frames or continuations from one trajectory seed cross roles.",
+      "No periodic replica derived from a production trajectory crosses roles.",
+      "Compiler, mapping, thermostat, and trajectory seeds use distinct domains.",
+      "No blind graph, timing, charge, energy, or observable is inspected before method and tolerance freeze."
+    ]
+  },
+  "correctness_endpoints": [
+    {
+      "endpoint_id": "charge-conservation",
+      "metric": "absolute sum(q)-Q and signed sum(q)-Q",
+      "reference": "declared neutral source constraint and independent recomputation",
+      "threshold": null,
+      "threshold_state": "freeze-after-development-before-validation"
+    },
+    {
+      "endpoint_id": "dual-rhs-residuals",
+      "metric": "absolute and scaled residual norms for both S and T systems, recomputed from the exported operator",
+      "reference": "independent FP64 operator application",
+      "threshold": null,
+      "threshold_state": "freeze-after-development-before-validation"
+    },
+    {
+      "endpoint_id": "constrained-kkt",
+      "metric": "stationarity infinity norm, feasibility residual, and scaled KKT backward error",
+      "reference": "independent FP64 constrained solve",
+      "threshold": null,
+      "threshold_state": "freeze-after-development-before-validation"
+    },
+    {
+      "endpoint_id": "charge-difference",
+      "metric": "maximum, RMS, and element-stratified charge error",
+      "reference": "FP64 KKT reference and separately labeled LAMMPS source differential",
+      "threshold": null,
+      "threshold_state": "freeze-after-development-before-validation"
+    },
+    {
+      "endpoint_id": "qeq-energy",
+      "metric": "absolute and per-atom error in chi^T q + 0.5 q^T H q",
+      "reference": "same exported operator evaluated in FP64",
+      "threshold": null,
+      "threshold_state": "freeze-after-development-before-validation"
+    },
+    {
+      "endpoint_id": "force-and-engine-energy-replay",
+      "metric": "maximum/RMS force difference and ReaxFF energy-component difference after reinserting candidate charges into a run-0 replay",
+      "reference": "stock LAMMPS source charges under identical coordinates and neighbor state",
+      "threshold": null,
+      "threshold_state": "implementation-and-freeze-required"
+    },
+    {
+      "endpoint_id": "trajectory-observables",
+      "metric": "charge moments, frozen reciprocal-space charge structure factors, RDFs, density/pressure/temperature summaries, and chemistry-reviewed species or bond-order counts",
+      "reference": "paired source-engine replay and prespecified ensemble windows",
+      "threshold": null,
+      "threshold_state": "chemistry-review-and-freeze-required"
+    }
+  ],
+  "matched_nulls": [
+    {
+      "null_id": "same-operator-random-pe-permutation",
+      "preserves": [
+        "QEq operator and right-hand sides",
+        "solver algorithm, stopping configuration, and algebraic operation",
+        "numeric precision and data representation",
+        "PE rectangle and resource limits",
+        "trajectory frame order"
+      ],
+      "changes": "atom-to-PE assignment by a preregistered permutation",
+      "purpose": "Measure how much of the result comes from chemistry-aware placement rather than solver or graph size.",
+      "floating_point_arithmetic_preserved": false,
+      "comparison_protocol": {
+        "freeze_deadline": "select and seal one comparison mode after development and before validation",
+        "allowed_comparison_modes": [
+          {
+            "mode_id": "canonical-reproducible-reductions",
+            "requirement": "Every global dot product, norm, and convergence reduction uses a canonical atom/edge order and a reproducible reduction tree independent of atom-to-PE assignment."
+          },
+          {
+            "mode_id": "identical-fixed-iteration-count",
+            "requirement": "Both mappings execute the same preregistered iteration count with convergence-based early stopping disabled for the comparison; stopping diagnostics are evaluated afterward."
+          }
+        ],
+        "forbidden_claim": "Changing atom-to-PE assignment may change reduction order and rounding. Ordinary floating-point arithmetic, bitwise results, convergence decisions, and per-frame endpoints are not presumed preserved.",
+        "required_numerical_divergence_reports": [
+          "maximum and RMS charge difference between mappings by frame",
+          "independently recomputed residual and KKT metric differences",
+          "QEq-energy difference under the common algebraic operator",
+          "iteration count, stopping reason, convergence status, and bitwise-equality indicator reported separately"
+        ]
+      }
+    },
+    {
+      "null_id": "same-graph-dihedral-orientation",
+      "preserves": [
+        "operator",
+        "atom adjacency",
+        "payload",
+        "mapping distances up to rectangle orientation"
+      ],
+      "changes": "rotation/reflection and reciprocal rectangle orientation",
+      "purpose": "Detect orientation-specific schedule artifacts."
+    },
+    {
+      "null_id": "degree-payload-hop-matched-endpoint-swap",
+      "preserves": [
+        "directed in/out degree",
+        "payload-size bins",
+        "Manhattan-hop bins",
+        "frame edge count"
+      ],
+      "changes": "communication-demand endpoints using deterministic double-edge swaps",
+      "purpose": "Schedule-only graph null; it is not a chemically valid operator and may not be used for numerical chemistry claims.",
+      "chemistry_claims_allowed": false,
+      "construction_protocol": {
+        "graph_invariant": "Every input and accepted output is a simple directed graph: no self-loops and no duplicate directed edges.",
+        "proposal": "Select two distinct edges u->v and x->y and propose u->y and x->v while matching the sealed payload-size and Manhattan-hop bin assignment.",
+        "rejection_conditions": [
+          "the selected edges are the same or the four endpoints are not distinct (degenerate/shared-endpoint proposal)",
+          "either proposed edge is a self-loop",
+          "the two proposed edges duplicate one another",
+          "either proposed edge already exists outside the two edges being removed",
+          "the proposed directed-edge set equals the removed directed-edge set (unchanged proposal)",
+          "either proposed edge violates its sealed payload-size or Manhattan-hop bin"
+        ],
+        "target_accepted_swaps": "10 * original_directed_edge_count",
+        "proposal_attempt_budget": "min(1000000, max(10000, 100 * target_accepted_swaps))",
+        "absolute_max_proposal_attempts_per_chain": 1000000,
+        "on_attempt_budget_exhaustion": "fail the chain closed; do not relax an invariant, lower the target, or substitute a partial chain",
+        "sealed_chain_count": 5,
+        "chain_seed_derivation": "SHA-256 domain separation over cohort-id, group-id, frame-id, null-id, and chain-index",
+        "seal_rule": "Before execution seal every chain seed, source-edge-set SHA-256, target and budget; afterward retain every chain and hash its proposal/rejection log and final edge set. No chain may be selected by outcome.",
+        "required_reports_per_chain": [
+          "proposal-attempt, accepted-swap, and rejection-reason counts",
+          "retained-edge overlap count and fraction versus the original edge set",
+          "directed-edge-set Jaccard similarity versus the original edge set",
+          "reachable ordered-pair count and fraction before and after",
+          "weakly and strongly connected component counts and size summaries before and after",
+          "simple-directed, degree, payload-bin, hop-bin, and edge-count invariant checks"
+        ]
+      }
+    },
+    {
+      "null_id": "within-group-temporal-order-permutation",
+      "preserves": [
+        "marginal frame graphs",
+        "multiset of frame IDs, coordinates, algebraic operators, and right-hand-side payloads"
+      ],
+      "changes": "frame order plus the candidate warm-start and predictor history induced by that sealed order",
+      "purpose": "Offline negative control for temporal coherence; never a primary online-policy comparator.",
+      "history_rule": "Reset at group and role boundaries, discard all original-order q/s/t starts, and recompute candidate history sequentially in the sealed permuted order under the frozen start-control contract.",
+      "per_frame_numerical_endpoints_preserved": false,
+      "forbidden_claim": "The control cannot claim per-frame endpoint preservation because reordered candidate history can change arithmetic, convergence, charges, residuals, KKT diagnostics, and energy.",
+      "required_reports": [
+        "charge, residual, KKT, energy, iteration, stopping, and convergence divergence joined by original frame ID",
+        "start_id, history availability, predictor invocation, projection, and fallback counts in permuted order"
+      ]
+    }
+  ],
+  "schedule_controls": [
+    {
+      "control_id": "local-only-no-communication",
+      "control_class": "schedule-attribution-only",
+      "definition": "Execute the sealed local kernel/instruction workload and synchronization skeleton with all inter-PE messages suppressed; report local work and idle/synchronization cost separately.",
+      "chemistry_claims_allowed": false,
+      "numerical_correctness_claims_allowed": false,
+      "purpose": "Estimate the local-compute floor and attribute schedule cost; the suppressed communication no longer represents the QEq operator.",
+      "required_reports": [
+        "local kernel cycles and invocation counts",
+        "idle and synchronization cycles",
+        "explicit confirmation that zero inter-PE messages were sent"
+      ]
+    },
+    {
+      "control_id": "communication-only",
+      "control_class": "schedule-attribution-only",
+      "definition": "Replay the sealed message destinations, payload sizes, phases, and synchronization schedule while replacing chemistry/local numerical kernels with a deterministic no-op or payload-check stub.",
+      "chemistry_claims_allowed": false,
+      "numerical_correctness_claims_allowed": false,
+      "purpose": "Estimate communication and synchronization cost only; the replay produces no charges, QEq solution, or chemistry evidence.",
+      "required_reports": [
+        "message count and payload bytes by phase",
+        "communication, blocking, and synchronization cycles",
+        "stub invocation count and payload-integrity failures"
+      ]
+    }
+  ],
+  "generated_artifact_rules": [
+    {
+      "artifact_class": "periodic-supercell",
+      "source_classes": [
+        "atomic-structure"
+      ],
+      "required_record": "source hash, replication vector, cell transform, atom-ID map, exact atom count, generation command, tool version, and output SHA-256",
+      "redistribution_status": "pending-derived-data-review"
+    },
+    {
+      "artifact_class": "trajectory",
+      "source_classes": [
+        "periodic-supercell",
+        "force-field-parameters",
+        "qeq-parameters",
+        "simulation-input"
+      ],
+      "required_record": "engine/build hashes, ensemble, timestep, cutoffs, neighbor policy, seeds, equilibration, frame cadence, logs, restarts, and trajectory SHA-256",
+      "redistribution_status": "private-cache-until-review"
+    },
+    {
+      "artifact_class": "qeq-operator-export",
+      "source_classes": [
+        "trajectory",
+        "exporter-source"
+      ],
+      "required_record": "canonical atom and edge order, periodic images, both RHSs, starts, source result, exporter/source seal, and content hashes",
+      "redistribution_status": "private-cache-until-review"
+    }
+  ],
+  "open_blockers": [
+    "No candidate parameter or atomic-structure item has captured item-level license bytes and SHA-256.",
+    "All six per-system applicability/warning receipts have null bytes, SHA-256, and scope with unresolved decisions.",
+    "All seven production-condition gates remain unresolved; the upstream smoke examples cannot satisfy them.",
+    "WaferQEq has no selected project license.",
+    "The LAMMPS exporter source boundary and reconstruction authorship remain release-blocking.",
+    "The exporter has not been ported to the frozen stable LAMMPS commit.",
+    "No chemistry reviewer has approved parameter applicability or thermodynamic conditions.",
+    "No ZnOH, water, RDX, FeOH, or HNS payload has been acquired or qualified.",
+    "No physical WSE-3 is available for elapsed-time, scaling, power, or energy claims."
+  ]
+}

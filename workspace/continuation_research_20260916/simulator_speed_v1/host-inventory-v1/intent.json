@@ -1,0 +1,26 @@
+{
+  "command": [
+    "C:/Windows/System32/OpenSSH/ssh.exe",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "HostKeyAlias=13.48.56.68",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=15",
+    "-o",
+    "ServerAliveCountMax=2",
+    "ubuntu@16.171.5.14",
+    "/usr/bin/python3 -B -"
+  ],
+  "remote_script": "\nimport hashlib,json,os,pathlib,subprocess\nP=pathlib.Path\nassert os.getuid()==1000\nassert P('/sys/devices/virtual/dmi/id/board_asset_tag').read_text().strip()=='i-05427334d0e0bf830'\ndef read(name):\n    p=P(name)\n    return p.read_text()[:16000] if p.is_file() else None\ninfo={name:read(name) for name in ['/proc/meminfo','/proc/loadavg','/proc/self/cgroup',\n    '/sys/fs/cgroup/cpu.max','/sys/fs/cgroup/cpu.stat','/sys/fs/cgroup/cpuset.cpus.effective',\n    '/sys/fs/cgroup/memory.max','/sys/fs/cgroup/memory.events']}\ntopology=json.loads(subprocess.check_output(['/usr/bin/lscpu','--json'],timeout=10))\nbusy=[]\nfor p in P('/proc').glob('[0-9]*/comm'):\n    try:\n        name=p.read_text().strip(); raw=p.with_name('stat').read_text()\n        fields=raw[raw.rfind(')')+2:].split()\n    except FileNotFoundError: continue\n    if fields[0]!='Z' and any(w in name.lower() for w in ['cslc','ld.lld','simfab','simulator','apptainer','singularity']):\n        busy.append({'pid':int(p.parent.name),'name':name})\nprint(json.dumps(dict(status='PASS_READ_ONLY_HOST_INVENTORY',cpu_count=os.cpu_count(),\n    affinity=sorted(os.sched_getaffinity(0)),topology=topology,system=info,busy=busy,\n    remote_writes=0,compiler_invocations=0,simulator_invocations=0),indent=2))\n",
+  "retries": 0,
+  "timeout_seconds": 40
+}

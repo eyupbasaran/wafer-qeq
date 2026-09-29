@@ -1,0 +1,620 @@
+// Copyright 2025 Cerebras Systems.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+param memcpyParams;
+
+param spmvParams;
+
+// TIMING-WRAPPER: principal192 resident timing with row-owned input conversion.
+param reduceParams;
+param px: u16;
+param py: u16;
+
+
+// parameters
+param nrows: u32;   // total number of matrix rows
+param ncols: u32;   // total number of matrix cols (= nrows)
+param max_local_nnz: u16;       // max of the local number of nonzeros (among all PEs)
+param max_local_nnz_cols: u16;  // max of the local nnz cols
+param max_local_nnz_rows: u16;  // max of the local nnz rows
+param local_vec_sz: u16;    // size of local vector
+param local_out_vec_sz: u16;    // size of local vector
+param y_pad_start_row_idx: u16;   // local row index where padding starts
+
+// data buffers
+// input matrix
+var mat_vals_buf = @zeros([max_local_nnz]f32);      // in matrix values (sparse): 4B
+// input vector: for north-going and south-going trains
+// buffer storing data for tx
+var x_tx_buf = @zeros([local_vec_sz]f32);       // in vector values (dense): 4B
+
+var mat_rows_buf = @zeros([max_local_nnz]u16);      // in matrix relative row offsets: 2B
+                                                // need this in preprocessing: 2B
+var mat_col_idx_buf = @zeros([max_local_nnz_cols]u16);   // column idx of nnz cols (max possible size is nnz)
+var mat_col_loc_buf = @zeros([max_local_nnz_cols]u16);   // col location in mat_vals_buf and mat_rows_buf (max nnz)
+var mat_col_len_buf = @zeros([max_local_nnz_cols]u16);   // col length (nnz rows in a col)
+// precomputed output vector (sparse format) local rows index information
+var y_rows_init_buf = @zeros([max_local_nnz_rows]u16);       // init -- this should not be modified
+
+var local_nnz = @zeros([1]u16);         // actual local number of nonzeros
+var local_nnz_cols = @zeros([1]u16);    // actual local number of nnz cols
+var local_nnz_rows = @zeros([1]u16);    // actual local number of nnz rows
+
+// final reduced local output vector (dense)
+var y_local_buf = @zeros([local_out_vec_sz]f32);
+
+// COMPENSATION-GATE: matched paid observations for both arithmetic modes.
+var arithmetic_status = @zeros([12]u32);
+var directional_history = @zeros([5 * max_local_nnz_rows]u32);
+var owner_arrivals = @zeros([2 * 8 * local_out_vec_sz]u32);
+var owner_final_state = @zeros([2 * local_out_vec_sz]u32);
+var arithmetic_status_ptr: [*]u32 = &arithmetic_status;
+var directional_history_ptr: [*]u32 = &directional_history;
+var owner_arrivals_ptr: [*]u32 = &owner_arrivals;
+var owner_final_state_ptr: [*]u32 = &owner_final_state;
+
+
+const timestamp = @import_module("<time>");
+
+const sys_mod = @import_module( "<memcpy/memcpy>", memcpyParams);
+
+// WSE3: input/output queue namespaces may overlap; W/E sends explicitly use UT2/3.
+const spmv_mod = @import_module( "hypersparse_spmv/pe.csl", .{
+     .spmv_params = spmvParams,
+     .f_callback = native_complete,
+
+     .nrows = nrows,
+     .ncols = ncols,
+     .local_vec_sz = local_vec_sz,
+     .max_local_nnz = max_local_nnz,
+     .max_local_nnz_cols = max_local_nnz_cols,
+     .max_local_nnz_rows = max_local_nnz_rows,
+     .local_out_vec_sz = local_out_vec_sz,
+     .y_pad_start_row_idx = y_pad_start_row_idx,
+
+     .mat_vals_buf = &mat_vals_buf,
+     .mat_rows_buf = &mat_rows_buf,
+     .mat_col_idx_buf = &mat_col_idx_buf,
+     .mat_col_loc_buf = &mat_col_loc_buf,
+     .mat_col_len_buf = &mat_col_len_buf,
+     .y_rows_init_buf = &y_rows_init_buf,
+     .local_nnz = &local_nnz,
+     .local_nnz_cols = &local_nnz_cols,
+     .local_nnz_rows = &local_nnz_rows,
+
+     .arithmetic_status = &arithmetic_status,
+     .directional_history = &directional_history,
+     .owner_arrivals = &owner_arrivals,
+     .owner_final_state = &owner_final_state,
+
+     .input_queues=[4]u16{4, 5, 6, 7},
+     .output_queues=[4]u16{2,3,4,5},
+     .dest_dsr_ids = [6]u16{1, 4, 5, 6, 2, 3},
+     .src1_dsr_ids = [6]u16{4, 1, 6, 7, 2, 3},
+     });
+
+
+// tsc library
+var tsc_start_buffer = @zeros([timestamp.tsc_size_words]u16);
+var tsc_end_buffer = @zeros([timestamp.tsc_size_words]u16);
+
+// time_buf_u16[0:5] = {tsc_start_buffer, tsc_end_buffer}
+var time_buf_u16 = @zeros([timestamp.tsc_size_words*2]u16);
+var ptr_time_buf_u16: [*]u16 = &time_buf_u16;
+
+
+var ptr_mat_vals_buf: [*]f32 = &mat_vals_buf;
+var ptr_x_tx_buf: [*]f32 = &x_tx_buf;
+var ptr_y_local_buf: [*]f32 = &y_local_buf;
+var ptr_mat_rows_buf: [*]u16 = &mat_rows_buf;
+var ptr_mat_col_idx_buf: [*]u16 = &mat_col_idx_buf;
+var ptr_mat_col_loc_buf: [*]u16 = &mat_col_loc_buf;
+var ptr_mat_col_len_buf: [*]u16 = &mat_col_len_buf;
+var ptr_y_rows_init_buf: [*]u16 = &y_rows_init_buf;
+var ptr_local_nnz: [*]u16 = &local_nnz;
+var ptr_local_nnz_cols: [*]u16 = &local_nnz_cols;
+var ptr_local_nnz_rows: [*]u16 = &local_nnz_rows;
+
+// TIMING-WRAPPER-BEGIN
+// Existing transport is preserved; the inner arithmetic is a fresh variant.
+// PRECHECK/READY/DONE, outer preparation and all native work remain timed.
+const P: u32 = 64;
+const IS_ROOT: bool = px == 7 and py == 7;
+const READY: u32 = 0;
+const DONE: u32 = 1;
+const IDLE: u32 = 2;
+const BODY: u32 = 3;
+const PRECHECK: u32 = 4;
+var run_config = @zeros([3]u32); // epoch, work(0/1), arithmetic(0 ordinary/1 Neumaier)
+var wrapper_status = @zeros([12]u32);
+var time_words = @zeros([6]u32);
+var cumulative_errors = @zeros([1]u32);
+var precheck_result = @zeros([3]f32);
+var ready_result = @zeros([3]f32);
+var done_result = @zeros([3]f32);
+var body_status = @zeros([4]u32); // preparation, SpMV start, native callback, mode
+var collective = @zeros([3]f32);
+var t0 = @zeros([3]u16);
+var t1 = @zeros([3]u16);
+var active: bool = false;
+var wrapper_phase: u32 = IDLE;
+var last_completed_epoch: u32 = 0;
+var total_completions: u32 = 0;
+var run_config_ptr: [*]u32 = &run_config;
+var wrapper_status_ptr: [*]u32 = &wrapper_status;
+var time_words_ptr: [*]u32 = &time_words;
+var cumulative_errors_ptr: [*]u32 = &cumulative_errors;
+var precheck_result_ptr: [*]f32 = &precheck_result;
+var ready_result_ptr: [*]f32 = &ready_result;
+var done_result_ptr: [*]f32 = &done_result;
+var body_status_ptr: [*]u32 = &body_status;
+
+// ROW-TRANSPOSE-STATE-BEGIN
+const TRANSPOSE_INIT: u32 = 5;
+const TRANSPOSE_PAYLOAD: u32 = 6;
+const TRANSPOSE_BARRIER: u32 = 7;
+const MP_COMPLETE: local_task_id = @get_local_task_id(22);
+const SELF_OWNER: u32 = @as(u32, px) + 8 * @as(u32, py);
+const PEER_OWNER: u32 = @as(u32, py) + 8 * @as(u32, px);
+const RX_POISON: u32 = 0xdeadbeef;
+const mp = @import_module("<message_passing>", .{
+    .enable_asserts = true, .bank_id = 14,
+    .input_queue_id = 2, .output_queue_id = 7,
+});
+var row_input_bits = @zeros([3]u32);
+// epoch, mode, init calls, completed phases, sends, receives, diagonal copies,
+// tag checks, committed values, callbacks, local errors, native permission.
+var transpose_status = @zeros([12]u32);
+var transpose_init_result = @zeros([3]f32);
+var transpose_phase_results = @zeros([6]f32);
+var transpose_received = @zeros([4]u32);
+var transpose_tx = @zeros([4]u32);
+var row_input_bits_ptr: [*]u32 = &row_input_bits;
+var transpose_status_ptr: [*]u32 = &transpose_status;
+var transpose_init_result_ptr: [*]f32 = &transpose_init_result;
+var transpose_phase_results_ptr: [*]f32 = &transpose_phase_results;
+var transpose_received_ptr: [*]u32 = &transpose_received;
+var transpose_tx_ptr: [*]u32 = &transpose_tx;
+var transpose_phase: u16 = 0;
+var transpose_role: u32 = 0; // 0 idle, 1 send, 2 receive
+var transpose_armed: bool = false;
+var phase_sends: u32 = 0;
+var phase_receives: u32 = 0;
+// ROW-TRANSPOSE-STATE-END
+
+fn record_wrapper_error() void {
+    if (wrapper_status[3] < 65535) { wrapper_status[3] += 1; }
+    if (cumulative_errors[0] < 65535) { cumulative_errors[0] += 1; }
+}
+
+fn local_wrapper_errors() u32 {
+    var bad: u32 = 0;
+    if (run_config[0] == 0 or run_config[0] > 65535 or run_config[1] > 1 or run_config[2] > 1 or
+        (run_config[1] == 0 and run_config[2] != 0) or
+        run_config[0] != last_completed_epoch + 1) { bad += 1; }
+    if (local_nnz[0] > max_local_nnz or local_nnz_cols[0] > max_local_nnz_cols or
+        local_nnz_rows[0] > max_local_nnz_rows) { bad += 1; }
+    for (@range(u16, local_vec_sz)) |j| {
+        const bits: u32 = row_input_bits[j]; // ROW-TRANSPOSE: immutable host input
+        if ((bits & 0x7f800000) == 0x7f800000) { bad += 1; }
+    }
+    return bad;
+}
+
+fn finish_body() void {
+    wrapper_phase = DONE;
+    wrapper_status[2] = wrapper_phase;
+    collective[0] = 1.0;
+    collective[1] = @as(f32, run_config[0]);
+    collective[2] = @as(f32, cumulative_errors[0]);
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn native_complete() void {
+    if (!active or wrapper_phase != BODY or body_status[1] != 1 or body_status[2] != 0) {
+        record_wrapper_error();
+        return;
+    }
+    body_status[2] += 1;
+    if (arithmetic_status[9] != 0 or arithmetic_status[10] != 1) { record_wrapper_error(); }
+    // Native post_processing invokes this callback as its final source action.
+    // Its local transports have completed before this sequential DSR handoff.
+    finish_body();
+}
+
+fn prepare_body() void {
+    spmv_mod.reset_diagnostics();
+    for (@range(u16, 4)) |j| { body_status[j] = 0; }
+    for (@range(u16, local_out_vec_sz)) |j| { y_local_buf[j] = -12345.25; }
+    body_status[0] = 1;
+    body_status[3] = run_config[1];
+    wrapper_status[8] += 1;
+    wrapper_status[9] = run_config[1];
+    // ROW-TRANSPOSE-RESET-BEGIN
+    for (@range(u16, 12)) |j| { transpose_status[j] = 0; }
+    for (@range(u16, 6)) |j| { transpose_phase_results[j] = 0.0; }
+    for (@range(u16, 3)) |j| {
+        transpose_init_result[j] = 0.0;
+        x_tx_buf[j] = -12345.25;
+    }
+    for (@range(u16, 4)) |j| {
+        transpose_received[j] = RX_POISON;
+        transpose_tx[j] = RX_POISON;
+    }
+    transpose_phase = 0;
+    transpose_role = 0;
+    transpose_armed = false;
+    phase_sends = 0;
+    phase_receives = 0;
+    transpose_status[0] = run_config[0];
+    transpose_status[1] = run_config[1];
+    mp.init();
+    transpose_status[2] = 1;
+    // ROW-TRANSPOSE-RESET-END
+}
+
+// ROW-TRANSPOSE-FUNCTIONS-BEGIN
+fn record_transpose_error() void {
+    if (transpose_status[10] < 65535) { transpose_status[10] += 1; }
+    record_wrapper_error();
+}
+
+fn join_transpose_phase() void {
+    // Only called after this PE's one MP completion, or by an idle diagonal.
+    if (transpose_armed) { record_transpose_error(); }
+    if (transpose_phase == 1) {
+        // Admit local final checks to the common error result before any native
+        // entry. No PE makes an independent decision to skip expected traffic.
+        const diagonal: bool = px == py;
+        if (transpose_status[2] != 1 or transpose_status[3] != 1 or
+            transpose_status[4] != (if (diagonal) @as(u32, 0) else @as(u32, 1)) or
+            transpose_status[5] != (if (diagonal) @as(u32, 0) else @as(u32, 1)) or
+            transpose_status[6] != (if (diagonal) @as(u32, 1) else @as(u32, 0)) or
+            transpose_status[7] != (if (diagonal) @as(u32, 0) else @as(u32, 1)) or
+            transpose_status[8] != 3 or
+            transpose_status[9] != (if (diagonal) @as(u32, 0) else @as(u32, 2))) {
+            record_transpose_error();
+        }
+    }
+    // Change phase before allreduce activates its shared state-entry task.
+    wrapper_phase = TRANSPOSE_BARRIER;
+    wrapper_status[2] = wrapper_phase;
+    collective[0] = @as(f32, phase_sends);
+    collective[1] = @as(f32, phase_receives);
+    collective[2] = @as(f32, cumulative_errors[0]);
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn begin_transpose_phase() void {
+    phase_sends = 0;
+    phase_receives = 0;
+    transpose_role = 0;
+    if (px == py) { join_transpose_phase(); return; }
+    const sending: bool = (transpose_phase == 0 and px < py) or
+                          (transpose_phase == 1 and px > py);
+    transpose_role = if (sending) @as(u32, 1) else @as(u32, 2);
+    wrapper_phase = TRANSPOSE_PAYLOAD;
+    wrapper_status[2] = wrapper_phase;
+    transpose_armed = true;
+    // Last AR is STATE_DONE and has no live local transfer. One callback is
+    // armed before either API call, including its synchronous header step.
+    if (sending) {
+        transpose_tx[0] = (run_config[0] << 16) | SELF_OWNER;
+        for (@range(u16, 3)) |j| { transpose_tx[j + 1] = row_input_bits[j]; }
+        mp.send_message(py, px, transpose_tx_ptr, 4, .{ .activate = MP_COMPLETE });
+    } else {
+        for (@range(u16, 4)) |j| { transpose_received[j] = RX_POISON; }
+        mp.recv_message(transpose_received_ptr, .{ .activate = MP_COMPLETE });
+    }
+}
+
+fn external_completion() bool {
+    // The imported module additionally guards cur_state==STATE_DONE. Ordinary
+    // collective state-entry calls leave both old module and wrapper untouched.
+    if (wrapper_phase != TRANSPOSE_PAYLOAD) { return false; }
+    if (!active or !transpose_armed or transpose_phase > 1 or
+        (transpose_role != 1 and transpose_role != 2)) {
+        record_transpose_error();
+        return true;
+    }
+    transpose_armed = false;
+    transpose_status[9] += 1;
+    if (transpose_status[9] != @as(u32, transpose_phase) + 1) {
+        record_transpose_error();
+    }
+    if (transpose_role == 1) {
+        phase_sends = 1;
+        transpose_status[4] += 1;
+    } else {
+        // Count physical completion even if validation fails. Retain the raw
+        // packet; the predetermined other phase still drains after errors.
+        phase_receives = 1;
+        transpose_status[5] += 1;
+        transpose_status[7] += 1;
+        var valid: bool = transpose_received[0] == ((run_config[0] << 16) | PEER_OWNER);
+        for (@range(u16, 3)) |j| {
+            if ((transpose_received[j + 1] & 0x7f800000) == 0x7f800000) { valid = false; }
+        }
+        if (valid) {
+            for (@range(u16, 3)) |j| { x_tx_buf[j] = @bitcast(f32, transpose_received[j + 1]); }
+            transpose_status[8] += 3;
+        } else { record_transpose_error(); }
+    }
+    join_transpose_phase();
+    // Consumed MP completion must not fall through to stale AR STATE_DONE.
+    return true;
+}
+// ROW-TRANSPOSE-FUNCTIONS-END
+
+fn before_root_broadcast() void {
+    if (!IS_ROOT or !active) { record_wrapper_error(); return; }
+    if (wrapper_phase == PRECHECK or wrapper_phase == TRANSPOSE_INIT or
+        wrapper_phase == TRANSPOSE_BARRIER) { return; }
+    if (wrapper_phase == READY) {
+        if (wrapper_status[4] != 0) { record_wrapper_error(); }
+        wrapper_status[4] += 1;
+        timestamp.get_timestamp(&t0);
+    } else if (wrapper_phase == DONE) {
+        if (wrapper_status[4] != 1 or wrapper_status[5] != 0) { record_wrapper_error(); }
+        wrapper_status[5] += 1;
+        timestamp.get_timestamp(&t1);
+    } else { record_wrapper_error(); }
+}
+
+fn barrier_done() void {
+    if (!active) { record_wrapper_error(); return; }
+    if (wrapper_phase == PRECHECK) {
+        for (@range(u16, 3)) |j| { precheck_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, run_config[0]) or
+            collective[1] != @as(f32, run_config[1] + 2 * run_config[2]) or collective[2] != 0.0) {
+            record_wrapper_error();
+        }
+        wrapper_phase = READY;
+        wrapper_status[2] = wrapper_phase;
+        collective[0] = 1.0;
+        collective[1] = @as(f32, run_config[0]);
+        collective[2] = @as(f32, cumulative_errors[0]);
+        reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+        return;
+    }
+    if (wrapper_phase == READY) {
+        wrapper_status[6] += 1;
+        if (wrapper_status[6] != 1) { record_wrapper_error(); }
+        for (@range(u16, 3)) |j| { ready_result[j] = collective[j]; }
+        const failed: bool = collective[0] != @as(f32, P) or
+            collective[1] != @as(f32, P * run_config[0]) or collective[2] != 0.0;
+        prepare_body();
+        if (failed) {
+            record_wrapper_error();
+            finish_body();
+            return;
+        }
+        // ROW-TRANSPOSE-READY-BEGIN
+        wrapper_phase = TRANSPOSE_INIT;
+        wrapper_status[2] = wrapper_phase;
+        collective[0] = 1.0;
+        collective[1] = @as(f32, run_config[0]);
+        collective[2] = @as(f32, cumulative_errors[0]);
+        reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+        // ROW-TRANSPOSE-READY-END
+        return;
+    }
+    // ROW-TRANSPOSE-BARRIERS-BEGIN
+    if (wrapper_phase == TRANSPOSE_INIT) {
+        for (@range(u16, 3)) |j| { transpose_init_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, P) or
+            collective[1] != @as(f32, P * run_config[0]) or collective[2] != 0.0) {
+            record_transpose_error(); finish_body(); return;
+        }
+        if (run_config[1] == 0) { finish_body(); return; }
+        if (px == py) {
+            for (@range(u16, 3)) |j| { x_tx_buf[j] = @bitcast(f32, row_input_bits[j]); }
+            transpose_status[6] = 1;
+            transpose_status[8] = 3;
+        }
+        begin_transpose_phase();
+        return;
+    }
+    if (wrapper_phase == TRANSPOSE_BARRIER) {
+        for (@range(u16, 3)) |j| { transpose_phase_results[3 * transpose_phase + j] = collective[j]; }
+        transpose_status[3] += 1;
+        const failed: bool = collective[0] != 28.0 or collective[1] != 28.0 or collective[2] != 0.0;
+        if (failed) { record_transpose_error(); }
+        if (transpose_phase == 0) {
+            // Even a common data error must not suppress phase1 traffic.
+            transpose_phase = 1;
+            begin_transpose_phase();
+            return;
+        }
+        if (failed) { finish_body(); return; }
+        transpose_status[11] = 1;
+        wrapper_phase = BODY;
+        wrapper_status[2] = wrapper_phase;
+        body_status[1] += 1;
+        spmv_mod.spmv(&x_tx_buf, &y_local_buf, run_config[2]);
+        return;
+    }
+    // ROW-TRANSPOSE-BARRIERS-END
+    if (wrapper_phase == DONE) {
+        wrapper_status[7] += 1;
+        if (wrapper_status[7] != 1 or wrapper_status[8] != 1) { record_wrapper_error(); }
+        for (@range(u16, 3)) |j| { done_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, P) or
+            collective[1] != @as(f32, P * run_config[0]) or collective[2] != 0.0) {
+            record_wrapper_error();
+        }
+        if (body_status[0] != 1 or body_status[1] != run_config[1] or
+            body_status[2] != run_config[1] or body_status[3] != run_config[1]) {
+            record_wrapper_error();
+        }
+        if (IS_ROOT) {
+            if (wrapper_status[4] != 1 or wrapper_status[5] != 1) { record_wrapper_error(); }
+            for (@range(u16, 3)) |j| {
+                time_words[j] = @as(u32, t0[j]);
+                time_words[j + 3] = @as(u32, t1[j]);
+            }
+        } else {
+            if (wrapper_status[4] != 0 or wrapper_status[5] != 0) { record_wrapper_error(); }
+        }
+        last_completed_epoch = run_config[0];
+        if (total_completions < 65535) { total_completions += 1; }
+        else { record_wrapper_error(); }
+        wrapper_status[10] = last_completed_epoch;
+        wrapper_status[11] = total_completions;
+        wrapper_phase = IDLE;
+        wrapper_status[2] = wrapper_phase;
+        wrapper_status[0] = 1;
+        active = false;
+        sys_mod.unblock_cmd_stream();
+        return;
+    }
+    record_wrapper_error();
+}
+
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+    .reduce_params = reduceParams, .f_callback = barrier_done,
+    .f_before_root_broadcast = before_root_broadcast,
+    .f_external_completion = external_completion, // ROW-TRANSPOSE-HOOK
+    .input_queues = [1]u16{3}, .output_queues = [1]u16{6},
+    .dest_dsr_ids = [1]u16{1}, .src0_dsr_ids = [1]u16{1}, .src1_dsr_ids = [1]u16{1},
+});
+
+fn start() void {
+    if (active) { record_wrapper_error(); return; }
+    for (@range(u16, 12)) |j| { wrapper_status[j] = 0; }
+    for (@range(u16, 6)) |j| { time_words[j] = 0; }
+    for (@range(u16, 3)) |j| {
+        precheck_result[j] = 0.0; ready_result[j] = 0.0; done_result[j] = 0.0;
+        t0[j] = 0; t1[j] = 0;
+    }
+    active = true;
+    wrapper_phase = PRECHECK;
+    wrapper_status[1] = run_config[0];
+    wrapper_status[2] = wrapper_phase;
+    const bad: u32 = local_wrapper_errors();
+    if (bad != 0) { record_wrapper_error(); }
+    timestamp.enable_tsc();
+    collective[0] = @as(f32, run_config[0]);
+    collective[1] = @as(f32, run_config[1] + 2 * run_config[2]);
+    collective[2] = @as(f32, bad);
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.MAX);
+}
+
+comptime {
+    @comptime_assert(@is_arch("wse3"));
+    @comptime_assert(nrows == 192 and ncols == 192 and px < 8 and py < 8);
+    @comptime_assert(local_vec_sz == 3 and local_out_vec_sz == 3);
+    @comptime_assert(max_local_nnz == 200 and max_local_nnz_cols == 24 and max_local_nnz_rows == 24);
+    @comptime_assert(y_pad_start_row_idx == 24);
+    @export_symbol(run_config_ptr, "run_config");
+    @export_symbol(wrapper_status_ptr, "wrapper_status");
+    @export_symbol(time_words_ptr, "time_words");
+    @export_symbol(cumulative_errors_ptr, "cumulative_errors");
+    @export_symbol(precheck_result_ptr, "precheck_result");
+    @export_symbol(ready_result_ptr, "ready_result");
+    @export_symbol(done_result_ptr, "done_result");
+    @export_symbol(body_status_ptr, "body_status");
+    @export_symbol(arithmetic_status_ptr, "arithmetic_status");
+    @export_symbol(directional_history_ptr, "directional_history");
+    @export_symbol(owner_arrivals_ptr, "owner_arrivals");
+    @export_symbol(owner_final_state_ptr, "owner_final_state");
+    @export_symbol(start);
+    // ROW-TRANSPOSE-EXPORTS-BEGIN
+    @export_symbol(row_input_bits_ptr, "row_input_bits");
+    @export_symbol(transpose_status_ptr, "transpose_status");
+    @export_symbol(transpose_init_result_ptr, "transpose_init_result");
+    @export_symbol(transpose_phase_results_ptr, "transpose_phase_results");
+    @export_symbol(transpose_received_ptr, "transpose_received");
+    // ROW-TRANSPOSE-EXPORTS-END
+}
+// TIMING-WRAPPER-END
+
+
+fn f_enable_tsc() void {
+    timestamp.enable_tsc();
+
+    // the user must unblock cmd color for every PE
+    sys_mod.unblock_cmd_stream();
+}
+
+fn f_tic() void {
+    timestamp.get_timestamp(&tsc_start_buffer);
+
+    // the user must unblock cmd color for every PE
+    sys_mod.unblock_cmd_stream();
+}
+
+fn f_toc() void {
+    timestamp.get_timestamp(&tsc_end_buffer);
+
+    // the user must unblock cmd color for every PE
+    sys_mod.unblock_cmd_stream();
+}
+
+// compute y = A*x
+//
+// To ping-pong the spmv by
+//    spmv(x, y) // y = A*x
+//    spmv(y, x) // x = A*y
+// we need to make sure local_vec_sz = local_out_vec_sz, otherwise compilation fails
+// because of mismatch of the dimensions
+//
+fn f_spmv() void {
+    spmv_mod.reset_diagnostics();
+    spmv_mod.spmv(&x_tx_buf, &y_local_buf, 0);
+}
+
+fn f_memcpy_timestamps() void {
+
+    time_buf_u16[0] = tsc_start_buffer[0];
+    time_buf_u16[1] = tsc_start_buffer[1];
+    time_buf_u16[2] = tsc_start_buffer[2];
+    time_buf_u16[3] = tsc_end_buffer[0];
+    time_buf_u16[4] = tsc_end_buffer[1];
+    time_buf_u16[5] = tsc_end_buffer[2];
+
+    // the user must unblock cmd color for every PE
+    sys_mod.unblock_cmd_stream();
+}
+
+
+comptime{
+
+    @export_symbol(ptr_mat_vals_buf, "mat_vals_buf");
+    @export_symbol(ptr_x_tx_buf, "x_tx_buf");
+    @export_symbol(ptr_y_local_buf, "y_local_buf");
+
+    @export_symbol(ptr_mat_rows_buf, "mat_rows_buf");
+    @export_symbol(ptr_mat_col_idx_buf, "mat_col_idx_buf");
+    @export_symbol(ptr_mat_col_loc_buf, "mat_col_loc_buf");
+    @export_symbol(ptr_mat_col_len_buf, "mat_col_len_buf");
+    @export_symbol(ptr_y_rows_init_buf, "y_rows_init_buf");
+
+    @export_symbol(ptr_local_nnz, "local_nnz");
+    @export_symbol(ptr_local_nnz_cols, "local_nnz_cols");
+    @export_symbol(ptr_local_nnz_rows, "local_nnz_rows");
+
+    @export_symbol(ptr_time_buf_u16, "time_buf_u16");
+
+}
+
+
+comptime{
+    @export_symbol(f_enable_tsc);
+    @export_symbol(f_tic);
+    @export_symbol(f_toc);
+    @export_symbol(f_memcpy_timestamps);
+    @export_symbol(f_spmv);
+}

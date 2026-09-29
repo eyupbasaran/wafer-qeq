@@ -1,0 +1,56 @@
+{
+  "status": "PASS_INPUT_ONLY_COORDINATE_AND_WIRE_ROUNDTRIP",
+  "H_products": 0,
+  "solves": 0,
+  "schema": "full3000-shared-operator-input-v1",
+  "producer": {
+    "bytes": 5349,
+    "sha256": "32523bb3fd98ddcf751664e6568be412b6e8be005f0cd12fe0182c726b7dc3e0"
+  },
+  "packing_helper": {
+    "bytes": 19841,
+    "sha256": "a73f9eb244d96bcbf041e691bcadec644aa4c63b8c41df3a08185d3534971ea0"
+  },
+  "n": 3000,
+  "nnz": 1259670,
+  "width": 40,
+  "height": 25,
+  "capacities": {
+    "max_local_nnz": 2165,
+    "max_local_nnz_cols": 75,
+    "max_local_nnz_rows": 120
+  },
+  "input_labels": [
+    "chi",
+    "probe"
+  ],
+  "call_sequence": [
+    {
+      "epoch": 1,
+      "mode": 0,
+      "vector": "chi"
+    },
+    {
+      "epoch": 2,
+      "mode": 1,
+      "vector": "probe"
+    },
+    {
+      "epoch": 3,
+      "mode": 1,
+      "vector": "chi"
+    },
+    {
+      "epoch": 4,
+      "mode": 0,
+      "vector": "probe"
+    }
+  ],
+  "probe_definition": "((-1)^i)*(2*i+1)/4096, i=0..2999; operator test input only",
+  "array_archive": {
+    "bytes": 5405060,
+    "sha256": "3f705d2612c87c0d4aa59f01d7e81a0dcdfdfa6746bda629434d7b3afe28d79b"
+  },
+  "wall_seconds": 38.26600000000326,
+  "numerical_outputs_generated": false
+}

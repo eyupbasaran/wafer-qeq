@@ -1,0 +1,509 @@
+{
+  "schema": "full-water-paired-spmv-binary-v1",
+  "status": "PASS_OFFLINE_FULL_SOURCE_SPMV_FIXTURE",
+  "generator_sha256": "62674c836a640746c8d2b9aaee5cea9436a22b7fc73f7a586191003244fafe5a",
+  "geometry": {
+    "width": 40,
+    "height": 25,
+    "owners": 1000,
+    "rows_per_pe": 3,
+    "phases": 20,
+    "epoch": 1
+  },
+  "capacities": {
+    "K_MAX": 1324,
+    "H_MAX": 1101,
+    "SEND_GROUP_MAX": 454,
+    "SEND_ENTRY_MAX": 586,
+    "RECV_GROUP_MAX": 454
+  },
+  "numerical_helper_sha256": "5309cc41c923d8e8989065088e849f831af7ea7d2521a0dcd9576e59849badb7",
+  "h2d_extents": {
+    "config": 5,
+    "epoch": 1,
+    "owned_bits": 6,
+    "csr_value_bits": 1324,
+    "csr_slot_packed": 662,
+    "csr_rowptr": 4,
+    "send_peer_packed": 227,
+    "send_group_ptr": 455,
+    "send_entry": 586,
+    "send_phase_ptr": 21,
+    "recv_group_owner_packed": 227,
+    "recv_group_start_packed": 228,
+    "recv_phase_batches": 20
+  },
+  "d2h_spec": {
+    "staged_bits": [
+      2208,
+      "u4"
+    ],
+    "local_history": [
+      6,
+      "f4"
+    ],
+    "remote_history": [
+      6,
+      "f4"
+    ],
+    "combined_history": [
+      6,
+      "f4"
+    ],
+    "csr_order_history": [
+      6,
+      "f4"
+    ],
+    "status": [
+      8,
+      "u4"
+    ],
+    "error_history": [
+      8,
+      "u4"
+    ],
+    "spmv_counts": [
+      3,
+      "u4"
+    ],
+    "phase_counters": [
+      80,
+      "u4"
+    ],
+    "config_result": [
+      3,
+      "f4"
+    ],
+    "final_collective": [
+      3,
+      "f4"
+    ],
+    "halo_seen": [
+      35,
+      "u4"
+    ],
+    "recv_group_seen": [
+      15,
+      "u4"
+    ]
+  },
+  "source": {
+    "source_matrix_sha256": "7b1213b781b8ae0104948ae60b1c346088d5784c0260fbe31eff9a113c945236",
+    "qualification_sha256": "2e893325ccb3611aa297d93c2054667b231277b707056bcd779e9a897b30da97",
+    "saved_counts_sha256": "3261b9aafa9ebde226944be935770d947f9e7a12bedf150470b9ee19064760f1",
+    "source_matrix_path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\water3000_source_qualification_20260909\\v1\\validation-v1\\source_hessian_csr.npz",
+    "selected_original_rows": "all0..2999",
+    "ownership": "identity contiguous3rows",
+    "source_nnz": 1259866,
+    "device_nnz": 1259866,
+    "fp32_quantization_max_abs": 8.148193373358481e-07
+  },
+  "input_definition": {
+    "s": "FP32(1+g/256)",
+    "t": "FP32((-1)^g*(2+((37*g)%257)/128))",
+    "g": "originalrow0..2999",
+    "epoch": 1
+  },
+  "packet_coverage": {
+    "peer_batches": 236136,
+    "paired_entries": 548660,
+    "entry_count_histogram": [
+      56222,
+      47304,
+      132610
+    ],
+    "phase_batch_counts": [
+      58724,
+      58724,
+      29290,
+      29290,
+      15029,
+      15029,
+      7457,
+      7457,
+      3809,
+      3809,
+      1917,
+      1917,
+      1028,
+      1028,
+      370,
+      370,
+      301,
+      301,
+      143,
+      143
+    ]
+  },
+  "numerical_contract": {
+    "reference": "exactrationalproducts of H32 andFP32input, correctlyroundedFP64sum",
+    "rounding": "binary32RNE separateproduct/add; localremoteCSRsubsetorder; combinedFP32sum; csr_orderoriginalorder",
+    "bound": "gamma_(2m)*sum|a*x| +exactFP64reference roundingerror, upwardFP64;combinedgamma_(2m+1)",
+    "domain": "allactivecoefficients,inputs,products,partialsums,combinedsums finite normal-or-zero",
+    "acceptance": "matchingFP32bits AND declaredabsoluteFP64bound, noadaptiveposthoctolerance"
+  },
+  "arrays_file": "arrays.npz",
+  "arrays_sha256": "33b104fa435d8c75d1be2eefd0adda7bb722a86aab8e8a5d5139fa990c5c39a9",
+  "arrays_bytes": 8689570,
+  "arrays": {
+    "input_config": {
+      "shape": [
+        1000,
+        5
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 20000
+    },
+    "input_epoch": {
+      "shape": [
+        1000,
+        1
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 4000
+    },
+    "input_owned_bits": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 24000
+    },
+    "input_csr_value_bits": {
+      "shape": [
+        1000,
+        1324
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 5296000
+    },
+    "input_csr_slot_packed": {
+      "shape": [
+        1000,
+        662
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 2648000
+    },
+    "input_csr_rowptr": {
+      "shape": [
+        1000,
+        4
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 16000
+    },
+    "input_send_peer_packed": {
+      "shape": [
+        1000,
+        227
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 908000
+    },
+    "input_send_group_ptr": {
+      "shape": [
+        1000,
+        455
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 1820000
+    },
+    "input_send_entry": {
+      "shape": [
+        1000,
+        586
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 2344000
+    },
+    "input_send_phase_ptr": {
+      "shape": [
+        1000,
+        21
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 84000
+    },
+    "input_recv_group_owner_packed": {
+      "shape": [
+        1000,
+        227
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 908000
+    },
+    "input_recv_group_start_packed": {
+      "shape": [
+        1000,
+        228
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 912000
+    },
+    "input_recv_phase_batches": {
+      "shape": [
+        1000,
+        20
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 80000
+    },
+    "expected_staged_bits": {
+      "shape": [
+        1000,
+        2208
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 8832000
+    },
+    "expected_local_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 24000
+    },
+    "expected_remote_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 24000
+    },
+    "expected_combined_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 24000
+    },
+    "expected_csr_order_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 24000
+    },
+    "expected_status": {
+      "shape": [
+        1000,
+        8
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 32000
+    },
+    "expected_error_history": {
+      "shape": [
+        1000,
+        8
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 32000
+    },
+    "expected_spmv_counts": {
+      "shape": [
+        1000,
+        3
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 12000
+    },
+    "expected_phase_counters": {
+      "shape": [
+        1000,
+        80
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 320000
+    },
+    "expected_config_result": {
+      "shape": [
+        1000,
+        3
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 12000
+    },
+    "expected_final_collective": {
+      "shape": [
+        1000,
+        3
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 12000
+    },
+    "expected_halo_seen": {
+      "shape": [
+        1000,
+        35
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 140000
+    },
+    "expected_recv_group_seen": {
+      "shape": [
+        1000,
+        15
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 60000
+    },
+    "reference64_local_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "bound64_local_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "scale64_local_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "reference_rounding64_local_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "reference64_remote_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "bound64_remote_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "scale64_remote_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "reference_rounding64_remote_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "reference64_combined_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "bound64_combined_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "scale64_combined_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "reference_rounding64_combined_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "reference64_csr_order_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "bound64_csr_order_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "scale64_csr_order_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "reference_rounding64_csr_order_history": {
+      "shape": [
+        1000,
+        6
+      ],
+      "dtype": "float64",
+      "raw_bytes": 48000
+    },
+    "global_rhs_s_bits": {
+      "shape": [
+        3000
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 12000
+    },
+    "global_rhs_t_bits": {
+      "shape": [
+        3000
+      ],
+      "dtype": "uint32",
+      "raw_bytes": 12000
+    }
+  },
+  "construction_host_seconds": 58.31348640000215,
+  "numerical_reference_host_seconds": 54.03085110000393,
+  "source_inputs_unchanged": true,
+  "claims_boundary": [
+    "Offline full-sourcepairedSpMV fixture only; no SDK/remote/device execution.",
+    "H32is one-timeFP32quantization ofqualifiedsourceH64; SpMVreference isnotQEqcharge/chemicalaccuracy/PCGconvergence.",
+    "Binaryfixture omitsownerJSON; independentreviewmustreconstruct fullsourceownership,CSRremap,groupsandreferences.",
+    "Fullwaterremoteexecution remainsgated onpriorgenericcorrectness,compiledmemoryandexplicitrootgo."
+  ]
+}

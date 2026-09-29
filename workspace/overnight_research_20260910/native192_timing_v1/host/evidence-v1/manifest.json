@@ -1,0 +1,427 @@
+{
+  "schema": "sdk-native-principal192-offline-v1",
+  "status": "PASS_OFFLINE_NATIVE_INPUT_QUALIFICATION",
+  "geometry": {
+    "nrows": 192,
+    "ncols": 192,
+    "width": 8,
+    "height": 8,
+    "local_vec_sz": 3,
+    "local_out_vec_sz": 3,
+    "y_pad_start_row_idx": 24
+  },
+  "capacities": {
+    "max_local_nnz": 200,
+    "max_local_nnz_cols": 24,
+    "max_local_nnz_rows": 24
+  },
+  "source_matrix_sha256": "7b1213b781b8ae0104948ae60b1c346088d5784c0260fbe31eff9a113c945236",
+  "source_nnz": 7180,
+  "source_selected_rows": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191
+  ],
+  "shared_custom_fixture_sha256": "f4f9190ace3a9fc47f34797eb0b522d962a180a96c13d3d36f1407a554861766",
+  "generator_sha256": "4a3218a3d810f14283a3ff6f1fd67d83b074d7a5c2b8c1b849714cd32448fcd2",
+  "reviewed_helper_sha256": "a73f9eb244d96bcbf041e691bcadec644aa4c63b8c41df3a08185d3534971ea0",
+  "proposed_runtime_sequence": [
+    "s",
+    "t",
+    "s",
+    "t"
+  ],
+  "numerical_contract": {
+    "depth": 34,
+    "gamma_numerator": 34,
+    "gamma_denominator": 16777182,
+    "derivation": "one product + at most24 local additions + one N/S merge + at most8 owner partial additions",
+    "authoritative_gate": "Exact dyadic error <= 34/16777182 times exact absolute product sum",
+    "assumptions": "Source consumes each coefficient once; normal FP32 RNE, common product grid excludes underflow; overflow check passed",
+    "minimum_product_grid_exponent": -76
+  },
+  "arrays_file": "arrays.npz",
+  "arrays_bytes": 56108,
+  "arrays_sha256": "b1382067a9099e887de0725f059f4fa509569fcca6a07c3862979a49373df093",
+  "arrays": {
+    "input_mat_vals_buf": {
+      "shape": [
+        8,
+        8,
+        200
+      ],
+      "dtype": "<f4",
+      "raw_bytes": 51200
+    },
+    "input_mat_rows_buf": {
+      "shape": [
+        8,
+        8,
+        200
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 25600
+    },
+    "input_mat_col_loc_buf": {
+      "shape": [
+        8,
+        8,
+        24
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 3072
+    },
+    "input_mat_col_len_buf": {
+      "shape": [
+        8,
+        8,
+        24
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 3072
+    },
+    "input_mat_col_idx_buf": {
+      "shape": [
+        8,
+        8,
+        24
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 3072
+    },
+    "input_y_rows_init_buf": {
+      "shape": [
+        8,
+        8,
+        24
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 3072
+    },
+    "input_local_nnz": {
+      "shape": [
+        8,
+        8,
+        1
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 128
+    },
+    "input_local_nnz_cols": {
+      "shape": [
+        8,
+        8,
+        1
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 128
+    },
+    "input_local_nnz_rows": {
+      "shape": [
+        8,
+        8,
+        1
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 128
+    },
+    "input_x_s": {
+      "shape": [
+        8,
+        8,
+        3
+      ],
+      "dtype": "<f4",
+      "raw_bytes": 768
+    },
+    "input_x_t": {
+      "shape": [
+        8,
+        8,
+        3
+      ],
+      "dtype": "<f4",
+      "raw_bytes": 768
+    },
+    "global_rhs_bits": {
+      "shape": [
+        192,
+        2
+      ],
+      "dtype": "<u4",
+      "raw_bytes": 1536
+    },
+    "native_x_global_ids": {
+      "shape": [
+        8,
+        8,
+        3
+      ],
+      "dtype": "<i4",
+      "raw_bytes": 768
+    },
+    "native_y_global_ids": {
+      "shape": [
+        8,
+        8,
+        3
+      ],
+      "dtype": "<i4",
+      "raw_bytes": 768
+    },
+    "reference64": {
+      "shape": [
+        192,
+        2
+      ],
+      "dtype": "<f8",
+      "raw_bytes": 3072
+    },
+    "bound64": {
+      "shape": [
+        192,
+        2
+      ],
+      "dtype": "<f8",
+      "raw_bytes": 3072
+    },
+    "scale64": {
+      "shape": [
+        192,
+        2
+      ],
+      "dtype": "<f8",
+      "raw_bytes": 3072
+    },
+    "reference_rounding64": {
+      "shape": [
+        192,
+        2
+      ],
+      "dtype": "<f8",
+      "raw_bytes": 3072
+    },
+    "exact_sum_numerators": {
+      "shape": [
+        192,
+        2
+      ],
+      "dtype": "<U25",
+      "raw_bytes": 38400
+    },
+    "abs_sum_numerators": {
+      "shape": [
+        192,
+        2
+      ],
+      "dtype": "<U25",
+      "raw_bytes": 38400
+    },
+    "product_grid_exponents": {
+      "shape": [
+        192,
+        2
+      ],
+      "dtype": "<i4",
+      "raw_bytes": 1536
+    }
+  },
+  "decoded_matrix": {
+    "status": "validated",
+    "coordinates_and_fp32_values_bitwise_equal": true,
+    "stored_entries": 7180,
+    "empty_blocks": 0
+  },
+  "independent_fp64_checks": 384,
+  "host_seconds": 0.20892109999840613,
+  "claims_boundary": "192x192 principal matrix slice is an implementation diagnostic, not a physical192atom system or fullwater result. No timing, fullsolver or novelty claim."
+}

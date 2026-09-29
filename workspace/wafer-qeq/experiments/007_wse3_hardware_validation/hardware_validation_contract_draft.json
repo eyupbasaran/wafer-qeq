@@ -1,0 +1,61 @@
+{
+  "schema": "waferqeq-hardware-validation-contract-draft-v1",
+  "status": "draft-not-preregistered",
+  "created": "2026-07-25",
+  "freeze_condition": "Resolve every null field, bind all source/dataset/binary hashes, generate the exact schedule, and freeze before retained hardware timing is inspected.",
+  "target": {
+    "site": null,
+    "system_id": null,
+    "wse_generation": "WSE-3",
+    "usable_fabric": null,
+    "sdk_version": null,
+    "sdk_artifact_sha256": null,
+    "firmware_version": null,
+    "clock_semantics": null,
+    "queue_exclusivity": null
+  },
+  "simulator_anchor": {
+    "path": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+    "sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f"
+  },
+  "future_graph_sparse_anchor": {
+    "path": null,
+    "sha256": null
+  },
+  "arms": {
+    "control": null,
+    "planar": null,
+    "graph_sparse": null,
+    "autoselected": null
+  },
+  "chemistry_cases": [],
+  "hardware_sizes": [],
+  "qualification": {
+    "compile_resource_audit_required": true,
+    "timer_free_correctness_required": true,
+    "all_arms_same_scientific_bits_required": true,
+    "nonretained_calibration_required": true
+  },
+  "retained_design": {
+    "independent_unit": "fresh-loaded-program-session-or-documented-equivalent",
+    "target_sessions_per_arm_case": 30,
+    "minimum_sessions_if_frozen_before_timing": 20,
+    "counterbalanced_schedule_path": null,
+    "counterbalanced_schedule_sha256": null,
+    "warmup_policy": null,
+    "environmental_invalidation_policy": null,
+    "result_based_outlier_removal": false
+  },
+  "primary_performance_gate": {
+    "metric": "geometric mean over preregistered larger workload/size pairs of median_session(time_control/time_autoselected)",
+    "minimum_speedup": 1.25,
+    "target_speedup": 1.5,
+    "minimum_fraction_pairs_faster": 0.8,
+    "all_correctness_guardrails_required": true
+  },
+  "primary_model_gates": {
+    "maximum_hardware_median_absolute_percentage_error": 0.15,
+    "minimum_rank_correlation": 0.9
+  },
+  "claim_boundary": "No physical WSE-3 claim is eligible while this contract is a draft or any required artifact is null."
+}

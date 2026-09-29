@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "attempt-002-boundary",
+      "title": "Why attempt-002 ended and what it consumed",
+      "queries": [
+        {
+          "id": "frozen-attempt-002-evidence",
+          "source": {
+            "label": "Frozen attempt-002 evidence",
+            "files": [
+              { "label": "m4_run002_g16_science_attempt002_missing_gate_e_archive_failure_closure_v1.json" },
+              { "label": "m4-run002-g16-science-attempt002-stdout-v1.bin" },
+              { "label": "m4-run002-g16-science-attempt002-launch-capture-v1.json" },
+              { "label": "m4-run002-g16-science-attempt002-evidence-v1.tar.gz" },
+              { "label": "m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz" },
+              { "label": "verify_m4_run002_g16_science_attempt002_failure_closure_v1.py" }
+            ],
+            "filters": [
+              "Transport attempt: 2",
+              "Endpoint: ubuntu@13.60.31.131",
+              "Activation commit: 0cd4f62da6f207b18277af65913c65fb2d396487"
+            ],
+            "caveats": [
+              "The wrapper's final authorization message is generic; the preceding traceback identifies the absent Gate-E archive as the underlying error.",
+              "The local and remote clocks differ by about one second, so cross-host timestamp ordering is not used.",
+              "No claim, campaign, compile, simulator, performance result, or chemistry result occurred; this evidence cannot support a scientific conclusion."
+            ],
+            "evidenceFlow": [
+              {
+                "kind": "source",
+                "title": "Failure boundary",
+                "detail": "The recorded stream reached PREFLIGHT_OK and PRELAUNCH_OK, then the initial activation gate failed while opening the exact Gate-E governance archive."
+              },
+              {
+                "kind": "validation",
+                "title": "Campaign non-consumption",
+                "detail": "The capture records no campaign namespace or machine-global claim, and the curated campaign inventory is empty."
+              },
+              {
+                "kind": "validation",
+                "title": "Integrity verification",
+                "detail": "The independent verifier passed against the pinned closure, transport capture, framed output, evidence archive, authorization, wrapper, gate, driver, bundle, and missing archive identities."
+              },
+              {
+                "kind": "validation",
+                "title": "Dependency closure",
+                "detail": "Static runtime-path review found exactly four Git-ignored repository payloads: the three dataset files packaged successfully in attempt-002 and the Gate-E archive omitted from it. The unchanged activation gate passes locally when the exact frozen Gate-E bytes are present."
+              }
+            ]
+          },
+          "summary": "Attempt-002 was a pre-claim transport-packaging failure, not a failed scientific experiment. Its one manual transport authorization was consumed, while the one-shot science campaign remains unconsumed.",
+          "capturedAt": "2026-09-03T08:12:59Z",
+          "sourceRoles": [
+            {
+              "kind": "file",
+              "label": "m4_run002_g16_science_attempt002_missing_gate_e_archive_failure_closure_v1.json",
+              "role": "Records the classified cause, execution boundary, preserved state, and authority state."
+            },
+            {
+              "kind": "file",
+              "label": "m4-run002-g16-science-attempt002-stdout-v1.bin",
+              "role": "Contains the byte-exact framed terminal stream showing the preflight success and activation-gate traceback."
+            },
+            {
+              "kind": "file",
+              "label": "m4-run002-g16-science-attempt002-launch-capture-v1.json",
+              "role": "Records the single connection process, exit codes, timestamps, and absence of an automatic retry."
+            },
+            {
+              "kind": "file",
+              "label": "m4-run002-g16-science-attempt002-evidence-v1.tar.gz",
+              "role": "Provides the curated terminal evidence, status, manifest, and empty campaign inventory."
+            },
+            {
+              "kind": "file",
+              "label": "m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+              "role": "Is the exact frozen Gate-E archive that was available locally but omitted from the remote transport package."
+            },
+            {
+              "kind": "file",
+              "label": "verify_m4_run002_g16_science_attempt002_failure_closure_v1.py",
+              "role": "Rechecks the pinned identities, evidence topology, failure boundary, and authority claims without network access or child processes."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

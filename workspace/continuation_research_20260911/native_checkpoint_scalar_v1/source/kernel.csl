@@ -1,0 +1,428 @@
+// Fresh post-Hq scalar suffix, three resident calls A/B/A. No H application.
+// q is already charge-projected and paired with the supplied saved Hq.
+param memcpyParams;
+param reduceParams;
+param px: u16;
+param py: u16;
+param nrows: u32;
+param local_size: u16;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpyParams);
+const timestamp = @import_module("<time>");
+const math_lib = @import_module("<math>");
+const IS_ROOT: bool = px == 7 and py == 7;
+const OWNER: u16 = 8 * py + px;
+const VALID: u16 = if (OWNER == 63) @as(u16, 39) else @as(u16, 47);
+const POISON: u32 = 0xdeadbeef;
+const READY: u32 = 0;
+const DONE: u32 = 1;
+const IDLE: u32 = 2;
+const BODY: u32 = 3;
+const PRECHECK: u32 = 4;
+
+var input_bits = @zeros([141]u32); // q47, Hq47, chi47; eight pads are +0
+var run_config = @zeros([1]u32); // consecutive epoch1..3; host labels A/B/A
+var input_echo_bits = @zeros([141]u32);
+// Nine blocks: g0,g1,g2,chi1,chi2,-g2,-chi2,g2^2,chi2^2.
+var vector_bits = @zeros([423]u32);
+var local_sum_bits = @zeros([9]u32); // phase-major three lanes
+var global_sum_bits = @zeros([9]u32);
+// mean_g0,mean_chi0,mean_g1,mean_chi1,num,den,eta,xi.
+var scalar_bits = @zeros([8]u32);
+var gate_status = @zeros([4]u32); // numeric-valid, eta-pass, xi-pass, joint
+// prepared,epoch,phase,SUM calls,callbacks,valid,reset,vector commits,
+// scalar commits,local errors,finish count,gate evaluations.
+var body_status = @zeros([12]u32);
+var wrapper_status = @zeros([12]u32);
+var time_words = @zeros([6]u32);
+var cumulative_errors = @zeros([1]u32);
+var precheck_result = @zeros([3]f32);
+var ready_result = @zeros([3]f32);
+var done_result = @zeros([3]f32);
+var collective = @zeros([3]f32); // protocol only, never aliases work
+var work = @zeros([3]f32); // one body collective at a time
+var t0 = @zeros([3]u16);
+var t1 = @zeros([3]u16);
+var active: bool = false;
+var phase: u32 = IDLE;
+var body_phase: u16 = 0;
+var reduction_armed: bool = false;
+var last_epoch: u32 = 0;
+var completions: u32 = 0;
+
+// Same explicit rounded add/multiply resources as the qualified Hq primitive.
+// These helpers execute only between completed allreduce callbacks. Common AR
+// owns destination/source0/source1 DSR1 while active; no helper overlaps it.
+var arith_left = @zeros([1]f32);
+var arith_right = @zeros([1]f32);
+var arith_result = @zeros([1]f32);
+const left_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> arith_left[i] });
+const right_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> arith_right[i] });
+const result_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> arith_result[i] });
+const arithmetic_dest = @get_dsr(dsr_dest, 2);
+const arithmetic_src0 = @get_dsr(dsr_src0, 1);
+const arithmetic_src1 = @get_dsr(dsr_src1, 3);
+var divisor_n = @zeros([1]f32); // runtime f32 operand, not rounded reciprocal
+
+fn regular(bits: u32) bool {
+    const magnitude: u32 = bits & 0x7fffffff;
+    return (bits & 0x7f800000) != 0x7f800000 and
+        (magnitude == 0 or magnitude >= 0x00800000);
+}
+
+fn wrapper_error() void {
+    if (wrapper_status[3] < 65535) { wrapper_status[3] += 1; }
+    if (cumulative_errors[0] < 65535) { cumulative_errors[0] += 1; }
+}
+
+fn body_error() void {
+    if (body_status[9] < 65535) { body_status[9] += 1; }
+    wrapper_error();
+}
+
+fn inspect(value: f32) f32 {
+    if (!regular(@bitcast(u32, value))) { body_error(); }
+    return value;
+}
+
+fn neg32(value: f32) f32 {
+    return @bitcast(f32, @bitcast(u32, value) ^ 0x80000000);
+}
+
+fn abs32(value: f32) f32 {
+    return @bitcast(f32, @bitcast(u32, value) & 0x7fffffff);
+}
+
+fn add32(left: f32, right: f32) f32 {
+    arith_left[0] = left;
+    arith_right[0] = right;
+    @load_to_dsr(arithmetic_dest, result_dsd);
+    @load_to_dsr(arithmetic_src0, left_dsd);
+    @load_to_dsr(arithmetic_src1, right_dsd);
+    @fadds(arithmetic_dest, arithmetic_src0, arithmetic_src1);
+    return inspect(arith_result[0]);
+}
+
+fn sub32(left: f32, right: f32) f32 { return add32(left, neg32(right)); }
+
+fn mul32(left: f32, right: f32) f32 {
+    var left_snapshot: f32 = left;
+    arith_right[0] = right;
+    @load_to_dsr(arithmetic_dest, result_dsd);
+    @load_to_dsr(arithmetic_src1, right_dsd);
+    @fmuls(arithmetic_dest, left_snapshot, arithmetic_src1);
+    return inspect(arith_result[0]);
+}
+
+fn div32(left: f32, right: f32) f32 {
+    arith_left[0] = left;
+    arith_right[0] = right;
+    arith_result[0] = arith_left[0] / arith_right[0];
+    return inspect(arith_result[0]);
+}
+
+fn sqrt32(value: f32) f32 {
+    // Invalid data must not invoke SDK sqrt on a negative/nonfinite input.
+    // Raw global/input observations remain preserved; the call still drains.
+    if (!regular(@bitcast(u32, value)) or value < 0.0) { body_error(); return 0.0; }
+    arith_result[0] = math_lib.sqrt(value);
+    return inspect(arith_result[0]);
+}
+
+fn put_vector(block: u16, lane: u16, value: f32) void {
+    const offset: u16 = block * 47 + lane;
+    if (vector_bits[offset] != POISON) { body_error(); }
+    vector_bits[offset] = @bitcast(u32, inspect(value));
+    body_status[7] += 1;
+}
+
+fn vector_value(block: u16, lane: u16) f32 {
+    return @bitcast(f32, vector_bits[block * 47 + lane]);
+}
+
+fn put_scalar(index: u16, value: f32) void {
+    if (scalar_bits[index] != POISON) { body_error(); }
+    scalar_bits[index] = @bitcast(u32, inspect(value));
+    body_status[8] += 1;
+}
+
+fn local_errors() u32 {
+    var bad: u32 = 0;
+    if (run_config[0] == 0 or run_config[0] > 3 or run_config[0] != last_epoch + 1) { bad += 1; }
+    for (@range(u16, 3)) |block| {
+        for (@range(u16, 47)) |j| {
+            const bits: u32 = input_bits[47 * block + j];
+            if (j < VALID) {
+                if (!regular(bits)) { bad += 1; }
+            } else {
+                if (bits != 0) { bad += 1; }
+            }
+        }
+    }
+    return bad;
+}
+
+fn prepare_body() void {
+    for (@range(u16, 12)) |j| { body_status[j] = 0; }
+    for (@range(u16, 423)) |j| { vector_bits[j] = POISON; }
+    for (@range(u16, 141)) |j| { input_echo_bits[j] = input_bits[j]; }
+    for (@range(u16, 9)) |j| { local_sum_bits[j] = POISON; global_sum_bits[j] = POISON; }
+    for (@range(u16, 8)) |j| { scalar_bits[j] = POISON; }
+    for (@range(u16, 4)) |j| { gate_status[j] = 0; }
+    for (@range(u16, 3)) |j| { work[j] = 0.0; }
+    divisor_n[0] = @as(f32, nrows);
+    body_phase = 0;
+    reduction_armed = false;
+    body_status[0] = 1;
+    body_status[1] = run_config[0];
+    body_status[5] = @as(u32, VALID);
+    body_status[6] = 1;
+    wrapper_status[8] += 1;
+    wrapper_status[9] = 1;
+}
+
+fn begin_sum() void {
+    if (!active or phase != BODY or reduction_armed or body_phase < 1 or body_phase > 3) {
+        body_error(); return;
+    }
+    for (@range(u16, 3)) |j| {
+        const offset: u16 = 3 * (body_phase - 1) + j;
+        if (local_sum_bits[offset] != POISON) { body_error(); }
+        local_sum_bits[offset] = @bitcast(u32, work[j]);
+    }
+    body_status[2] = @as(u32, body_phase);
+    body_status[3] += 1;
+    reduction_armed = true;
+    reduce_mod.allreduce(3, &work, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn first_phase() void {
+    // Local sums are +0-seeded, valid-lane ascending left folds. No pad adds.
+    for (@range(u16, VALID)) |j| {
+        const q: f32 = @bitcast(f32, input_bits[j]);
+        const chi: f32 = @bitcast(f32, input_bits[94 + j]);
+        const g: f32 = add32(@bitcast(f32, input_bits[47 + j]), chi);
+        put_vector(0, j, g);
+        work[0] = add32(work[0], g);
+        work[1] = add32(work[1], chi);
+        work[2] = add32(work[2], q);
+    }
+    body_phase = 1;
+    begin_sum();
+}
+
+fn second_phase() void {
+    const mg: f32 = div32(work[0], divisor_n[0]);
+    const mc: f32 = div32(work[1], divisor_n[0]);
+    put_scalar(0, mg); put_scalar(1, mc);
+    for (@range(u16, 3)) |k| { work[k] = 0.0; }
+    for (@range(u16, VALID)) |j| {
+        const g: f32 = sub32(vector_value(0, j), mg);
+        const c: f32 = sub32(@bitcast(f32, input_bits[94 + j]), mc);
+        put_vector(1, j, g); put_vector(3, j, c);
+        work[0] = add32(work[0], g);
+        work[1] = add32(work[1], c);
+        work[2] = add32(work[2], abs32(@bitcast(f32, input_bits[j])));
+    }
+    body_phase = 2;
+    begin_sum();
+}
+
+fn third_phase() void {
+    const mg: f32 = div32(work[0], divisor_n[0]);
+    const mc: f32 = div32(work[1], divisor_n[0]);
+    put_scalar(2, mg); put_scalar(3, mc);
+    for (@range(u16, 3)) |k| { work[k] = 0.0; }
+    for (@range(u16, VALID)) |j| {
+        const g: f32 = sub32(vector_value(1, j), mg);
+        const c: f32 = sub32(vector_value(3, j), mc);
+        const gs: f32 = mul32(g, g);
+        const cs: f32 = mul32(c, c);
+        put_vector(2, j, g); put_vector(4, j, c);
+        put_vector(5, j, neg32(g)); put_vector(6, j, neg32(c));
+        put_vector(7, j, gs); put_vector(8, j, cs);
+        work[0] = add32(work[0], gs);
+        work[1] = add32(work[1], cs);
+        // Lane2 remains positive zero; no synthetic padding terms are added.
+    }
+    body_phase = 3;
+    begin_sum();
+}
+
+fn finish_body() void {
+    if (reduction_armed or body_status[10] != 0) { body_error(); return; }
+    body_status[10] += 1;
+    body_status[2] = 4;
+    phase = DONE;
+    wrapper_status[2] = phase;
+    collective[0] = 1.0;
+    collective[1] = @as(f32, run_config[0]);
+    collective[2] = @as(f32, cumulative_errors[0]);
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn final_scalars() void {
+    const num: f32 = sqrt32(work[0]);
+    const den: f32 = sqrt32(work[1]);
+    var eta: f32 = num;
+    if (den != 0.0) { eta = div32(num, den); }
+    const sq: f32 = @bitcast(f32, global_sum_bits[2]);
+    const l1: f32 = @bitcast(f32, global_sum_bits[5]);
+    var xi: f32 = 0.0;
+    if (l1 == 0.0) {
+        for (@range(u16, VALID)) |j| {
+            if ((input_bits[j] & 0x7fffffff) != 0) { body_error(); }
+        }
+    } else if (l1 > 0.0) {
+        xi = div32(abs32(sq), l1);
+    } else { body_error(); }
+    if (@bitcast(u32, work[2]) != 0) { body_error(); }
+    put_scalar(4, num); put_scalar(5, den);
+    put_scalar(6, eta); put_scalar(7, xi);
+    gate_status[0] = if (body_status[9] == 0) @as(u32, 1) else @as(u32, 0);
+    gate_status[1] = if (eta <= 5.0e-7) @as(u32, 1) else @as(u32, 0);
+    gate_status[2] = if (xi <= 0.000000059604644775390625) @as(u32, 1) else @as(u32, 0);
+    gate_status[3] = gate_status[0] & gate_status[1] & gate_status[2];
+    body_status[11] += 1;
+    finish_body();
+}
+
+fn before_root_broadcast() void {
+    if (!IS_ROOT or !active) { wrapper_error(); return; }
+    if (phase == PRECHECK or phase == BODY) { return; }
+    if (phase == READY) {
+        if (wrapper_status[4] != 0) { wrapper_error(); }
+        wrapper_status[4] += 1; timestamp.get_timestamp(&t0);
+    } else if (phase == DONE) {
+        if (wrapper_status[4] != 1 or wrapper_status[5] != 0) { wrapper_error(); }
+        wrapper_status[5] += 1; timestamp.get_timestamp(&t1);
+    } else { wrapper_error(); }
+}
+
+fn external_completion() bool { return false; }
+
+fn barrier_done() void {
+    if (!active) { wrapper_error(); return; }
+    if (phase == PRECHECK) {
+        for (@range(u16, 3)) |j| { precheck_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, run_config[0]) or collective[1] != 1.0 or collective[2] != 0.0) { wrapper_error(); }
+        phase = READY; wrapper_status[2] = phase;
+        collective[0] = 1.0; collective[1] = @as(f32, run_config[0]);
+        collective[2] = @as(f32, cumulative_errors[0]);
+        reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+        return;
+    }
+    if (phase == READY) {
+        wrapper_status[6] += 1;
+        for (@range(u16, 3)) |j| { ready_result[j] = collective[j]; }
+        const failed: bool = collective[0] != 64.0 or
+            collective[1] != @as(f32, 64 * run_config[0]) or collective[2] != 0.0;
+        prepare_body();
+        if (failed) { wrapper_error(); finish_body(); return; }
+        phase = BODY; wrapper_status[2] = phase;
+        first_phase(); return;
+    }
+    if (phase == BODY) {
+        if (!reduction_armed or body_phase < 1 or body_phase > 3) { body_error(); return; }
+        reduction_armed = false;
+        body_status[4] += 1;
+        if (body_status[4] != body_status[3]) { body_error(); }
+        for (@range(u16, 3)) |j| {
+            const offset: u16 = 3 * (body_phase - 1) + j;
+            if (global_sum_bits[offset] != POISON) { body_error(); }
+            global_sum_bits[offset] = @bitcast(u32, inspect(work[j]));
+        }
+        if (body_phase == 1) { second_phase(); return; }
+        if (body_phase == 2) { third_phase(); return; }
+        final_scalars(); return;
+    }
+    if (phase == DONE) {
+        wrapper_status[7] += 1;
+        for (@range(u16, 3)) |j| { done_result[j] = collective[j]; }
+        if (collective[0] != 64.0 or collective[1] != @as(f32, 64 * run_config[0]) or collective[2] != 0.0) {
+            wrapper_error(); gate_status[0] = 0; gate_status[3] = 0;
+        }
+        if (body_status[0] != 1 or body_status[1] != run_config[0] or body_status[2] != 4 or
+            body_status[3] != 3 or body_status[4] != 3 or body_status[5] != @as(u32, VALID) or
+            body_status[6] != 1 or body_status[7] != 9 * @as(u32, VALID) or body_status[8] != 8 or
+            body_status[9] != 0 or body_status[10] != 1 or body_status[11] != 1) { body_error(); }
+        if (wrapper_status[6] != 1 or wrapper_status[7] != 1 or wrapper_status[8] != 1) { wrapper_error(); }
+        for (@range(u16, 141)) |j| { if (input_echo_bits[j] != input_bits[j]) { body_error(); } }
+        for (@range(u16, 9)) |block| {
+            for (@range(u16, 47)) |j| {
+                if (j >= VALID and vector_bits[47 * block + j] != POISON) { body_error(); }
+            }
+        }
+        if (IS_ROOT) {
+            if (wrapper_status[4] != 1 or wrapper_status[5] != 1) { wrapper_error(); }
+            for (@range(u16, 3)) |j| { time_words[j] = @as(u32, t0[j]); time_words[j + 3] = @as(u32, t1[j]); }
+        } else if (wrapper_status[4] != 0 or wrapper_status[5] != 0) { wrapper_error(); }
+        if (cumulative_errors[0] != 0) { gate_status[0] = 0; gate_status[3] = 0; }
+        last_epoch = run_config[0]; completions += 1;
+        wrapper_status[10] = last_epoch; wrapper_status[11] = completions;
+        phase = IDLE; wrapper_status[2] = phase; wrapper_status[0] = 1;
+        active = false; sys_mod.unblock_cmd_stream(); return;
+    }
+    wrapper_error();
+}
+
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+    .reduce_params = reduceParams, .f_callback = barrier_done,
+    .f_before_root_broadcast = before_root_broadcast,
+    .f_external_completion = external_completion,
+    .input_queues = [1]u16{3}, .output_queues = [1]u16{6},
+    .dest_dsr_ids = [1]u16{1}, .src0_dsr_ids = [1]u16{1}, .src1_dsr_ids = [1]u16{1},
+});
+
+fn start() void {
+    if (active) { wrapper_error(); return; }
+    for (@range(u16, 12)) |j| { wrapper_status[j] = 0; }
+    for (@range(u16, 6)) |j| { time_words[j] = 0; }
+    for (@range(u16, 3)) |j| {
+        precheck_result[j] = 0.0; ready_result[j] = 0.0; done_result[j] = 0.0;
+        t0[j] = 0; t1[j] = 0;
+    }
+    active = true; phase = PRECHECK;
+    wrapper_status[1] = run_config[0]; wrapper_status[2] = phase;
+    const bad: u32 = local_errors();
+    if (bad != 0) { wrapper_error(); }
+    timestamp.enable_tsc();
+    collective[0] = @as(f32, run_config[0]); collective[1] = 1.0; collective[2] = @as(f32, bad);
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.MAX);
+}
+
+var input_ptr: [*]u32 = &input_bits;
+var config_ptr: [*]u32 = &run_config;
+var echo_ptr: [*]u32 = &input_echo_bits;
+var vector_ptr: [*]u32 = &vector_bits;
+var local_sum_ptr: [*]u32 = &local_sum_bits;
+var global_sum_ptr: [*]u32 = &global_sum_bits;
+var scalar_ptr: [*]u32 = &scalar_bits;
+var gate_ptr: [*]u32 = &gate_status;
+var body_ptr: [*]u32 = &body_status;
+var wrapper_ptr: [*]u32 = &wrapper_status;
+var time_ptr: [*]u32 = &time_words;
+var error_ptr: [*]u32 = &cumulative_errors;
+var precheck_ptr: [*]f32 = &precheck_result;
+var ready_ptr: [*]f32 = &ready_result;
+var done_ptr: [*]f32 = &done_result;
+comptime {
+    @comptime_assert(@is_arch("wse3"));
+    @comptime_assert(nrows == 3000 and local_size == 47 and px < 8 and py < 8);
+    @export_symbol(input_ptr, "input_bits");
+    @export_symbol(config_ptr, "run_config");
+    @export_symbol(echo_ptr, "input_echo_bits");
+    @export_symbol(vector_ptr, "vector_bits");
+    @export_symbol(local_sum_ptr, "local_sum_bits");
+    @export_symbol(global_sum_ptr, "global_sum_bits");
+    @export_symbol(scalar_ptr, "scalar_bits");
+    @export_symbol(gate_ptr, "gate_status");
+    @export_symbol(body_ptr, "body_status");
+    @export_symbol(wrapper_ptr, "wrapper_status");
+    @export_symbol(time_ptr, "time_words");
+    @export_symbol(error_ptr, "cumulative_errors");
+    @export_symbol(precheck_ptr, "precheck_result");
+    @export_symbol(ready_ptr, "ready_result");
+    @export_symbol(done_ptr, "done_result");
+    @export_symbol(start);
+}

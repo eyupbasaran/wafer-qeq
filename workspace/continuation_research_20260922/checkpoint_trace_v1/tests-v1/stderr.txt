@@ -1,0 +1,26 @@
+setUpClass (__main__.TraceSourceTests) ... ERROR
+
+======================================================================
+ERROR: setUpClass (__main__.TraceSourceTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260922\checkpoint_trace_v1\test_prepare.py", line 13, in setUpClass
+    cls.full = p.derive(cls.before)
+               ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260922\checkpoint_trace_v1\prepare.py", line 135, in derive
+    kernel, wrapper_edits = apply_edits(kernel, [
+                            ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260922\checkpoint_trace_v1\prepare.py", line 48, in apply_edits
+    out = replace_once(out, old, new)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260922\checkpoint_trace_v1\prepare.py", line 37, in replace_once
+    need(raw.count(old) == 1, 'Unique edit anchor: ' + old[:100].decode())
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260922\checkpoint_trace_v1\prepare.py", line 20, in need
+    raise ValueError(message)
+ValueError: Unique edit anchor:         spmv_mod.begin_carry();
+
+
+----------------------------------------------------------------------
+Ran 0 tests in 0.887s
+
+FAILED (errors=1)

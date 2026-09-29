@@ -1,0 +1,15 @@
+# Decision after the matched exact-gather test
+
+The accepted one-H simulator comparison reduced the measured root interval from 661,728 to 502,320 cycles (24.09%). All 3,000 output words were identical. The input, complete-row Neumaier arithmetic, matrix, geometry, validation checks, timestamp boundaries and readback schedule were matched. The interval includes communication, row arithmetic and validation/protocol work; this does not isolate communication time. The result is a genuine implementation improvement over our retained SUM-based vector-gather baseline.
+
+This comparison establishes neither a new collective algorithm nor an advantage over the best available SpMV mapping. Exact gather is an established technique already used in this project. One system, one checkpoint and one run per arm cannot establish scaling, variability or an end-to-end QEq speedup. The retained 2-D operator results have different mapping/arithmetic and cannot be silently substituted into this matched comparison.
+
+The fresh pairwise checkpoint control is an important counterexample to a strong compensation claim. With online tolerance 1e-6 and unchanged independent final gates, it returned an accepted host-model solution after 50 updates, 6 checkpoint products and 56 total H products. Ordinary forward accumulation with the same online tolerance reached the 200-update cap and failed both residual and charge-error gates. The earlier selective-Neumaier result used a stricter 5e-7 online policy, so their work counts are not yet a same-policy comparison. None of these host results reproduces a complete native trajectory.
+
+The immediate engineering test is static fit of the already reviewed full P2 solver with exact gather and selective Neumaier arithmetic. The scientific reason to retain this candidate is its successful host solve under the strict original policy and the qualified exact-gather operator. It is not selected as a demonstrated winner over pairwise summation.
+
+If compilation and independent initializer/memory checks pass, a bounded full cold-solve attempt can test native convergence. Its completion time is uncertain. The 1,189-second first post-launch read in the one-H run includes queued work and transfer; multiplying it by the host product count would not be a valid runtime prediction. Preserve the complete terminal ledger and independently check final residual, charge error and neutrality. A timeout must remain a timeout, not numerical nonconvergence.
+
+In parallel, complete the same-policy host comparison and prepare a small chunked-product implementation that preserves multiplication rounding and scalar accumulation order. Adopt it only after source/API checks and matched native arithmetic qualification. Packing and validation overhead can cancel any descriptor-setup savings.
+
+There is still no accepted native full cold solve, demonstrated end-to-end speedup, or supported publication claim at this decision point. A publishable result would additionally need strong matched baselines, broader problem coverage, relevant warm-started trajectories and a clearly attributable architecture/solver contribution.

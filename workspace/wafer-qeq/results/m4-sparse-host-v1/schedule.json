@@ -1,0 +1,227 @@
+{
+  "claim_boundary": "Topology- and dataset-derived host schedule facts only. Payload word-hops exclude headers, control wavelets, task activations, queueing, backpressure, barriers, local packing, and cycles. No simulator or hardware speedup is inferred.",
+  "dataset": {
+    "chemistry_payload_sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83",
+    "dataset_id": "lammps-reaxff-cho105-exact-v1",
+    "maximum_union_degree": 66,
+    "source_evidence_payload_sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74",
+    "source_frame_sha256": [
+      "7a509f950878c3b703b19c4f951d8c6ba78ba8f881d6c32f2aa577041572f2a2",
+      "05a764946ea84754535e5a86ce091fb46882b80f18f195132fdfde1b0dd5da52",
+      "01733b3bc6ce332bd85267bd14a1b3c79cd8d23e8bc9d6cead916f714cdca824",
+      "959107211c95cc14f586148bece2cda88d3d25ef5a46574e76b1dde1b02d33b2",
+      "087e662ede7351caf404a2540f182caa57388a8eb2d22174d846a0256af482ca",
+      "2bd1d21df6d04b42f8b3211f5b14f329e331bc124cdf9fe7ccc5db12920a034b",
+      "257fac272d8dddffb9804576d9a8005839b1a57c737c4ab39a80ff54d6e36d87",
+      "1445b49a1ffe786033f97b11e6f8b8b6ba46d9a7b2e7034a4be94a766a45e815",
+      "c0f1490fbe01115e7c447f157e2666495a0a3ef358b89e06cce2fdb445db207f",
+      "40913697b42eca4758a602f45b0f152fb8aa8cd4073d2de9c95a276ee1c56481",
+      "4f8ede00e846a944e4db4c65585494ed01786d01295b6a29dc94b8c78441d868",
+      "8a4ba14234102912169728778ed6d6ee6c094ad01f20bc4b5a277120b369cbe7",
+      "5428b3d0a3aa386209f605ce2ea2a90638e4a564ad82441c9f41ef6f51bd76dd",
+      "9a057fd1ca177e43e7b0fb482c16a94f662ad1d074afd34dac90ec55d4b1668c",
+      "c0d33cec8bd3ae3e5f5289afb462ae86931d7465ce40e5408848ef5c5103689f",
+      "800f73cf5650bea674a6dede514403a3b2e64cb69672a9b37530a01c26cc0a56"
+    ],
+    "source_timestep": 0,
+    "union_edge_count": 2074
+  },
+  "experiment": "006_cho105_sparse_wse_m4_sparse_multicast_host",
+  "mesh": {
+    "height": 7,
+    "mapping": "row-major owner rank y*width+x",
+    "owners": 105,
+    "width": 15
+  },
+  "metrics": {
+    "current_m3_physical_dsr_operations": 2730,
+    "directed_ell_dependencies": 4148,
+    "directed_tree_edge_events": 6288,
+    "exact_allgather_logical_paired_transfers": 2100,
+    "exact_allgather_payload_word_hops": 21840,
+    "horizontal_events_by_stage": [
+      195,
+      180,
+      167,
+      154,
+      140,
+      126,
+      112,
+      98,
+      84,
+      70,
+      56,
+      42,
+      28,
+      14
+    ],
+    "horizontal_tree_edge_events": 1466,
+    "maximum_owners_resident_on_one_pe": 98,
+    "nonempty_vertical_batches": 551,
+    "operation_accounting_note": "The proposed M4 count assumes one contiguous 2*k-word DSR operation per vertical batch. The current M3 control sends its S and T vertical blocks in separate DSR operations; 2,100 is only its logical paired-transfer count, while 2,730 is its source-derived physical DSR-operation count.",
+    "payload_reduction_fraction": 0.4241758241758242,
+    "payload_words_per_owner": 2,
+    "proposed_packed_dsr_operations": 2017,
+    "sparse_payload_word_hops": 12576,
+    "terminals_including_roots": 4253,
+    "transit_only_memberships": 2140,
+    "tree_memberships": 6393,
+    "vertical_batch_size_distribution": {
+      "1": 41,
+      "10": 27,
+      "11": 31,
+      "12": 14,
+      "13": 58,
+      "14": 28,
+      "15": 117,
+      "2": 56,
+      "3": 36,
+      "4": 37,
+      "5": 22,
+      "6": 26,
+      "7": 19,
+      "8": 17,
+      "9": 22
+    },
+    "vertical_batch_size_maximum": 15,
+    "vertical_batch_size_median": 9.0,
+    "vertical_batches_by_stage": [
+      176,
+      126,
+      100,
+      71,
+      49,
+      29
+    ],
+    "vertical_owner_edge_events": 4822,
+    "vertical_owner_events_by_stage": [
+      1750,
+      1283,
+      910,
+      543,
+      206,
+      130
+    ]
+  },
+  "next_gate": "Compile one same-image M4 program containing the accepted exact allgather control and the sparse arm; prove raw-bit storage and ordered-f32 SpMV parity before retaining timing.",
+  "route": {
+    "horizontal_stages": 14,
+    "name": "deterministic_horizontal_first_row_spine_multicast",
+    "schedule_fingerprint_sha256": "8dab953f6ba2feb7e2dcbd2b999004932a98422ff0533021110641b6c2e510d3",
+    "vertical_stages": 6
+  },
+  "schedule_arrays": {
+    "horizontal_edge_events": {
+      "dtype": "uint32",
+      "sha256": "3813613e9bb699e1238466ad2edb62f4093ed5bcca9180445abd15e984c3f837",
+      "shape": [
+        1466,
+        4
+      ]
+    },
+    "membership_owner_bitsets": {
+      "dtype": "uint32",
+      "sha256": "e71e61cb251a8242d2b015dbd2cbc137544f638c508d53d646ed5c7ddf78aa3a",
+      "shape": [
+        7,
+        15,
+        4
+      ]
+    },
+    "receive_from_north_masks": {
+      "dtype": "uint32",
+      "sha256": "6a202fa5f663f2adf60a35b2ee854171244d210a68cb7e941ca1e6ebd0e61330",
+      "shape": [
+        7,
+        15,
+        6
+      ]
+    },
+    "receive_from_south_masks": {
+      "dtype": "uint32",
+      "sha256": "8fa8f75f556231c7071ffd059922f408dc7601b9509532ceffc7e9455a4424ce",
+      "shape": [
+        7,
+        15,
+        6
+      ]
+    },
+    "required_owner_bitsets": {
+      "dtype": "uint32",
+      "sha256": "ffd991aeffb15c68c723735624e29809fe48fafb12241cb6fdcfe6afa9b5f251",
+      "shape": [
+        7,
+        15,
+        4
+      ]
+    },
+    "send_north_masks": {
+      "dtype": "uint32",
+      "sha256": "721e7134739d3b81a8cc896d2df88912b7ac9a6fb6e5ff50f234c3f1702922a8",
+      "shape": [
+        7,
+        15,
+        6
+      ]
+    },
+    "send_south_masks": {
+      "dtype": "uint32",
+      "sha256": "e33345cf3e7c1d7fc99512a965e5f0eedf5e0b5ebdfbf5495198fa823bf6b712",
+      "shape": [
+        7,
+        15,
+        6
+      ]
+    },
+    "terminal_pairs": {
+      "dtype": "uint32",
+      "sha256": "581a854a8b4348e1b66edf5cdfc14ca5a13a84be1d6a4be46b5b9bc5a08f8f36",
+      "shape": [
+        4253,
+        2
+      ]
+    },
+    "vertical_owner_edge_events": {
+      "dtype": "uint32",
+      "sha256": "bf7521269db8a8f845b9aef7c71ee9c056caade50efc0da9c1e7b48b7905787f",
+      "shape": [
+        4822,
+        4
+      ]
+    },
+    "x_max": {
+      "dtype": "uint32",
+      "sha256": "9c1950d56ac79627484404cb274917132f558d81446adba31f05e4e72e6fb013",
+      "shape": [
+        105
+      ]
+    },
+    "x_min": {
+      "dtype": "uint32",
+      "sha256": "de1da8f3791deb5ea5a11c9a67179b1e240aa14979524a3cc28add0e3612c0fe",
+      "shape": [
+        105
+      ]
+    }
+  },
+  "schema_version": 1,
+  "source": {
+    "columns_sha256": "042309ba231b3ea6bbfe5717d2ad56864fd497f3bcc5d65d4df0c129bcf3ced6",
+    "preprocess_sha256": "88c9d4178134f383194f70e7e80e939ba6d100bed5ae808507924f45eb6431f0",
+    "row_length_sha256": "857ad7ecda253b86bbd935bce95ac2a2f8fb8e02f14ab1fc4df1f939f0b73a51",
+    "schedule_generator": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\wafer-qeq\\experiments\\006_cho105_sparse_wse\\m4_sparse_schedule.py",
+    "schedule_generator_sha256": "7ac2b769b1ca13fe082581cf2585a7858035841071ad57bff4e9202def2c7a57"
+  },
+  "status": "host_schedule_validated",
+  "target": "host_topology_oracle_only",
+  "validation": {
+    "canonical_tree_per_owner": true,
+    "connected_and_acyclic": true,
+    "mesh_adjacent": true,
+    "raw_bit_payload_validation": "defined_but_not_yet_run_on_device",
+    "required_ell_coverage": true,
+    "sender_receiver_masks_paired": true,
+    "terminal_coverage": true,
+    "twenty_stage_causal_replay": true
+  }
+}

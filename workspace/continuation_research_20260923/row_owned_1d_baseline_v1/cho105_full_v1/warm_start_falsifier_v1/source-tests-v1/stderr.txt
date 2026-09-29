@@ -1,0 +1,33 @@
+test_auxiliary_nonzero_seeds_pay_both_H (__main__.Tests.test_auxiliary_nonzero_seeds_pay_both_H) ... ok
+test_exact_seed_still_pays_H (__main__.Tests.test_exact_seed_still_pays_H) ... ok
+test_history_must_be_own_accepted (__main__.Tests.test_history_must_be_own_accepted) ... ok
+test_projected_nonzero_paid_initial (__main__.Tests.test_projected_nonzero_paid_initial) ... FAIL
+test_seed_policy_and_reference_isolation (__main__.Tests.test_seed_policy_and_reference_isolation) ... ok
+test_two_owned_cases (__main__.Tests.test_two_owned_cases) ... ok
+
+======================================================================
+FAIL: test_projected_nonzero_paid_initial (__main__.Tests.test_projected_nonzero_paid_initial)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\warm_start_falsifier_v1\test_source.py", line 27, in test_projected_nonzero_paid_initial
+    self.assertEqual([x['purpose'] for x in r['fullrow_model_calls']],['checkpoint','krylov','checkpoint']);np.testing.assert_array_equal(a['initial_q_input'].view('u4'),seed.view('u4'));np.testing.assert_array_equal(a['initial_r'].view('u4'),a['checkpoint_r_fresh32'][0].view('u4'))
+                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\site-packages\numpy\testing\_private\utils.py", line 1121, in assert_array_equal
+    assert_array_compare(operator.__eq__, actual, desired, err_msg=err_msg,
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\site-packages\numpy\testing\_private\utils.py", line 842, in assert_array_compare
+    raise AssertionError(msg)
+AssertionError: 
+Arrays are not equal
+
+(shapes (1, 105), (105,) mismatch)
+ ACTUAL: array([[1048576000, 2147483648, 3196059648, 1048576000, 2147483648,
+        3196059648, 1048576000, 2147483648, 3196059648, 1048576000,
+        2147483648, 3196059648, 1048576000, 2147483648, 3196059648,...
+ DESIRED: array([1048576000, 2147483648, 3196059648, 1048576000, 2147483648,
+       3196059648, 1048576000, 2147483648, 3196059648, 1048576000,
+       2147483648, 3196059648, 1048576000, 2147483648, 3196059648,...
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.274s
+
+FAILED (failures=1)

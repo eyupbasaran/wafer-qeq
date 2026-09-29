@@ -1,0 +1,74 @@
+{
+  "schema": "water3000-independent-sparse-direct-audit-v1",
+  "status": "PASS_REFERENCE_AUDIT",
+  "method": "SuperLU FP64 on H for both auxiliary RHS; separate augmented KKT factorization for charge",
+  "thresholds": {
+    "auxiliary_relative_l2": 1e-11,
+    "augmented_relative_l2": 1e-11,
+    "kkt_scaled_backward_error": 1e-12,
+    "charge_crosscheck_max_abs": 1e-10,
+    "reference_charge_sum_abs": 1e-10
+  },
+  "script_sha256": "180172c3a926766154d7a3a06baa0e9287fad17d0757074f8c1b4af344159ff9",
+  "numpy": "2.4.4",
+  "scipy": "1.17.1",
+  "inputs": {
+    "validation.json": "2e893325ccb3611aa297d93c2054667b231277b707056bcd779e9a897b30da97",
+    "source_hessian_csr.npz": "7b1213b781b8ae0104948ae60b1c346088d5784c0260fbe31eff9a113c945236",
+    "source_vectors.npz": "48498d4f7561b66f2e0107462cf8651713596ee759e1ba06dfdfc9bdf2096e49"
+  },
+  "limitations": [
+    "No SPD certificate; successful LU is not a positivity test.",
+    "One source initial frame; no equilibrated trajectory, force/energy or chemical accuracy claim.",
+    "Source and reference use the same qualified operator; solver comparison does not independently validate that physical model.",
+    "Small backward residual alone does not certify forward error without conditioning information.",
+    "No device or source performance claim; source charge differences are descriptive at its unchanged native tolerance 1e-6."
+  ],
+  "gates": {
+    "finite": true,
+    "auxiliary_residual": true,
+    "augmented_residual": true,
+    "kkt_backward_error": true,
+    "charge_crosscheck": true,
+    "neutrality": true
+  },
+  "reference_metrics": {
+    "auxiliary_relative_l2_s_t_raw": [
+      2.557486731262729e-15,
+      8.733276173245236e-16
+    ],
+    "augmented_relative_l2": 2.3504334346929173e-15,
+    "kkt_scaled_backward_error": 3.473837932958731e-18,
+    "charge_aux_vs_augmented_max_abs": 5.329070518200751e-15,
+    "charge_sum_abs": 9.103828801926284e-15,
+    "lambda_augmented": -5.281145854732984,
+    "lambda_from_auxiliary": -5.281145854732985
+  },
+  "source_difference": {
+    "q_max_abs": 1.0184481382236044e-05,
+    "q_rms": 1.9563004816461144e-06,
+    "q_relative_l2": 3.7717347389969754e-06,
+    "s_max_abs": 6.774957963751049e-06,
+    "t_raw_max_abs": 7.95022574485299e-07
+  },
+  "reference_charge_by_type": {
+    "1": {
+      "count": 1000,
+      "min": -0.8108926018671206,
+      "max": -0.6352390370429689,
+      "mean": -0.7327852064001681
+    },
+    "2": {
+      "count": 2000,
+      "min": 0.2782121438378888,
+      "max": 0.4237589690353247,
+      "mean": 0.36639260320008404
+    }
+  },
+  "outputs": {
+    "reference_vectors.npz": {
+      "sha256": "2752b5f70a18ee55aeed15096abf47f8050326cdc5d1a8b8e561f7207c8093ed",
+      "size": 113398
+    }
+  }
+}

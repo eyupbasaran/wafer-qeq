@@ -1,0 +1,27 @@
+# Fixed sparse vertical-forwarding feasibility screen
+
+Source/tiny tests first; root review is required before the one bounded full-matrix construction. No SDK, VM, solver, new ordering or performance claim.
+
+## Frozen scope and algorithm
+
+Use the exact frame997 FP32 CSR (SHA762d698c...05bb7421) transformed by the existing qualified permutation (SHA0589af57...11c182). Owner floor(i/3) in that represented/permuted coordinate system maps to (owner%40, owner//40). Coefficient bits and CSR order are unchanged. The September9 water graph is NOT reused. The comparison is current exact allgather plus qualified DSD zero-fill, not scalar zero-fill.
+
+Keep the qualified 39 horizontal one-hop exchange stages: each PE collects its physical row's120 values. For each of24 vertical stages, send only the source-row words needed by at least one consumer at or beyond the adjacent destination in that column. At each receiver, scatter locally demanded values to compact halo slots and forward only those required farther along. Pack order is ascending original represented column index. A one-word header binds epoch/source-row/entry count; RHS width is frozen per invocation. Separate1/2RHS resource censuses use the SAME schedule.
+
+Both axes remain globally concurrent. There are still63 local stages, not fewer than allgather, and no global barrier per stage. Each PE's send stream goes east/south then west/north; its receive stream goes west/north then east/south. Advance only after both streams retire. Four bounded packet buffers (two RX, two TX), plus the physical-row buffer, prevent outgoing data being overwritten by incoming data. Pack/scatter runs only with both streams idle; arithmetic's explicit DSR2/3 helpers may not execute during transfers. Empty messages are skipped reciprocally by authenticated descriptors, never zero-length SDK receives.
+
+The host model uses asynchronous rendezvous edges and independently ordered send/receive callbacks, including local-stage skew. It does not model flits, finite hardware queue capacity, compiler DSR allocation or timing. Matching header/extent/order is verified. Data lifetime and two-epoch reset are tested on tiny cases; the full run uses two fixed callback orders with one input pattern per RHS width, no tuning or retries. A header mismatch, missing/duplicate delivery or quiescent unfinished schedule fails closed.
+
+An independent static message-dependency DAG joins reciprocal descriptors, both directional stream orders and BOTH-stream local-stage retirement. Acyclicity supplies an abstract fair-rendezvous progress argument, not a finite-router/queue proof. The longest dependency chain counts message events, never cycles. A negative cycle test is mandatory. Before loading the production matrix, an exclusive intent records source/test hashes, fixed geometry/policies and exact input pins; source and input bytes are rechecked before the outcome. The successful tiny-test stdout binds the exact schedule/test bytes it executed. The full-solver memory file is joined to its pinned compile retrieval receipt, not trusted from a summary alone.
+
+## SDK basis and resources
+
+This avoids the old message-passing library's blocking-header receive and unqualified arbitrary-concurrency routing. Use the already qualified exact-gather parity one-hop routes: colors0..6/8; RXqueues2,4,5,6; TXqueues2,3,4,5; tasks14,15,16; sendDSR2/UT2 and receiveDSR3, phase-exclusive with solver arithmetic. Memcpy/collective allocations remain separate as in the parent. Physical queues remain four RX/four TX, independent of graph degree. Pending descriptors are bounded at one per send/receive stream. No assumption of enough network buffering to hold every packet is made: rendezvous is the conservative host abstraction, not native proof.
+
+The proposed SRAM census includes canonical-CSR capacity, compact halo values/global IDs/validity bitmap,120-word row buffer, four maximum packets, initial pack/scatter tables, all per-stage receive scatter/forward actions, stage offset arrays, and an explicit128-byte application control-state budget. Route colors/queues/tasks/DSR reservations are counted separately; their compiler-generated storage and alignment are unknown. Current full3000 linked text/task/other sections are reported without pretending they are the future program. A payload savings estimate or an additive proxy is NOT compiled fit. RHS2 also needs additional solver vectors/code; the1RHS full-solver baseline cannot qualify the paired solver.
+
+## Falsifiers and outputs
+
+Report downstream-union saturation, all per-PE maxima (not just averages), payload plus headers, message/stage counts, maximum packet sizes, proposed persistent/transient bytes, and exact-allgather counters. A full source-row union can saturate even if an individual owner's halo is small. Fewer words may lose to packing/headers, unchanged63 stages and code growth. No cycle estimates. The old O(P) globally serialized source schedule is not a performance baseline.
+
+Full construction is one fresh output under this folder, bounded120s externally. It writes the exact schedule arrays and source/input hashes. No hidden reference charges or trajectory are loaded. The result can establish only host schedule consistency and a resource feasibility screen. A future candidate requires independent source review, actual compiler resource/ELF/initializer checks, finite-queue native liveness/reset validation and matched full-operator timing before a performance claim.

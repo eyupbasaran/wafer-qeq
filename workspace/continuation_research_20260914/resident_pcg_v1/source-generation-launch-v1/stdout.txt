@@ -1,0 +1,102 @@
+{
+  "schema": "resident-two-update-source-input-v1",
+  "status": "PASS_HOST_SOURCE_AND_INPUT_PREPARATION_NOT_COMPILED",
+  "n": 3000,
+  "nnz": 1259670,
+  "width": 40,
+  "height": 25,
+  "capacities": {
+    "max_local_nnz": 1380,
+    "max_local_nnz_cols": 75,
+    "max_local_nnz_rows": 120
+  },
+  "source_baseline_initializer_manifest": {
+    "bytes": 2487672,
+    "sha256": "fcc696afa724f19dcbfde95ddbb837c80ac807be5b427212f459a016cb632f1d"
+  },
+  "source_checks": {
+    "files_authenticated": 1009,
+    "matrix_initializers_preserved": 1000,
+    "nonmatrix_csl_preserved": 6,
+    "modified_csl": [
+      "kernel.csl",
+      "layout.csl"
+    ]
+  },
+  "abi": {
+    "pilot_input_bits": {
+      "type": "u32",
+      "words_per_pe": 6,
+      "fields": "chi[3], B[3]"
+    },
+    "pilot_status": {
+      "type": "u32",
+      "words_per_pe": 16
+    },
+    "pilot_vectors": {
+      "type": "u32",
+      "words_per_pe": 12,
+      "fields": "q1[3], r1[3], q2[3], r2[3]"
+    },
+    "pilot_sums": {
+      "type": "u32",
+      "words_per_pe": 24,
+      "fields": "local numerical SUM contributions"
+    },
+    "pilot_scalars": {
+      "type": "u32",
+      "words_per_pe": 46,
+      "fields": "global SUM[24], division[19], sqrt[3]"
+    },
+    "pilot_h_trace": {
+      "type": "u32",
+      "words_per_pe": 210,
+      "fields": "H1[105], H2[105]; memory_review/ABI.md order"
+    },
+    "pilot_time": {
+      "type": "u16",
+      "words_per_pe": 171,
+      "fields": "math clock pairs[144], coarse clocks[27]"
+    }
+  },
+  "input_proof": {
+    "solver_input": {
+      "bytes": 744,
+      "sha256": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+    },
+    "permutation": {
+      "bytes": 14538,
+      "sha256": "0589af575fe66a19fe30980607c9f0657cf54e952f8699d7b6a38f4e3a11c182"
+    },
+    "permutation_convention": "new_to_old[new]=old; new_vector=old_vector[new_to_old]",
+    "source_checks": [
+      "finite normal-or-zero FP32 chi/B/w",
+      "positive B",
+      "w=B bitwise",
+      "permutation bijection/inverse"
+    ]
+  },
+  "input_archive": {
+    "bytes": 1426,
+    "sha256": "f6d63373e7b241afbedd86d0280a36d39798b89ec034110c718308350891c398"
+  },
+  "input_payload": {
+    "keys": [
+      "pilot_input_bits"
+    ],
+    "shape": [
+      25,
+      40,
+      6
+    ],
+    "dtype": "<u4",
+    "fields": "chi[3] then B[3] for owner40*y+x",
+    "raw_bytes": 24000,
+    "reference_outputs": false
+  },
+  "compiler_invocations": 0,
+  "H_products": 0,
+  "solver_runs": 0,
+  "network_connections": 0,
+  "limits": "Source/input preparation only; math validation, CSL syntax, linked-memory fit and simulator execution remain unqualified."
+}

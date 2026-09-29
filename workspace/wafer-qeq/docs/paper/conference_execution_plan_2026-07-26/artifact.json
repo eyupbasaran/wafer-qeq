@@ -1,0 +1,394 @@
+{
+  "surface": "report",
+  "manifest": {
+    "version": 1,
+    "surface": "report",
+    "title": "WaferQEq Conference Execution Plan",
+    "description": "Acceptance-driven plan from the sealed A1.1 checkpoint through compiler-generated Fabric Simulator and physical WSE-3 validation.",
+    "generatedAt": "2026-07-26T02:51:19+03:00",
+    "blocks": [
+      {
+        "id": "title",
+        "type": "markdown",
+        "layout": "full",
+        "body": "**Checkpoint:** M4 is 19 epochs/962 batches versus A1's 19/2,084. This is a host-side incumbent—not batch-optimal or WSE cycles."
+      },
+      {
+        "id": "m4-chart-block",
+        "type": "chart",
+        "layout": "full",
+        "chartId": "m4-batch-comparison"
+      },
+      {
+        "id": "technical-summary",
+        "type": "markdown",
+        "layout": "full",
+        "body": "## Next hard gates\n\nExact epoch-then-batch oracle; scalable A1.2; one generic CSL backend; and blind QEq plus two non-QEq wins against equal-budget controls.\n\nThe thesis is a certifying compiler for persistent causal multicast. ICS 2027 is primary; physical claims wait for hardware. Full controls, risks, provenance, and timing are in the linked plan."
+      }
+    ],
+    "charts": [
+      {
+        "id": "m4-batch-comparison",
+        "title": "Frozen M4 batch counts and lower bound",
+        "subtitle": "Fixed workload, placement, and trees; A1.1 uses 19 abstract epochs; 590 is a safe conditional lower bound, not a schedule.",
+        "intent": "comparison",
+        "question": "How far does A1.1 reduce batch count relative to prior schedules, and how far does it remain from the safe fixed-tree lower bound?",
+        "rationale": "A horizontal bar chart makes five exact magnitudes comparable from a zero baseline.",
+        "comparisonContext": {
+          "baseline": "A1 and legacy grouping",
+          "denominator": "Transfer batches or conditional lower bound",
+          "grain": "Frozen M4 fixed workload, placement, trees, and abstract profile",
+          "normalization": "None",
+          "semanticFamily": "schedule activation count",
+          "unit": "batches"
+        },
+        "type": "horizontalBar",
+        "dataset": "m4_batch_counts",
+        "source": {
+          "id": "src-exp013",
+          "label": "Experiment 013 A1.1 v2 evidence",
+          "path": "experiments/013_frontier_scheduler_a11/evidence/a11-evidence.json",
+          "query": {
+            "engine": "sqlite",
+            "language": "sql",
+            "id": "waferqeq-m4-batch-comparison-v1",
+            "description": "Deterministic SQL projection of the sealed frozen-M4 comparison values used by this chart.",
+            "sql": "SELECT 1 AS display_order, 'A1 fixed-tree scheduler' AS method, 2084 AS batch_count, 19 AS epoch_count, 'Verified schedule' AS role, 'Not batch-optimal' AS status UNION ALL SELECT 2, 'Legacy fixed grouping', 2017, 20, 'Reference schedule', 'Legacy reference' UNION ALL SELECT 3, 'Prior epoch-optimal witness', 1406, 19, 'Reference witness', 'Batch optimality not claimed' UNION ALL SELECT 4, 'A1.1 selected incumbent', 962, 19, 'Verified schedule', 'Bounded portfolio selection' UNION ALL SELECT 5, 'Safe fixed-tree lower bound', 590, NULL, 'Conditional lower bound', 'Not a schedule' ORDER BY display_order",
+            "filters": [
+              "Frozen M4 workload, placement, fixed tree set, and abstract profile only"
+            ],
+            "metric_definitions": [
+              "batch_count is the number of transfer batches for schedules and witnesses; 590 is a safe conditional lower bound, not an emitted schedule"
+            ]
+          }
+        },
+        "encodings": {
+          "x": {
+            "field": "method",
+            "type": "nominal",
+            "label": "Reference"
+          },
+          "y": {
+            "field": "batch_count",
+            "type": "quantitative",
+            "aggregate": "none",
+            "format": "number",
+            "label": "Batches"
+          },
+          "label": {
+            "field": "batch_count",
+            "type": "quantitative",
+            "format": "number"
+          },
+          "tooltip": [
+            {
+              "field": "batch_count",
+              "type": "quantitative",
+              "format": "number",
+              "label": "Batches"
+            },
+            {
+              "field": "epoch_count",
+              "type": "quantitative",
+              "format": "number",
+              "label": "Abstract epochs"
+            },
+            {
+              "field": "status",
+              "type": "text",
+              "label": "Status"
+            }
+          ]
+        },
+        "xAxisTitle": "Reference",
+        "yAxisTitle": "Batch count",
+        "valueFormat": "number",
+        "unit": "batches",
+        "layout": "full",
+        "labels": {
+          "values": "all"
+        },
+        "maxRows": 5,
+        "palette": {
+          "kind": "categorical"
+        },
+        "settings": {
+          "categoryLabelPolicy": "wrap",
+          "orientation": "horizontal",
+          "showValues": true,
+          "sort": "custom"
+        },
+        "surface": {
+          "surface": "explorer",
+          "compact": false,
+          "interactiveLegend": false,
+          "showControls": true,
+          "viewMode": "both"
+        }
+      }
+    ],
+    "tables": [
+      {
+        "id": "evidence-checkpoint",
+        "title": "Current evidence and claim boundary",
+        "subtitle": "What is sealed and the next gate required for a paper claim.",
+        "dataset": "evidence_checkpoint",
+        "defaultSort": {"field": "order", "direction": "asc"},
+        "density": "spacious",
+        "sourceId": "src-plan",
+        "source": {
+          "id": "src-plan-evidence-checkpoint",
+          "label": "Reviewed evidence checkpoint snapshot",
+          "path": "docs/paper/CONFERENCE_EXECUTION_PLAN_2026-07-26.md",
+          "query": {
+            "engine": "sqlite",
+            "language": "sql",
+            "id": "evidence-checkpoint-v1",
+            "sql": "SELECT [order], component, status, result, boundary, next_gate FROM evidence_checkpoint ORDER BY [order] ASC;"
+          }
+        },
+        "layout": "full",
+        "columns": [
+          {"field": "order", "label": "#", "format": "number"},
+          {"field": "component", "label": "Component", "type": "text"},
+          {"field": "status", "label": "Status", "type": "text"},
+          {"field": "result", "label": "Established result", "type": "text"},
+          {"field": "boundary", "label": "Claim boundary", "type": "text"},
+          {"field": "next_gate", "label": "Next gate", "type": "text"}
+        ]
+      },
+      {
+        "id": "metric-definitions",
+        "title": "Frozen primary outcomes",
+        "subtitle": "Diagnostic metrics cannot substitute for these advance thresholds.",
+        "dataset": "metric_definitions",
+        "defaultSort": {"field": "order", "direction": "asc"},
+        "density": "spacious",
+        "sourceId": "src-plan",
+        "source": {
+          "id": "src-plan-metric-definitions",
+          "label": "Frozen metric definitions snapshot",
+          "path": "docs/paper/CONFERENCE_EXECUTION_PLAN_2026-07-26.md",
+          "query": {
+            "engine": "sqlite",
+            "language": "sql",
+            "id": "metric-definitions-v1",
+            "sql": "SELECT [order], outcome, definition, threshold, guardrail FROM metric_definitions ORDER BY [order] ASC;"
+          }
+        },
+        "layout": "full",
+        "columns": [
+          {"field": "order", "label": "#", "format": "number"},
+          {"field": "outcome", "label": "Outcome", "type": "text"},
+          {"field": "definition", "label": "Definition", "type": "text"},
+          {"field": "threshold", "label": "Advance threshold", "type": "text"},
+          {"field": "guardrail", "label": "Guardrail", "type": "text"}
+        ]
+      },
+      {
+        "id": "experiment-gates",
+        "title": "Decisive experiment sequence",
+        "subtitle": "Six experiments ordered by dependency, each with a pass or pivot rule.",
+        "dataset": "experiment_gates",
+        "defaultSort": {"field": "order", "direction": "asc"},
+        "density": "spacious",
+        "sourceId": "src-plan",
+        "source": {
+          "id": "src-plan-experiment-gates",
+          "label": "Decisive experiment gates snapshot",
+          "path": "docs/paper/CONFERENCE_EXECUTION_PLAN_2026-07-26.md",
+          "query": {
+            "engine": "sqlite",
+            "language": "sql",
+            "id": "experiment-gates-v1",
+            "sql": "SELECT [order], experiment, deliverable, gate, failure FROM experiment_gates ORDER BY [order] ASC;"
+          }
+        },
+        "layout": "full",
+        "columns": [
+          {"field": "order", "label": "#", "format": "number"},
+          {"field": "experiment", "label": "Experiment", "type": "text"},
+          {"field": "deliverable", "label": "Deliverable", "type": "text"},
+          {"field": "gate", "label": "Hard gate", "type": "text"},
+          {"field": "failure", "label": "If it fails", "type": "text"}
+        ]
+      },
+      {
+        "id": "risk-register",
+        "title": "Acceptance risk register",
+        "subtitle": "The reviewer objection each workstream must preempt.",
+        "dataset": "risk_register",
+        "defaultSort": {"field": "priority", "direction": "asc"},
+        "density": "spacious",
+        "sourceId": "src-plan",
+        "source": {
+          "id": "src-plan-risk-register",
+          "label": "Acceptance risk register snapshot",
+          "path": "docs/paper/CONFERENCE_EXECUTION_PLAN_2026-07-26.md",
+          "query": {
+            "engine": "sqlite",
+            "language": "sql",
+            "id": "risk-register-v1",
+            "sql": "SELECT priority, risk, current, preemption FROM risk_register ORDER BY priority ASC;"
+          }
+        },
+        "layout": "full",
+        "columns": [
+          {"field": "priority", "label": "Priority", "format": "number"},
+          {"field": "risk", "label": "Likely rejection", "type": "text"},
+          {"field": "current", "label": "Current evidence", "type": "text"},
+          {"field": "preemption", "label": "Required preemption", "type": "text"}
+        ]
+      },
+      {
+        "id": "workplan",
+        "title": "Twelve-week execution board",
+        "subtitle": "The September 7 checkpoint protects the paper from a rushed submission.",
+        "dataset": "workplan",
+        "defaultSort": {"field": "order", "direction": "asc"},
+        "density": "spacious",
+        "sourceId": "src-plan",
+        "source": {
+          "id": "src-plan-workplan",
+          "label": "Twelve-week workplan snapshot",
+          "path": "docs/paper/CONFERENCE_EXECUTION_PLAN_2026-07-26.md",
+          "query": {
+            "engine": "sqlite",
+            "language": "sql",
+            "id": "workplan-v1",
+            "sql": "SELECT [order], window, deliverable, gate FROM workplan ORDER BY [order] ASC;"
+          }
+        },
+        "layout": "full",
+        "columns": [
+          {"field": "order", "label": "#", "format": "number"},
+          {"field": "window", "label": "Window", "type": "text"},
+          {"field": "deliverable", "label": "Deliverable", "type": "text"},
+          {"field": "gate", "label": "Advance gate", "type": "text"}
+        ]
+      },
+      {
+        "id": "venue-decisions",
+        "title": "Venue decision ladder",
+        "subtitle": "Official dates available on July 26, 2026; no unpublished deadline is inferred.",
+        "dataset": "venue_decisions",
+        "defaultSort": {"field": "rank", "direction": "asc"},
+        "density": "spacious",
+        "sourceId": "src-plan",
+        "source": {
+          "id": "src-plan-venue-decisions",
+          "label": "Venue decision ladder snapshot",
+          "path": "docs/paper/CONFERENCE_EXECUTION_PLAN_2026-07-26.md",
+          "query": {
+            "engine": "sqlite",
+            "language": "sql",
+            "id": "venue-decisions-v1",
+            "sql": "SELECT rank, venue, decision, timing, condition FROM venue_decisions ORDER BY rank ASC;"
+          }
+        },
+        "layout": "full",
+        "columns": [
+          {"field": "rank", "label": "Rank", "format": "number"},
+          {"field": "venue", "label": "Venue", "type": "text"},
+          {"field": "decision", "label": "Decision", "type": "text"},
+          {"field": "timing", "label": "Official timing", "type": "text"},
+          {"field": "condition", "label": "Submission condition", "type": "text"}
+        ]
+      }
+    ],
+    "sources": [
+      {"id": "src-plan", "label": "WaferQEq conference execution plan", "path": "docs/paper/CONFERENCE_EXECUTION_PLAN_2026-07-26.md"},
+      {"id": "src-exp013", "label": "Experiment 013 A1.1 v2 evidence", "path": "experiments/013_frontier_scheduler_a11/evidence/a11-evidence.json"},
+      {"id": "src-exp012", "label": "Experiment 012 A1 v3 evidence", "path": "experiments/012_frontier_scheduler_a1/evidence/a1-evidence.json"},
+      {"id": "src-exp010", "label": "Experiment 010 v2 corpus summary", "path": "experiments/010_cmps_exact_corpus/summary.json"},
+      {"id": "src-chemistry", "label": "CHO105 chemistry manifest", "path": "data/generated/lammps-reaxff-cho105-exact-v1/manifest.json"},
+      {"id": "src-simulator", "label": "Hand-written CHO105 simulator claim matrix", "path": "docs/paper/claim-evidence-matrix-v1.json"},
+      {"id": "src-scaling", "label": "Frontier scheduler red-team note", "path": "docs/compiler/FRONTIER_A1_RED_TEAM_2026-07-25.md"},
+      {"id": "src-ics", "label": "ICS official site", "href": "https://www.ics-conference.org/"},
+      {"id": "src-ipdps", "label": "IPDPS 2027 official site", "href": "https://www.ipdps.org/"},
+      {"id": "src-spaa", "label": "SPAA 2027 official CFP", "href": "https://spaa.acm.org/spaa-2027-call-for-papers/"},
+      {"id": "src-ppopp", "label": "PPoPP 2027 official CFP", "href": "https://ppopp27.sigplan.org/track/PPoPP-2027-papers"},
+      {"id": "src-access", "label": "PSC Neocortex CS-3 resource", "href": "https://operations.access-ci.org/node/946"},
+      {"id": "src-alcf", "label": "ALCF Cerebras CSL guide", "href": "https://docs.alcf.anl.gov/ai-testbed/cerebras/csl/"}
+    ]
+  },
+  "snapshot": {
+    "version": 1,
+    "generatedAt": "2026-07-26T02:51:19+03:00",
+    "status": "ready",
+    "datasets": {
+      "m4_batch_counts": [
+        {"order": 1, "method": "A1 fixed-tree scheduler", "batch_count": 2084, "epoch_count": 19, "role": "Verified schedule", "status": "Not batch-optimal", "gap_to_a11": 1122},
+        {"order": 2, "method": "Legacy fixed grouping", "batch_count": 2017, "epoch_count": 20, "role": "Reference schedule", "status": "Legacy reference", "gap_to_a11": 1055},
+        {"order": 3, "method": "Prior epoch-optimal witness", "batch_count": 1406, "epoch_count": 19, "role": "Reference witness", "status": "Batch optimality not claimed", "gap_to_a11": 444},
+        {"order": 4, "method": "A1.1 selected incumbent", "batch_count": 962, "epoch_count": 19, "role": "Verified schedule", "status": "Bounded portfolio selection", "gap_to_a11": 0},
+        {"order": 5, "method": "Safe fixed-tree lower bound", "batch_count": 590, "epoch_count": null, "role": "Conditional lower bound", "status": "Not a schedule", "gap_to_a11": -372}
+      ],
+      "evidence_checkpoint": [
+        {"order": 1, "component": "CMPS formal layer", "status": "Sealed foundation", "result": "Hardness, safe bounds, exact machinery", "boundary": "Abstract profile", "next_gate": "Epoch-then-batch oracle"},
+        {"order": 2, "component": "Exact corpus", "status": "65 development cases", "result": "50 optimal, 11 infeasible, 4 capped; zero mismatch", "boundary": "Small and not held out", "next_gate": "200-300 blind cases"},
+        {"order": 3, "component": "A1.1 scheduler", "status": "Sealed", "result": "M4 19/962/33; 50/50 exact epoch matches", "boundary": "Fixed trees and bounded portfolio", "next_gate": "A1.2 scaling"},
+        {"order": 4, "component": "CHO105 simulator", "status": "Golden control", "result": "Hand-written source-exact simulator campaigns", "boundary": "One system; manual kernel", "next_gate": "Compiler-generated differential"},
+        {"order": 5, "component": "Chemistry data", "status": "Correctness anchor", "result": "105 atoms, 16 consecutive frames", "boundary": "Small dense-end trajectory", "next_gate": "Grouped multi-regime traces"},
+        {"order": 6, "component": "Generic CSL backend", "status": "Missing", "result": "No A1.1 schedule lowered generically", "boundary": "No compiler simulator claim", "next_gate": "Line, branch, congested"},
+        {"order": 7, "component": "A2 joint compiler", "status": "Missing", "result": "Tree choice frozen in A1.1", "boundary": "No joint advantage", "next_gate": "Critical-cut search"},
+        {"order": 8, "component": "Physical WSE-3", "status": "No evidence", "result": "Access not secured", "boundary": "No device claim", "next_gate": "Allocation and blind run"}
+      ],
+      "metric_definitions": [
+        {"order": 1, "outcome": "Exact compiler quality", "definition": "(epochs - optimum) / max(1, optimum)", "threshold": "Median <=10%; p95 <=20%", "guardrail": "100% verification; keep caps/failures"},
+        {"order": 2, "outcome": "Joint mechanism advantage", "definition": "Paired A2/control epoch ratio by workload group", "threshold": "Geomean <=0.95 chemistry, <=0.90 adversarial; upper 95% bound <1", "guardrail": "Equal budgets; no post-blind tuning"},
+        {"order": 3, "outcome": "Simulator value", "definition": "Compiler-generated A2/control cycle ratio", "threshold": "<=0.80 in two real regimes", "guardrail": "Exact output; >=30% margin; include management"},
+        {"order": 4, "outcome": "Physical QEq value", "definition": "Control time / WaferQEq time", "threshold": ">=1.25x on >=80% larger pairs; lower 95% bound >1", "guardrail": "Physical execution required"},
+        {"order": 5, "outcome": "Management overhead", "definition": "Build + upload + patch + switch / end-to-end time", "threshold": "<5% amortized", "guardrail": "Causal past/current state only"}
+      ],
+      "experiment_gates": [
+        {"order": 1, "experiment": "E1 - truth freeze", "deliverable": "Lexicographic oracle, blind exact cohort, M4 bound run", "gate": "Exact agreement, zero false claims, median/p95 gap <=10%/20%", "failure": "Repair truth before performance"},
+        {"order": 2, "experiment": "E2 - A1.2 scaling", "deliverable": "Bucketed packing, bounded matching, counters", "gate": "<=2.5x work/memory per 2x input; M4 <=19/1010", "failure": "Remove scalability claim"},
+        {"order": 3, "experiment": "E3 - A2 joint compiler", "deliverable": "Critical-cut tree-pack-epoch search", "gate": "Ratios <=0.95/0.90; upper 95% bound <1; recover >=1/3 gap", "failure": "Joint thesis fails"},
+        {"order": 4, "experiment": "E4 - generic CSL", "deliverable": "Line, branch, congested, then M4", "gate": "Compile/run, exact replay, >=30% margin, within 10% manual cycles", "failure": "Remain abstract optimizer"},
+        {"order": 5, "experiment": "E5 - persistent end-to-end", "deliverable": "Three QEq regimes plus two non-QEq families", "gate": "Cycle ratio <=0.80 in two regimes; management <5%", "failure": "Narrow chemistry/generality"},
+        {"order": 6, "experiment": "E6 - physical WSE-3", "deliverable": "24 calibration points then blind sessions", "gate": ">=1.25x on >=80%; lower 95% bound >1", "failure": "Simulator-only framing"}
+      ],
+      "risk_register": [
+        {"priority": 1, "risk": "Known local primitives look non-novel", "current": "Exact packing and stagewise b-matching", "preemption": "A2 joint formulation and measured joint advantage"},
+        {"priority": 2, "risk": "No WSE compiler implementation", "current": "A1.1 host-only; prior kernel manual", "preemption": "Generic CSL lowering and resource audit"},
+        {"priority": 3, "risk": "Quadratic compiler", "current": "Packing, matching, and chain paths", "preemption": "A1.2 deterministic scaling gate"},
+        {"priority": 4, "risk": "Cherry-picked chemistry", "current": "One CHO105 trajectory", "preemption": "Whole-system blind multi-regime cohorts"},
+        {"priority": 5, "risk": "962 called near-optimal", "current": "Safe bound is 590", "preemption": "Stronger bound/proof or incumbent-only language"},
+        {"priority": 6, "risk": "Batches do not predict cycles", "current": "Prior traffic reductions sometimes lost", "preemption": "Compiler-generated cycle outcomes"},
+        {"priority": 7, "risk": "Test-set tuning", "current": "M4 and corpus are development anchors", "preemption": "Preregister groups, budgets, metrics, stops"},
+        {"priority": 8, "risk": "Simulator overstated as hardware", "current": "No physical run", "preemption": "Four-level provenance ladder"}
+      ],
+      "workplan": [
+        {"order": 1, "window": "Jul 27-Aug 9", "deliverable": "E1 freeze; E2 first repair; E4 line/branch; access requests", "gate": "Exact consistency, scale evidence, two fixtures"},
+        {"order": 2, "window": "Aug 10-Aug 23", "deliverable": "E2 complete; E4 congested; A2 alpha", "gate": "Scaling and all conformance fixtures pass"},
+        {"order": 3, "window": "Aug 24-Sep 6", "deliverable": "A2 baseline matrix; generated M4 and first real regime", "gate": "Mechanism passes and CSL is competitive"},
+        {"order": 4, "window": "Sep 7", "deliverable": "IPDPS go/no-go", "gate": "Go only with frozen A2, backend, controls, simulator evidence"},
+        {"order": 5, "window": "Sep 7-Oct 4", "deliverable": "Focused E5 and paper, or continue ICS breadth", "gate": "Submission-quality artifact, not a demo"},
+        {"order": 6, "window": "Oct-Jan", "deliverable": "Broader regimes, reuse, physical run if available, ICS/SPAA paper", "gate": "Claims match completed evidence"}
+      ],
+      "venue_decisions": [
+        {"rank": 1, "venue": "ICS 2027", "decision": "Primary", "timing": "Atlanta/FCRC; deadline not posted", "condition": "General compiler, controls, theory, simulator evidence"},
+        {"rank": 2, "venue": "IPDPS 2027", "decision": "Conditional", "timing": "Abstract Oct 1; paper Oct 8, 2026", "condition": "All core evidence frozen by Sep 7"},
+        {"rank": 3, "venue": "SPAA 2027 Cycle 2", "decision": "Algorithmic fallback", "timing": "Abstract Jan 22; paper Jan 29, 2027", "condition": "Formal algorithm dominates"},
+        {"rank": 4, "venue": "SC27", "decision": "Physical stretch", "timing": "Official deadline not posted", "condition": "Broad physical WSE-3 evidence"},
+        {"rank": 5, "venue": "PPoPP 2027", "decision": "Skip", "timing": "Paper Aug 3, 2026 AoE", "condition": "Missing evidence cannot be completed safely"}
+      ]
+    }
+  },
+  "sources": [
+    {"id": "src-plan", "label": "WaferQEq conference execution plan", "path": "docs/paper/CONFERENCE_EXECUTION_PLAN_2026-07-26.md"},
+    {"id": "src-exp013", "label": "Experiment 013 A1.1 v2 evidence", "path": "experiments/013_frontier_scheduler_a11/evidence/a11-evidence.json"},
+    {"id": "src-exp012", "label": "Experiment 012 A1 v3 evidence", "path": "experiments/012_frontier_scheduler_a1/evidence/a1-evidence.json"},
+    {"id": "src-exp010", "label": "Experiment 010 v2 corpus summary", "path": "experiments/010_cmps_exact_corpus/summary.json"},
+    {"id": "src-chemistry", "label": "CHO105 chemistry manifest", "path": "data/generated/lammps-reaxff-cho105-exact-v1/manifest.json"},
+    {"id": "src-simulator", "label": "Hand-written CHO105 simulator claim matrix", "path": "docs/paper/claim-evidence-matrix-v1.json"},
+    {"id": "src-scaling", "label": "Frontier scheduler red-team note", "path": "docs/compiler/FRONTIER_A1_RED_TEAM_2026-07-25.md"},
+    {"id": "src-ics", "label": "ICS official site", "href": "https://www.ics-conference.org/"},
+    {"id": "src-ipdps", "label": "IPDPS 2027 official site", "href": "https://www.ipdps.org/"},
+    {"id": "src-spaa", "label": "SPAA 2027 official CFP", "href": "https://spaa.acm.org/spaa-2027-call-for-papers/"},
+    {"id": "src-ppopp", "label": "PPoPP 2027 official CFP", "href": "https://ppopp27.sigplan.org/track/PPoPP-2027-papers"},
+    {"id": "src-access", "label": "PSC Neocortex CS-3 resource", "href": "https://operations.access-ci.org/node/946"},
+    {"id": "src-alcf", "label": "ALCF Cerebras CSL guide", "href": "https://docs.alcf.anl.gov/ai-testbed/cerebras/csl/"}
+  ]
+}

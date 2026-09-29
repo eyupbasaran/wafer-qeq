@@ -1,0 +1,21 @@
+{
+  "utc": "2026-09-09T22:49:08.925985+00:00",
+  "command": [
+    "ssh",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=15",
+    "ubuntu@13.48.56.68",
+    "python3 -B -u -c '\nimport base64,datetime,hashlib,json,os,socket,stat\nfrom pathlib import Path\nroot=Path('\"'\"'/home/ubuntu/qeq-halo-water-spmv-20260910-v1'\"'\"')\nassert os.getuid()==1000 and socket.gethostname()=='\"'\"'ip-172-31-47-234'\"'\"'\nassert root.lstat().st_uid==1000 and stat.S_ISDIR(root.lstat().st_mode)\nout={'\"'\"'utc'\"'\"':datetime.datetime.now(datetime.timezone.utc).isoformat(),'\"'\"'remote_writes'\"'\"':False,'\"'\"'records'\"'\"':{},'\"'\"'process'\"'\"':{}}\nnames=['\"'\"'operation.json'\"'\"','\"'\"'resource-preflight.json'\"'\"','\"'\"'memory.json'\"'\"','\"'\"'bootstrap.stdout'\"'\"','\"'\"'bootstrap.stderr'\"'\"','\"'\"'logs/compile.stdout'\"'\"','\"'\"'logs/compile.stderr'\"'\"','\"'\"'logs/compile.status.json'\"'\"','\"'\"'logs/runtime.stdout'\"'\"','\"'\"'logs/runtime.stderr'\"'\"','\"'\"'logs/runtime.status.json'\"'\"','\"'\"'runtime-output/result.json'\"'\"','\"'\"'trace-state.json'\"'\"','\"'\"'package_manifest.json'\"'\"','\"'\"'preserved_inventory.json'\"'\"','\"'\"'retrieval_manifest.json'\"'\"','\"'\"'sim.log'\"'\"','\"'\"'simconfig.json'\"'\"']\nfor name in names:\n p=root/name;e={'\"'\"'exists'\"'\"':p.exists()};out['\"'\"'records'\"'\"'][name]=e\n if not p.exists():continue\n st=p.lstat();e.update(bytes=st.st_size,mode=oct(stat.S_IMODE(st.st_mode)))\n assert stat.S_ISREG(st.st_mode) and st.st_size<=2*1024*1024,name\n b=p.read_bytes();e.update(sha256=hashlib.sha256(b).hexdigest(),base64=base64.b64encode(b).decode())\nout['\"'\"'runtime_output_entries'\"'\"']=[{'\"'\"'name'\"'\"':p.name,'\"'\"'mode'\"'\"':oct(p.lstat().st_mode),'\"'\"'bytes'\"'\"':p.lstat().st_size} for p in (root/'\"'\"'runtime-output'\"'\"').iterdir()]\nd=Path('\"'\"'/proc/17286'\"'\"');out['\"'\"'process'\"'\"']['\"'\"'exists'\"'\"']=d.exists()\nif d.exists():\n assert d.stat().st_uid==1000\n argv=(d/'\"'\"'cmdline'\"'\"').read_bytes().replace(b'\"'\"'\\0'\"'\"',b'\"'\"' '\"'\"').decode('\"'\"'utf-8'\"'\"','\"'\"'replace'\"'\"')\n assert str(root) in argv\n for name in ['\"'\"'stat'\"'\"','\"'\"'status'\"'\"','\"'\"'wchan'\"'\"','\"'\"'syscall'\"'\"']:\n  try:out['\"'\"'process'\"'\"'][name]=(d/name).read_text()[:16384]\n  except OSError as exc:out['\"'\"'process'\"'\"'][name]={'\"'\"'error'\"'\"':str(exc)}\n out['\"'\"'process'\"'\"']['\"'\"'fd'\"'\"']={}\n for fd in (d/'\"'\"'fd'\"'\"').iterdir():\n  try:out['\"'\"'process'\"'\"']['\"'\"'fd'\"'\"'][fd.name]=os.readlink(fd)\n  except OSError:pass\ninventory=json.loads((root/'\"'\"'preserved_inventory.json'\"'\"').read_text())\nout['\"'\"'inventory_file_kinds'\"'\"']={}\nfor name in inventory['\"'\"'files'\"'\"']:\n p=root/name\n try:\n  st=p.lstat()\n  if not stat.S_ISREG(st.st_mode):out['\"'\"'inventory_file_kinds'\"'\"'][name]={'\"'\"'mode'\"'\"':oct(st.st_mode),'\"'\"'symlink'\"'\"':os.readlink(p) if p.is_symlink() else None}\n except OSError as exc:out['\"'\"'inventory_file_kinds'\"'\"'][name]={'\"'\"'error'\"'\"':str(exc)}\nprint(json.dumps(out),flush=True)\n'"
+  ],
+  "read_only": true,
+  "retry": false,
+  "timeout_seconds": 60
+}

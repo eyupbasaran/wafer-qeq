@@ -1,0 +1,178 @@
+{
+  "status": "PASS_PERMUTED_INPUT_ONLY_ORIGINAL_COORDINATE_AND_WIRE_ROUNDTRIP",
+  "schema": "full3000-permuted-operator-input-v1",
+  "source_inputs": {
+    "h32_csr.npz": {
+      "bytes": 5605107,
+      "sha256": "762d698c587afed8fa16e09a7946b3fee3e844ec3c4d4936ba6bf52305bb7421"
+    },
+    "manifest.json": {
+      "bytes": 380,
+      "sha256": "8a329fb656488e60bde7434143c3ab0021e81db9f12610b58467d303e21dee65"
+    },
+    "solver-inputs.npz": {
+      "bytes": 744,
+      "sha256": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+    }
+  },
+  "n": 3000,
+  "nnz": 1259670,
+  "width": 40,
+  "height": 25,
+  "capacities": {
+    "max_local_nnz": 1380,
+    "max_local_nnz_cols": 75,
+    "max_local_nnz_rows": 120
+  },
+  "seed": 0,
+  "permutation": {
+    "bytes": 14538,
+    "sha256": "0589af575fe66a19fe30980607c9f0657cf54e952f8699d7b6a38f4e3a11c182"
+  },
+  "permutation_convention": "p[new]=old; H_new=H_old[p,:][:,p]; input_new=input_old[p]",
+  "input_labels": [
+    "chi",
+    "probe"
+  ],
+  "probe_definition": "Original-label signed odd dyadic probe, permuted with the same p; not regenerated from new row indices.",
+  "array_archive": {
+    "bytes": 5508605,
+    "sha256": "9e4e6fe842575d665a076c1224c48be7384d39d6e978bddf968ad860f76b0da1"
+  },
+  "arrays": {
+    "input_mat_vals_buf": {
+      "shape": [
+        25,
+        40,
+        1380
+      ],
+      "dtype": "<f4",
+      "raw_bytes": 5520000,
+      "raw_sha256": "e8f066f51525d824ee877aad209eadd839264c02b55dd9856d4974ff92346c74"
+    },
+    "input_mat_rows_buf": {
+      "shape": [
+        25,
+        40,
+        1380
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 2760000,
+      "raw_sha256": "5aad06ca9a7001101fee1e20aac34bd53e6a6517419ea1d21ce93317b42ee7b3"
+    },
+    "input_mat_col_idx_buf": {
+      "shape": [
+        25,
+        40,
+        75
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 150000,
+      "raw_sha256": "2d28b1c8b0dced8c3000626e9c98a81e0172f972ec67e9359f523de5f6288431"
+    },
+    "input_mat_col_loc_buf": {
+      "shape": [
+        25,
+        40,
+        75
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 150000,
+      "raw_sha256": "9d48520f318b8727ffaf55b2086ec3d00c29ed21d7b23c9cd6b8ae2a9559d58c"
+    },
+    "input_mat_col_len_buf": {
+      "shape": [
+        25,
+        40,
+        75
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 150000,
+      "raw_sha256": "187a13e7dd6815c9c84b10e3e1e96a5827e1db986b8aa4126770ce65c78ab3ab"
+    },
+    "input_y_rows_init_buf": {
+      "shape": [
+        25,
+        40,
+        120
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 240000,
+      "raw_sha256": "4b187b6b81223ae95256e2f3f1bd5563ef97fbe5562fc419b34878e98029022c"
+    },
+    "input_local_nnz": {
+      "shape": [
+        25,
+        40,
+        1
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 2000,
+      "raw_sha256": "583ea0fbd8cd7e343f1f2655c40d8dc8f65fa21760b10dfefa4a35427ad9a0a9"
+    },
+    "input_local_nnz_cols": {
+      "shape": [
+        25,
+        40,
+        1
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 2000,
+      "raw_sha256": "d2e70a97174ccac52a69033eda1bece8c362dcafa7635ce8004298cd72b221c8"
+    },
+    "input_local_nnz_rows": {
+      "shape": [
+        25,
+        40,
+        1
+      ],
+      "dtype": "<u2",
+      "raw_bytes": 2000,
+      "raw_sha256": "66b2169d50a10e66d6daecab905766a9c592c34b20e04bed079f4adc52953511"
+    },
+    "global_rhs_bits": {
+      "shape": [
+        3000,
+        2
+      ],
+      "dtype": "<u4",
+      "raw_bytes": 24000,
+      "raw_sha256": "1fac2520f11c42aa5aeb9bf60c447c70b03c5c9637658d965c973f34fddee397"
+    }
+  },
+  "roundtrip_report": {
+    "status": "validated",
+    "coordinates_and_fp32_values_bitwise_equal": true,
+    "stored_entries": 1259670,
+    "empty_blocks": 0
+  },
+  "independent_original_coordinate_check": {
+    "independent_native_decode_to_original_coordinates": true,
+    "recovered_entries": 1259670,
+    "coefficient_bits_exact": true,
+    "all_inactive_padding_bits_zero": true,
+    "padding_words_by_array": {
+      "mat_vals_buf": 120330,
+      "mat_rows_buf": 120330,
+      "mat_col_idx_buf": 0,
+      "mat_col_loc_buf": 0,
+      "mat_col_len_buf": 0,
+      "y_rows_init_buf": 3,
+      "local_nnz": 0,
+      "local_nnz_cols": 0,
+      "local_nnz_rows": 0
+    }
+  },
+  "vector_inverse_bit_checks": 6000,
+  "H_products": 0,
+  "solves": 0,
+  "numerical_outputs_generated": false,
+  "producer": {
+    "bytes": 15578,
+    "sha256": "6ddd7aec9a9adf086dbe1c6f027cd3f43be7624d0dccc32a365db2f86dd64e48"
+  },
+  "packing_helper": {
+    "bytes": 19841,
+    "sha256": "a73f9eb244d96bcbf041e691bcadec644aa4c63b8c41df3a08185d3534971ea0"
+  }
+}

@@ -1,0 +1,22 @@
+test_actual_nested_imports_and_paths (__main__.Tests.test_actual_nested_imports_and_paths) ... ok
+test_closed_real_provenance_tampering_fails (__main__.Tests.test_closed_real_provenance_tampering_fails) ... ok
+test_exact_main_reaches_only_one_sdk_stub (__main__.Tests.test_exact_main_reaches_only_one_sdk_stub) ... FAIL
+test_wrong_uid_stops_before_sdk_boundary (__main__.Tests.test_wrong_uid_stops_before_sdk_boundary) ... ok
+
+======================================================================
+FAIL: test_exact_main_reaches_only_one_sdk_stub (__main__.Tests.test_exact_main_reaches_only_one_sdk_stub)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\naive_hp_subphase_runtime_v2\test_integration.py", line 79, in test_exact_main_reaches_only_one_sdk_stub
+    self.assertEqual(calls[0]['args'][0],'/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python')
+AssertionError: '\\home\\ubuntu\\software\\cerebras\\sdk\\cs_sdk\\cs_python' != '/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python'
+- \home\ubuntu\software\cerebras\sdk\cs_sdk\cs_python
+? ^    ^      ^        ^        ^   ^      ^
++ /home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python
+? ^    ^      ^        ^        ^   ^      ^
+
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.308s
+
+FAILED (failures=1)

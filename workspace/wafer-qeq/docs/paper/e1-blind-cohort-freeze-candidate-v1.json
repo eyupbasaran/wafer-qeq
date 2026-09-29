@@ -1,0 +1,399 @@
+{
+  "analysis_denominator_policy": {
+    "blind_quality_denominator": "Cases in blind groups whose intended_feasibility is feasible and whose three-stage reference solve completes E*, B*, and canonicalization with zero numerical gap, exact integer-row replay, and independent schedule verification.",
+    "capped_timeout_memory_or_incomplete_reference": "Retain and report the case; classify it as not exact-complete; do not impute an objective, count it as scheduler success, replace it, resample it, move it between cohorts, or change the seed.",
+    "failure_to_reach_minimum": "fail-the-cohort-with-no-replacement-resampling-or-seed-change",
+    "heuristic_failure": "Never reinterpret a scheduler failure as infeasibility.",
+    "minimum_blind_exact_complete_case_count": 40,
+    "numerical_truth_boundary": "A zero-gap HiGHS conclusion plus exact feasible-witness replay is numerical exact-reference evidence, not an independently checkable proof that no better solution exists.",
+    "primary_sampling_unit": "generator group; case-level frozen thresholds are reported with group-clustered uncertainty as a secondary robustness analysis"
+  },
+  "beacon": {
+    "beacon_output_encoding": "exact outputValue normalized to 128 lowercase hexadecimal digits",
+    "domain_prefix_ascii": "WaferQEq-E1-blind-v1|",
+    "root_seed_formula": "SHA256(domain_prefix_ascii || normalized_beacon_output_ascii)",
+    "selection_rule": "first chain-valid NIST Randomness Beacon 2.0 pulse at or after 2026-08-10T00:00:00Z",
+    "selection_target_utc": "2026-08-10T00:00:00Z",
+    "unavailable_policy": "If no chain-valid pulse is retrieved within 24 hours, publish an amendment before generating or inspecting any case; no alternate seed is permitted retrospectively."
+  },
+  "cohort": {
+    "blind_group_count": 16,
+    "case_count": 240,
+    "cases_per_group": 10,
+    "chemistry_derived_group_count": 0,
+    "group_count": 24,
+    "intended_feasible_group_count": 12,
+    "intended_infeasible_group_count": 12,
+    "minimum_blind_exact_complete_case_count": 40,
+    "minimum_blind_intended_feasible_case_count": 40,
+    "replacement_or_resampling_allowed": false,
+    "split_unit": "whole-generator-group",
+    "validation_group_count": 8
+  },
+  "freeze_deadline_utc": "2026-08-09T23:59:59Z",
+  "generator": {
+    "case_seed_tree": [
+      "root = preregistered beacon-derived SHA-256",
+      "split_seed = SHA256-domain(root, 'group-split')",
+      "group_seed = SHA256-domain(root, 'group|' || group_id)",
+      "case_seed = SHA256-domain(group_seed, 'case|' || variant)",
+      "topology_attempt_seed = SHA256-domain(case_seed, 'topology|' || attempt)",
+      "payload_seed = SHA256-domain(case_seed, 'payload')"
+    ],
+    "case_variants": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "congestion_definition": {
+      "high": "five values; all fixed trees contain one common directed trunk; realized directed-tree-edge peak load must equal 5",
+      "low": "three values with distinct forced directed trunks; realized directed-tree-edge peak load must be at most 2",
+      "medium": "four values; three fixed trees share a directed trunk; realized directed-tree-edge peak load must be 3 or 4"
+    },
+    "fanout_definition": {
+      "1": "every value has exactly one non-source terminal",
+      "2": "every value has exactly two non-source terminals",
+      "3+": "every value has exactly three non-source terminals"
+    },
+    "feasible_construction": "All payloads fit a six-word batch, resident capacity covers the sum of all value payloads at every PE, every fixed-tree edge is Manhattan-adjacent, and positive send/receive capacity permits a serial schedule.",
+    "fixed_tree_construction": "For each value, force its assigned directed trunk, build a randomized-neighbor-order BFS parent tree, choose the required terminals from the same case stream, and retain the sorted union of root-to-terminal parent paths.",
+    "infeasible_construction": {
+      "mandatory-terminal-residency-overflow": "For unit-payload infeasible groups, set resident capacity exactly one word below the maximum mandatory terminal load.",
+      "payload-exceeds-batch-capacity": "For nonunit infeasible groups, set batch capacity exactly one word below the maximum value payload."
+    },
+    "maximum_topology_attempts": 4096,
+    "payload_definition": {
+      "bimodal": "case-seed-rotated repetition of [1,4], with both values present",
+      "heterogeneous": "case-seed-rotated repetition of [1,2,3,5], with at least three distinct values present",
+      "unit": "all payloads are one word"
+    },
+    "profile_definition": {
+      "asymmetric": "Even variants have two unit sender resources and one unit receiver resource; odd variants reverse the asymmetry.",
+      "slots_per_epoch": "one on even variants and two on odd variants",
+      "symmetric": "one unit sender resource and one unit receiver resource"
+    },
+    "randomness": "sha256-counter-stream-with-rejection-randbelow-v1",
+    "topology_failure": "Retain a generation-failure record and fail the entire cohort; do not skip, replace, resample, or alter the attempt cap."
+  },
+  "global_group_quotas": {
+    "congestion": {
+      "high": 8,
+      "low": 8,
+      "medium": 8
+    },
+    "fanout": {
+      "1": 8,
+      "2": 8,
+      "3+": 8
+    },
+    "intended_feasibility": {
+      "feasible": 12,
+      "infeasible": 12
+    },
+    "mesh": {
+      "2x2": 6,
+      "3x2": 6,
+      "3x3": 6,
+      "4x3": 6
+    },
+    "payload": {
+      "bimodal": 8,
+      "heterogeneous": 8,
+      "unit": 8
+    },
+    "resource_capacity": {
+      "asymmetric": 12,
+      "symmetric": 12
+    }
+  },
+  "groups": [
+    {
+      "congestion": "low",
+      "fanout": "1",
+      "group_id": "g00",
+      "infeasibility_mechanism": "none",
+      "intended_feasibility": "feasible",
+      "mesh": "2x2",
+      "payload": "unit",
+      "resource_capacity": "symmetric"
+    },
+    {
+      "congestion": "low",
+      "fanout": "2",
+      "group_id": "g01",
+      "infeasibility_mechanism": "payload-exceeds-batch-capacity",
+      "intended_feasibility": "infeasible",
+      "mesh": "3x2",
+      "payload": "bimodal",
+      "resource_capacity": "asymmetric"
+    },
+    {
+      "congestion": "low",
+      "fanout": "3+",
+      "group_id": "g02",
+      "infeasibility_mechanism": "payload-exceeds-batch-capacity",
+      "intended_feasibility": "infeasible",
+      "mesh": "3x3",
+      "payload": "heterogeneous",
+      "resource_capacity": "symmetric"
+    },
+    {
+      "congestion": "low",
+      "fanout": "1",
+      "group_id": "g03",
+      "infeasibility_mechanism": "none",
+      "intended_feasibility": "feasible",
+      "mesh": "4x3",
+      "payload": "bimodal",
+      "resource_capacity": "asymmetric"
+    },
+    {
+      "congestion": "low",
+      "fanout": "2",
+      "group_id": "g04",
+      "infeasibility_mechanism": "payload-exceeds-batch-capacity",
+      "intended_feasibility": "infeasible",
+      "mesh": "2x2",
+      "payload": "heterogeneous",
+      "resource_capacity": "symmetric"
+    },
+    {
+      "congestion": "low",
+      "fanout": "3+",
+      "group_id": "g05",
+      "infeasibility_mechanism": "none",
+      "intended_feasibility": "feasible",
+      "mesh": "3x2",
+      "payload": "unit",
+      "resource_capacity": "asymmetric"
+    },
+    {
+      "congestion": "low",
+      "fanout": "1",
+      "group_id": "g06",
+      "infeasibility_mechanism": "payload-exceeds-batch-capacity",
+      "intended_feasibility": "infeasible",
+      "mesh": "3x3",
+      "payload": "heterogeneous",
+      "resource_capacity": "symmetric"
+    },
+    {
+      "congestion": "low",
+      "fanout": "2",
+      "group_id": "g07",
+      "infeasibility_mechanism": "none",
+      "intended_feasibility": "feasible",
+      "mesh": "4x3",
+      "payload": "unit",
+      "resource_capacity": "asymmetric"
+    },
+    {
+      "congestion": "medium",
+      "fanout": "3+",
+      "group_id": "g08",
+      "infeasibility_mechanism": "none",
+      "intended_feasibility": "feasible",
+      "mesh": "2x2",
+      "payload": "bimodal",
+      "resource_capacity": "symmetric"
+    },
+    {
+      "congestion": "medium",
+      "fanout": "1",
+      "group_id": "g09",
+      "infeasibility_mechanism": "mandatory-terminal-residency-overflow",
+      "intended_feasibility": "infeasible",
+      "mesh": "3x2",
+      "payload": "unit",
+      "resource_capacity": "asymmetric"
+    },
+    {
+      "congestion": "medium",
+      "fanout": "2",
+      "group_id": "g10",
+      "infeasibility_mechanism": "none",
+      "intended_feasibility": "feasible",
+      "mesh": "3x3",
+      "payload": "bimodal",
+      "resource_capacity": "symmetric"
+    },
+    {
+      "congestion": "medium",
+      "fanout": "3+",
+      "group_id": "g11",
+      "infeasibility_mechanism": "payload-exceeds-batch-capacity",
+      "intended_feasibility": "infeasible",
+      "mesh": "4x3",
+      "payload": "heterogeneous",
+      "resource_capacity": "asymmetric"
+    },
+    {
+      "congestion": "medium",
+      "fanout": "1",
+      "group_id": "g12",
+      "infeasibility_mechanism": "payload-exceeds-batch-capacity",
+      "intended_feasibility": "infeasible",
+      "mesh": "2x2",
+      "payload": "bimodal",
+      "resource_capacity": "symmetric"
+    },
+    {
+      "congestion": "medium",
+      "fanout": "2",
+      "group_id": "g13",
+      "infeasibility_mechanism": "none",
+      "intended_feasibility": "feasible",
+      "mesh": "3x2",
+      "payload": "heterogeneous",
+      "resource_capacity": "asymmetric"
+    },
+    {
+      "congestion": "medium",
+      "fanout": "3+",
+      "group_id": "g14",
+      "infeasibility_mechanism": "mandatory-terminal-residency-overflow",
+      "intended_feasibility": "infeasible",
+      "mesh": "3x3",
+      "payload": "unit",
+      "resource_capacity": "symmetric"
+    },
+    {
+      "congestion": "medium",
+      "fanout": "1",
+      "group_id": "g15",
+      "infeasibility_mechanism": "none",
+      "intended_feasibility": "feasible",
+      "mesh": "4x3",
+      "payload": "heterogeneous",
+      "resource_capacity": "asymmetric"
+    },
+    {
+      "congestion": "high",
+      "fanout": "2",
+      "group_id": "g16",
+      "infeasibility_mechanism": "mandatory-terminal-residency-overflow",
+      "intended_feasibility": "infeasible",
+      "mesh": "2x2",
+      "payload": "unit",
+      "resource_capacity": "symmetric"
+    },
+    {
+      "congestion": "high",
+      "fanout": "3+",
+      "group_id": "g17",
+      "infeasibility_mechanism": "none",
+      "intended_feasibility": "feasible",
+      "mesh": "3x2",
+      "payload": "bimodal",
+      "resource_capacity": "asymmetric"
+    },
+    {
+      "congestion": "high",
+      "fanout": "1",
+      "group_id": "g18",
+      "infeasibility_mechanism": "none",
+      "intended_feasibility": "feasible",
+      "mesh": "3x3",
+      "payload": "unit",
+      "resource_capacity": "symmetric"
+    },
+    {
+      "congestion": "high",
+      "fanout": "2",
+      "group_id": "g19",
+      "infeasibility_mechanism": "payload-exceeds-batch-capacity",
+      "intended_feasibility": "infeasible",
+      "mesh": "4x3",
+      "payload": "bimodal",
+      "resource_capacity": "asymmetric"
+    },
+    {
+      "congestion": "high",
+      "fanout": "3+",
+      "group_id": "g20",
+      "infeasibility_mechanism": "none",
+      "intended_feasibility": "feasible",
+      "mesh": "2x2",
+      "payload": "heterogeneous",
+      "resource_capacity": "symmetric"
+    },
+    {
+      "congestion": "high",
+      "fanout": "1",
+      "group_id": "g21",
+      "infeasibility_mechanism": "payload-exceeds-batch-capacity",
+      "intended_feasibility": "infeasible",
+      "mesh": "3x2",
+      "payload": "bimodal",
+      "resource_capacity": "asymmetric"
+    },
+    {
+      "congestion": "high",
+      "fanout": "2",
+      "group_id": "g22",
+      "infeasibility_mechanism": "none",
+      "intended_feasibility": "feasible",
+      "mesh": "3x3",
+      "payload": "heterogeneous",
+      "resource_capacity": "symmetric"
+    },
+    {
+      "congestion": "high",
+      "fanout": "3+",
+      "group_id": "g23",
+      "infeasibility_mechanism": "mandatory-terminal-residency-overflow",
+      "intended_feasibility": "infeasible",
+      "mesh": "4x3",
+      "payload": "unit",
+      "resource_capacity": "asymmetric"
+    }
+  ],
+  "output_contract": {
+    "canonical_encoding": "sorted-key compact ASCII JSON with a single trailing LF",
+    "case_filename": "cases/{case_id}.{canonical_case_record_sha256}.json",
+    "case_records_exclude": [
+      "solver outcome",
+      "scheduler outcome",
+      "elapsed time",
+      "hostname",
+      "absolute path",
+      "process ID"
+    ],
+    "cohort_content_digest": "SHA256 of the canonical case-ID-to-digest and group-ID-to-digest maps",
+    "manifest_filename": "manifest.{canonical_manifest_record_sha256}.json"
+  },
+  "protected_preregistration": {
+    "path": "docs/paper/a12-e1-preregistration-v1.json",
+    "sha256": "67bb022487be0bf673d74abe7e75a42213d59889e0206d1f4587c9c96da2ccbf"
+  },
+  "schema": "waferqeq.e1-blind-cohort-freeze",
+  "source_closure": [
+    {
+      "path": "src/waferqeq_compiler/e1_blind_cohort.py",
+      "sha256": "fc274b4c31fb4444811e80b0d628a6ef8a885488fcfbf1c1686be0970f607fee"
+    },
+    {
+      "path": "src/waferqeq_compiler/ir.py",
+      "sha256": "6aea6cc120137d1ef5442360501c1c4dc53850d9a2a20c5b36491b5b50e3b4b9"
+    },
+    {
+      "path": "src/waferqeq_compiler/search_audit.py",
+      "sha256": "13f467b056620a2c0054e484db92a62cdcb7f8eb4e8e4c39044cdef7402a2dfa"
+    }
+  ],
+  "split": {
+    "algorithm": "Fisher-Yates over lexicographically ordered g00..g23 using the domain-separated split hash stream",
+    "assignment": "first eight permuted whole groups are validation; remaining sixteen are final blind",
+    "balance_policy": "Do not rerandomize for realized stratum balance; report the realized split.",
+    "group_integrity": "Every group remains intact. This synthetic E1 cohort has no trajectory frames; any future chemistry-derived extension requires a numbered amendment and whole-system/trajectory groups."
+  },
+  "status": "freeze-candidate-uncommitted-and-not-externally-timestamped",
+  "version": 1
+}

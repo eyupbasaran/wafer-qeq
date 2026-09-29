@@ -1,0 +1,114 @@
+{
+  "schema": "qeq-r1-1000-input-provenance-v1",
+  "utc": "2026-09-10T11:26:47.207838+00:00",
+  "sample": "R1_1000",
+  "source_timestep": 1000,
+  "source_time_ps": 0.5,
+  "source_seed": 4928459,
+  "replay_timestep": 0,
+  "geometry": {
+    "atom_count": 3000,
+    "source_timestep": 1000,
+    "source_time_ps": 0.5,
+    "bounds": [
+      [
+        0.0,
+        31.0430456
+      ],
+      [
+        0.0,
+        31.0430456
+      ],
+      [
+        0.0,
+        31.0430456
+      ]
+    ],
+    "header_and_masses": "Original text retained, derived line endings normalized to LF",
+    "header_sha256": "cd025b53da4c63b6cd8f89253d7c4d2ef70aeb415c5e2e406975d59dd6519b49",
+    "coordinate_convention": "x - floor((x-lo)/L)*L, endpoint correction into [lo,hi)",
+    "image_flags": [
+      0,
+      0,
+      0
+    ],
+    "shifted_atoms": 4,
+    "shifted_coordinates": 4,
+    "maximum_absolute_image_shift": 1,
+    "periodic_equivalence_max_absolute_error": 0.0,
+    "periodic_equivalence_tolerance": 2e-12,
+    "serialization_roundtrip_max_absolute_error": 0.0,
+    "initial_data_charge_source": "Native MD charges at step1000, not fresh-fix QEq results",
+    "initial_data_charge_sum": -4.884981308350689e-14,
+    "velocities_in_data_file": false,
+    "dynamic_restart_claim": false
+  },
+  "source_pins": {
+    "accepted_audit_sha256": "afd22c70b8a6eb2763cb8eb1ebec9b5f53fbc67be4016cc8a401b38df2c9f508",
+    "state_dump_sha256": "7c32bd4f090331bb281486832eedf075a0755d9acb214ffe08f17e7db2897699",
+    "source_state_helper_sha256": "5266121918ab704097c930042f6ee538c626e914c5dd55853dba731562f0ad89",
+    "original_inputs_sha256": {
+      "in.water.qeq": "65f498f8c5f0490bd8f71c221c4a133460da93329f454afef5606ce92673fc87",
+      "data.water": "6838a18d795410012ddc4810c4efdf615154de9eff75d807ed481f4a697f7f3f",
+      "qeq_ff.water": "526dea2d55d748caed94734139dda66064e194f74f46eee9b0f511eead38b7d1",
+      "LICENSE": "be38e38d9482c2beae35408e413045b4363e0e067b0d9f31549047948637a7ed"
+    },
+    "builder_sha256": "171f2b4f8707c0440306b1c4d06b56bd61288c1150615482966583cdf7785e2a",
+    "plan_sha256": "77a6a6cadad27ca88a086d9ba86f4d900422c05396d2fd38a4479cf2663ba9f5"
+  },
+  "source_paths": {
+    "accepted_audit": "continuation_research_20260910/heldout_r1_1000_v1/review/actual-source-v1/result.json",
+    "state_dump": "continuation_research_20260910/heldout_r1_1000_v1/retrieved/run/state.dump",
+    "helper": "continuation_research_20260910/heldout_r1_1000_v1/review/source_state.py"
+  },
+  "prepared_identities": {
+    "original.in.water.qeq": {
+      "size": 687,
+      "sha256": "65f498f8c5f0490bd8f71c221c4a133460da93329f454afef5606ce92673fc87"
+    },
+    "original.data.water": {
+      "size": 316016,
+      "sha256": "6838a18d795410012ddc4810c4efdf615154de9eff75d807ed481f4a697f7f3f"
+    },
+    "qeq_ff.water": {
+      "size": 6737,
+      "sha256": "526dea2d55d748caed94734139dda66064e194f74f46eee9b0f511eead38b7d1"
+    },
+    "LICENSE": {
+      "size": 17712,
+      "sha256": "be38e38d9482c2beae35408e413045b4363e0e067b0d9f31549047948637a7ed"
+    },
+    "data.water": {
+      "size": 269086,
+      "sha256": "341e2bc5556d1e6bf994cfa6ce67250fec466b635c268b8885cd0c44fe15861b"
+    },
+    "stock.in": {
+      "size": 812,
+      "sha256": "44cb46908f79a1f918dc1a8dff393edff24ffc13bdcb820b940a6526e7b84a33"
+    },
+    "exporter.in": {
+      "size": 819,
+      "sha256": "b071ccc1af5b8abe849527abbfce94ffcb2935a736b3f740d605f4a4c275d24d"
+    }
+  },
+  "shared_input_changes": [
+    "Derived LF line endings; original bytes retained",
+    "Replace run20 by sorted17-digit six-field capture and run0 only",
+    "Replace data geometry/charges with canonical periodic step1000 state; image flags zero"
+  ],
+  "retained_settings": [
+    "Original velocity-create seed4928459",
+    "Original NVT/timestep/forcefield/QEq tolerance and400cap"
+  ],
+  "arm_difference": "Pinned executable and qeq/reaxff versus qeq/reaxff/export fix style only",
+  "fresh_fix_history": {
+    "new_process_and_new_fix_required": true,
+    "expected_s0_t0": "all zero, to be checked in actual exporter evidence",
+    "native_md_auxiliary_history_transferred": false
+  },
+  "limitations": [
+    "Cold fixed-geometry qualification, no MD integration",
+    "Original MD velocities are not replayed; retained velocity-create command regenerates velocities",
+    "No fresh QEq result, operator, SPD, chemical accuracy, or candidate convergence is established"
+  ]
+}

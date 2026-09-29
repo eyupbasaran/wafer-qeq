@@ -1,0 +1,37 @@
+test_actual_prospective_bindings_without_solve (__main__.Tests.test_actual_prospective_bindings_without_solve) ... ok
+test_beta_and_restart_paths (__main__.Tests.test_beta_and_restart_paths) ... FAIL
+test_exact_checkpoint_and_other_functions_preserved (__main__.Tests.test_exact_checkpoint_and_other_functions_preserved) ... ok
+test_no_inner_euclidean_projection_or_duplicate_curvature (__main__.Tests.test_no_inner_euclidean_projection_or_duplicate_curvature) ... ok
+test_separate_rounding_and_pre_recenter_rho (__main__.Tests.test_separate_rounding_and_pre_recenter_rho) ... ok
+test_tiny_cap_retained_and_ledger (__main__.Tests.test_tiny_cap_retained_and_ledger) ... FAIL
+test_tiny_exact_return_including_zero_post_update_rho (__main__.Tests.test_tiny_exact_return_including_zero_post_update_rho) ... ok
+test_zero_rhs_keeps_checkpoint_path (__main__.Tests.test_zero_rhs_keeps_checkpoint_path) ... ok
+
+======================================================================
+FAIL: test_beta_and_restart_paths (__main__.Tests.test_beta_and_restart_paths)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\constraint_residual_update_host_v1\test_control.py", line 73, in test_beta_and_restart_paths
+    self.assertEqual(state['steps'][0]['transition'],'BETA');ledger(state)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'RETURN_ONLINE_CANDIDATE' != 'BETA'
+- RETURN_ONLINE_CANDIDATE
++ BETA
+
+
+======================================================================
+FAIL: test_tiny_cap_retained_and_ledger (__main__.Tests.test_tiny_cap_retained_and_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\constraint_residual_update_host_v1\test_control.py", line 66, in test_tiny_cap_retained_and_ledger
+    self.assertEqual(stop['status'],'ITERATION_CAP');ledger(state)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'ONLINE_CANDIDATE_RETURNED' != 'ITERATION_CAP'
+- ONLINE_CANDIDATE_RETURNED
++ ITERATION_CAP
+
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.095s
+
+FAILED (failures=2)

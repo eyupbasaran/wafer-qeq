@@ -1,0 +1,131 @@
+{
+  "schema": "waferqeq.a2-objective-transduction-protocol",
+  "schema_version": 1,
+  "protocol_id": "waferqeq-a2-objective-transduction-v1",
+  "document_status": "freeze-candidate-not-activated",
+  "date_utc": "2026-07-26",
+  "purpose": "Decide on an untouched validation-audit partition whether the frozen abstract occupied-epoch direction is sufficiently faithful to complete generic-CSL Fabric Simulator cycles to permit any held-out A2 execution.",
+  "activation_contract": {
+    "active_status": "externally-reviewed-and-activated",
+    "current_status": "freeze-candidate-not-activated",
+    "immutable_repository_sha256": null,
+    "external_timestamp_receipt_sha256": null,
+    "independent_review_receipt_sha256": null,
+    "premature_activity_rule": "No Fabric Simulator execution under this protocol and no held-out A2 cohort access is permitted before every blocker is resolved, the exact bytes are externally reviewed, and the protocol is activated."
+  },
+  "cohort_contract": {
+    "sampling_unit": "whole parent workload group",
+    "families": [
+      "chemistry-derived",
+      "adversarial"
+    ],
+    "minimum_independent_groups_per_family": 8,
+    "partition_rule": "The transduction-audit groups are disjoint from development, validation-control-selection, hyperparameter-tuning, and held-out groups at the whole parent-system or generator-group level.",
+    "partition_manifest_sha256": null,
+    "group_counts": null,
+    "freeze_rule": "The partition and every common input are content-addressed before the validation-selected primary control, A2 configuration, backend image, or cycle analysis sees an audit-group outcome.",
+    "retention_rule": "Every eligible group and case remains in the ledger; a compile, audit, launch, status, readback, verification, or repeatability failure is retained and fails the affected gate without imputation."
+  },
+  "backend_contract": {
+    "generic_engine_rule": "Both arms use byte-identical generic layout and PE sources, compiler options, compiled image, imported libraries, placement rectangle, resource assignments, interpreter code, and runtime entrypoint. Only independently verified descriptor/program and arena inputs may differ.",
+    "backend_source_closure_sha256": null,
+    "compiled_image_audit_sha256": null,
+    "compiler_environment_manifest_sha256": null,
+    "launch_authorization_source_sha256": null,
+    "required_fixtures": [
+      "causal-line",
+      "branch",
+      "congestion"
+    ],
+    "precondition": "Every required fixture has already passed trusted compile-tree audit, exact descriptor readback, poison-based causal replay, exact output/status/trace readback, and all registered mutation kills.",
+    "forbidden": [
+      "one hand-written algorithm or binary per arm",
+      "arm-specific compiler flags or resource reservations",
+      "host replay substituted for Fabric Simulator execution",
+      "serialized compiler claims substituted for a fresh trusted compile audit",
+      "warm state crossing arm, case, or repeat boundaries"
+    ]
+  },
+  "comparison_contract": {
+    "numerator_method_id": "a2-full-tps",
+    "comparator_rule": "Use the one globally coherent primary control selected only on the disjoint validation-control-selection partition under the frozen A2 rule, then externally freeze its method and configuration digests before the transduction-audit partition is opened.",
+    "primary_control_freeze_receipt_sha256": null,
+    "a2_configuration_sha256": null,
+    "method_registry_sha256": null,
+    "input_rule": "For each audit case, both schedules independently verify under the same workload and abstract profile and both lower through the same generic backend. Missing or invalid schedules are failures, not filtered observations.",
+    "secondary_comparisons": "Replay every other frozen applicable control and all eight factorial cells for diagnosis, but they do not replace or rescue the registered primary comparison."
+  },
+  "cycle_measurement_contract": {
+    "measurement_source_sha256": null,
+    "primary_endpoint": "Unsigned integer device cycles from generic-interpreter entry after resident inputs and descriptors are present through the final all-PE stage barrier and terminal status transition.",
+    "excluded_from_primary_but_reported": [
+      "CSL compilation",
+      "host preprocessing",
+      "H2D descriptor and arena upload",
+      "D2H output, status, and trace readback",
+      "host verification and evidence serialization"
+    ],
+    "repeat_count": 3,
+    "repeatability_rule": "All three cold-reset repetitions for one arm/case must have byte-identical output, status, event trace, and primary cycle count. Any difference is an infrastructure failure and no median or best run is selected.",
+    "counter_rule": "Use the same compiler-qualified 48-bit timestamp reconstruction and wrap rule for both arms; raw timestamp words and reconstructed unsigned cycle counts are retained.",
+    "execution_order": "Within each whole group, hash the length-prefixed ASCII protocol_id, group_id, case_id, repeat_id, and method_id fields with SHA256 and execute ascending digest order; method_id breaks an exact digest tie.",
+    "isolation_rule": "Use the simulator lock with no concurrent Fabric Simulator process, fixed SDK/image/environment hashes, cold reset between repetitions, and no network or compile fallback."
+  },
+  "analysis_contract": {
+    "case_direction": "Compare sign(epochs_A2 - epochs_control) with sign(cycles_A2 - cycles_control), where sign is exactly -1, 0, or +1 on integers. A case is concordant only when the signs are identical; abstract ties are not removed.",
+    "group_concordance": "Arithmetic mean of the zero-or-one case concordance indicators within the whole parent group.",
+    "family_concordance": "Arithmetic mean of group concordances within one family; every whole group has equal weight.",
+    "cycle_case_log_ratio": "Decimal.ln(Decimal(cycles_A2) / Decimal(cycles_control)); both cycle counts must be positive integers.",
+    "cycle_group_endpoint": "Arithmetic mean of case cycle log ratios within the whole parent group.",
+    "cycle_family_endpoint": "Arithmetic mean of whole-group endpoints within one family; report Decimal.exp of this value as the family geometric-mean cycle ratio.",
+    "numeric_rule": "Use decimal.Decimal with precision 50 and ROUND_HALF_EVEN, canonical family/group/case ASCII order, no binary float in canonical estimators, and exact Decimal threshold comparison.",
+    "bootstrap": {
+      "replicates": 100000,
+      "seed": 20260817,
+      "domain_prefix": "WaferQEq-A2-objective-transduction-bootstrap-v1",
+      "resampling_unit": "whole parent group with replacement independently within each family",
+      "sampler": "Use the A2 SHA256 rejection sampler with comparison, family, replicate, draw, and retry domains.",
+      "lower_order_index_zero_based": 2499,
+      "upper_order_index_zero_based": 97499
+    },
+    "analysis_source_sha256": null,
+    "missing_policy": "Any missing required verified schedule, compiler audit, simulator completion, exact repeat, positive cycle count, output, status, or trace fails transduction; no case, ratio, cycle, or penalty is imputed."
+  },
+  "advance_and_kill_gates": {
+    "fixture_precondition": "Every backend precondition fixture passes before an audit-group execution.",
+    "coverage": "At least eight independent whole groups exist in each family and every eligible registered case has both exact three-repeat arm records.",
+    "direction_point_min_each_family": "0.80",
+    "direction_bootstrap_lower_95_min_each_family": "0.60",
+    "cycle_geometric_mean_ratio_strictly_less_than_each_family": "1",
+    "all_must_pass": true,
+    "advance_rule": "Only after every gate passes may the exact A2 activation closure authorize a still-untouched held-out cohort.",
+    "kill_rule": "If any gate fails, do not open or execute held-out A2. Either narrow the paper to abstract CMPS or prospectively define a device-aware objective using development and already-spent validation data, then test it on a newly generated untouched transduction-audit partition."
+  },
+  "evidence_contract": {
+    "required_records": [
+      "protocol and activation closure",
+      "whole-group partition manifest",
+      "primary-control freeze receipt",
+      "method, source, dependency, compiler, image, and host closures",
+      "fresh trusted compile-tree audit",
+      "every logical schedule and verifier report",
+      "every lowered program, arena, and launch authorization",
+      "all raw and reconstructed timestamps",
+      "all outputs, statuses, traces, repeats, failures, and simulator logs",
+      "canonical case, group, family, bootstrap, and gate records"
+    ],
+    "regeneration_rule": "All transduction tables and decisions regenerate from canonical evidence with byte-identical row identities and no directory-glob omission."
+  },
+  "claim_boundary": "A pass establishes only that, on the registered validation-audit distribution and generic Fabric Simulator engine, the frozen abstract epoch direction is sufficiently cycle-faithful to justify opening held-out A2. It is not a held-out A2 win, end-to-end QEq speedup, physical WSE-3 result, or general surrogate theorem.",
+  "activation_blockers": [
+    "immutable baseline and external timestamp",
+    "independent review of these exact protocol bytes",
+    "disjoint validation partition manifest and exact group counts",
+    "frozen primary-control and A2 configuration receipts",
+    "content-addressed method registry",
+    "generic backend source and trusted compiled-image audit",
+    "compiler and simulator environment manifest",
+    "measurement and launch-authorization source closure",
+    "canonical transduction analysis source closure"
+  ]
+}

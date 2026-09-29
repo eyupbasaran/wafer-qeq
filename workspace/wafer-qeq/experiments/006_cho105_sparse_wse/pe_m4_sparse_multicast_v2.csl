@@ -1,0 +1,1021 @@
+param memcpy_params;
+param reduce_params;
+param px: i16;
+param py: i16;
+param width: i16;
+param height: i16;
+param N: i16;
+param MAX_DEGREE: i16;
+
+param c_recv_west: color;
+param c_send_east: color;
+param c_recv_east: color;
+param c_send_west: color;
+param c_recv_south: color;
+param c_send_north: color;
+param c_recv_north: color;
+param c_send_south: color;
+
+param SEND_TASK: local_task_id;
+param RECV_TASK: local_task_id;
+param STAGE_TASK: local_task_id;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+const timestamp = @import_module("<time>");
+
+const rank: i16 = py * width + px;
+const PHASE_IDLE: i16 = 0;
+const PHASE_SYNC: i16 = 1;
+const PHASE_ROW: i16 = 2;
+const PHASE_COLUMN: i16 = 3;
+const PHASE_DONE: i16 = 5;
+const PHASE_PRECHECK_DONE: u32 = 1;
+const ARM_PACKED_EXACT: i16 = 0;
+const ARM_PACKED_SPARSE: i16 = 1;
+const TAG_PACKED_EXACT: u32 = 0x50455831;
+const TAG_PACKED_SPARSE: u32 = 0x50535031;
+const COMPLETION_OK: u32 = 1;
+const COMPLETION_INVALID: u32 = 2;
+const ERROR_BAD_INPUT: u32 = 1;
+const ERROR_BAD_TAG: u32 = 2;
+const ERROR_BAD_MASK: u32 = 4;
+const ERROR_NOT_IDLE: u32 = 8;
+const ERROR_ZERO_LENGTH: u32 = 16;
+const ERROR_OVERFLOW: u32 = 32;
+const ERROR_TASK_PATH: u32 = 64;
+const LOW_OWNER_MASK: u32 = (@as(u32, 1) << @as(u16, width)) - 1;
+
+// Immutable scientific input.
+var diag = @zeros([1]f32);
+var row_length = @zeros([1]u32);
+var columns = @zeros([MAX_DEGREE]u32);
+var values = @zeros([MAX_DEGREE]f32);
+var local_pair = @zeros([2]f32);
+
+// The host uploads one of two complete schedules.  P and S execute the same
+// state machine; only these data differ.
+var schedule_tag = @zeros([1]u32);
+var sparse_x_min_row = @zeros([width]u32);
+var sparse_x_max_row = @zeros([width]u32);
+var sparse_send_south_masks = @zeros([height - 1]u32);
+var sparse_recv_from_north_masks = @zeros([height - 1]u32);
+var sparse_send_north_masks = @zeros([height - 1]u32);
+var sparse_recv_from_south_masks = @zeros([height - 1]u32);
+
+var exchange_vector = @zeros([2 * N]f32);
+var ap_local = @zeros([2]f32);
+// Raw-bit scratch makes the store-only vertical payload contract explicit.
+var packed_send = @zeros([2 * width]u32);
+var packed_recv = @zeros([2 * width]u32);
+
+// precheck_status and status:
+// completion, rank, arm, phase, row_length, horizontal stages,
+// vertical stages, error bits.
+var precheck_status = @zeros([8]u32);
+var status = @zeros([8]u32);
+
+// path_audit:
+// 0 arm; 1/2 completed horizontal/vertical stages;
+// 3/4 horizontal pair sends/receives;
+// 5/6 nonempty vertical send/receive batches;
+// 7/8 owners in vertical send/receive batches;
+// 9/10 total payload words sent/received;
+// 11 zero-length attempts; 12 invalid masks; 13 buffer overflows;
+// 14 unexpected task paths; 15 completed local SpMV rows.
+var path_audit = @zeros([16]u32);
+
+var tsc_start = @zeros([timestamp.tsc_size_words]u16);
+var tsc_exchange_end = @zeros([timestamp.tsc_size_words]u16);
+var tsc_total_end = @zeros([timestamp.tsc_size_words]u16);
+var time_words = @zeros([2 * timestamp.tsc_size_words]u16);
+var exchange_time_words = @zeros([2 * timestamp.tsc_size_words]u16);
+var time_ref = @zeros([timestamp.tsc_size_words]u16);
+var sync_value = @zeros([1]f32);
+
+var diag_ptr: [*]f32 = &diag;
+var row_length_ptr: [*]u32 = &row_length;
+var columns_ptr: [*]u32 = &columns;
+var values_ptr: [*]f32 = &values;
+var local_pair_ptr: [*]f32 = &local_pair;
+var schedule_tag_ptr: [*]u32 = &schedule_tag;
+var sparse_x_min_row_ptr: [*]u32 = &sparse_x_min_row;
+var sparse_x_max_row_ptr: [*]u32 = &sparse_x_max_row;
+var sparse_send_south_masks_ptr: [*]u32 = &sparse_send_south_masks;
+var sparse_recv_from_north_masks_ptr: [*]u32 = &sparse_recv_from_north_masks;
+var sparse_send_north_masks_ptr: [*]u32 = &sparse_send_north_masks;
+var sparse_recv_from_south_masks_ptr: [*]u32 = &sparse_recv_from_south_masks;
+var exchange_vector_ptr: [*]f32 = &exchange_vector;
+var ap_local_ptr: [*]f32 = &ap_local;
+var precheck_status_ptr: [*]u32 = &precheck_status;
+var status_ptr: [*]u32 = &status;
+var path_audit_ptr: [*]u32 = &path_audit;
+var time_words_ptr: [*]u16 = &time_words;
+var exchange_time_words_ptr: [*]u16 = &exchange_time_words;
+var time_ref_ptr: [*]u16 = &time_ref;
+
+var phase: i16 = PHASE_IDLE;
+var arm: i16 = ARM_PACKED_EXACT;
+var stage: i16 = 0;
+var send_state: i16 = 0;
+var recv_state: i16 = 0;
+var streams_done: i16 = 0;
+var receive_pending: bool = false;
+var pending_mask: u32 = 0;
+var pending_owner_row: i16 = 0;
+var pending_count: i16 = 0;
+var timing_enabled: bool = false;
+
+const iq_recv_west = @get_input_queue(3);
+const iq_recv_east = @get_input_queue(4);
+const iq_recv_south = @get_input_queue(5);
+const iq_recv_north = @get_input_queue(6);
+const oq_send_east = @get_output_queue(3);
+const oq_send_west = @get_output_queue(4);
+const oq_send_north = @get_output_queue(5);
+const oq_send_south = @get_output_queue(6);
+const out_ut: ut_id = @get_ut_id(2);
+
+// DSR 1 and queue 2 belong to the synchronization allreduce.  Live send and
+// receive streams remain disjoint.
+const dest_dsr_send = @get_dsr(dsr_dest, 2);
+const src1_dsr_send = @get_dsr(dsr_src1, 2);
+const dest_dsr_recv = @get_dsr(dsr_dest, 3);
+const src1_dsr_recv = @get_dsr(dsr_src1, 3);
+
+const dummy_vector = @zeros([2 * N]f32);
+var mem_send_pair = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{2} -> dummy_vector[i * N],
+});
+var mem_recv_pair = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{2} -> dummy_vector[i * N],
+});
+// Initial length one avoids relying on operand-length fallback.  Every valid
+// packed move explicitly installs a 2*k u16 length before issue.
+var mem_send_batch = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{1} -> packed_send[i],
+});
+var mem_recv_batch = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{1} -> packed_recv[i],
+});
+
+var fab_send_east_pair = @get_dsd(fabout_dsd, .{
+  .extent = 2, .output_queue = oq_send_east,
+});
+var fab_send_west_pair = @get_dsd(fabout_dsd, .{
+  .extent = 2, .output_queue = oq_send_west,
+});
+var fab_recv_west_pair = @get_dsd(fabin_dsd, .{
+  .extent = 2, .input_queue = iq_recv_west,
+});
+var fab_recv_east_pair = @get_dsd(fabin_dsd, .{
+  .extent = 2, .input_queue = iq_recv_east,
+});
+var fab_send_south_batch = @get_dsd(fabout_dsd, .{
+  .extent = 1, .output_queue = oq_send_south,
+});
+var fab_send_north_batch = @get_dsd(fabout_dsd, .{
+  .extent = 1, .output_queue = oq_send_north,
+});
+var fab_recv_north_batch = @get_dsd(fabin_dsd, .{
+  .extent = 1, .input_queue = iq_recv_north,
+});
+var fab_recv_south_batch = @get_dsd(fabin_dsd, .{
+  .extent = 1, .input_queue = iq_recv_south,
+});
+
+fn is_finite_f32(value: f32) bool {
+  const bits: u32 = @bitcast(u32, value);
+  return (bits & 0x7F800000) != 0x7F800000;
+}
+
+fn expected_schedule_tag(selected_arm: i16) u32 {
+  if (selected_arm == ARM_PACKED_EXACT) {
+    return TAG_PACKED_EXACT;
+  }
+  if (selected_arm == ARM_PACKED_SPARSE) {
+    return TAG_PACKED_SPARSE;
+  }
+  return 0;
+}
+
+fn mask_count(mask: u32) i16 {
+  var count: i16 = 0;
+  var bit_index: i16 = 0;
+  while (bit_index < width) : (bit_index += 1) {
+    const bit: u32 = @as(u32, 1) << @as(u16, bit_index);
+    if ((mask & bit) != 0) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+fn validate_inputs(selected_arm: i16) u32 {
+  var errors: u32 = 0;
+  if ((selected_arm != ARM_PACKED_EXACT) and
+      (selected_arm != ARM_PACKED_SPARSE)) {
+    errors |= ERROR_BAD_INPUT;
+  } else if (schedule_tag[0] != expected_schedule_tag(selected_arm)) {
+    errors |= ERROR_BAD_TAG;
+  }
+  if ((!is_finite_f32(diag[0])) or (diag[0] <= 0.0) or
+      (!is_finite_f32(local_pair[0])) or
+      (!is_finite_f32(local_pair[1])) or
+      (row_length[0] > @as(u32, MAX_DEGREE))) {
+    errors |= ERROR_BAD_INPUT;
+  }
+
+  var owner_column: i16 = 0;
+  while (owner_column < width) : (owner_column += 1) {
+    const owner_x: u32 = @as(u32, owner_column);
+    if ((sparse_x_min_row[owner_column] > owner_x) or
+        (sparse_x_max_row[owner_column] < owner_x) or
+        (sparse_x_max_row[owner_column] >= @as(u32, width))) {
+      errors |= ERROR_BAD_INPUT;
+    }
+  }
+
+  var local_stage: i16 = 0;
+  while (local_stage < height - 1) : (local_stage += 1) {
+    const south_send: u32 = sparse_send_south_masks[local_stage];
+    const north_recv: u32 = sparse_recv_from_north_masks[local_stage];
+    const north_send: u32 = sparse_send_north_masks[local_stage];
+    const south_recv: u32 = sparse_recv_from_south_masks[local_stage];
+    if (((south_send & ~LOW_OWNER_MASK) != 0) or
+        ((north_recv & ~LOW_OWNER_MASK) != 0) or
+        ((north_send & ~LOW_OWNER_MASK) != 0) or
+        ((south_recv & ~LOW_OWNER_MASK) != 0)) {
+      errors |= ERROR_BAD_MASK;
+    }
+    if (((py >= height - 1) or (local_stage > py)) and
+        (south_send != 0)) {
+      errors |= ERROR_BAD_MASK;
+    }
+    if ((py <= local_stage) and (north_recv != 0)) {
+      errors |= ERROR_BAD_MASK;
+    }
+    if (((py <= 0) or (py + local_stage >= height)) and
+        (north_send != 0)) {
+      errors |= ERROR_BAD_MASK;
+    }
+    if ((py + local_stage + 1 >= height) and (south_recv != 0)) {
+      errors |= ERROR_BAD_MASK;
+    }
+  }
+
+  if (row_length[0] <= @as(u32, MAX_DEGREE)) {
+    const local_length: i16 = @as(i16, row_length[0]);
+    var slot: i16 = 0;
+    while (slot < local_length) : (slot += 1) {
+      if ((columns[slot] >= @as(u32, N)) or
+          (!is_finite_f32(values[slot]))) {
+        errors |= ERROR_BAD_INPUT;
+      }
+    }
+  }
+  return errors;
+}
+
+fn zero_vector_and_outputs() void {
+  for (@range(i16, 2 * N)) |i| {
+    exchange_vector[i] = 0.0;
+  }
+  for (@range(i16, 2)) |i| {
+    ap_local[i] = 0.0;
+  }
+  for (@range(i16, 8)) |i| {
+    status[i] = 0;
+  }
+  for (@range(i16, 16)) |i| {
+    path_audit[i] = 0;
+  }
+  for (@range(i16, 2 * width)) |i| {
+    packed_send[i] = 0;
+    packed_recv[i] = 0;
+  }
+  for (@range(i16, 6)) |i| {
+    time_words[i] = 0;
+    exchange_time_words[i] = 0;
+  }
+  exchange_vector[rank] = local_pair[0];
+  exchange_vector[N + rank] = local_pair[1];
+  stage = 0;
+  send_state = 0;
+  recv_state = 0;
+  streams_done = 0;
+  receive_pending = false;
+  pending_mask = 0;
+  pending_owner_row = 0;
+  pending_count = 0;
+}
+
+fn write_precheck(selected_arm: i16, errors: u32) void {
+  precheck_status[0] = if (errors == 0)
+      COMPLETION_OK else COMPLETION_INVALID;
+  precheck_status[1] = @as(u32, rank);
+  precheck_status[2] = @as(u32, selected_arm);
+  precheck_status[3] = PHASE_PRECHECK_DONE;
+  precheck_status[4] = row_length[0];
+  precheck_status[5] = @as(u32, width - 1);
+  precheck_status[6] = @as(u32, height - 1);
+  precheck_status[7] = errors;
+}
+
+fn write_failed_status(selected_arm: i16, errors: u32) void {
+  status[0] = COMPLETION_INVALID;
+  status[1] = @as(u32, rank);
+  status[2] = @as(u32, selected_arm);
+  status[3] = @as(u32, PHASE_DONE);
+  status[4] = row_length[0];
+  status[5] = path_audit[1];
+  status[6] = path_audit[2];
+  status[7] = errors;
+}
+
+fn reset_and_validate(selected_arm: i16) void {
+  if (phase != PHASE_IDLE) {
+    write_precheck(selected_arm, ERROR_NOT_IDLE);
+    sys_mod.unblock_cmd_stream();
+    return;
+  }
+  timing_enabled = false;
+  arm = selected_arm;
+  zero_vector_and_outputs();
+  for (@range(i16, 8)) |i| {
+    precheck_status[i] = 0;
+  }
+  const errors: u32 = validate_inputs(selected_arm);
+  write_precheck(selected_arm, errors);
+  sys_mod.unblock_cmd_stream();
+}
+
+fn send_pair_east(owner: i16) void {
+  const base_ptr = @ptrcast([*]f32, &exchange_vector[owner]);
+  mem_send_pair = @set_dsd_base_addr(mem_send_pair, base_ptr);
+  path_audit[3] += 1;
+  path_audit[9] += 2;
+  @load_to_dsr(dest_dsr_send, fab_send_east_pair, .{
+    .async = true, .activate = SEND_TASK, .ut_id = out_ut,
+  });
+  @load_to_dsr(src1_dsr_send, mem_send_pair);
+  @mov32(dest_dsr_send, src1_dsr_send, .{ .async = true, .ut_id = out_ut });
+}
+
+fn send_pair_west(owner: i16) void {
+  const base_ptr = @ptrcast([*]f32, &exchange_vector[owner]);
+  mem_send_pair = @set_dsd_base_addr(mem_send_pair, base_ptr);
+  path_audit[3] += 1;
+  path_audit[9] += 2;
+  @load_to_dsr(dest_dsr_send, fab_send_west_pair, .{
+    .async = true, .activate = SEND_TASK, .ut_id = out_ut,
+  });
+  @load_to_dsr(src1_dsr_send, mem_send_pair);
+  @mov32(dest_dsr_send, src1_dsr_send, .{ .async = true, .ut_id = out_ut });
+}
+
+fn recv_pair_west(owner: i16) void {
+  const base_ptr = @ptrcast([*]f32, &exchange_vector[owner]);
+  mem_recv_pair = @set_dsd_base_addr(mem_recv_pair, base_ptr);
+  path_audit[4] += 1;
+  path_audit[10] += 2;
+  @load_to_dsr(dest_dsr_recv, mem_recv_pair);
+  @load_to_dsr(src1_dsr_recv, fab_recv_west_pair, .{
+    .async = true, .activate = RECV_TASK,
+  });
+  @mov32(dest_dsr_recv, src1_dsr_recv, .{ .async = true });
+}
+
+fn recv_pair_east(owner: i16) void {
+  const base_ptr = @ptrcast([*]f32, &exchange_vector[owner]);
+  mem_recv_pair = @set_dsd_base_addr(mem_recv_pair, base_ptr);
+  path_audit[4] += 1;
+  path_audit[10] += 2;
+  @load_to_dsr(dest_dsr_recv, mem_recv_pair);
+  @load_to_dsr(src1_dsr_recv, fab_recv_east_pair, .{
+    .async = true, .activate = RECV_TASK,
+  });
+  @mov32(dest_dsr_recv, src1_dsr_recv, .{ .async = true });
+}
+
+fn pack_vertical(mask: u32, owner_row: i16, count: i16) void {
+  var packed: i16 = 0;
+  var owner_column: i16 = 0;
+  while (owner_column < width) : (owner_column += 1) {
+    const bit: u32 = @as(u32, 1) << @as(u16, owner_column);
+    if ((mask & bit) != 0) {
+      const owner: i16 = owner_row * width + owner_column;
+      packed_send[packed] = @bitcast(u32, exchange_vector[owner]);
+      packed += 1;
+    }
+  }
+  packed = 0;
+  owner_column = 0;
+  while (owner_column < width) : (owner_column += 1) {
+    const bit: u32 = @as(u32, 1) << @as(u16, owner_column);
+    if ((mask & bit) != 0) {
+      const owner: i16 = owner_row * width + owner_column;
+      packed_send[count + packed] =
+          @bitcast(u32, exchange_vector[N + owner]);
+      packed += 1;
+    }
+  }
+}
+
+fn unpack_vertical(mask: u32, owner_row: i16, count: i16) void {
+  var packed: i16 = 0;
+  var owner_column: i16 = 0;
+  while (owner_column < width) : (owner_column += 1) {
+    const bit: u32 = @as(u32, 1) << @as(u16, owner_column);
+    if ((mask & bit) != 0) {
+      const owner: i16 = owner_row * width + owner_column;
+      exchange_vector[owner] = @bitcast(f32, packed_recv[packed]);
+      packed += 1;
+    }
+  }
+  packed = 0;
+  owner_column = 0;
+  while (owner_column < width) : (owner_column += 1) {
+    const bit: u32 = @as(u32, 1) << @as(u16, owner_column);
+    if ((mask & bit) != 0) {
+      const owner: i16 = owner_row * width + owner_column;
+      exchange_vector[N + owner] =
+          @bitcast(f32, packed_recv[count + packed]);
+      packed += 1;
+    }
+  }
+}
+
+fn valid_batch_count(mask: u32) i16 {
+  if ((mask & ~LOW_OWNER_MASK) != 0) {
+    path_audit[12] += 1;
+    return 0;
+  }
+  const count: i16 = mask_count(mask);
+  if (count <= 0) {
+    path_audit[11] += 1;
+    return 0;
+  }
+  if (count > width) {
+    path_audit[13] += 1;
+    return 0;
+  }
+  return count;
+}
+
+fn configure_send(count: i16) void {
+  const words: u16 = @as(u16, 2 * count);
+  const base_ptr = @ptrcast([*]u32, &packed_send[0]);
+  mem_send_batch = @set_dsd_base_addr(mem_send_batch, base_ptr);
+  mem_send_batch = @set_dsd_length(mem_send_batch, words);
+}
+
+fn configure_recv(count: i16) void {
+  const words: u16 = @as(u16, 2 * count);
+  const base_ptr = @ptrcast([*]u32, &packed_recv[0]);
+  mem_recv_batch = @set_dsd_base_addr(mem_recv_batch, base_ptr);
+  mem_recv_batch = @set_dsd_length(mem_recv_batch, words);
+}
+
+fn send_batch_south(owner_row: i16, mask: u32) void {
+  const count: i16 = valid_batch_count(mask);
+  if (count <= 0) {
+    @activate(SEND_TASK);
+    return;
+  }
+  pack_vertical(mask, owner_row, count);
+  configure_send(count);
+  const words: u16 = @as(u16, 2 * count);
+  fab_send_south_batch = @set_dsd_length(fab_send_south_batch, words);
+  path_audit[5] += 1;
+  path_audit[7] += @as(u32, count);
+  path_audit[9] += @as(u32, 2 * count);
+  @load_to_dsr(dest_dsr_send, fab_send_south_batch, .{
+    .async = true, .activate = SEND_TASK, .ut_id = out_ut,
+  });
+  @load_to_dsr(src1_dsr_send, mem_send_batch);
+  @mov32(dest_dsr_send, src1_dsr_send, .{ .async = true, .ut_id = out_ut });
+}
+
+fn send_batch_north(owner_row: i16, mask: u32) void {
+  const count: i16 = valid_batch_count(mask);
+  if (count <= 0) {
+    @activate(SEND_TASK);
+    return;
+  }
+  pack_vertical(mask, owner_row, count);
+  configure_send(count);
+  const words: u16 = @as(u16, 2 * count);
+  fab_send_north_batch = @set_dsd_length(fab_send_north_batch, words);
+  path_audit[5] += 1;
+  path_audit[7] += @as(u32, count);
+  path_audit[9] += @as(u32, 2 * count);
+  @load_to_dsr(dest_dsr_send, fab_send_north_batch, .{
+    .async = true, .activate = SEND_TASK, .ut_id = out_ut,
+  });
+  @load_to_dsr(src1_dsr_send, mem_send_batch);
+  @mov32(dest_dsr_send, src1_dsr_send, .{ .async = true, .ut_id = out_ut });
+}
+
+fn recv_batch_north(owner_row: i16, mask: u32) void {
+  const count: i16 = valid_batch_count(mask);
+  if (receive_pending) {
+    path_audit[14] += 1;
+    @activate(RECV_TASK);
+    return;
+  }
+  if (count <= 0) {
+    @activate(RECV_TASK);
+    return;
+  }
+  configure_recv(count);
+  const words: u16 = @as(u16, 2 * count);
+  fab_recv_north_batch = @set_dsd_length(fab_recv_north_batch, words);
+  receive_pending = true;
+  pending_mask = mask;
+  pending_owner_row = owner_row;
+  pending_count = count;
+  path_audit[6] += 1;
+  path_audit[8] += @as(u32, count);
+  path_audit[10] += @as(u32, 2 * count);
+  @load_to_dsr(dest_dsr_recv, mem_recv_batch);
+  @load_to_dsr(src1_dsr_recv, fab_recv_north_batch, .{
+    .async = true, .activate = RECV_TASK,
+  });
+  @mov32(dest_dsr_recv, src1_dsr_recv, .{ .async = true });
+}
+
+fn recv_batch_south(owner_row: i16, mask: u32) void {
+  const count: i16 = valid_batch_count(mask);
+  if (receive_pending) {
+    path_audit[14] += 1;
+    @activate(RECV_TASK);
+    return;
+  }
+  if (count <= 0) {
+    @activate(RECV_TASK);
+    return;
+  }
+  configure_recv(count);
+  const words: u16 = @as(u16, 2 * count);
+  fab_recv_south_batch = @set_dsd_length(fab_recv_south_batch, words);
+  receive_pending = true;
+  pending_mask = mask;
+  pending_owner_row = owner_row;
+  pending_count = count;
+  path_audit[6] += 1;
+  path_audit[8] += @as(u32, count);
+  path_audit[10] += @as(u32, 2 * count);
+  @load_to_dsr(dest_dsr_recv, mem_recv_batch);
+  @load_to_dsr(src1_dsr_recv, fab_recv_south_batch, .{
+    .async = true, .activate = RECV_TASK,
+  });
+  @mov32(dest_dsr_recv, src1_dsr_recv, .{ .async = true });
+}
+
+fn consume_pending_receive() void {
+  if (receive_pending) {
+    unpack_vertical(pending_mask, pending_owner_row, pending_count);
+    receive_pending = false;
+    pending_mask = 0;
+    pending_owner_row = 0;
+    pending_count = 0;
+  }
+}
+
+fn stream_finished() void {
+  streams_done += 1;
+  if (streams_done == 2) {
+    @activate(STAGE_TASK);
+  }
+}
+
+fn start_stage() void {
+  if (receive_pending) {
+    path_audit[14] += 1;
+    write_failed_status(arm, ERROR_TASK_PATH);
+    phase = PHASE_IDLE;
+    sys_mod.unblock_cmd_stream();
+    return;
+  }
+  send_state = 0;
+  recv_state = 0;
+  streams_done = 0;
+  @activate(SEND_TASK);
+  @activate(RECV_TASK);
+}
+
+fn fused_sparse_spmv() void {
+  const local_length: i16 = @as(i16, row_length[0]);
+  var ap_s: f32 = diag[0] * exchange_vector[rank];
+  var ap_t: f32 = diag[0] * exchange_vector[N + rank];
+  var slot: i16 = 0;
+  while (slot < local_length) : (slot += 1) {
+    const column: i16 = @as(i16, columns[slot]);
+    const value: f32 = values[slot];
+    ap_s += value * exchange_vector[column];
+    ap_t += value * exchange_vector[N + column];
+  }
+  ap_local[0] = ap_s;
+  ap_local[1] = ap_t;
+  path_audit[15] += 1;
+}
+
+fn write_timestamps() void {
+  exchange_time_words[0] = tsc_start[0];
+  exchange_time_words[1] = tsc_start[1];
+  exchange_time_words[2] = tsc_start[2];
+  exchange_time_words[3] = tsc_exchange_end[0];
+  exchange_time_words[4] = tsc_exchange_end[1];
+  exchange_time_words[5] = tsc_exchange_end[2];
+  time_words[0] = tsc_start[0];
+  time_words[1] = tsc_start[1];
+  time_words[2] = tsc_start[2];
+  time_words[3] = tsc_total_end[0];
+  time_words[4] = tsc_total_end[1];
+  time_words[5] = tsc_total_end[2];
+}
+
+fn path_error_bits() u32 {
+  var errors: u32 = 0;
+  if (path_audit[11] != 0) {
+    errors |= ERROR_ZERO_LENGTH;
+  }
+  if (path_audit[12] != 0) {
+    errors |= ERROR_BAD_MASK;
+  }
+  if (path_audit[13] != 0) {
+    errors |= ERROR_OVERFLOW;
+  }
+  if (path_audit[14] != 0) {
+    errors |= ERROR_TASK_PATH;
+  }
+  if ((path_audit[1] != @as(u32, width - 1)) or
+      (path_audit[2] != @as(u32, height - 1)) or
+      (path_audit[15] != 1)) {
+    errors |= ERROR_TASK_PATH;
+  }
+  return errors;
+}
+
+fn finish_exchange() void {
+  if (timing_enabled) {
+    timestamp.get_timestamp(&tsc_exchange_end);
+  }
+  fused_sparse_spmv();
+  if (timing_enabled) {
+    timestamp.get_timestamp(&tsc_total_end);
+    write_timestamps();
+  }
+  const errors: u32 = path_error_bits();
+  status[0] = if (errors == 0) COMPLETION_OK else COMPLETION_INVALID;
+  status[1] = @as(u32, rank);
+  status[2] = @as(u32, arm);
+  status[3] = @as(u32, PHASE_DONE);
+  status[4] = row_length[0];
+  status[5] = path_audit[1];
+  status[6] = path_audit[2];
+  status[7] = errors;
+  phase = PHASE_IDLE;
+  sys_mod.unblock_cmd_stream();
+}
+
+task exchange_send_task() void {
+  if (phase == PHASE_ROW) {
+    if (send_state == 0) {
+      send_state = 1;
+      if ((px < width - 1) and (stage <= px)) {
+        const owner_column: i16 = px - stage;
+        if (px < @as(i16, sparse_x_max_row[owner_column])) {
+          send_pair_east(py * width + owner_column);
+        } else {
+          @activate(SEND_TASK);
+        }
+      } else {
+        @activate(SEND_TASK);
+      }
+    } else if (send_state == 1) {
+      send_state = 2;
+      if ((px > 0) and (px + stage < width)) {
+        const owner_column: i16 = px + stage;
+        if (px > @as(i16, sparse_x_min_row[owner_column])) {
+          send_pair_west(py * width + owner_column);
+        } else {
+          @activate(SEND_TASK);
+        }
+      } else {
+        @activate(SEND_TASK);
+      }
+    } else {
+      stream_finished();
+    }
+  } else if (phase == PHASE_COLUMN) {
+    if (send_state == 0) {
+      send_state = 1;
+      const mask: u32 = sparse_send_south_masks[stage];
+      if (mask != 0) {
+        send_batch_south(py - stage, mask);
+      } else {
+        @activate(SEND_TASK);
+      }
+    } else if (send_state == 1) {
+      send_state = 2;
+      const mask: u32 = sparse_send_north_masks[stage];
+      if (mask != 0) {
+        send_batch_north(py + stage, mask);
+      } else {
+        @activate(SEND_TASK);
+      }
+    } else {
+      stream_finished();
+    }
+  } else {
+    path_audit[14] += 1;
+    stream_finished();
+  }
+}
+
+task exchange_recv_task() void {
+  consume_pending_receive();
+  if (phase == PHASE_ROW) {
+    if (recv_state == 0) {
+      recv_state = 1;
+      if (px > stage) {
+        const owner_column: i16 = px - stage - 1;
+        if (px <= @as(i16, sparse_x_max_row[owner_column])) {
+          recv_pair_west(py * width + owner_column);
+        } else {
+          @activate(RECV_TASK);
+        }
+      } else {
+        @activate(RECV_TASK);
+      }
+    } else if (recv_state == 1) {
+      recv_state = 2;
+      if (px + stage + 1 < width) {
+        const owner_column: i16 = px + stage + 1;
+        if (px >= @as(i16, sparse_x_min_row[owner_column])) {
+          recv_pair_east(py * width + owner_column);
+        } else {
+          @activate(RECV_TASK);
+        }
+      } else {
+        @activate(RECV_TASK);
+      }
+    } else {
+      stream_finished();
+    }
+  } else if (phase == PHASE_COLUMN) {
+    if (recv_state == 0) {
+      recv_state = 1;
+      const mask: u32 = sparse_recv_from_north_masks[stage];
+      if (mask != 0) {
+        recv_batch_north(py - stage - 1, mask);
+      } else {
+        @activate(RECV_TASK);
+      }
+    } else if (recv_state == 1) {
+      recv_state = 2;
+      const mask: u32 = sparse_recv_from_south_masks[stage];
+      if (mask != 0) {
+        recv_batch_south(py + stage + 1, mask);
+      } else {
+        @activate(RECV_TASK);
+      }
+    } else {
+      stream_finished();
+    }
+  } else {
+    path_audit[14] += 1;
+    stream_finished();
+  }
+}
+
+task exchange_stage_task() void {
+  if (phase == PHASE_ROW) {
+    path_audit[1] += 1;
+    stage += 1;
+    if (stage < width - 1) {
+      start_stage();
+    } else {
+      phase = PHASE_COLUMN;
+      stage = 0;
+      start_stage();
+    }
+  } else if (phase == PHASE_COLUMN) {
+    path_audit[2] += 1;
+    stage += 1;
+    if (stage < height - 1) {
+      start_stage();
+    } else {
+      finish_exchange();
+    }
+  } else {
+    path_audit[14] += 1;
+    write_failed_status(arm, ERROR_TASK_PATH);
+    phase = PHASE_IDLE;
+    sys_mod.unblock_cmd_stream();
+  }
+}
+
+fn advance_collective() void {
+  if (phase == PHASE_SYNC) {
+    phase = PHASE_IDLE;
+    sys_mod.unblock_cmd_stream();
+  } else {
+    path_audit[14] += 1;
+    write_failed_status(arm, ERROR_TASK_PATH);
+    phase = PHASE_IDLE;
+    sys_mod.unblock_cmd_stream();
+  }
+}
+
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+  .reduce_params = reduce_params,
+  .f_callback = advance_collective,
+  .queues = [1]u16{2},
+  .dest_dsr_ids = [1]u16{1},
+  .src0_dsr_ids = [1]u16{1},
+  .src1_dsr_ids = [1]u16{1},
+});
+
+fn enable_timer() void {
+  if (phase != PHASE_IDLE) {
+    write_failed_status(arm, ERROR_NOT_IDLE);
+    sys_mod.unblock_cmd_stream();
+    return;
+  }
+  timestamp.enable_tsc();
+  timing_enabled = true;
+  sys_mod.unblock_cmd_stream();
+}
+
+fn sync() void {
+  if (phase != PHASE_IDLE) {
+    write_failed_status(arm, ERROR_NOT_IDLE);
+    sys_mod.unblock_cmd_stream();
+    return;
+  }
+  sync_value[0] = 0.0;
+  phase = PHASE_SYNC;
+  reduce_mod.allreduce(1, &sync_value, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn reference_timestamps() void {
+  if ((phase != PHASE_IDLE) or (!timing_enabled)) {
+    path_audit[14] += 1;
+    write_failed_status(arm, ERROR_TASK_PATH);
+    sys_mod.unblock_cmd_stream();
+    return;
+  }
+  time_ref[0] = reduce_mod.tscRefBuffer[0];
+  time_ref[1] = reduce_mod.tscRefBuffer[1];
+  time_ref[2] = reduce_mod.tscRefBuffer[2];
+  sys_mod.unblock_cmd_stream();
+}
+
+fn start_run(selected_arm: i16) void {
+  if (phase != PHASE_IDLE) {
+    write_failed_status(selected_arm, ERROR_NOT_IDLE);
+    sys_mod.unblock_cmd_stream();
+    return;
+  }
+  arm = selected_arm;
+  zero_vector_and_outputs();
+  path_audit[0] = @as(u32, arm);
+  const errors: u32 = validate_inputs(selected_arm);
+  if (errors != 0) {
+    write_failed_status(selected_arm, errors);
+    sys_mod.unblock_cmd_stream();
+    return;
+  }
+  phase = PHASE_ROW;
+  if (timing_enabled) {
+    timestamp.get_timestamp(&tsc_start);
+  }
+  start_stage();
+}
+
+fn exchange_spmv_packed_exact() void {
+  start_run(ARM_PACKED_EXACT);
+}
+
+fn exchange_spmv_packed_sparse() void {
+  start_run(ARM_PACKED_SPARSE);
+}
+
+comptime {
+  @bind_local_task(exchange_send_task, SEND_TASK);
+  @bind_local_task(exchange_recv_task, RECV_TASK);
+  @bind_local_task(exchange_stage_task, STAGE_TASK);
+
+  @export_symbol(diag_ptr, "diag");
+  @export_symbol(row_length_ptr, "row_length");
+  @export_symbol(columns_ptr, "columns");
+  @export_symbol(values_ptr, "values");
+  @export_symbol(local_pair_ptr, "local_pair");
+  @export_symbol(schedule_tag_ptr, "schedule_tag");
+  @export_symbol(sparse_x_min_row_ptr, "sparse_x_min_row");
+  @export_symbol(sparse_x_max_row_ptr, "sparse_x_max_row");
+  @export_symbol(sparse_send_south_masks_ptr, "sparse_send_south_masks");
+  @export_symbol(
+      sparse_recv_from_north_masks_ptr, "sparse_recv_from_north_masks");
+  @export_symbol(sparse_send_north_masks_ptr, "sparse_send_north_masks");
+  @export_symbol(
+      sparse_recv_from_south_masks_ptr, "sparse_recv_from_south_masks");
+  @export_symbol(exchange_vector_ptr, "exchange_vector");
+  @export_symbol(ap_local_ptr, "ap_local");
+  @export_symbol(precheck_status_ptr, "precheck_status");
+  @export_symbol(status_ptr, "status");
+  @export_symbol(path_audit_ptr, "path_audit");
+  @export_symbol(time_words_ptr, "time_words");
+  @export_symbol(exchange_time_words_ptr, "exchange_time_words");
+  @export_symbol(time_ref_ptr, "time_ref");
+  @export_symbol(reset_and_validate);
+  @export_symbol(enable_timer);
+  @export_symbol(sync);
+  @export_symbol(reference_timestamps);
+  @export_symbol(exchange_spmv_packed_exact);
+  @export_symbol(exchange_spmv_packed_sparse);
+}
+
+// Byte-for-byte route topology from the accepted M3 allgather.
+comptime {
+  if (px == 0) {
+    @set_local_color_config(c_send_east, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{EAST} },
+    });
+  } else if (px == width - 1) {
+    @set_local_color_config(c_recv_west, .{
+      .routes = .{ .rx = .{WEST}, .tx = .{RAMP} },
+    });
+  } else {
+    @set_local_color_config(c_recv_west, .{
+      .routes = .{ .rx = .{WEST}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_east, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{EAST} },
+    });
+  }
+
+  if (px == 0) {
+    @set_local_color_config(c_recv_east, .{
+      .routes = .{ .rx = .{EAST}, .tx = .{RAMP} },
+    });
+  } else if (px == width - 1) {
+    @set_local_color_config(c_send_west, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{WEST} },
+    });
+  } else {
+    @set_local_color_config(c_recv_east, .{
+      .routes = .{ .rx = .{EAST}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_west, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{WEST} },
+    });
+  }
+
+  if (py == 0) {
+    @set_local_color_config(c_recv_south, .{
+      .routes = .{ .rx = .{SOUTH}, .tx = .{RAMP} },
+    });
+  } else if (py == height - 1) {
+    @set_local_color_config(c_send_north, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{NORTH} },
+    });
+  } else {
+    @set_local_color_config(c_recv_south, .{
+      .routes = .{ .rx = .{SOUTH}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_north, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{NORTH} },
+    });
+  }
+
+  if (py == 0) {
+    @set_local_color_config(c_send_south, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{SOUTH} },
+    });
+  } else if (py == height - 1) {
+    @set_local_color_config(c_recv_north, .{
+      .routes = .{ .rx = .{NORTH}, .tx = .{RAMP} },
+    });
+  } else {
+    @set_local_color_config(c_recv_north, .{
+      .routes = .{ .rx = .{NORTH}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_south, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{SOUTH} },
+    });
+  }
+
+  @initialize_queue(iq_recv_west, .{ .color = c_recv_west });
+  @initialize_queue(iq_recv_east, .{ .color = c_recv_east });
+  @initialize_queue(iq_recv_south, .{ .color = c_recv_south });
+  @initialize_queue(iq_recv_north, .{ .color = c_recv_north });
+  if (@is_arch("wse3")) {
+    @initialize_queue(oq_send_east, .{ .color = c_send_east });
+    @initialize_queue(oq_send_west, .{ .color = c_send_west });
+    @initialize_queue(oq_send_north, .{ .color = c_send_north });
+    @initialize_queue(oq_send_south, .{ .color = c_send_south });
+  }
+}

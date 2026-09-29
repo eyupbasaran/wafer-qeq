@@ -1,0 +1,79 @@
+# QEq / Cerebras research
+
+Private, evidence-backed research archive. **Updated through 29 September 2026.**
+This repository includes successes, negative results, failed compilations,
+source snapshots and the limitations attached to every scientific claim.
+
+## Start here / Buradan başlayın
+
+- [Current results and limitations](research/reading-guide/02_CURRENT_FINDINGS.md)
+- [Independent-review prompt (Turkish)](research/reading-guide/01_PRO_REVIEW_PROMPT_TR.md)
+- [Research history map](research/reading-guide/03_RESEARCH_MAP.md)
+- [Claim boundaries](research/reading-guide/04_CLAIM_BOUNDARIES.md)
+- [Experiments and primary evidence](EXPERIMENTS.md)
+- [Branch organization](BRANCHES.md)
+- [Complete evidence release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-snapshot-2026-09-29)
+- [Small research-reader ZIP](https://github.com/eyupbasaran/wafer-qeq/releases/download/research-snapshot-2026-09-29/QEq_Research_Reader_20260929.zip)
+
+**Pro model için:** Küçük araştırma-okuma ZIP'iyle başlayın. Bütün Markdown
+raporlarını ve seçili sonuç kayıtlarını içerir; büyük ham matris/iz/ELF
+dosyalarının yerine geçmez. Önce güncel bulguları, sonra tarihî raporları okuyun.
+Eski raporlardaki “henüz tam çözüm yok” gibi ifadeler kendi tarihlerine aittir.
+
+## What has actually been established?
+
+| Result | Supported scope |
+|---|---|
+| Frozen ABI27 dense-exchange water3000 cold QEq solve | One independently accepted complete **simulator** run; 52 updates, 5 true-residual checks, 57 H products |
+| Recorded common-root bracket | **26,029,679 cycles**; includes cold setup/solver work, excludes initial BOOT reduction and final broadcast tail; not host-to-return latency |
+| CHO105 selective accumulation | Replicated **5.8279%** cycle saving against the best preserved accurate control, for this small case only |
+| Strongest accurate full-size two-H control | SDK-derived parallel-Neumaier remains faster than custom dense/sparse controls |
+| Custom full-size speedup | **Not established**: no matched, accepted complete SDK control solve |
+| Publication-ready contribution or physical-WSE result | **Not established** |
+
+The research window ended at **2026-09-29 14:00 UTC / 17:00 Europe/Istanbul**.
+This archive update is not permission to restart science, launch a VM job,
+execute physical WSE or weaken any numerical/timing boundary.
+
+## Where is everything?
+
+There are two complementary storage layers in this same private repository:
+
+1. **Git-readable layer:** `workspace/` holds all unique Markdown content and
+   selected source/text/result records up to 256 KiB, plus license notices.
+   Exact duplicate paths are recorded in
+   [`evidence/2026-09-29/inventory/git_path_map/`](evidence/2026-09-29/inventory/git_path_map/).
+   Historical source files are evidence, not automatically the recommended
+   implementation. No experimental launcher is executed by this catalog.
+2. **Release evidence layer:** the complete lossless snapshot covers
+   **259,439 original paths / 43,142,205,800 original bytes**, excluding the
+   explicit technical/private-state entries. Its 18.57 GB ZIP is split into
+   individually verified assets below GitHub's per-asset limit. Every unique
+   selected raw file is included; duplicate bytes have a reversible path map.
+   A separate accepted-3000 evidence ZIP provides convenient focused access.
+
+The complete [source manifest and path maps](evidence/2026-09-29/inventory/)
+are sharded into manageable text files. Use `python tools/find_evidence.py
+<original-path-or-substring>` to locate a source file or its canonical copy.
+The [asset manifest](evidence/2026-09-29/RELEASE_ASSETS.json) records exact sizes
+and SHA-256 digests. Instructions: [Evidence retrieval](EVIDENCE.md).
+
+“Complete” means the preserved local `Cerebras 2` research workspace at the
+declared snapshot, **not** the entire VM disk, unrelated projects or a complete
+conversation database. Git internals, browser/credential state and reinstallable
+caches are excluded explicitly. Current WaferQEq Git history is separately
+preserved in a verified bundle and dated archive tags. No old branch is deleted
+and no history is force-pushed.
+
+## Reuse and safety
+
+- This repository remains private. Uploading here does not grant redistribution
+  rights for third-party SDKs or datasets; retain their included licenses.
+- `.github` files under `workspace/` are inert historical snapshots. This
+  catalog adds no automatic simulator/compiler/cloud workflow.
+- Historical SSH/AWS/shutdown scripts must not be run merely because they are
+  present. Provenance IDs and paths are not fresh operational instructions.
+- Secret-pattern screening has a documented bounded scope, not a guarantee
+  that arbitrary historical binary payloads contain no sensitive information.
+- Existing numerical acceptance, first/final-product replay and custody scopes
+  are preserved; a GitHub upload is not a new scientific validation.

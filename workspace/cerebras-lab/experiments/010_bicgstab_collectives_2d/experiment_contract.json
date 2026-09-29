@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "experiment_id": "010_bicgstab_collectives_2d",
+  "sdk_release": "2.10.0",
+  "architecture": "wse3",
+  "compute_grid": {"height": 4, "width": 6, "pe_count": 24},
+  "communication_grid": {"height": 4, "width": 7, "pe_count": 28},
+  "fabric_dimensions": {"height": 6, "width": 14},
+  "fabric_offsets": {"x": 4, "y": 1},
+  "backends": {
+    "sdk_allreduce": {
+      "api": "benchmarks/benchmark-libs/allreduce",
+      "rectangle_sum": "row reduce, column reduce, rectangle broadcast",
+      "queue_ids_on_compute_pes": [2]
+    },
+    "collectives_2d": {
+      "api": "compiler-provided <collectives_2d/params> and <collectives_2d/pe>",
+      "rectangle_sum": "mpi_x.reduce_fadds, mpi_y.reduce_fadds, mpi_y.broadcast, mpi_x.broadcast",
+      "queue_ids_on_compute_pes": [2, 3],
+      "queue_ids_on_helper_pes": [2, 3, 4, 5]
+    }
+  },
+  "common_resources": {
+    "memcpy_queues": [0, 1],
+    "stencil_queues_on_compute_pes": [4, 5, 6, 7],
+    "helper_column_contribution": 0,
+    "helper_column_spmv": false
+  },
+  "scope_probe": {
+    "compute_pe_contribution": "1 + x + 6*y",
+    "helper_pe_contribution": 0,
+    "expected_on_every_compute_pe": 300.0,
+    "timed": false
+  },
+  "timing": {
+    "primary_metric": "device_cycles",
+    "clock_mhz": 850,
+    "scope": "f_tic before initial residual through f_toc after convergence loop",
+    "untimed_collectives_before_tic": ["scope probe", "clock-reference sync"],
+    "timed_reductions_for_k_iterations": "1 + 5*k",
+    "timed_spmvs_for_k_iterations": "1 + 2*k",
+    "timed_vector_update_passes_for_k_iterations": "6*k"
+  },
+  "speed_attribution_gate": "same problem fingerprint, convergence status, iteration count, and derived work counts"
+}

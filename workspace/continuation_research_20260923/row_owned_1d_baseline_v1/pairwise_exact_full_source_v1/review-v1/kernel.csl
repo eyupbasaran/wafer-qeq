@@ -1,0 +1,1034 @@
+// ABI5 source preview: naive Hp, pairwise Hq, online1e-6; at most 200 updates and 400 H products.
+// The measured READY-to-DONE interval includes zero fill, exact-copy gather, row dots
+// and their local validation. This source is not a compiled-fit/speed claim.
+param memcpyParams;
+param reduceParams;
+param px: u16;
+param py: u16;
+param initialization_module;
+const frozen = @import_module(initialization_module);
+const sys_mod = @import_module("<memcpy/memcpy>", memcpyParams);
+const timestamp = @import_module("<time>");
+const N: u16 = 3000;
+const OWNERS: u32 = 1000;
+const CAP: u16 = 1310;
+const OWNER: u16 = py * 40 + px;
+const IS_ROOT: bool = px == 39 and py == 24;
+const POISON: u32 = 0xdeadbeef;
+
+var csr_values: [CAP]f32 = frozen.csr_values;
+var csr_columns: [CAP]u16 = frozen.csr_columns;
+var csr_rowptr: [4]u32 = frozen.csr_rowptr;
+var input_bits = @zeros([3]u32);
+var output_bits = @zeros([3]u32);
+var global_q = @zeros([N]f32);
+var run_config = @zeros([2]u32); // monotone epochs1..400, physicalmode0 only
+// Persistent per-session started,completed,last_completed_epoch,cumulative_errors.
+var operator_lifecycle = @zeros([4]u32);
+var lifecycle_ptr: [*]u32 = &operator_lifecycle;
+// started,completed,local_errors,phase,epoch,mode,PRECHECK,READY,GATHER,
+// completed_rows,processed_terms,DONE,root_t0,root_t1,owned_echoes,ABI.
+var status = @zeros([16]u32);
+var collective = @zeros([3]f32);
+var precheck_result = @zeros([3]f32);
+var ready_result = @zeros([3]f32);
+var done_result = @zeros([3]f32);
+var t0 = @zeros([3]u16);
+var t1 = @zeros([3]u16);
+var time_words = @zeros([6]u16);
+const PRECHECK: u32 = 1;
+const READY: u32 = 2;
+const GATHER: u32 = 3;
+const DONE: u32 = 4;
+const IDLE: u32 = 5;
+var phase: u32 = IDLE;
+var active: bool = false;
+// Unexported logical purpose captured once per H; physical run_config mode stays zero.
+var operator_logical_mode: u32 = 2;
+// Exactly 2048 new payload bytes; not exported or used by gather.
+var pairwise_scratch = @zeros([512]f32);
+
+// DSR2 arithmetic is synchronous and only executes after a completed gather.
+// It cannot fuse/reassociate the explicit multiply and add instructions.
+var aa = @zeros([1]f32);
+var ab = @zeros([1]f32);
+var ac = @zeros([1]f32);
+const ad = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> aa[i] });
+const bd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> ab[i] });
+const cd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> ac[i] });
+const dst = @get_dsr(dsr_dest, 2);
+const src0 = @get_dsr(dsr_src0, 2);
+const src1 = @get_dsr(dsr_src1, 2);
+
+fn error() void {
+    if (status[2] < 65535) { status[2] += 1; }
+    if (operator_lifecycle[3] < 65535) { operator_lifecycle[3] += 1; }
+}
+fn regular(v: f32) bool {
+    const bits: u32 = @bitcast(u32, v);
+    const magnitude: u32 = bits & 0x7fffffff;
+    return (bits & 0x7f800000) != 0x7f800000 and
+        (magnitude == 0 or magnitude >= 0x00800000);
+}
+fn checked(v: f32) f32 {
+    if (!regular(v)) { error(); return 0.0; }
+    return v;
+}
+fn fp_add(a: f32, b: f32) f32 {
+    aa[0] = a; ab[0] = b;
+    @load_to_dsr(dst, cd);
+    @load_to_dsr(src0, ad);
+    @load_to_dsr(src1, bd);
+    @fadds(dst, src0, src1);
+    return checked(ac[0]);
+}
+fn fp_sub(a: f32, b: f32) f32 {
+    return fp_add(a, @bitcast(f32, @bitcast(u32, b) ^ 0x80000000));
+}
+fn fp_mul(a: f32, b: f32) f32 {
+    var left: f32 = a;
+    ab[0] = b;
+    @load_to_dsr(dst, cd);
+    @load_to_dsr(src1, bd);
+    @fmuls(dst, left, src1);
+    return checked(ac[0]);
+}
+fn abs(v: f32) f32 { return @bitcast(f32, @bitcast(u32, v) & 0x7fffffff); }
+
+fn validate_input_matrix() void {
+    if (run_config[0] == 0 or run_config[0] > 400 or run_config[1] != 0 or
+        run_config[0] != operator_lifecycle[0]) { error(); }
+    for (@range(u16, 3)) |r| {
+        if (!regular(@bitcast(f32, input_bits[r]))) { error(); }
+    }
+    if (csr_rowptr[0] != 0 or csr_rowptr[3] > @as(u32, CAP)) { error(); return; }
+    for (@range(u16, 3)) |r| {
+        const begin: u32 = csr_rowptr[r];
+        const end: u32 = csr_rowptr[r + 1];
+        if (begin > end or end > @as(u32, CAP)) { error(); return; }
+        var k: u16 = @as(u16, begin);
+        while (k < @as(u16, end)) : (k += 1) {
+            if (csr_columns[k] >= N or !regular(csr_values[k])) { error(); }
+            if (k > @as(u16, begin)) {
+                if (csr_columns[k] <= csr_columns[k - 1]) { error(); }
+            }
+        }
+    }
+}
+
+fn complete_rows_pairwise() void {
+    // A single scratch array is reused sequentially for all three owned rows.
+    // Each row receives canonical products, then positive-zero padding to a power of two.
+    for (@range(u16, 3)) |r| {
+        const begin: u16 = @as(u16, csr_rowptr[r]);
+        const end: u16 = @as(u16, csr_rowptr[r + 1]);
+        if (begin > end or end > CAP) { error(); return; }
+        const terms: u16 = end - begin;
+        if (terms > 512) { error(); return; }
+        var leaves: u16 = 1;
+        while (leaves < terms) { leaves *= 2; }
+        var j: u16 = 0;
+        while (j < leaves) : (j += 1) { pairwise_scratch[j] = 0.0; }
+        j = 0;
+        while (j < terms) : (j += 1) {
+            const k: u16 = begin + j;
+            pairwise_scratch[j] = fp_mul(csr_values[k], global_q[csr_columns[k]]);
+            status[10] += 1;
+        }
+        var width: u16 = leaves;
+        while (width > 1) {
+            const half: u16 = width / 2;
+            j = 0;
+            while (j < half) : (j += 1) {
+                // Increasing destinations never overwrite an unread source pair.
+                pairwise_scratch[j] = fp_add(pairwise_scratch[2 * j], pairwise_scratch[2 * j + 1]);
+            }
+            width = half;
+        }
+        output_bits[r] = @bitcast(u32, pairwise_scratch[0]);
+        status[9] += 1;
+    }
+}
+
+fn complete_rows_naive() void {
+    // Forward complete CSR rows, each product and addition separately rounded.
+    for (@range(u16, 3)) |r| {
+        var sum: f32 = 0.0;
+        var k: u16 = @as(u16, csr_rowptr[r]);
+        const end: u16 = @as(u16, csr_rowptr[r + 1]);
+        while (k < end) : (k += 1) {
+            const product: f32 = fp_mul(csr_values[k], global_q[csr_columns[k]]);
+            sum = fp_add(sum, product);
+            status[10] += 1;
+        }
+        output_bits[r] = @bitcast(u32, sum);
+        status[9] += 1;
+    }
+}
+fn complete_rows() void {
+    // Capture at H entry must still agree with the unchanged pilot purpose.
+    if (!active or pilot_armed or phase != GATHER or run_config[1] != 0 or
+        run_config[0] != pilot_status[3] or operator_lifecycle[0] != run_config[0] or
+        operator_logical_mode > 1 or pilot_status[22] != operator_logical_mode or
+        pilot_status[21] != operator_logical_mode) { error(); return; }
+    if (operator_logical_mode == 0) { complete_rows_naive(); }
+    else { complete_rows_pairwise(); }
+}
+
+fn finish_gather() void {
+    status[8] += 1;
+    for (@range(u16, N)) |j| { if (!regular(global_q[j])) { error(); } }
+    for (@range(u16, 3)) |j| {
+        const expected: u32 = if ((input_bits[j] & 0x7fffffff) == 0) @as(u32, 0) else input_bits[j];
+        if (@bitcast(u32, global_q[3 * OWNER + j]) != expected) { error(); }
+        status[14] += 1;
+    }
+    if (status[2] == 0) { complete_rows(); }
+    begin_done();
+}
+
+// EXACT-COPY-GATHER-PROTOTYPE-BEGIN
+// Source-review allocation only. Current SDK reserved resources remain unqualified.
+// Static parity routes preserve the CHO schedule, remapping old C7 to color8.
+const c_recv_west = if (px % 2 == 0) @get_color(1) else @get_color(0);
+const c_send_east = if (px % 2 == 0) @get_color(0) else @get_color(1);
+const c_recv_east = if (px % 2 == 0) @get_color(2) else @get_color(3);
+const c_send_west = if (px % 2 == 0) @get_color(3) else @get_color(2);
+const c_recv_south = if (py % 2 == 0) @get_color(4) else @get_color(5);
+const c_send_north = if (py % 2 == 0) @get_color(5) else @get_color(4);
+const c_recv_north = if (py % 2 == 0) @get_color(8) else @get_color(6);
+const c_send_south = if (py % 2 == 0) @get_color(6) else @get_color(8);
+const SEND_TASK = @get_local_task_id(14);
+const RECV_TASK = @get_local_task_id(15);
+const STAGE_TASK = @get_local_task_id(16);
+const iq_recv_west = @get_input_queue(2);
+const iq_recv_east = @get_input_queue(4);
+const iq_recv_south = @get_input_queue(5);
+const iq_recv_north = @get_input_queue(6);
+const oq_send_east = @get_output_queue(2);
+const oq_send_west = @get_output_queue(3);
+const oq_send_north = @get_output_queue(4);
+const oq_send_south = @get_output_queue(5);
+const exchange_out_ut = @get_ut_id(2);
+const exchange_dest_dsr_send = @get_dsr(dsr_dest, 2);
+const exchange_src1_dsr_send = @get_dsr(dsr_src1, 2);
+const exchange_dest_dsr_recv = @get_dsr(dsr_dest, 3);
+const exchange_src1_dsr_recv = @get_dsr(dsr_src1, 3);
+var exchange_mem_send_owner = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{3} -> global_q[i] });
+var exchange_mem_recv_owner = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{3} -> global_q[i] });
+var exchange_mem_send_row = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{120} -> global_q[i] });
+var exchange_mem_recv_row = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{120} -> global_q[i] });
+const EXCHANGE_IDLE: u16 = 0;
+const EXCHANGE_ROW: u16 = 1;
+const EXCHANGE_COLUMN: u16 = 2;
+var exchange_axis: u16 = EXCHANGE_IDLE;
+var exchange_stage_index: u16 = 0;
+var exchange_send_state: u16 = 0;
+var exchange_recv_state: u16 = 0;
+var exchange_send_retired: bool = false;
+var exchange_recv_retired: bool = false;
+var exchange_stage_pending: bool = false;
+var exchange_busy: bool = false;
+var exchange_row_stages: u16 = 0;
+var exchange_column_stages: u16 = 0;
+var exchange_completed_epochs: u32 = 0;
+const exchange_fab_send_east = @get_dsd(fabout_dsd, .{ .extent = 3, .output_queue = oq_send_east });
+fn exchange_send_east(base: u16) void {
+    exchange_mem_send_owner = @set_dsd_base_addr(exchange_mem_send_owner, @ptrcast([*]f32, &global_q[base]));
+    @load_to_dsr(exchange_dest_dsr_send, exchange_fab_send_east, .{ .async = true, .activate = SEND_TASK, .ut_id = exchange_out_ut });
+    @load_to_dsr(exchange_src1_dsr_send, exchange_mem_send_owner);
+    @mov32(exchange_dest_dsr_send, exchange_src1_dsr_send, .{ .async = true, .ut_id = exchange_out_ut });
+}
+const exchange_fab_send_west = @get_dsd(fabout_dsd, .{ .extent = 3, .output_queue = oq_send_west });
+fn exchange_send_west(base: u16) void {
+    exchange_mem_send_owner = @set_dsd_base_addr(exchange_mem_send_owner, @ptrcast([*]f32, &global_q[base]));
+    @load_to_dsr(exchange_dest_dsr_send, exchange_fab_send_west, .{ .async = true, .activate = SEND_TASK, .ut_id = exchange_out_ut });
+    @load_to_dsr(exchange_src1_dsr_send, exchange_mem_send_owner);
+    @mov32(exchange_dest_dsr_send, exchange_src1_dsr_send, .{ .async = true, .ut_id = exchange_out_ut });
+}
+const exchange_fab_recv_west = @get_dsd(fabin_dsd, .{ .extent = 3, .input_queue = iq_recv_west });
+fn exchange_recv_west(base: u16) void {
+    exchange_mem_recv_owner = @set_dsd_base_addr(exchange_mem_recv_owner, @ptrcast([*]f32, &global_q[base]));
+    @load_to_dsr(exchange_dest_dsr_recv, exchange_mem_recv_owner);
+    @load_to_dsr(exchange_src1_dsr_recv, exchange_fab_recv_west, .{ .async = true, .activate = RECV_TASK });
+    @mov32(exchange_dest_dsr_recv, exchange_src1_dsr_recv, .{ .async = true });
+}
+const exchange_fab_recv_east = @get_dsd(fabin_dsd, .{ .extent = 3, .input_queue = iq_recv_east });
+fn exchange_recv_east(base: u16) void {
+    exchange_mem_recv_owner = @set_dsd_base_addr(exchange_mem_recv_owner, @ptrcast([*]f32, &global_q[base]));
+    @load_to_dsr(exchange_dest_dsr_recv, exchange_mem_recv_owner);
+    @load_to_dsr(exchange_src1_dsr_recv, exchange_fab_recv_east, .{ .async = true, .activate = RECV_TASK });
+    @mov32(exchange_dest_dsr_recv, exchange_src1_dsr_recv, .{ .async = true });
+}
+const exchange_fab_send_south = @get_dsd(fabout_dsd, .{ .extent = 120, .output_queue = oq_send_south });
+fn exchange_send_south(base: u16) void {
+    exchange_mem_send_row = @set_dsd_base_addr(exchange_mem_send_row, @ptrcast([*]f32, &global_q[base]));
+    @load_to_dsr(exchange_dest_dsr_send, exchange_fab_send_south, .{ .async = true, .activate = SEND_TASK, .ut_id = exchange_out_ut });
+    @load_to_dsr(exchange_src1_dsr_send, exchange_mem_send_row);
+    @mov32(exchange_dest_dsr_send, exchange_src1_dsr_send, .{ .async = true, .ut_id = exchange_out_ut });
+}
+const exchange_fab_send_north = @get_dsd(fabout_dsd, .{ .extent = 120, .output_queue = oq_send_north });
+fn exchange_send_north(base: u16) void {
+    exchange_mem_send_row = @set_dsd_base_addr(exchange_mem_send_row, @ptrcast([*]f32, &global_q[base]));
+    @load_to_dsr(exchange_dest_dsr_send, exchange_fab_send_north, .{ .async = true, .activate = SEND_TASK, .ut_id = exchange_out_ut });
+    @load_to_dsr(exchange_src1_dsr_send, exchange_mem_send_row);
+    @mov32(exchange_dest_dsr_send, exchange_src1_dsr_send, .{ .async = true, .ut_id = exchange_out_ut });
+}
+const exchange_fab_recv_north = @get_dsd(fabin_dsd, .{ .extent = 120, .input_queue = iq_recv_north });
+fn exchange_recv_north(base: u16) void {
+    exchange_mem_recv_row = @set_dsd_base_addr(exchange_mem_recv_row, @ptrcast([*]f32, &global_q[base]));
+    @load_to_dsr(exchange_dest_dsr_recv, exchange_mem_recv_row);
+    @load_to_dsr(exchange_src1_dsr_recv, exchange_fab_recv_north, .{ .async = true, .activate = RECV_TASK });
+    @mov32(exchange_dest_dsr_recv, exchange_src1_dsr_recv, .{ .async = true });
+}
+const exchange_fab_recv_south = @get_dsd(fabin_dsd, .{ .extent = 120, .input_queue = iq_recv_south });
+fn exchange_recv_south(base: u16) void {
+    exchange_mem_recv_row = @set_dsd_base_addr(exchange_mem_recv_row, @ptrcast([*]f32, &global_q[base]));
+    @load_to_dsr(exchange_dest_dsr_recv, exchange_mem_recv_row);
+    @load_to_dsr(exchange_src1_dsr_recv, exchange_fab_recv_south, .{ .async = true, .activate = RECV_TASK });
+    @mov32(exchange_dest_dsr_recv, exchange_src1_dsr_recv, .{ .async = true });
+}
+
+fn exchange_retire(send: bool) void {
+    if (!exchange_busy or exchange_stage_pending) { error(); return; }
+    if (send) {
+        if (exchange_send_retired or exchange_send_state != 2) { error(); return; }
+        exchange_send_retired = true;
+    } else {
+        if (exchange_recv_retired or exchange_recv_state != 2) { error(); return; }
+        exchange_recv_retired = true;
+    }
+    if (exchange_send_retired and exchange_recv_retired) {
+        exchange_stage_pending = true;
+        @activate(STAGE_TASK);
+    }
+}
+fn start_exchange_stage() void {
+    exchange_send_state = 0; exchange_recv_state = 0;
+    exchange_send_retired = false; exchange_recv_retired = false;
+    exchange_stage_pending = false;
+    @activate(SEND_TASK); @activate(RECV_TASK);
+}
+task exchange_send_task() void {
+    if (!exchange_busy or exchange_send_retired or exchange_stage_pending) { error(); return; }
+    const k: u16 = exchange_stage_index;
+    if (exchange_axis == EXCHANGE_ROW) {
+        if (exchange_send_state == 0) {
+            exchange_send_state = 1;
+            if (px < 39 and k <= px) { exchange_send_east(3 * (40 * py + px - k)); }
+            else { @activate(SEND_TASK); }
+        } else if (exchange_send_state == 1) {
+            exchange_send_state = 2;
+            if (px > 0 and px + k < 40) { exchange_send_west(3 * (40 * py + px + k)); }
+            else { @activate(SEND_TASK); }
+        } else if (exchange_send_state == 2) { exchange_retire(true); }
+        else { error(); }
+    } else if (exchange_axis == EXCHANGE_COLUMN) {
+        if (exchange_send_state == 0) {
+            exchange_send_state = 1;
+            if (py < 24 and k <= py) { exchange_send_south(120 * (py - k)); }
+            else { @activate(SEND_TASK); }
+        } else if (exchange_send_state == 1) {
+            exchange_send_state = 2;
+            if (py > 0 and py + k < 25) { exchange_send_north(120 * (py + k)); }
+            else { @activate(SEND_TASK); }
+        } else if (exchange_send_state == 2) { exchange_retire(true); }
+        else { error(); }
+    } else { error(); }
+}
+task exchange_recv_task() void {
+    if (!exchange_busy or exchange_recv_retired or exchange_stage_pending) { error(); return; }
+    const k: u16 = exchange_stage_index;
+    if (exchange_axis == EXCHANGE_ROW) {
+        if (exchange_recv_state == 0) {
+            exchange_recv_state = 1;
+            if (px > k) { exchange_recv_west(3 * (40 * py + px - k - 1)); }
+            else { @activate(RECV_TASK); }
+        } else if (exchange_recv_state == 1) {
+            exchange_recv_state = 2;
+            if (px + k + 1 < 40) { exchange_recv_east(3 * (40 * py + px + k + 1)); }
+            else { @activate(RECV_TASK); }
+        } else if (exchange_recv_state == 2) { exchange_retire(false); }
+        else { error(); }
+    } else if (exchange_axis == EXCHANGE_COLUMN) {
+        if (exchange_recv_state == 0) {
+            exchange_recv_state = 1;
+            if (py > k) { exchange_recv_north(120 * (py - k - 1)); }
+            else { @activate(RECV_TASK); }
+        } else if (exchange_recv_state == 1) {
+            exchange_recv_state = 2;
+            if (py + k + 1 < 25) { exchange_recv_south(120 * (py + k + 1)); }
+            else { @activate(RECV_TASK); }
+        } else if (exchange_recv_state == 2) { exchange_retire(false); }
+        else { error(); }
+    } else { error(); }
+}
+task exchange_stage_task() void {
+    if (!exchange_busy or !exchange_stage_pending or !exchange_send_retired or !exchange_recv_retired) { error(); return; }
+    exchange_stage_index += 1;
+    if (exchange_axis == EXCHANGE_ROW) {
+        exchange_row_stages += 1;
+        if (exchange_stage_index < 39) { start_exchange_stage(); }
+        else if (exchange_stage_index == 39) {
+            exchange_axis = EXCHANGE_COLUMN; exchange_stage_index = 0;
+            start_exchange_stage();
+        } else { error(); }
+    } else if (exchange_axis == EXCHANGE_COLUMN) {
+        exchange_column_stages += 1;
+        if (exchange_stage_index < 24) { start_exchange_stage(); }
+        else if (exchange_stage_index == 24) {
+            if (!active or pilot_armed or phase != GATHER or exchange_row_stages != 39 or
+                exchange_column_stages != 24 or exchange_completed_epochs + 1 != run_config[0]) { error(); return; }
+            exchange_completed_epochs += 1;
+            exchange_busy = false; exchange_axis = EXCHANGE_IDLE;
+            // Both asynchronous streams have retired before any row/pilot DSR use.
+            finish_gather();
+        } else { error(); }
+    } else { error(); }
+}
+fn begin_exact_gather() void {
+    if (!active or pilot_armed or phase != GATHER or exchange_busy or exchange_axis != EXCHANGE_IDLE or
+        exchange_completed_epochs != operator_lifecycle[1] or exchange_completed_epochs + 1 != run_config[0]) { error(); return; }
+    exchange_busy = true; exchange_axis = EXCHANGE_ROW; exchange_stage_index = 0;
+    exchange_row_stages = 0; exchange_column_stages = 0;
+    start_exchange_stage();
+}
+comptime {
+    @bind_local_task(exchange_send_task, SEND_TASK);
+    @bind_local_task(exchange_recv_task, RECV_TASK);
+    @bind_local_task(exchange_stage_task, STAGE_TASK);
+}
+// Static alternating routes are byte-for-byte equivalent in topology to the
+// accepted exchange-only 2-D arm.  A sender color on one PE terminates at the
+// matching input color on its physical neighbor.
+comptime {
+  if (px == 0) {
+    @set_local_color_config(c_send_east, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{EAST} },
+    });
+  } else if (px == 39) {
+    @set_local_color_config(c_recv_west, .{
+      .routes = .{ .rx = .{WEST}, .tx = .{RAMP} },
+    });
+  } else {
+    @set_local_color_config(c_recv_west, .{
+      .routes = .{ .rx = .{WEST}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_east, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{EAST} },
+    });
+  }
+
+  if (px == 0) {
+    @set_local_color_config(c_recv_east, .{
+      .routes = .{ .rx = .{EAST}, .tx = .{RAMP} },
+    });
+  } else if (px == 39) {
+    @set_local_color_config(c_send_west, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{WEST} },
+    });
+  } else {
+    @set_local_color_config(c_recv_east, .{
+      .routes = .{ .rx = .{EAST}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_west, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{WEST} },
+    });
+  }
+
+  if (py == 0) {
+    @set_local_color_config(c_recv_south, .{
+      .routes = .{ .rx = .{SOUTH}, .tx = .{RAMP} },
+    });
+  } else if (py == 24) {
+    @set_local_color_config(c_send_north, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{NORTH} },
+    });
+  } else {
+    @set_local_color_config(c_recv_south, .{
+      .routes = .{ .rx = .{SOUTH}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_north, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{NORTH} },
+    });
+  }
+
+  if (py == 0) {
+    @set_local_color_config(c_send_south, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{SOUTH} },
+    });
+  } else if (py == 24) {
+    @set_local_color_config(c_recv_north, .{
+      .routes = .{ .rx = .{NORTH}, .tx = .{RAMP} },
+    });
+  } else {
+    @set_local_color_config(c_recv_north, .{
+      .routes = .{ .rx = .{NORTH}, .tx = .{RAMP} },
+    });
+    @set_local_color_config(c_send_south, .{
+      .routes = .{ .rx = .{RAMP}, .tx = .{SOUTH} },
+    });
+  }
+
+  @initialize_queue(iq_recv_west, .{ .color = c_recv_west });
+  @initialize_queue(iq_recv_east, .{ .color = c_recv_east });
+  @initialize_queue(iq_recv_south, .{ .color = c_recv_south });
+  @initialize_queue(iq_recv_north, .{ .color = c_recv_north });
+  if (@is_arch("wse3")) {
+    @initialize_queue(oq_send_east, .{ .color = c_send_east });
+    @initialize_queue(oq_send_west, .{ .color = c_send_west });
+    @initialize_queue(oq_send_north, .{ .color = c_send_north });
+    @initialize_queue(oq_send_south, .{ .color = c_send_south });
+  }
+}
+// EXACT-COPY-GATHER-PROTOTYPE-END
+
+fn begin_done() void {
+    phase = DONE; status[3] = phase;
+    collective[0] = 1.0; collective[1] = @as(f32, run_config[0]);
+    collective[2] = if (status[2] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+fn before_root_broadcast() void {
+    if (pilot_before_root_broadcast()) { return; }
+    if (!active or !IS_ROOT) { error(); return; }
+    if (phase == READY) { status[12] += 1; timestamp.get_timestamp(&t0); }
+    else if (phase == DONE) { status[13] += 1; timestamp.get_timestamp(&t1); }
+    else if (phase != PRECHECK and phase != GATHER) { error(); }
+}
+fn external_completion() bool { return false; }
+fn barrier_done() void {
+    if (pilot_barrier_done()) { return; }
+    if (!active) { error(); return; }
+    if (phase == PRECHECK) {
+        status[6] += 1;
+        for (@range(u16, 3)) |j| { precheck_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, run_config[0]) or collective[1] != 0.0 or collective[2] != 0.0) { error(); }
+        phase = READY; status[3] = phase;
+        collective[0] = 1.0; collective[1] = @as(f32, run_config[0]);
+        collective[2] = if (status[2] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+        reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+        return;
+    }
+    if (phase == READY) {
+        status[7] += 1;
+        for (@range(u16, 3)) |j| { ready_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, OWNERS) or collective[1] != @as(f32, OWNERS * run_config[0]) or collective[2] != 0.0) { error(); }
+        if (status[2] != 0) { begin_done(); return; }
+        for (@range(u16, N)) |j| { global_q[j] = 0.0; }
+        for (@range(u16, 3)) |j| {
+            const value: f32 = @bitcast(f32, input_bits[j]);
+            // The gather deliberately canonicalizes both signed zeros to +0.
+            global_q[3 * OWNER + j] = if (value == 0.0) @as(f32, 0.0) else value;
+        }
+        phase = GATHER; status[3] = phase;
+        begin_exact_gather();
+        return;
+    }
+    if (phase == GATHER) { error(); return; } // No scalar callback is legal during the exact exchange.
+    if (phase == DONE) {
+        status[11] += 1;
+        for (@range(u16, 3)) |j| { done_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, OWNERS) or collective[1] != @as(f32, OWNERS * run_config[0]) or collective[2] != 0.0) { error(); }
+        if (status[6] != 1 or status[7] != 1 or status[8] != 1 or status[9] != 3 or
+            status[10] != csr_rowptr[3] or status[11] != 1 or status[14] != 3) { error(); }
+        if (IS_ROOT) {
+            if (status[12] != 1 or status[13] != 1) { error(); }
+            for (@range(u16, 3)) |j| { time_words[j] = t0[j]; time_words[j + 3] = t1[j]; }
+        } else if (status[12] != 0 or status[13] != 0) { error(); }
+        status[1] = 1; phase = IDLE; status[3] = phase; active = false;
+        operator_lifecycle[1] += 1; operator_lifecycle[2] = run_config[0];
+        if (operator_lifecycle[0] != operator_lifecycle[1] or
+            operator_lifecycle[2] != operator_lifecycle[1]) { error(); }
+        pilot_h_done();
+        return;
+    }
+    error();
+}
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+    .reduce_params = reduceParams, .f_callback = barrier_done,
+    .f_before_root_broadcast = before_root_broadcast, .f_external_completion = external_completion,
+    .input_queues = [1]u16{3}, .output_queues = [1]u16{6},
+    .dest_dsr_ids = [1]u16{1}, .src0_dsr_ids = [1]u16{1}, .src1_dsr_ids = [1]u16{1},
+});
+fn start_operator() void {
+    if (active or pilot_armed) { error(); return; }
+    const invalid: bool = operator_lifecycle[0] >= 400 or
+        operator_lifecycle[0] != operator_lifecycle[1] or
+        operator_lifecycle[2] != operator_lifecycle[1] or
+        run_config[0] != operator_lifecycle[0] + 1 or run_config[0] > 400;
+    operator_lifecycle[0] += 1;
+    for (@range(u16, 16)) |j| { status[j] = 0; }
+    for (@range(u16, 6)) |j| { time_words[j] = 0; }
+    for (@range(u16, 3)) |j| {
+        output_bits[j] = POISON; t0[j] = 0; t1[j] = 0;
+        precheck_result[j] = 0.0; ready_result[j] = 0.0; done_result[j] = 0.0;
+    }
+    status[0] = 1; status[4] = run_config[0]; status[5] = run_config[1]; status[15] = 1;
+    if (invalid) { error(); }
+    operator_logical_mode = pilot_status[22];
+    if (operator_logical_mode > 1 or pilot_status[21] != operator_logical_mode or
+        pilot_status[3] != run_config[0]) { error(); }
+    validate_input_matrix();
+    active = true; phase = PRECHECK; status[3] = phase;
+    collective[0] = @as(f32, run_config[0]); collective[1] = @as(f32, run_config[1]);
+    collective[2] = if (status[2] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.MAX);
+}
+// RESIDENT-PCG-MATH-FRAGMENT-BEGIN
+// L3 full-row 1D resident P2 solver, ABI version 5. One cold solve, at most 200 updates.
+// All arithmetic runs only after completed H/allreduce callbacks release DSRs.
+// One external start; period16/recursive/cap checkpoints; at most 400 mode0 H calls.
+// An online candidate is not an independently accepted solution.
+const pilot_math_lib = @import_module("<math>");
+const PILOT_POISON: u32 = 0xdeadbeef;
+const PILOT_MAX_UPDATES: u32 = 200;
+const PILOT_MAX_H: u32 = 400;
+const PILOT_ONLINE_TOL: f32 = 1.0e-6;
+const PILOT_NEUTRAL_TOL: f32 = 0.000000059604644775390625;
+
+var pilot_input_bits = @zeros([6]u32); // immutable chi[3], B[3], w=B
+// status: started,running,phase,Hepoch,Hcompleted,updates,reason,local_errors,
+// SUMlaunches,checkpoints,restarts,Hpcompleted,Hqcompleted,terminal_callbacks,
+// clean_terminal,zero_rhs,checkpoint_trigger,last_checkpoint_step,SUMcompleted,
+// divisions,sqrts,checkpoint_pending,last_Hmode,ABIversion.
+// reason: 1 online candidate (independent audit required); 2 cap; 3 error; 4 zero-RHS failure.
+var pilot_status = @zeros([24]u32);
+var pilot_vectors = @zeros([12]u32); // terminal q[3], fresh r[3], last p[3], projected gradient[3]
+// Scalars retain their last writes: den,d,rho,Hq_mean1,eta,qsum,qL1,xi,Hq_mean2,last_s9,last_s10,last_s11.
+var pilot_snapshots = @zeros([9]u32); // first Hp[3], last q before checkpoint P2[3], last raw checkpoint Hq[3]
+var pilot_snapshots_ptr: [*]u32 = &pilot_snapshots;
+var pilot_scalars = @zeros([12]u32);
+var pilot_time = @zeros([6]u16); // root start then terminal-completion timestamps
+var pilot_input_ptr: [*]u32 = &pilot_input_bits;
+var pilot_status_ptr: [*]u32 = &pilot_status;
+var pilot_vectors_ptr: [*]u32 = &pilot_vectors;
+var pilot_scalars_ptr: [*]u32 = &pilot_scalars;
+var pilot_time_ptr: [*]u16 = &pilot_time;
+var pilot_q = @zeros([3]f32);
+var pilot_r = @zeros([3]f32);
+var pilot_p = @zeros([3]f32);
+var pilot_z = @zeros([3]f32);
+var pilot_v = @zeros([3]f32);
+var pilot_live = @zeros([4]f32); // den,d,rho,alpha
+var pilot_aa = @zeros([1]f32);
+var pilot_ab = @zeros([1]f32);
+var pilot_ac = @zeros([1]f32);
+var pilot_clock = @zeros([3]u16);
+var pilot_phase: u16 = 100;
+var pilot_armed: bool = false;
+var pilot_restart: bool = true;
+const pilot_ad = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> pilot_aa[i] });
+const pilot_bd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> pilot_ab[i] });
+const pilot_cd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> pilot_ac[i] });
+const pilot_dst = @get_dsr(dsr_dest, 2);
+const pilot_src0 = @get_dsr(dsr_src0, 1);
+const pilot_src1 = @get_dsr(dsr_src1, 3);
+
+fn pilot_error() void { if (pilot_status[7] < 65535) { pilot_status[7] += 1; } }
+fn pilot_regular(value: f32) bool {
+    const bits: u32 = @bitcast(u32, value);
+    const mag: u32 = bits & 0x7fffffff;
+    return (bits & 0x7f800000) != 0x7f800000 and (mag == 0 or mag >= 0x00800000);
+}
+noinline fn pilot_inspect(value: f32) f32 {
+    if (!pilot_regular(value)) { pilot_error(); return 0.0; }
+    return value;
+}
+fn pilot_neg(value: f32) f32 { return @bitcast(f32, @bitcast(u32, value) ^ 0x80000000); }
+fn pilot_abs(value: f32) f32 { return @bitcast(f32, @bitcast(u32, value) & 0x7fffffff); }
+fn pilot_add(a: f32, b: f32) f32 {
+    pilot_aa[0] = a; pilot_ab[0] = b;
+    @load_to_dsr(pilot_dst, pilot_cd);
+    @load_to_dsr(pilot_src0, pilot_ad);
+    @load_to_dsr(pilot_src1, pilot_bd);
+    @fadds(pilot_dst, pilot_src0, pilot_src1);
+    return pilot_inspect(pilot_ac[0]);
+}
+fn pilot_sub(a: f32, b: f32) f32 { return pilot_add(a, pilot_neg(b)); }
+fn pilot_mul(a: f32, b: f32) f32 {
+    var aa: f32 = a;
+    pilot_ab[0] = b;
+    @load_to_dsr(pilot_dst, pilot_cd);
+    @load_to_dsr(pilot_src1, pilot_bd);
+    @fmuls(pilot_dst, aa, pilot_src1);
+    return pilot_inspect(pilot_ac[0]);
+}
+noinline fn pilot_div(a: f32, b: f32) f32 {
+    pilot_status[19] += 1;
+    if (!pilot_regular(a) or !pilot_regular(b) or b == 0.0) { pilot_error(); return 0.0; }
+    pilot_aa[0] = a; pilot_ab[0] = b;
+    pilot_ac[0] = pilot_aa[0] / pilot_ab[0];
+    return pilot_inspect(pilot_ac[0]);
+}
+fn pilot_sqrt(a: f32) f32 {
+    pilot_status[20] += 1;
+    if (!pilot_regular(a) or a < 0.0) { pilot_error(); return 0.0; }
+    const out: f32 = pilot_inspect(pilot_math_lib.sqrt(a));
+    if (out < 0.0) { pilot_error(); }
+    return out;
+}
+fn pilot_sum(a: [*]f32) f32 {
+    const first: f32 = pilot_add(a[0], a[1]);
+    return pilot_add(first, a[2]);
+}
+fn pilot_dot(a: [*]f32, b: [*]f32) f32 {
+    const x: f32 = pilot_mul(a[0], b[0]);
+    const y: f32 = pilot_mul(a[1], b[1]);
+    const z: f32 = pilot_mul(a[2], b[2]);
+    const first: f32 = pilot_add(x, y);
+    return pilot_add(first, z);
+}
+fn pilot_project(a: [*]f32, total: f32) void {
+    const mean: f32 = pilot_div(total, 3000.0);
+    if (pilot_phase == 22) { pilot_scalars[3] = @bitcast(u32, mean); }
+    if (pilot_phase == 23) { pilot_scalars[8] = @bitcast(u32, mean); }
+    if (pilot_phase == 6) { pilot_scalars[10] = @bitcast(u32, mean); }
+    if (pilot_phase == 7) { pilot_scalars[11] = @bitcast(u32, mean); }
+    for (@range(u16, 3)) |j| { a[j] = pilot_sub(a[j], mean); }
+}
+fn pilot_clock_at(offset: u16) void {
+    if (IS_ROOT) {
+        timestamp.get_timestamp(&pilot_clock);
+        for (@range(u16, 3)) |j| { pilot_time[offset + j] = pilot_clock[j]; }
+    }
+}
+noinline fn pilot_reduce(phase: u16, value: f32) void {
+    if (pilot_armed or active or pilot_status[8] >= 8192) {
+        // An invariant violation must not start a competing collective.
+        // Host timeout is failure, never an in-session retry.
+        pilot_error(); return;
+    }
+    pilot_phase = phase; pilot_status[2] = @as(u32, phase);
+    const checked: f32 = pilot_inspect(value);
+    collective[0] = if (pilot_status[7] == 0) checked else @as(f32, 0.0);
+    collective[1] = 1.0;
+    collective[2] = if (pilot_status[7] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    pilot_status[8] += 1;
+    pilot_armed = true;
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+noinline fn pilot_finish(reason: u32) void {
+    if (pilot_armed or active) { pilot_error(); return; }
+    for (@range(u16, 3)) |j| {
+        pilot_vectors[j] = @bitcast(u32, pilot_q[j]);
+        pilot_vectors[3 + j] = @bitcast(u32, pilot_r[j]);
+        pilot_vectors[6 + j] = @bitcast(u32, pilot_p[j]);
+        pilot_vectors[9 + j] = @bitcast(u32, pilot_v[j]);
+    }
+    pilot_status[6] = reason;
+    pilot_phase = 101; pilot_status[2] = 101;
+    collective[0] = @as(f32, reason);
+    collective[1] = pilot_neg(@as(f32, reason));
+    collective[2] = if (pilot_status[7] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    pilot_armed = true;
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.MAX);
+}
+fn pilot_b_times_r() void {
+    for (@range(u16, 3)) |j| {
+        pilot_z[j] = pilot_mul(@bitcast(f32, pilot_input_bits[3 + j]), pilot_r[j]);
+    }
+}
+fn pilot_begin_precondition(restart: bool) void {
+    pilot_restart = restart;
+    pilot_b_times_r();
+    pilot_reduce(4, pilot_sum(&pilot_z));
+}
+fn pilot_begin_checkpoint(trigger: u32) void {
+    for (@range(u16, 3)) |j| { pilot_snapshots[3 + j] = @bitcast(u32, pilot_q[j]); }
+    pilot_status[16] = trigger;
+    pilot_status[17] = pilot_status[5];
+    pilot_status[21] = 1;
+    pilot_reduce(20, pilot_sum(&pilot_q));
+}
+fn pilot_launch_h(mode: u32) void {
+    if (active or pilot_armed or mode > 1 or pilot_status[3] >= PILOT_MAX_H) {
+        pilot_error(); pilot_finish(3); return;
+    }
+    pilot_status[3] += 1;
+    pilot_status[22] = mode;
+    run_config[0] = pilot_status[3]; run_config[1] = 0; // Physical transport remains mode0; logical Hp uses naive rows and Hq uses a padded adjacent pair tree.
+    for (@range(u16, 3)) |j| {
+        input_bits[j] = @bitcast(u32, if (mode == 0) pilot_p[j] else pilot_q[j]);
+    }
+    start_operator();
+}
+fn pilot_h_done() void {
+    const epoch: u32 = pilot_status[3];
+    const mode: u32 = pilot_status[22];
+    if (active or pilot_armed or epoch == 0 or epoch > PILOT_MAX_H or
+        run_config[0] != epoch or run_config[1] != 0 or mode > 1 or
+        operator_lifecycle[0] != epoch or operator_lifecycle[1] != epoch or
+        operator_lifecycle[2] != epoch or operator_lifecycle[3] != 0 or
+        status[0] != 1 or status[1] != 1 or status[2] != 0 or status[3] != IDLE or
+        status[4] != epoch or status[5] != 0 or status[6] != 1 or status[7] != 1 or
+        status[8] != 1 or status[9] != 3 or status[10] != csr_rowptr[3] or
+        status[11] != 1 or status[14] != 3 or status[15] != 1) { pilot_error(); }
+    if (IS_ROOT) {
+        if (status[12] != 1 or status[13] != 1) { pilot_error(); }
+    } else if (status[12] != 0 or status[13] != 0) { pilot_error(); }
+    pilot_status[4] += 1;
+    if (pilot_status[4] != epoch) { pilot_error(); }
+    for (@range(u16, 3)) |j| {
+        const expected: u32 = @bitcast(u32, if (mode == 0) pilot_p[j] else pilot_q[j]);
+        if (input_bits[j] != expected) { pilot_error(); }
+    }
+    if (mode == 0) {
+        pilot_status[11] += 1;
+        if (epoch == 1) {
+            for (@range(u16, 3)) |j| { pilot_snapshots[j] = output_bits[j]; }
+        }
+        for (@range(u16, 3)) |j| { pilot_v[j] = pilot_inspect(@bitcast(f32, output_bits[j])); }
+        pilot_reduce(8, pilot_dot(&pilot_p, &pilot_v));
+    } else {
+        pilot_status[12] += 1;
+        for (@range(u16, 3)) |j| { pilot_snapshots[6 + j] = output_bits[j]; }
+        if (pilot_status[21] != 1) { pilot_error(); }
+        for (@range(u16, 3)) |j| {
+            pilot_v[j] = pilot_add(pilot_inspect(@bitcast(f32, output_bits[j])), @bitcast(f32, pilot_input_bits[j]));
+        }
+        pilot_reduce(22, pilot_sum(&pilot_v));
+    }
+}
+fn pilot_before_root_broadcast() bool { return pilot_armed; }
+fn pilot_barrier_done() bool {
+    if (!pilot_armed) { return false; }
+    pilot_armed = false;
+    const s: u16 = pilot_phase;
+    const total: f32 = collective[0];
+    if (s == 101) {
+        const bad: bool = collective[2] != 0.0 or !pilot_regular(total) or
+            !pilot_regular(collective[1]) or total != pilot_neg(collective[1]) or total < 1.0 or total > 4.0;
+        pilot_status[6] = if (bad) @as(u32, 3) else @as(u32, total);
+        pilot_status[14] = if (bad) @as(u32, 0) else @as(u32, 1);
+        pilot_status[1] = 0;
+        pilot_status[13] += 1;
+        pilot_clock_at(3);
+        sys_mod.unblock_cmd_stream();
+        return true;
+    }
+    pilot_status[18] += 1;
+    const bad: bool = collective[1] != 1000.0 or collective[2] != 0.0 or !pilot_regular(total);
+    if (bad) { pilot_error(); pilot_finish(3); return true; }
+    if (s == 100) { pilot_reduce(0, pilot_sum(&pilot_r)); return true; }
+    if (s == 0 or s == 1) {
+        pilot_project(&pilot_r, total);
+        if (s == 0) { pilot_reduce(1, pilot_sum(&pilot_r)); }
+        else {
+            for (@range(u16, 3)) |j| { pilot_r[j] = pilot_neg(pilot_r[j]); }
+            pilot_reduce(2, pilot_dot(&pilot_r, &pilot_r));
+        }
+        return true;
+    }
+    if (s == 2) {
+        if (total < 0.0) { pilot_finish(3); return true; }
+        pilot_live[0] = pilot_sqrt(total);
+        pilot_scalars[0] = @bitcast(u32, pilot_live[0]);
+        if (pilot_live[0] == 0.0) { pilot_status[15] = 1; }
+        // Pay and validate constrained-Jacobi setup even on the zero-RHS path.
+        for (@range(u16, 3)) |j| { pilot_z[j] = @bitcast(f32, pilot_input_bits[3 + j]); }
+        pilot_reduce(3, pilot_sum(&pilot_z));
+        return true;
+    }
+    if (s == 27) {
+        if (total != 0.0) { pilot_error(); pilot_finish(3); return true; }
+        pilot_begin_checkpoint(8); return true;
+    }
+    if (s == 3) {
+        if (total <= 0.0) { pilot_finish(3); return true; }
+        pilot_live[1] = total; pilot_scalars[1] = @bitcast(u32, total);
+        if (pilot_status[15] != 0) {
+            var nonzero: f32 = 0.0;
+            for (@range(u16, 3)) |j| { if (pilot_r[j] != 0.0) { nonzero = 1.0; } }
+            pilot_reduce(27, nonzero);
+        } else { pilot_begin_precondition(true); }
+        return true;
+    }
+    if (s == 4) {
+        const c: f32 = pilot_div(total, pilot_live[1]);
+        pilot_scalars[9] = @bitcast(u32, c);
+        for (@range(u16, 3)) |j| {
+            pilot_z[j] = pilot_sub(pilot_z[j], pilot_mul(@bitcast(f32, pilot_input_bits[3 + j]), c));
+        }
+        pilot_reduce(5, pilot_dot(&pilot_r, &pilot_z)); return true;
+    }
+    if (s == 5) {
+        if (total <= 0.0) { pilot_finish(3); return true; }
+        if (pilot_restart) {
+            for (@range(u16, 3)) |j| { pilot_p[j] = pilot_z[j]; }
+        } else {
+            const beta: f32 = pilot_div(total, pilot_live[2]);
+            pilot_scalars[11] = @bitcast(u32, beta);
+            for (@range(u16, 3)) |j| { pilot_p[j] = pilot_add(pilot_z[j], pilot_mul(beta, pilot_p[j])); }
+        }
+        pilot_live[2] = total; pilot_scalars[2] = @bitcast(u32, total);
+        pilot_reduce(6, pilot_sum(&pilot_p)); return true;
+    }
+    if (s == 6 or s == 7) {
+        pilot_project(&pilot_p, total);
+        if (s == 6) { pilot_reduce(7, pilot_sum(&pilot_p)); }
+        else { pilot_reduce(30, 0.0); }
+        return true;
+    }
+    if (s == 30) { pilot_launch_h(0); return true; }
+    if (s == 31) { pilot_launch_h(1); return true; }
+    if (s == 8) {
+        pilot_scalars[8] = @bitcast(u32, total);
+        if (total <= 0.0) { pilot_finish(3); return true; }
+        pilot_reduce(9, pilot_sum(&pilot_v)); return true;
+    }
+    if (s == 9) {
+        pilot_project(&pilot_v, total);
+        pilot_reduce(10, pilot_dot(&pilot_p, &pilot_v)); return true;
+    }
+    if (s == 10) {
+        pilot_scalars[9] = @bitcast(u32, total);
+        if (total <= 0.0) { pilot_finish(3); return true; }
+        const alpha: f32 = pilot_div(pilot_live[2], total);
+        pilot_live[3] = alpha; pilot_scalars[10] = @bitcast(u32, alpha);
+        for (@range(u16, 3)) |j| {
+            pilot_q[j] = pilot_add(pilot_q[j], pilot_mul(alpha, pilot_p[j]));
+            pilot_r[j] = pilot_sub(pilot_r[j], pilot_mul(alpha, pilot_v[j]));
+        }
+        pilot_reduce(11, pilot_sum(&pilot_r)); return true;
+    }
+    if (s == 11 or s == 12) {
+        pilot_project(&pilot_r, total);
+        if (s == 11) { pilot_reduce(12, pilot_sum(&pilot_r)); }
+        else {
+            pilot_status[5] += 1;
+            pilot_reduce(13, pilot_dot(&pilot_r, &pilot_r));
+        }
+        return true;
+    }
+    if (s == 13) {
+        if (total < 0.0 or pilot_status[5] > PILOT_MAX_UPDATES) { pilot_finish(3); return true; }
+        const eta: f32 = pilot_div(pilot_sqrt(total), pilot_live[0]);
+        pilot_scalars[3] = @bitcast(u32, eta);
+        var trigger: u32 = 0;
+        if (pilot_status[5] % 16 == 0) { trigger |= 1; }
+        if (eta <= PILOT_ONLINE_TOL) { trigger |= 2; }
+        if (pilot_status[5] == PILOT_MAX_UPDATES) { trigger |= 4; }
+        if (trigger != 0) { pilot_begin_checkpoint(trigger); }
+        else { pilot_begin_precondition(false); }
+        return true;
+    }
+    if (s == 20 or s == 21) {
+        pilot_project(&pilot_q, total);
+        if (s == 20) { pilot_reduce(21, pilot_sum(&pilot_q)); }
+        else { pilot_reduce(31, 0.0); }
+        return true;
+    }
+    if (s == 22 or s == 23) {
+        pilot_project(&pilot_v, total);
+        if (s == 22) { pilot_reduce(23, pilot_sum(&pilot_v)); }
+        else {
+            for (@range(u16, 3)) |j| { pilot_r[j] = pilot_neg(pilot_v[j]); }
+            pilot_reduce(24, pilot_dot(&pilot_r, &pilot_r));
+        }
+        return true;
+    }
+    if (s == 24) {
+        if (total < 0.0) { pilot_finish(3); return true; }
+        const norm: f32 = pilot_sqrt(total);
+        const eta: f32 = if (pilot_live[0] == 0.0) norm else pilot_div(norm, pilot_live[0]);
+        pilot_scalars[4] = @bitcast(u32, eta);
+        pilot_reduce(25, pilot_sum(&pilot_q)); return true;
+    }
+    if (s == 25) {
+        pilot_scalars[5] = @bitcast(u32, total);
+        const first: f32 = pilot_add(pilot_abs(pilot_q[0]), pilot_abs(pilot_q[1]));
+        pilot_reduce(26, pilot_add(first, pilot_abs(pilot_q[2]))); return true;
+    }
+    if (s == 26) {
+        if (total < 0.0 or pilot_status[21] != 1) { pilot_error(); pilot_finish(3); return true; }
+        pilot_scalars[6] = @bitcast(u32, total);
+        const qsum: f32 = @bitcast(f32, pilot_scalars[5]);
+        var xi: f32 = 0.0;
+        if (total == 0.0) {
+            // Every nonnegative local L1 term was zero; guard local storage too.
+            for (@range(u16, 3)) |j| { if (pilot_q[j] != 0.0) { pilot_error(); } }
+        } else { xi = pilot_div(pilot_abs(qsum), total); }
+        pilot_scalars[7] = @bitcast(u32, xi);
+        // Arithmetic in xi may report a local failure. Consensus before branch.
+        pilot_reduce(28, 0.0); return true;
+    }
+    if (s == 28) {
+        pilot_status[9] += 1; pilot_status[21] = 0;
+        const eta: f32 = @bitcast(f32, pilot_scalars[4]);
+        const xi: f32 = @bitcast(f32, pilot_scalars[7]);
+        if (eta <= PILOT_ONLINE_TOL and xi <= PILOT_NEUTRAL_TOL) { pilot_finish(1); return true; }
+        if (pilot_status[15] != 0) { pilot_finish(4); return true; }
+        if (pilot_status[5] == PILOT_MAX_UPDATES) { pilot_finish(2); return true; }
+        pilot_status[10] += 1;
+        pilot_begin_precondition(true); return true;
+    }
+    pilot_error(); pilot_finish(3); return true;
+}
+fn pilot_start() void {
+    // No concurrent/repeated host entry and no in-session replay.
+    if (active or pilot_armed) { pilot_error(); return; }
+    const stale: bool = pilot_status[0] != 0;
+    for (@range(u16, 24)) |j| { pilot_status[j] = 0; }
+    for (@range(u16, 12)) |j| { pilot_scalars[j] = 0; }
+    for (@range(u16, 12)) |j| { pilot_vectors[j] = PILOT_POISON; }
+    for (@range(u16, 9)) |j| { pilot_snapshots[j] = PILOT_POISON; }
+    for (@range(u16, 4)) |j| { pilot_live[j] = 0.0; }
+    for (@range(u16, 6)) |j| { pilot_time[j] = 0; }
+    pilot_status[0] = 1; pilot_status[1] = 1; pilot_status[23] = 5;
+    pilot_restart = true;
+    if (stale) { pilot_error(); }
+    for (@range(u16, 3)) |j| {
+        pilot_q[j] = 0.0; pilot_p[j] = 0.0; pilot_z[j] = 0.0; pilot_v[j] = 0.0;
+        pilot_r[j] = pilot_inspect(@bitcast(f32, pilot_input_bits[j]));
+        const b: f32 = @bitcast(f32, pilot_input_bits[3 + j]);
+        if (!pilot_regular(b) or b <= 0.0) { pilot_error(); }
+    }
+    for (@range(u16, 4)) |j| { if (operator_lifecycle[j] != 0) { pilot_error(); } }
+    for (@range(u16, 16)) |j| { if (status[j] != 0) { pilot_error(); } }
+    timestamp.enable_tsc();
+    pilot_clock_at(0);
+    pilot_reduce(100, 0.0);
+}
+comptime {
+    @export_symbol(pilot_input_ptr, "pilot_input_bits");
+    @export_symbol(pilot_status_ptr, "pilot_status");
+    @export_symbol(pilot_vectors_ptr, "pilot_vectors");
+    @export_symbol(pilot_snapshots_ptr, "pilot_snapshots");
+    @export_symbol(pilot_scalars_ptr, "pilot_scalars");
+    @export_symbol(pilot_time_ptr, "pilot_time");
+}
+// RESIDENT-PCG-MATH-FRAGMENT-END
+
+fn start() void { pilot_start(); }
+
+var values_ptr: [*]f32 = &csr_values;
+var columns_ptr: [*]u16 = &csr_columns;
+var rowptr_ptr: [*]u32 = &csr_rowptr;
+var input_ptr: [*]u32 = &input_bits;
+var output_ptr: [*]u32 = &output_bits;
+var global_ptr: [*]f32 = &global_q;
+var config_ptr: [*]u32 = &run_config;
+var status_ptr: [*]u32 = &status;
+var time_ptr: [*]u16 = &time_words;
+var precheck_ptr: [*]f32 = &precheck_result;
+var ready_ptr: [*]f32 = &ready_result;
+var done_ptr: [*]f32 = &done_result;
+comptime {
+    @comptime_assert(@is_arch("wse3"));
+    @comptime_assert(px < 40 and py < 25);
+    @export_symbol(values_ptr, "csr_values");
+    @export_symbol(columns_ptr, "csr_columns");
+    @export_symbol(rowptr_ptr, "csr_rowptr");
+    @export_symbol(input_ptr, "input_bits");
+    @export_symbol(output_ptr, "output_bits");
+    @export_symbol(global_ptr, "global_q");
+    @export_symbol(config_ptr, "run_config");
+    @export_symbol(lifecycle_ptr, "operator_lifecycle");
+    @export_symbol(status_ptr, "status");
+    @export_symbol(time_ptr, "time_words");
+    @export_symbol(precheck_ptr, "precheck_result");
+    @export_symbol(ready_ptr, "ready_result");
+    @export_symbol(done_ptr, "done_result");
+    @export_symbol(start);
+}

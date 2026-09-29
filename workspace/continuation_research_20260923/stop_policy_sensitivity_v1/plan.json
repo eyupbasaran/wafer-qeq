@@ -1,0 +1,199 @@
+{
+  "arithmetic_assumption": "Every modeled FP32 intermediate finite normal or zero; no fallback; products rounded separately",
+  "automatic_retry": false,
+  "cases": [
+    {
+      "arm": "naive",
+      "case_id": "naive-east_then_west",
+      "mode": "checkpoint_only",
+      "own": "north",
+      "owner_interleave": "east_then_west"
+    },
+    {
+      "arm": "naive",
+      "case_id": "naive-west_then_east",
+      "mode": "checkpoint_only",
+      "own": "north",
+      "owner_interleave": "west_then_east"
+    },
+    {
+      "arm": "neumaier",
+      "case_id": "neumaier-east_then_west",
+      "mode": "checkpoint_only",
+      "own": "north",
+      "owner_interleave": "east_then_west"
+    },
+    {
+      "arm": "neumaier",
+      "case_id": "neumaier-west_then_east",
+      "mode": "checkpoint_only",
+      "own": "north",
+      "owner_interleave": "west_then_east"
+    }
+  ],
+  "checkpoint_charge_passes": 2,
+  "checkpoint_gradient_passes": 2,
+  "cold_start": true,
+  "comparison": "Report all four new outcomes; ordinary arithmetic may meet the unchanged offline gates earlier. No old trace is a counterfactual rerun.",
+  "cooperative_seconds": 110,
+  "coordinate_order": "seed0 H[p,:][:,p] sorted CSR; chi/B/w[p]",
+  "core_modules": {
+    "blocked_model.py": {
+      "bytes": 6248,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\single_pass_inner_v1\\candidate-v1\\code\\blocked_model.py",
+      "sha256": "743b7ceb692ad9705dd3108a663a3f3125a1bf845e6707bade36eb6b9ce25144"
+    },
+    "core.py": {
+      "bytes": 14979,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\single_pass_inner_v1\\candidate-v1\\code\\core.py",
+      "sha256": "eb91cc621b2a1ffe6a8cc852bf4cc85ea425480ed5b8cc0f22976cc24ab4feba"
+    },
+    "kahan_model.py": {
+      "bytes": 2119,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\single_pass_inner_v1\\candidate-v1\\code\\kahan_model.py",
+      "sha256": "a6d7c36e15cd46718dd8100aee9f692f97d032c291bc9bfe7e9859fdac90b0bc"
+    }
+  },
+  "dependencies": {
+    "fp32_primitives": {
+      "bytes": 10156,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\parallel_checkpoint_screen_v1\\compensation_local_v1\\model.py",
+      "sha256": "a9b31fa9d2e4d6a6b78ec3c7f3da6e6f5bc9ffb1845e2a10a64616be01322612"
+    },
+    "outer_watchdog": {
+      "bytes": 3592,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\local_once.py",
+      "sha256": "ba3bacba7da9ca563376d4fa24f4d67fb0782a1f9932c20e55198ba32f2734a4"
+    },
+    "owner_first_model": {
+      "bytes": 5342,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\owner_first_solver_screen_v1\\model.py",
+      "sha256": "78e7736329146168dfad24719f7851603d42e93489121941990b56d947305d89"
+    }
+  },
+  "frame": 997,
+  "geometry": {
+    "chunk": 3,
+    "column_band": 75,
+    "height": 25,
+    "row_band": 120,
+    "width": 40
+  },
+  "independent_saved_output_audit_required": true,
+  "initial_passes": 2,
+  "inner_residual_passes": 1,
+  "inner_search_passes": 1,
+  "inputs": {
+    "h32_csr.npz": {
+      "bytes": 5605107,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\inputs\\h32_csr.npz",
+      "sha256": "762d698c587afed8fa16e09a7946b3fee3e844ec3c4d4936ba6bf52305bb7421"
+    },
+    "permutation.npz": {
+      "bytes": 14538,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\inputs\\permutation.npz",
+      "sha256": "0589af575fe66a19fe30980607c9f0657cf54e952f8699d7b6a38f4e3a11c182"
+    },
+    "solver-inputs.npz": {
+      "bytes": 744,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\inputs\\solver-inputs.npz",
+      "sha256": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+    }
+  },
+  "local_files": {
+    "PROTOCOL.md": {
+      "bytes": 2441,
+      "sha256": "b42bd7799a8a45fafec952a44054bf90d017dd8abc89d8b6fc88b30d7f424970"
+    },
+    "adapter.py": {
+      "bytes": 2482,
+      "sha256": "31dcd57a4ab43f5b88b15ebad8f65a05a58db9f6597dd176026976e741ebddbb"
+    },
+    "audit_saved.py": {
+      "bytes": 3360,
+      "sha256": "8e97efadc96fa95c86bae2952be8a522857394b930b906eabe9787351e194662"
+    },
+    "derive.py": {
+      "bytes": 2549,
+      "sha256": "7056641f001ef90c958bc5ea505b30d0df844382b4a8c3bad5cf6e2adfc24f8f"
+    },
+    "prepare.py": {
+      "bytes": 3229,
+      "sha256": "9eeb2f8cecb1f309b7fa2081f7b344331ca07332c3843e08edb18b7dfed21e0c"
+    },
+    "run_case.py": {
+      "bytes": 7998,
+      "sha256": "da88ce7a7c08d42f41198016ad3e0c19fccb2c09ca45216fd823c2116642c2da"
+    },
+    "test_source.py": {
+      "bytes": 6760,
+      "sha256": "254cfc5805b4def2b28eeae56ec0e71b3a4d4a4aeba61581b2bad9e19890f3aa"
+    },
+    "tests-v1/result.json": {
+      "bytes": 441,
+      "sha256": "b7b3710b3d958d6268dc2c4171437676e3e914b9688d3a25a582dd89fc51dd9e"
+    }
+  },
+  "maxiter": 200,
+  "model_scope": "Owner-first, nearest-origin FIFO in each train, two fixed complete side-priority interleaves; fixed north own-chunk branch. No native scheduling, optimizer fusion or convergence prediction.",
+  "n": 3000,
+  "native_execution": false,
+  "native_prediction": false,
+  "neutrality": 5.960464477539063e-08,
+  "nnz": 1259670,
+  "offline_charge_max": 1e-06,
+  "offline_eta": 1e-06,
+  "offline_gates_changed": false,
+  "online_eta": 1e-06,
+  "original_online_policy_qualified": false,
+  "outer_seconds": 120,
+  "output_root": "cases",
+  "owner_policy": {
+    "absent_row_blocks_skipped": true,
+    "east_origin_order": "c+1,c+2,...,39",
+    "interleaves": [
+      "own,east_origins,west_origins",
+      "own,west_origins,east_origins"
+    ],
+    "own_first": true,
+    "owner_column": "(row % 120) // 3",
+    "west_origin_order": "c-1,c-2,...,0"
+  },
+  "parent_online_eta": 5e-07,
+  "parent_plan_sha256": "d789697484158514435aeaefc76e00159c717ce299c7ebca16d209f0b1a4bc66",
+  "parent_runner_sha256": "77447d16e45e555ace879ac33581c9e9f7f08e62248708dd8f43945b229e4eb4",
+  "period": 16,
+  "policy_change": "Only ONLINE_TOL changes from FP32(5e-7) to FP32(1e-6), affecting recursive checkpoint triggers and checkpoint acceptance.",
+  "recurrence_policy": "Preserved P1/P2 arithmetic and restart recurrence; separately frozen online tolerance sensitivity.",
+  "reference_read_by_candidate": false,
+  "schema": "frame997-stop-policy-sensitivity-v1",
+  "scientific_attempts_per_case": 1,
+  "scientific_attempts_total": 4,
+  "source_proof": {
+    "compensated": {
+      "manifest": {
+        "bytes": 289482,
+        "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\compensated_spmv_candidate_v1\\candidate-v1\\manifest.json",
+        "sha256": "e6007810ac7954271b0271b48158315fbec6bda843fadb954386849a8e76f5f7"
+      },
+      "pe": {
+        "bytes": 96186,
+        "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\compensated_spmv_candidate_v1\\candidate-v1\\source\\hypersparse_spmv\\pe.csl",
+        "sha256": "68b0c2ea7c25d511bb1ef20b8a1264a3bf75f134735be6c1306211961deb0955"
+      }
+    },
+    "ordinary": {
+      "manifest": {
+        "bytes": 430131,
+        "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\matched_ordinary_candidate_v1\\candidate-v1\\manifest.json",
+        "sha256": "14756e8237099890ecd78241b5acf25587ad8c1799c75640751f6b9245f51b3b"
+      },
+      "pe": {
+        "bytes": 94034,
+        "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\matched_ordinary_candidate_v1\\candidate-v1\\source\\hypersparse_spmv\\pe.csl",
+        "sha256": "b2fc1b9873a9d000e6ae396a464b51e57d3b62fbf8f76de5d56b297071fbcf19"
+      }
+    }
+  },
+  "stop_policy_sensitivity": true
+}

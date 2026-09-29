@@ -1,0 +1,157 @@
+{
+  "status": "PASS_SOURCE_EXECUTION_AND_MATCHED_STATES",
+  "namespace": "/home/ubuntu/qeq-temporal-source-20260911-v1",
+  "utc_started": "2026-09-11T10:34:06.043160+00:00",
+  "payload_sha256": "e6ae70f219bb27f0bcaccc203f6581212f6b21955f470a59f95614c4fb2064c0",
+  "stages": [
+    {
+      "name": "source-archive",
+      "command": [
+        "git",
+        "-C",
+        "/home/ubuntu/waferqeq-tools/lammps-c4fe7a5b",
+        "archive",
+        "--format=tar",
+        "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+        "src",
+        "LICENSE"
+      ],
+      "cwd": "/home/ubuntu/qeq-temporal-source-20260911-v1",
+      "wall_limit": 60,
+      "cpu_limit": 60,
+      "cpu_limit_note": "RLIMIT_CPU applies per process; aggregate child CPU checked at completion",
+      "known_terminated": true,
+      "returncode": 0,
+      "failure": null,
+      "pid": 30815,
+      "wall_seconds": 0.5218253499770071,
+      "cpu_seconds": 0.209367
+    },
+    {
+      "name": "enable-reaxff",
+      "command": [
+        "make",
+        "-C",
+        "/home/ubuntu/qeq-temporal-source-20260911-v1/build/src",
+        "yes-REAXFF"
+      ],
+      "cwd": "/home/ubuntu/qeq-temporal-source-20260911-v1/build",
+      "wall_limit": 60,
+      "cpu_limit": 60,
+      "cpu_limit_note": "RLIMIT_CPU applies per process; aggregate child CPU checked at completion",
+      "known_terminated": true,
+      "returncode": 0,
+      "failure": null,
+      "pid": 30816,
+      "wall_seconds": 0.3650405459920876,
+      "cpu_seconds": 0.3045939999999999
+    },
+    {
+      "name": "build-serial",
+      "command": [
+        "make",
+        "-C",
+        "/home/ubuntu/qeq-temporal-source-20260911-v1/build/src",
+        "-j4",
+        "serial"
+      ],
+      "cwd": "/home/ubuntu/qeq-temporal-source-20260911-v1/build",
+      "wall_limit": 900,
+      "cpu_limit": 3000,
+      "cpu_limit_note": "RLIMIT_CPU applies per process; aggregate child CPU checked at completion",
+      "known_terminated": true,
+      "returncode": 0,
+      "failure": null,
+      "pid": 31760,
+      "wall_seconds": 144.73601300801965,
+      "cpu_seconds": 545.2906559999999
+    },
+    {
+      "name": "stock",
+      "command": [
+        "/home/ubuntu/waferqeq-tools/lammps-c4fe7a5b/src/lmp_serial",
+        "-in",
+        "in.window",
+        "-log",
+        "log.lammps"
+      ],
+      "cwd": "/home/ubuntu/qeq-temporal-source-20260911-v1/evidence/stock",
+      "wall_limit": 420,
+      "cpu_limit": 420,
+      "cpu_limit_note": "RLIMIT_CPU applies per process; aggregate child CPU checked at completion",
+      "known_terminated": true,
+      "returncode": 0,
+      "failure": null,
+      "pid": 37576,
+      "wall_seconds": 203.00023809901904,
+      "cpu_seconds": 202.94850200000008
+    },
+    {
+      "name": "exporter",
+      "command": [
+        "/home/ubuntu/qeq-temporal-source-20260911-v1/build/src/lmp_serial",
+        "-in",
+        "in.window",
+        "-log",
+        "log.lammps"
+      ],
+      "cwd": "/home/ubuntu/qeq-temporal-source-20260911-v1/evidence/exporter",
+      "wall_limit": 420,
+      "cpu_limit": 420,
+      "cpu_limit_note": "RLIMIT_CPU applies per process; aggregate child CPU checked at completion",
+      "known_terminated": true,
+      "returncode": 0,
+      "failure": null,
+      "pid": 37581,
+      "wall_seconds": 224.89997055497952,
+      "cpu_seconds": 217.52543299999996
+    }
+  ],
+  "stock_sha256": "b1f50c8155c4150e7b1292796ae10d9f67ce0c0269df1dbdb540c09eb244319b",
+  "source_commit": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+  "limits": {
+    "evidence_bytes": 1363148800,
+    "build_bytes": 943718400,
+    "free_floor_bytes": 536870912
+  },
+  "source_steps": 1016,
+  "window": [
+    997,
+    998,
+    999,
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010,
+    1011,
+    1012,
+    1013,
+    1014,
+    1015,
+    1016
+  ],
+  "source_processes_started": 2,
+  "old_paths_modified": false,
+  "source_archive": {
+    "archive_sha256": "c21b95ffad76b4427c559a992982bd729aff0431d18699e2e0786228e654e91a",
+    "entries": 4638,
+    "expanded_bytes": 49992193
+  },
+  "makefile_serial_sha256": "cf670191ab9613a6f4bfa5b3057953672f2ebd2b8bed5ebe234d78589d1b9d62",
+  "new_binary": {
+    "path": "/home/ubuntu/qeq-temporal-source-20260911-v1/build/src/lmp_serial",
+    "size": 97264272,
+    "sha256": "e2f7e632c7b4530be592608dad8a5bce53635249f2f786d4661ad998a70db990"
+  },
+  "wall_seconds": 574.9554093019979,
+  "utc_finished": "2026-09-11T10:43:40.406937+00:00",
+  "evidence_bytes": 1170066736,
+  "free_bytes": 1017810944
+}

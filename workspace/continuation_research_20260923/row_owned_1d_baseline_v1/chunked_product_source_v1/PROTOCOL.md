@@ -1,0 +1,15 @@
+# Chunked row products: source-only preview
+
+The parent is the actual frozen standalone exact-gather operator at `exact_gather_operator_v1/candidate-v1`, manifest `efb3d9c0…5fb2580`. The earlier `exact_gather_source_v1` directory is a source preview, not this compiled standalone parent. Preserve both.
+
+This derivative changes only product generation in the three Neumaier row dots. It packs up to 64 indirect vector values into one 64-word FP32 buffer, reloads all three arithmetic DSR2 views, and performs one synchronous vector `@fmuls`. The buffer then contains materialized, separately rounded products. Each product passes the old `checked()` policy before entering the identical forward Neumaier recurrence. Sum and correction remain live across chunk boundaries; the ragged tail uses its exact length. There are no chunk-local partial sums, tree reductions, FMA instructions, new communication or changed solver gates.
+
+The vector multiply uses the scratch buffer as destination and first source, with the contiguous coefficient slice as second source. This is the in-place form demonstrated by the official SDK v2.10.0 commit `4866cf330333446cb5e529e10f36be4600d1df29`, `benchmarks/25-pt-stencil/task.csl:402`. Reversing the two multiplication operands preserves the product on the existing finite-normal-or-zero input domain. Invalid products are still checked in original CSR order. NaN inputs remain outside the admitted domain.
+
+The source uses `@set_dsd_base_addr`, `@set_dsd_length` and explicit `@load_to_dsr` for every chunk. Product generation begins only through the existing completed exact-gather callback, after both asynchronous streams retire. Subsequent scalar additions reload all three DSR2 views through the unchanged helper. The next chunk reloads them again. This proposed explicit-DSR vector form still needs compiler and native arithmetic qualification; the official example does not establish emitted code or bitwise behavior in this new context.
+
+The only added numeric array is 256 bytes. Two mutable descriptors, code, alignment and runtime-stack costs are additional and unmeasured. The scalar reduction and its checks remain, and packing adds a loop. No fit, performance gain or bottleneck is claimed.
+
+`derive.py --preview` may create an exclusive `review-v1` containing only the proposed kernel, reversible source diff and preview metadata. It does not produce a complete candidate or package. Tiny tests use source inspection and synthetic rows only, including ragged tails, signed zeros, cancellation spanning a chunk boundary and rejected overflow/subnormal products. They do not evaluate the real matrix, rerun q55 or invoke SDK/compiler/network operations.
+
+Before any native use, independently review DSR lifetime and compile the proposed form. Then require matched raw product/row checks against the original scalar operator, unchanged protocol/numerical gates and the full initializer/memory gates. A full candidate freeze and any experiment need a separate parent decision.

@@ -1,0 +1,676 @@
+{
+  "schema": "waferqeq.third-party-release-inventory",
+  "schema_version": 2,
+  "audit_date_utc": "2026-07-28",
+  "release_state": "blocked",
+  "project_license": {
+    "status": "selected-owner-approved",
+    "path": "LICENSE",
+    "cleared_for_external_distribution": true
+  },
+  "third_party_components": [
+    {
+      "id": "cerebras-sdk-examples-allreduce-v2.10.0",
+      "kind": "vendored-source",
+      "review_status": "provenance-documented-not-legal-clearance",
+      "release_blocking": false,
+      "upstream": {
+        "project": "Cerebras sdk-examples",
+        "repository": "https://github.com/Cerebras/sdk-examples",
+        "release": "2.10.0",
+        "release_tag": "rel-sdk-2.10.0",
+        "source_paths": [
+          "benchmarks/benchmark-libs/allreduce/layout.csl",
+          "benchmarks/benchmark-libs/allreduce/pe.csl"
+        ],
+        "license_expression": "Apache-2.0"
+      },
+      "files": [
+        {
+          "path": "experiments/006_cho105_sparse_wse/third_party/cerebras_allreduce/layout.csl",
+          "role": "vendored-source",
+          "presence_policy": "required-source",
+          "bytes": 2059,
+          "sha256": "c8cfc8e1ac6dbdffd35fb59d8b615f007ba7988a8e8958bb9dbe44957a0af6d3"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/third_party/cerebras_allreduce/pe.csl",
+          "role": "vendored-source",
+          "presence_policy": "required-source",
+          "bytes": 39160,
+          "sha256": "6263e528ce2ad37e39b116d6ea348f9852cf45d19401b59602a631431c61c8fb"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/third_party/cerebras_allreduce/LICENSE",
+          "role": "upstream-license",
+          "presence_policy": "required-source",
+          "bytes": 11358,
+          "sha256": "c95bae1d1ce0235ecccd3560b772ec1efb97f348a79f0fbe0a634f0c2ccefe2c"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/third_party/cerebras_allreduce/NOTICE",
+          "role": "upstream-notice",
+          "presence_policy": "required-source",
+          "bytes": 503,
+          "sha256": "4d11985db5d873fea6df34936daca4e69fa0e57bf10ab4a35e16aba91e7a4448"
+        }
+      ],
+      "repository_policy": [
+        "Preserve the source copyright and Apache-2.0 headers.",
+        "Preserve the byte-bound LICENSE and NOTICE with the vendored sources.",
+        "Do not treat this documented component as project-wide release clearance."
+      ]
+    }
+  ],
+  "source_reviews": [
+    {
+      "id": "cerebras-sdk-2.10-four-neighbor-stencil-fragment",
+      "kind": "copied-source-fragment",
+      "review_status": "provenance-documented-not-legal-clearance",
+      "release_blocking": false,
+      "local_files": [
+        {
+          "path": "experiments/006_cho105_sparse_wse/layout_m3_allgather.csl",
+          "role": "adapted-layout-exchange-colors",
+          "presence_policy": "required-source",
+          "bytes": 3782,
+          "sha256": "8cd3cbf429f01ad1e18a3a1a77fa3d3db1f8ce04923096cb8af88b53e2b2cd7d"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/layout_m3_dual_rhs_batching.csl",
+          "role": "adapted-layout-exchange-colors",
+          "presence_policy": "required-source",
+          "bytes": 5663,
+          "sha256": "1607eb96d5e3a0127b431ae238af0ddaac28cc1428d1e6645c4c65f95be5a8e5"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/layout_m3_geometry_batching.csl",
+          "role": "adapted-layout-exchange-colors",
+          "presence_policy": "required-source",
+          "bytes": 6020,
+          "sha256": "fe80227221b48834de01b39826a441c0ed5c00ae506f5d03f070d006e0a8af8c"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/layout_m3_pcg_full_solve.csl",
+          "role": "adapted-layout-exchange-colors",
+          "presence_policy": "required-source",
+          "bytes": 5521,
+          "sha256": "a0c01b2e7f121e9d50006b68a97a493bb69bb28b38185b060144b3a471ad41a9"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/layout_m3_pcg_one_update.csl",
+          "role": "adapted-layout-exchange-colors",
+          "presence_policy": "required-source",
+          "bytes": 4844,
+          "sha256": "6638ffe5c62054ac3787815446e976d9ec5e17f5662e44cb78eef6f5b0c902ac"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/layout_m3_snake.csl",
+          "role": "adapted-layout-exchange-colors",
+          "presence_policy": "required-source",
+          "bytes": 3687,
+          "sha256": "6784ea1f4e3c71451e596dc2b3b035a7906929412ecdde2b919aad072c29d822"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/layout_m4_sparse_multicast.csl",
+          "role": "adapted-layout-exchange-colors",
+          "presence_policy": "required-source",
+          "bytes": 4309,
+          "sha256": "514bbee0bcf4cfcb838e9f80aa120df16c742d1096fae00a1dde4561328222d9"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/layout_m4_sparse_multicast_v2.csl",
+          "role": "adapted-layout-exchange-colors",
+          "presence_policy": "required-source",
+          "bytes": 4514,
+          "sha256": "a825887cf87d51b223c9d55121822b899eeebfe4921d173c12e5e0996307e701"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/pe_m3_allgather.csl",
+          "role": "adapted-route-body-and-explicit-sdk-copy-claim",
+          "presence_policy": "required-source",
+          "bytes": 16017,
+          "sha256": "f4b3249160f4cee085984d2e686241336e57e21936d1f073ebbb2bc5753e3c89"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/pe_m3_dual_rhs_batching.csl",
+          "role": "adapted-route-body",
+          "presence_policy": "required-source",
+          "bytes": 60206,
+          "sha256": "9b4340bcfec1b0a8721bdc814ca5153dc9528533d914c2e54e4579eef205a8d8"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/pe_m3_pcg_full_solve.csl",
+          "role": "adapted-route-body",
+          "presence_policy": "required-source",
+          "bytes": 53184,
+          "sha256": "d96bc008ad785034f5c9f78572afd0778fb7b016173e844b1ab7e476b0ab5411"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/pe_m3_pcg_one_update.csl",
+          "role": "adapted-route-body",
+          "presence_policy": "required-source",
+          "bytes": 49737,
+          "sha256": "a0883a298ef941276a8798444299957d509f715fc942d707e919f56a6ba29afc"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/pe_m3_snake.csl",
+          "role": "adapted-route-body",
+          "presence_policy": "required-source",
+          "bytes": 13724,
+          "sha256": "9d7c27da6a365a52e4310febcdf0fe187bd15e5206bad923de2408588e7ecd61"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast.csl",
+          "role": "adapted-route-body-and-local-propagation-claim",
+          "presence_policy": "required-source",
+          "bytes": 25914,
+          "sha256": "88afe69cd9477d36d3de94c4874c38585c5639f3ae708ff2b7f3ad1a78fa67d7"
+        },
+        {
+          "path": "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl",
+          "role": "adapted-route-body",
+          "presence_policy": "required-source",
+          "bytes": 30728,
+          "sha256": "5d862603da42841788520a76c34a5efc0755e6fdbff846ef5acb9c6feb2c2012"
+        },
+        {
+          "path": "experiments/016_generic_csl_backend/layout.csl",
+          "role": "horizontal-only-layout-propagation",
+          "presence_policy": "required-source",
+          "bytes": 3095,
+          "sha256": "09f64e3ea7b49199e23286f3c20d3fe59afdaa590430441850bf421108cebc32"
+        },
+        {
+          "path": "experiments/016_generic_csl_backend/pe.csl",
+          "role": "horizontal-only-route-propagation",
+          "presence_policy": "required-source",
+          "bytes": 30598,
+          "sha256": "84f333779d364a6bfbd16066d4441a602f0d5e25932e6d9759497d7cd974d6ed"
+        }
+      ],
+      "evidence": {
+        "local_claim": "pe_m3_allgather.csl says its static alternating routes are copied from the SDK 2.10 four-neighbor stencil; later M3/M4 and Experiment016 sources propagate adapted subsets.",
+        "upstream_repository": "https://github.com/Cerebras/sdk-examples",
+        "immutable_release_tag": "v2.10.0",
+        "immutable_commit": "4866cf330333446cb5e529e10f36be4600d1df29",
+        "mutable_release_branch": "rel-sdk-2.10.0",
+        "observed_branch_commit": "06ffd5961e8d35b6324e0ebf6595fe4a5a87c2e1",
+        "relevant_blobs_identical_across_tag_and_observed_branch": true,
+        "upstream_sources": [
+          {
+            "path": "benchmarks/benchmark-libs/stencil_3d_7pts/layout.csl",
+            "bytes": 3895,
+            "sha256": "3c08ef35172565394a22681a47a1377271711548186500e7d679f68c4732004c",
+            "git_blob": "00ceae0c85ca996ddb338b4c7a9f516bb79b2deb"
+          },
+          {
+            "path": "benchmarks/benchmark-libs/stencil_3d_7pts/wse3/pe.csl",
+            "bytes": 31827,
+            "sha256": "70254202cc17742aa1e2a798dc09a5b31022de6367d2e7d880e59da1a5ea0879",
+            "git_blob": "d7e514f5bf1de50873f227eaf4d3a79c62e97e48"
+          }
+        ],
+        "upstream_license": {
+          "path": "LICENSE",
+          "bytes": 11558,
+          "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6",
+          "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "license_expression": "Apache-2.0"
+        },
+        "upstream_notice_present": false,
+        "upstream_fragments": [
+          {
+            "source_path": "benchmarks/benchmark-libs/stencil_3d_7pts/layout.csl",
+            "line_range": "53-128",
+            "bytes": 2041,
+            "sha256": "bcfffffeddf6644d2e4c378eb0c1a9a086207f1953fbe65c01c664466aee9461",
+            "role": "layout-color-and-route-fragment"
+          },
+          {
+            "source_path": "benchmarks/benchmark-libs/stencil_3d_7pts/wse3/pe.csl",
+            "line_range": "644-776",
+            "bytes": 4711,
+            "sha256": "136911f1688f195432f666b5e7c3e18e24ce5d7080067d2890b42af0f48a1f2b",
+            "role": "route-and-queue-fragment"
+          },
+          {
+            "source_path": "benchmarks/benchmark-libs/stencil_3d_7pts/wse3/pe.csl",
+            "line_range": "656-776",
+            "bytes": 4385,
+            "sha256": "e14123c008c438c097757e80d4d118f61cf4ff73262c5604e5c3dde92adea3de",
+            "role": "first-route-comptime-fragment"
+          }
+        ],
+        "local_canonical_fragments": [
+          {
+            "path": "experiments/006_cho105_sparse_wse/pe_m3_allgather.csl",
+            "line_range": "445-527",
+            "bytes": 2699,
+            "sha256": "c9a3e45e168e112e543dbb312b07bc99cf526b00ffe66aae588cce6dd0792f17",
+            "role": "explicit-copy-claim-and-adapted-route-block"
+          },
+          {
+            "path": "experiments/006_cho105_sparse_wse/pe_m3_allgather.csl",
+            "line_range": "448-527",
+            "bytes": 2481,
+            "sha256": "296f4dff7804e6512c4a5cb23d18c9be554bbcdd90276bf3d156b236e3d85b50",
+            "role": "adapted-route-body"
+          }
+        ],
+        "comparison_conclusion": "Adapted, not verbatim: the canonical Experiment006 route body has the same ordered 24 route/queue calls after formatting normalization.",
+        "propagated_fragments": [
+          {
+            "role": "experiment006-layout-exchange-colors",
+            "fragment_bytes": 494,
+            "fragment_sha256": "b0ad9a816aa332e41d1b517b09d14a50f198d602ed0cab3dbd9d71344743301d",
+            "files": [
+              {
+                "path": "experiments/006_cho105_sparse_wse/layout_m3_allgather.csl",
+                "line_range": "58-71"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/layout_m3_dual_rhs_batching.csl",
+                "line_range": "58-71"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/layout_m3_geometry_batching.csl",
+                "line_range": "58-71"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/layout_m3_pcg_full_solve.csl",
+                "line_range": "57-70"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/layout_m3_pcg_one_update.csl",
+                "line_range": "56-69"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/layout_m3_snake.csl",
+                "line_range": "56-69"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/layout_m4_sparse_multicast.csl",
+                "line_range": "56-69"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/layout_m4_sparse_multicast_v2.csl",
+                "line_range": "56-69"
+              }
+            ]
+          },
+          {
+            "role": "experiment006-pe-route-body",
+            "fragment_bytes": 2481,
+            "fragment_sha256": "296f4dff7804e6512c4a5cb23d18c9be554bbcdd90276bf3d156b236e3d85b50",
+            "files": [
+              {
+                "path": "experiments/006_cho105_sparse_wse/pe_m3_allgather.csl",
+                "line_range": "448-527"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/pe_m3_dual_rhs_batching.csl",
+                "line_range": "1803-1882"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/pe_m3_pcg_full_solve.csl",
+                "line_range": "1627-1706"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/pe_m3_pcg_one_update.csl",
+                "line_range": "1527-1606"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/pe_m3_snake.csl",
+                "line_range": "426-505"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast.csl",
+                "line_range": "796-875"
+              },
+              {
+                "path": "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl",
+                "line_range": "942-1021"
+              }
+            ]
+          },
+          {
+            "role": "experiment016-horizontal-layout-propagation",
+            "fragment_bytes": 273,
+            "fragment_sha256": "7c449e924905673d47f46903ac9e5f96e2e6af698779c33bdc34f39fb8e54720",
+            "files": [
+              {
+                "path": "experiments/016_generic_csl_backend/layout.csl",
+                "line_range": "51-59"
+              }
+            ]
+          },
+          {
+            "role": "experiment016-horizontal-route-propagation",
+            "fragment_bytes": 1287,
+            "fragment_sha256": "9ab9c29225e64bf98cb3353c143fb4c22cf8babbd57f3be611a4a176f9d96ccd",
+            "files": [
+              {
+                "path": "experiments/016_generic_csl_backend/pe.csl",
+                "line_range": "932-975"
+              }
+            ]
+          }
+        ]
+      },
+      "required_resolution": [
+        "Preserve the immutable commit, source blobs, fragment digests, Cerebras copyright, and Apache-2.0 attribution.",
+        "Re-run the exact propagation inventory whenever a bound CSL file changes.",
+        "Do not treat this source-provenance closure as project-wide legal or release clearance."
+      ]
+    },
+    {
+      "id": "lammps-gpl-separated-exporter-boundary",
+      "kind": "external-source-boundary",
+      "review_status": "unresolved",
+      "release_blocking": true,
+      "local_files": [
+        {
+          "path": "src/waferqeq/lammps_export.py",
+          "role": "text-format-consumer",
+          "presence_policy": "required-source",
+          "bytes": 47116,
+          "sha256": "1e77166d637f26cb57c01d3983746937632fe141959716adf64ccb1c07afc08c"
+        }
+      ],
+      "evidence": {
+        "pinned_lammps_commit": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+        "pinned_lammps_tree": "08c4aaeb98d6c8d2f8334d4eaeb5be12a0c14fc5",
+        "interchange_format": "WAFERQEQ_QEQ_SYSTEM 1",
+        "local_module_claim": "The source exporter is GPL-separated; the local module consumes its documented text interchange format and does not import or embed exporter implementation code.",
+        "exporter_source_present": true,
+        "source_presence_scope": "external-sibling-working-tree",
+        "local_repository_path": "../waferqeq-lammps-export",
+        "repository_state": "initialized-no-commits",
+        "repository_branch": "main",
+        "repository_remote": null,
+        "repository_commit": null,
+        "exporter_license_expression": "GPL-2.0-only",
+        "license_text_review_status": "unresolved-local-license-bytes-differ-from-pinned-lammps-license",
+        "external_repository": null,
+        "external_commit": null,
+        "external_file_inventory": [
+          {
+            "path": "src/REAXFF/fix_qeq_reaxff_export.cpp",
+            "role": "overlay-source",
+            "bytes": 9922,
+            "sha256": "c651e5e6fee3725a83ea79109aa5603f097bfa47beb10c0cb5bd29c33a404568"
+          },
+          {
+            "path": "src/REAXFF/fix_qeq_reaxff_export.h",
+            "role": "overlay-header",
+            "bytes": 1058,
+            "sha256": "7a50eaee195f578d83c4bbb0c57b5ade4b7f6c5ef507ca1f2498a82fe73e43a8"
+          },
+          {
+            "path": "tools/install-overlay.sh",
+            "role": "pinned-apply-script",
+            "bytes": 998,
+            "sha256": "89355f8b5e26fb1a74b814985886d7d52306900db8ea2763d9753634beb3363b"
+          },
+          {
+            "path": "LICENSE",
+            "role": "declared-license-text",
+            "bytes": 18093,
+            "sha256": "640d90f6ee401241ff62834d0d1b33f83049e99b8bfdfa04ed1b0a1635dde3e7"
+          },
+          {
+            "path": "NOTICE",
+            "role": "attribution-notice",
+            "bytes": 709,
+            "sha256": "bdb999abe30b53a291d79841eddfcb17f4e6d6ef6a4b610747d71ba751ee35a8"
+          },
+          {
+            "path": "FORMAT.md",
+            "role": "interchange-format-specification",
+            "bytes": 3554,
+            "sha256": "599a99fcb91190515960a51a049e22877ea538b10339b640937792c4a8d74f58"
+          },
+          {
+            "path": "README.md",
+            "role": "apply-and-build-procedure",
+            "bytes": 4265,
+            "sha256": "a4afbba85992009a25bb9041e38f5ca660fa6f35c451e07daa327c4616be5226"
+          }
+        ],
+        "prepared_source_boundary": {
+          "status": "development-only-uncommitted",
+          "candidate_count": 23,
+          "candidate_paths": [
+            ".gitattributes",
+            ".gitignore",
+            "FORMAT.md",
+            "LICENSE",
+            "NOTICE",
+            "README.md",
+            "RELEASE_SOURCE_CHECKLIST.md",
+            "experiments/001_cho105_export/README.md",
+            "experiments/001_cho105_export/RESULTS.md",
+            "experiments/001_cho105_export/in.single",
+            "experiments/001_cho105_export/in.trajectory",
+            "experiments/002_nonperturbation/README.md",
+            "experiments/002_nonperturbation/in.compare",
+            "src/REAXFF/fix_qeq_reaxff_export.cpp",
+            "src/REAXFF/fix_qeq_reaxff_export.h",
+            "tests/fixtures/two_atom.wqeq",
+            "tests/test_export.py",
+            "tests/test_nonperturbation.py",
+            "tests/test_trajectory.py",
+            "tools/install-overlay.sh",
+            "tools/run_nonperturbation_regression.py",
+            "tools/validate_export.py",
+            "tools/validate_trajectory.py"
+          ],
+          "candidate_manifest_record": "<Git-style UTF-8 path><TAB><lowercase raw-file SHA-256><LF>, ordinal path order with final LF",
+          "candidate_manifest_sha256": "3de0e3849f22745000d538a376b2cecee98b81f406c22c9d13dee2f5290b53a7",
+          "forbidden_candidate_count": 0,
+          "fixture": {
+            "path": "tests/fixtures/two_atom.wqeq",
+            "bytes": 820,
+            "sha256": "c50aecdd551808f30f2f0e87fc1c5181a23f87e29335d91fe6d5f050cdd14f3f"
+          },
+          "gitignore": {
+            "path": ".gitignore",
+            "bytes": 251,
+            "sha256": "66baebc28a297fe02db88c609b1ec352ec15e33ceea76a2032b0bcc9ceb69ce3"
+          },
+          "release_checklist": {
+            "path": "RELEASE_SOURCE_CHECKLIST.md",
+            "bytes": 1476,
+            "sha256": "2da41f5f01aae6d9e33c435be7b9eb0252bcf5c69113aaebef6c0bb3e76962d5"
+          },
+          "validation": {
+            "pytest_passed": 14,
+            "unittest_passed": 14,
+            "ruff": "pass"
+          }
+        }
+      },
+      "required_resolution": [
+        "Create and bind the first reviewed exporter commit, tag, remote, and clean-clone source inventory.",
+        "Review the exact local license bytes and machine-readable provenance inclusion policy; preserve the prepared 23-file source boundary.",
+        "Keep the exporter source closure separate from project-code and generated-dataset decisions."
+      ]
+    },
+    {
+      "id": "lammps-reaxff-qeq-reconstruction-authorship",
+      "kind": "source-authorship-boundary",
+      "review_status": "unresolved",
+      "release_blocking": true,
+      "local_files": [
+        {
+          "path": "src/waferqeq/reaxff_qeq.py",
+          "role": "operator-reconstruction",
+          "presence_policy": "required-source",
+          "bytes": 8164,
+          "sha256": "1324bc2a1fc298b029e2e207bf89b10e320cb1f0e11acaf9a644c04961e90ba4"
+        },
+        {
+          "path": "experiments/005_reaxff_trajectory/generate.py",
+          "role": "upstream-artifact-copy-and-generation-boundary",
+          "presence_policy": "required-source",
+          "bytes": 16563,
+          "sha256": "acfebc934bad036917b32e6f292b19a32713fdf937677d69f8096e5f12453500"
+        }
+      ],
+      "evidence": {
+        "local_module_claim": "reaxff_qeq.py describes itself as an independent reconstruction of the LAMMPS fix qeq/reaxff operator.",
+        "exact_lammps_conventions_implemented": true,
+        "authoring_history_present": false,
+        "generate_copies_force_field_and_parameter_file": true,
+        "generated_dataset_status": "local-only-pending-review"
+      },
+      "required_resolution": [
+        "Review authorship and source records for the reconstruction, including any copied or transliterated implementation material.",
+        "Record the reviewed boundary between mathematical conventions, independently authored code, and GPL-covered source.",
+        "Review the copied LAMMPS input, force-field, parameter, trajectory, and derived-dataset classes separately."
+      ]
+    }
+  ],
+  "restricted_artifacts": [
+    {
+      "id": "lammps-reaxff-cho105-exact-v1",
+      "kind": "chemistry-dataset",
+      "availability": "external-local",
+      "review_status": "restricted-local-only-pending-review",
+      "release_blocking": true,
+      "files": [
+        {
+          "path": "data/generated/lammps-reaxff-cho105-exact-v1/manifest.json",
+          "role": "dataset-manifest",
+          "presence_policy": "optional-external",
+          "bytes": 7098,
+          "sha256": "2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b"
+        },
+        {
+          "path": "data/generated/lammps-reaxff-cho105-exact-v1/arrays.npz",
+          "role": "chemistry-payload",
+          "presence_policy": "optional-external",
+          "bytes": 1485578,
+          "sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83"
+        },
+        {
+          "path": "data/generated/lammps-reaxff-cho105-exact-v1/source-evidence.npz",
+          "role": "source-evidence-payload",
+          "presence_policy": "optional-external",
+          "bytes": 1746382,
+          "sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74"
+        }
+      ],
+      "evidence": {
+        "manifest_generated_dataset_redistribution_status": "local-only-pending-review",
+        "manifest_source_exporter_spdx": "GPL-2.0-only",
+        "pinned_lammps_commit": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+        "force_field_sha256": "c7f3893219a7808028c94ec8c3567c4f1c238f8a9d564ff788ff4a6f85949713"
+      },
+      "required_resolution": [
+        "Review the exporter, force field, source frames, generated arrays, and evidence payload as separate artifact classes.",
+        "If payload redistribution is not approved, publish only reviewed metadata and a pinned acquisition or generation recipe."
+      ]
+    },
+    {
+      "id": "gate-e-campaign-v4",
+      "kind": "sdk-compiled-simulator-evidence",
+      "availability": "external-local",
+      "review_status": "restricted-sdk-eula-review-required",
+      "release_blocking": true,
+      "files": [
+        {
+          "path": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+          "role": "compiled-simulator-evidence-archive",
+          "presence_policy": "optional-external",
+          "bytes": 30082067,
+          "sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f"
+        },
+        {
+          "path": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz.sha256",
+          "role": "source-resident-digest-sidecar",
+          "presence_policy": "required-source",
+          "bytes": 125,
+          "sha256": "5e52ff41221ec49b6991c59afffeb68537c76869f7801d8a4e8ade8914d48173"
+        }
+      ],
+      "evidence": {
+        "archive_members": 1676,
+        "elf_members": 732,
+        "npz_members": 72,
+        "csl_source_members": 0,
+        "python_source_members": 1,
+        "license_notice_eula_members": 0,
+        "chemistry_named_members": 0,
+        "sdk_release": "2.10.0",
+        "sdk_image": "sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif",
+        "sdk_image_bytes": 3456897024,
+        "sdk_image_sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a",
+        "eula_inventory_name": "cerebras-software-eula.pdf",
+        "eula_inventory_bytes": 143655,
+        "eula_in_archive": false,
+        "eula_sha256": null
+      },
+      "required_resolution": [
+        "Bind the exact applicable Cerebras EULA bytes, version, and review decision.",
+        "Classify project CSL, Apache example source, compiler-generated ELF and JSON trees, simulator logs, and NPZ captures separately.",
+        "Keep the archive restricted unless the reviewed decision explicitly permits its artifact classes."
+      ]
+    },
+    {
+      "id": "wafer-qeq-m4-v2-local-dist-bundle",
+      "kind": "mixed-distribution-bundle",
+      "availability": "excluded-local-build-output",
+      "review_status": "excluded-do-not-release",
+      "release_blocking": true,
+      "files": [
+        {
+          "path": "dist/wafer-qeq-m4-v2-20260725.tar.gz",
+          "role": "mixed-source-and-restricted-data-bundle",
+          "presence_policy": "optional-external",
+          "bytes": 1729791,
+          "sha256": "a3e73a236a82b38fbdfc54e11fe12ff11f9530543278c16b7e7a59058d6c5763"
+        }
+      ],
+      "evidence": {
+        "archive_members": 67,
+        "contains_complete_cho105_closure": true,
+        "contains_apache_allreduce_license_and_notice": true,
+        "contains_root_project_license": false,
+        "embedded_cho105_status": "local-only-pending-review"
+      },
+      "required_resolution": [
+        "Keep this bundle excluded from every external release.",
+        "Build a new source-only package containing the root LICENSE only after all remaining artifact policies and release controls are cleared."
+      ]
+    }
+  ],
+  "release_blockers": [
+    {
+      "id": "lammps-exporter-boundary-unresolved",
+      "status": "open",
+      "summary": "The exact local sibling exporter source is byte-bound, but the initialized repository has no commit or remote and its license and clean-clone inventory remain review-blocked."
+    },
+    {
+      "id": "lammps-reconstruction-authorship-unresolved",
+      "status": "open",
+      "summary": "The authorship and derivation record for the exact LAMMPS operator reconstruction has not been reviewed."
+    },
+    {
+      "id": "cho105-redistribution-restricted",
+      "status": "open",
+      "summary": "The CHO105 manifest labels its generated payload local-only pending review."
+    },
+    {
+      "id": "gate-e-sdk-eula-review-unresolved",
+      "status": "open",
+      "summary": "The Gate E archive contains compiler-generated ELF artifacts but does not include or hash the applicable EULA."
+    },
+    {
+      "id": "mixed-dist-bundle-excluded",
+      "status": "open",
+      "summary": "The existing dist bundle predates and omits the root project license, combines project code with the restricted CHO105 closure, and must not be released."
+    }
+  ]
+}

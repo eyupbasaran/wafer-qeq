@@ -1,0 +1,835 @@
+{
+  "surface": "report",
+  "manifest": {
+    "version": 1,
+    "surface": "report",
+    "title": "Fixed-Grid Scaling of CG and BiCGStab on WSE-3",
+    "description": "A controlled technical report on local-length scaling for matched f32 CG and BiCGStab SDK examples at a fixed 4x6 PE grid.",
+    "generatedAt": "2026-07-20T14:28:53Z",
+    "cards": [],
+    "charts": [
+      {
+        "id": "device_cycles_chart",
+        "title": "Measured device cycles by solver and local z length",
+        "subtitle": "Fixed 4x6 PE grid; one WSE-3 simulator observation per solver and z; lower is better",
+        "type": "bar",
+        "dataset": "solver_results",
+        "sourceId": "scaling_evidence",
+        "question": "How does the measured device region change as local z grows for each solver?",
+        "intent": "comparison",
+        "rationale": "Grouped bars compare eight discrete observations without implying a time-series trend or an estimated continuous scaling law.",
+        "encodings": {
+          "x": {
+            "field": "z_label",
+            "type": "nominal",
+            "label": "Local z length and matrix order"
+          },
+          "y": {
+            "field": "device_cycles",
+            "type": "quantitative",
+            "label": "Device cycles",
+            "unit": "cycles"
+          },
+          "color": {
+            "field": "solver",
+            "type": "nominal",
+            "label": "Solver"
+          },
+          "label": {
+            "field": "device_cycles",
+            "type": "quantitative",
+            "format": "number"
+          },
+          "tooltip": [
+            {
+              "field": "iterations",
+              "type": "quantitative",
+              "label": "Iterations"
+            },
+            {
+              "field": "total_spmvs",
+              "type": "quantitative",
+              "label": "SpMVs"
+            },
+            {
+              "field": "total_global_reductions",
+              "type": "quantitative",
+              "label": "Solver-region reductions"
+            },
+            {
+              "field": "fresh_relative_residual_l2",
+              "type": "quantitative",
+              "label": "Fresh relative residual L2"
+            },
+            {
+              "field": "sample_count",
+              "type": "quantitative",
+              "label": "Runs"
+            }
+          ]
+        },
+        "xAxisTitle": "Local z length (matrix order N=24z)",
+        "yAxisTitle": "Device cycles",
+        "valueFormat": "number",
+        "unit": "cycles",
+        "layout": "full"
+      }
+    ],
+    "tables": [
+      {
+        "id": "paired_work_table",
+        "title": "Paired iteration, work, and cycle results",
+        "subtitle": "CG / BiCGStab values; totals include initial residual construction; reductions exclude pre-timer f_sync; one run per cell",
+        "dataset": "paired_results",
+        "sourceId": "scaling_evidence",
+        "density": "spacious",
+        "layout": "full",
+        "defaultSort": {
+          "field": "z_dim",
+          "direction": "asc"
+        },
+        "columns": [
+          {
+            "field": "z_dim",
+            "label": "Local z",
+            "type": "number",
+            "align": "right"
+          },
+          {
+            "field": "matrix_order",
+            "label": "Matrix N",
+            "type": "number",
+            "align": "right"
+          },
+          {
+            "field": "condition_display",
+            "label": "Condition κ2",
+            "type": "text",
+            "align": "right"
+          },
+          {
+            "field": "iterations_display",
+            "label": "Iterations",
+            "type": "text",
+            "align": "right"
+          },
+          {
+            "field": "spmvs_display",
+            "label": "SpMVs",
+            "type": "text",
+            "align": "right"
+          },
+          {
+            "field": "reductions_display",
+            "label": "Solver reductions",
+            "type": "text",
+            "align": "right"
+          },
+          {
+            "field": "cycles_display",
+            "label": "Cycles",
+            "type": "text",
+            "align": "right"
+          },
+          {
+            "field": "savings_display",
+            "label": "CG savings",
+            "type": "text",
+            "align": "right"
+          }
+        ]
+      },
+      {
+        "id": "accuracy_table",
+        "title": "Fresh residual and agreement checks",
+        "subtitle": "All values are post-solve checks; target fresh relative L2 is at most 1e-3",
+        "dataset": "solver_results",
+        "sourceId": "scaling_evidence",
+        "density": "compact",
+        "layout": "full",
+        "defaultSort": {
+          "field": "solver_case_label",
+          "direction": "asc"
+        },
+        "columns": [
+          {
+            "field": "solver_case_label",
+            "label": "Case and solver",
+            "type": "text"
+          },
+          {
+            "field": "fresh_relative_display",
+            "label": "Fresh relative L2",
+            "type": "text",
+            "align": "right"
+          },
+          {
+            "field": "backward_error_display",
+            "label": "Backward error",
+            "type": "text",
+            "align": "right"
+          },
+          {
+            "field": "host_wse_display",
+            "label": "Host/WSE L-inf gap",
+            "type": "text",
+            "align": "right"
+          }
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "scaling_evidence",
+        "label": "Validated experiment-009 solver and paired summaries",
+        "path": "experiments/009_cg_bicgstab_spd_scaling/final-scaling-results-13.60.206.210-20260720/results/paired_summary.csv",
+        "query": {
+          "engine": "DuckDB",
+          "language": "sql",
+          "id": "fixed-grid-cg-bicgstab-scaling-v1",
+          "sql": "-- Reproducible reader queries for the reviewed experiment-009 summaries.\n-- Run from experiments/009_cg_bicgstab_spd_scaling with DuckDB.\n\nSELECT\n  case_id,\n  pair_id,\n  solver,\n  pe_grid,\n  z_dim,\n  matrix_rows,\n  matrix_nnz,\n  condition_2_spd_f64,\n  wse_iterations,\n  total_spmvs,\n  total_global_reductions,\n  total_vector_update_passes,\n  device_cycles,\n  device_runtime_us,\n  fresh_relative_residual_l2,\n  relative_backward_error,\n  host_wse_linf_discrepancy,\n  problem_fingerprint_sha256\nFROM read_csv_auto(\n  'final-scaling-results-13.60.206.210-20260720/results/solver_summary.csv',\n  header = true\n)\nORDER BY z_dim, CASE solver WHEN 'cg' THEN 1 ELSE 2 END;\n\nSELECT *\nFROM read_csv_auto(\n  'final-scaling-results-13.60.206.210-20260720/results/paired_summary.csv',\n  header = true\n)\nORDER BY z_dim;\n",
+          "description": "Reproducible DuckDB reference query, supplied but not executed by this report generator. The generator reads the strict-validator-approved CSV summaries directly with Python's csv module.",
+          "tables_used": [
+            "experiments/009_cg_bicgstab_spd_scaling/final-scaling-results-13.60.206.210-20260720/results/solver_summary.csv",
+            "experiments/009_cg_bicgstab_spd_scaling/final-scaling-results-13.60.206.210-20260720/results/paired_summary.csv"
+          ],
+          "filters": [
+            "Exactly one successful matched CG/BiCGStab pair at each z in {4,8,16,32}.",
+            "PE grid fixed at 4x6, pe_length=z_dim, max_iterations=20, channels=1.",
+            "Only records with exit status zero, one final SUCCESS marker, verified SPD diagnostics, and matching pinned fingerprints are included.",
+            "No averaging, interpolation, or sampling; one simulator observation per solver and z value."
+          ],
+          "metric_definitions": [
+            "Device runtime in microseconds equals device cycles divided by the 850 MHz reference clock; it is not an independent measurement.",
+            "CG total SpMVs = 1+k, solver-region dot-product reductions = 1+2k, and vector-update passes = 3k.",
+            "BiCGStab total SpMVs = 1+2k, solver-region dot-product reductions = 1+5k, and vector-update passes = 6k.",
+            "Every listed reduction denotes one logical allreduce over the complete 4x6 PE rectangle.",
+            "The listed reduction totals exclude one additional full-grid f_sync allreduce executed before f_tic and outside the measured device region.",
+            "CG cycle savings = 1 - CG device cycles / BiCGStab device cycles within a matched pair.",
+            "Fresh relative residual L2 = ||b-Ax||2 / ||b||2, recomputed in float64 on the returned float32 solution.",
+            "Relative backward error = ||b-Ax||inf / (||A||inf ||x||inf + ||b||inf)."
+          ]
+        }
+      },
+      {
+        "id": "implementation_evidence",
+        "label": "Guarded SDK 2.10.0 solver and collective sources",
+        "path": "experiments/009_cg_bicgstab_spd_scaling/final-scaling-results-13.60.206.210-20260720/worktree/benchmarks/conjugate-gradient/run_spd_scaling.py",
+        "query": {
+          "description": "Hash-guarded generated Python drivers plus byte-identical official CG, BiCGStab, seven-point stencil, and full-rectangle allreduce CSL sources.",
+          "tables_used": [
+            "benchmarks/conjugate-gradient/run_spd_scaling.py",
+            "benchmarks/bicgstab/run_spd_scaling.py",
+            "benchmarks/conjugate-gradient/src/kernel_cg.csl",
+            "benchmarks/bicgstab/src/kernel.csl",
+            "benchmarks/benchmark-libs/allreduce/pe.csl",
+            "benchmarks/benchmark-libs/allreduce/layout.csl",
+            "benchmarks/benchmark-libs/stencil_3d_7pts/wse3/pe.csl"
+          ]
+        }
+      },
+      {
+        "id": "evidence_archive",
+        "label": "Checksummed compact experiment-009 evidence archive",
+        "path": "experiments/009_cg_bicgstab_spd_scaling/009-cg-bicgstab-spd-scaling-evidence-20260720T135025Z.tar.gz",
+        "query": {
+          "description": "SHA-256 81d3578dbf6f93e7241c74d4c22d2c160456afa02f15ca8141a2303624c8972a. Contains source, commands, logs, metadata, summaries, compiled ELFs, and validation evidence. Multi-GiB raw stream0 traces remain on the remote host."
+        }
+      },
+      {
+        "id": "validation_evidence",
+        "label": "Persisted local strict-validation and checksum record",
+        "path": "experiments/009_cg_bicgstab_spd_scaling/report/VALIDATION_RECORD.md",
+        "query": {
+          "description": "Records the exact local validator command and successful eight-run/four-pair result, the independently recomputed compact-archive SHA-256, and the portable report verification receipt.",
+          "tables_used": [
+            "validate_results.py",
+            "results/solver_summary.csv",
+            "results/paired_summary.csv",
+            "009-cg-bicgstab-spd-scaling-evidence-20260720T135025Z.tar.gz",
+            "report/verification_receipt.json"
+          ]
+        }
+      }
+    ],
+    "blocks": [
+      {
+        "id": "report_title",
+        "type": "markdown",
+        "body": "# Fixed-Grid Scaling of CG and BiCGStab on WSE-3"
+      },
+      {
+        "id": "technical_summary",
+        "type": "markdown",
+        "sourceId": "scaling_evidence",
+        "body": "## Technical summary\n\nCG used fewer device cycles in **all four matched pairs**. Its savings ranged from **15.7% to 23.4%**: about 23% at z=4 and z=8, then about 16% at z=16 and z=32. BiCGStab stayed at 6 iterations; CG moved from 9 to 10 at z=16. Every run converged before the 20-iteration cap, matched its pinned A/b/x0 fingerprint, and passed fresh residual, SPD, timing, and host/WSE checks. These are descriptive results from one deterministic simulator observation per cell, not a variance estimate or physical-wafer benchmark."
+      },
+      {
+        "id": "cycles_interpretation",
+        "type": "markdown",
+        "sourceId": "scaling_evidence",
+        "body": "## CG stayed faster, while the extra tenth iteration narrowed its margin\n\nAt z=4 and z=8, CG completed 9 iterations and used 47,561 and 59,180 cycles; BiCGStab completed 6 iterations and used 61,970 and 77,222. At z=16 and z=32, CG needed one additional iteration, so its percentage advantage stepped down even though it remained faster. Read each bar as the complete SDK host-driven device timer region for one solver/problem pair; lower is better."
+      },
+      {
+        "id": "cycles_chart",
+        "type": "chart",
+        "chartId": "device_cycles_chart"
+      },
+      {
+        "id": "scaling_interpretation",
+        "type": "markdown",
+        "sourceId": "scaling_evidence",
+        "body": "## Fixed costs are being amortized as local z grows\n\nIncreasing N eightfold, from 96 to 768, increased cycles by **2.98x** for CG and **2.72x** for BiCGStab, not 8x. For BiCGStab, whose iteration count stayed fixed, the added cycles across successive z doublings were 15,252, 30,501, and 61,003—almost exact doubling. That pattern is consistent with a fixed per-solve component plus local-z work that grows approximately linearly in this narrow range. It is not a general complexity fit: four points and one observation per point are insufficient for an inferential scaling law."
+      },
+      {
+        "id": "work_interpretation",
+        "type": "markdown",
+        "sourceId": "scaling_evidence",
+        "body": "## Work counts explain why fewer BiCGStab iterations did not win\n\nAt z=4 and z=8, CG used 10 SpMVs and 19 solver-region full-rectangle dot-product reductions versus BiCGStab's 13 and 31. After CG moved to 10 iterations, its totals became 11 SpMVs and 21 such reductions—still below BiCGStab's unchanged 13 and 31. The counts exclude one full-grid f_sync allreduce before f_tic, outside the timer. A BiCGStab iteration is substantially heavier, so iteration count alone is the wrong performance proxy."
+      },
+      {
+        "id": "paired_work",
+        "type": "table",
+        "tableId": "paired_work_table"
+      },
+      {
+        "id": "scope_definitions",
+        "type": "markdown",
+        "sourceId": "implementation_evidence",
+        "body": "## What was held fixed—and what z changes\n\nAll cases use 24 PEs arranged as a 4x6 rectangle, f32 arithmetic, WSE-3, one memcpy channel, block size 2, the same seven-point stencil, zero x0, deterministic right-hand side, and relative tolerance 1e-3. Only z=pe_length changes, so N=24z. Every listed scalar dot-product reduction is one logical allreduce across the entire 4x6 rectangle: row and column traffic are phases of that full-grid collective, not independent row-only or column-only answers. Both drivers also use one full-grid f_sync allreduce before f_tic; it is intentionally outside the listed solver-region counts and device timer. This study therefore measures local-length/problem-size scaling, not PE-count or topology scaling."
+      },
+      {
+        "id": "accuracy_interpretation",
+        "type": "markdown",
+        "sourceId": "scaling_evidence",
+        "body": "## All numerical checks stayed inside the common target\n\nThe largest freshly recomputed relative L2 residual was **9.753e-04**, below 1e-3. Relative backward errors also stayed below 3.22e-4, and the largest host/WSE solution discrepancy was **6.104e-05** in L-infinity norm. Residual size varies because each method crosses a discrete stopping threshold; a smaller terminal residual in one row is not evidence of a generally more accurate solver."
+      },
+      {
+        "id": "accuracy_evidence",
+        "type": "table",
+        "tableId": "accuracy_table"
+      },
+      {
+        "id": "methodology",
+        "type": "markdown",
+        "sourceId": "implementation_evidence",
+        "body": "## Paired hashes and unchanged kernels make the comparison auditable\n\nThe harness stages the two official SDK examples, verifies their source hashes, and generates matched diagnostic Python drivers with strict anchor checks. The official CSL solver, stencil, and allreduce sources remain byte-for-byte unchanged. Each pair records commands, split compile/run timing, metadata, driver and source hashes, and one canonical SHA-256 over matrix A, b, and x0. A pair is rejected unless both solvers emit the same precomputed fingerprint. Solver order alternates by case."
+      },
+      {
+        "id": "robustness",
+        "type": "markdown",
+        "sourceId": "validation_evidence",
+        "body": "## Validation reconstructed every claim from raw records\n\nThe final validator required exactly eight successful solver records, one pair per z, first-threshold convergence, matching spectra and fingerprints, finite fresh residuals, consistent work formulas, positive timing, and device microseconds equal to cycles/850. The downloaded evidence archive matched its remote SHA-256 and passed the same validator again on the local machine."
+      },
+      {
+        "id": "limitations",
+        "type": "markdown",
+        "sourceId": "scaling_evidence",
+        "body": "## What this study does not establish\n\nThere is one simulator observation per cell, so the report does not estimate noise or confidence intervals. Device microseconds are cycles divided by 850 MHz, not independent evidence. The timer begins after the f_sync allreduce and includes post-tic solver initialization/initial-residual work, the iterative schedule, launches, and per-iteration scalar transfers; it is not isolated kernel throughput. Dense host-side eigenvalue and solution checks occur outside the device timer and make wall time unsuitable for solver ranking. The matrix condition number also rises from 7.425 to 9.335 as z grows, so the sweep changes both local size and the finite-domain spectrum."
+      },
+      {
+        "id": "next_steps",
+        "type": "markdown",
+        "body": "## Recommended next experiments\n\n1. Repeat each compiled run-only cell at least three times before making host-wall variability claims.\n2. Run separate PE-count sweeps: hold global N fixed for strong scaling, and hold local z fixed for weak scaling; compare collective-route cost.\n3. Compare 4x6 and 6x4 plus more extreme aspect ratios under a width-neutral matrix profile.\n4. Sweep conditioning or add preconditioners while preserving paired fingerprints.\n5. Repeat on physical hardware before drawing deployment-level latency conclusions."
+      },
+      {
+        "id": "further_questions",
+        "type": "markdown",
+        "body": "## Further questions\n\nDoes the CG advantage persist once communication dominates at larger PE counts? Where does CG gain another iteration as z or condition number grows? How much of the fixed cycle component comes from full-rectangle allreduces versus host-driven launch and scalar-transfer overhead? A device-resident convergence loop would isolate that boundary."
+      }
+    ]
+  },
+  "snapshot": {
+    "version": 1,
+    "generatedAt": "2026-07-20T14:28:53Z",
+    "status": "ready",
+    "datasets": {
+      "solver_results": [
+        {
+          "case_id": "fixed_4x6_z4",
+          "pair_id": "20260720T132428Z-5aa209e9",
+          "solver": "CG",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 4,
+          "z_label": "z=4 (N=96)",
+          "matrix_order": 96,
+          "matrix_nnz": 544,
+          "condition_2": 7.425272706739302,
+          "iterations": 9,
+          "total_spmvs": 10,
+          "total_global_reductions": 19,
+          "total_vector_update_passes": 27,
+          "device_cycles": 47561,
+          "device_runtime_us": 55.95411764705883,
+          "recursive_relative_residual_l2": 0.0004375906141848924,
+          "fresh_relative_residual_l2": 0.0004376076260184018,
+          "relative_backward_error": 0.00010475921339273467,
+          "host_wse_linf_discrepancy": 7.62939453125e-06,
+          "compile_seconds": 6.909999,
+          "run_wall_seconds": 9.986229,
+          "total_wall_seconds": 16.904841,
+          "problem_fingerprint_sha256": "ba6913d494f13a6e903bd183577250b61ad5c992ebd30004f273d32749ce769a",
+          "sample_count": 1,
+          "solver_case_label": "z=4, CG",
+          "fresh_relative_display": "4.376076e-04",
+          "backward_error_display": "1.047592e-04",
+          "host_wse_display": "7.629395e-06",
+          "success": true
+        },
+        {
+          "case_id": "fixed_4x6_z4",
+          "pair_id": "20260720T132428Z-5aa209e9",
+          "solver": "BiCGStab",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 4,
+          "z_label": "z=4 (N=96)",
+          "matrix_order": 96,
+          "matrix_nnz": 544,
+          "condition_2": 7.425272706739302,
+          "iterations": 6,
+          "total_spmvs": 13,
+          "total_global_reductions": 31,
+          "total_vector_update_passes": 36,
+          "device_cycles": 61970,
+          "device_runtime_us": 72.90588235294118,
+          "recursive_relative_residual_l2": 0.000312133071859304,
+          "fresh_relative_residual_l2": 0.00031214535652143233,
+          "relative_backward_error": 8.663175470714623e-05,
+          "host_wse_linf_discrepancy": 3.814697265625e-06,
+          "compile_seconds": 7.173055,
+          "run_wall_seconds": 12.51163,
+          "total_wall_seconds": 19.692617,
+          "problem_fingerprint_sha256": "ba6913d494f13a6e903bd183577250b61ad5c992ebd30004f273d32749ce769a",
+          "sample_count": 1,
+          "solver_case_label": "z=4, BiCGStab",
+          "fresh_relative_display": "3.121454e-04",
+          "backward_error_display": "8.663175e-05",
+          "host_wse_display": "3.814697e-06",
+          "success": true
+        },
+        {
+          "case_id": "fixed_4x6_z8",
+          "pair_id": "20260720T132505Z-68f173a7",
+          "solver": "CG",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 8,
+          "z_label": "z=8 (N=192)",
+          "matrix_order": 192,
+          "matrix_nnz": 1136,
+          "condition_2": 8.678957024523578,
+          "iterations": 9,
+          "total_spmvs": 10,
+          "total_global_reductions": 19,
+          "total_vector_update_passes": 27,
+          "device_cycles": 59180,
+          "device_runtime_us": 69.62352941176472,
+          "recursive_relative_residual_l2": 0.0009343632217965859,
+          "fresh_relative_residual_l2": 0.0009343923645509339,
+          "relative_backward_error": 0.00028702904500670545,
+          "host_wse_linf_discrepancy": 1.52587890625e-05,
+          "compile_seconds": 7.28946,
+          "run_wall_seconds": 12.590457,
+          "total_wall_seconds": 19.887078,
+          "problem_fingerprint_sha256": "1b3e947792d5b38873b4e2492fac7f0427e27499a589e781a8f54d3e5f89cf57",
+          "sample_count": 1,
+          "solver_case_label": "z=8, CG",
+          "fresh_relative_display": "9.343924e-04",
+          "backward_error_display": "2.870290e-04",
+          "host_wse_display": "1.525879e-05",
+          "success": true
+        },
+        {
+          "case_id": "fixed_4x6_z8",
+          "pair_id": "20260720T132505Z-68f173a7",
+          "solver": "BiCGStab",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 8,
+          "z_label": "z=8 (N=192)",
+          "matrix_order": 192,
+          "matrix_nnz": 1136,
+          "condition_2": 8.678957024523578,
+          "iterations": 6,
+          "total_spmvs": 13,
+          "total_global_reductions": 31,
+          "total_vector_update_passes": 36,
+          "device_cycles": 77222,
+          "device_runtime_us": 90.84941176470589,
+          "recursive_relative_residual_l2": 0.0006886939424996827,
+          "fresh_relative_residual_l2": 0.0006886965708817321,
+          "relative_backward_error": 0.0002344177955791133,
+          "host_wse_linf_discrepancy": 1.52587890625e-05,
+          "compile_seconds": 7.032805,
+          "run_wall_seconds": 15.825061,
+          "total_wall_seconds": 22.865185,
+          "problem_fingerprint_sha256": "1b3e947792d5b38873b4e2492fac7f0427e27499a589e781a8f54d3e5f89cf57",
+          "sample_count": 1,
+          "solver_case_label": "z=8, BiCGStab",
+          "fresh_relative_display": "6.886966e-04",
+          "backward_error_display": "2.344178e-04",
+          "host_wse_display": "1.525879e-05",
+          "success": true
+        },
+        {
+          "case_id": "fixed_4x6_z16",
+          "pair_id": "20260720T132548Z-08f36852",
+          "solver": "CG",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 16,
+          "z_label": "z=16 (N=384)",
+          "matrix_order": 384,
+          "matrix_nnz": 2320,
+          "condition_2": 9.180697609117964,
+          "iterations": 10,
+          "total_spmvs": 11,
+          "total_global_reductions": 21,
+          "total_vector_update_passes": 30,
+          "device_cycles": 90811,
+          "device_runtime_us": 106.8364705882353,
+          "recursive_relative_residual_l2": 0.0007579554387883723,
+          "fresh_relative_residual_l2": 0.0007579592687744584,
+          "relative_backward_error": 0.000267362579871146,
+          "host_wse_linf_discrepancy": 3.0517578125e-05,
+          "compile_seconds": 7.004982,
+          "run_wall_seconds": 18.535258,
+          "total_wall_seconds": 25.548049,
+          "problem_fingerprint_sha256": "8db0f1355712b4241734977193a4039927cc0a906060bda6d2e5ee8403ecd41a",
+          "sample_count": 1,
+          "solver_case_label": "z=16, CG",
+          "fresh_relative_display": "7.579593e-04",
+          "backward_error_display": "2.673626e-04",
+          "host_wse_display": "3.051758e-05",
+          "success": true
+        },
+        {
+          "case_id": "fixed_4x6_z16",
+          "pair_id": "20260720T132548Z-08f36852",
+          "solver": "BiCGStab",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 16,
+          "z_label": "z=16 (N=384)",
+          "matrix_order": 384,
+          "matrix_nnz": 2320,
+          "condition_2": 9.180697609117964,
+          "iterations": 6,
+          "total_spmvs": 13,
+          "total_global_reductions": 31,
+          "total_vector_update_passes": 36,
+          "device_cycles": 107723,
+          "device_runtime_us": 126.73294117647059,
+          "recursive_relative_residual_l2": 0.0009753402588504895,
+          "fresh_relative_residual_l2": 0.0009753460397875303,
+          "relative_backward_error": 0.0002681039625515542,
+          "host_wse_linf_discrepancy": 3.0517578125e-05,
+          "compile_seconds": 7.369494,
+          "run_wall_seconds": 21.697125,
+          "total_wall_seconds": 29.074924,
+          "problem_fingerprint_sha256": "8db0f1355712b4241734977193a4039927cc0a906060bda6d2e5ee8403ecd41a",
+          "sample_count": 1,
+          "solver_case_label": "z=16, BiCGStab",
+          "fresh_relative_display": "9.753460e-04",
+          "backward_error_display": "2.681040e-04",
+          "host_wse_display": "3.051758e-05",
+          "success": true
+        },
+        {
+          "case_id": "fixed_4x6_z32",
+          "pair_id": "20260720T132644Z-660941dd",
+          "solver": "CG",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 32,
+          "z_label": "z=32 (N=768)",
+          "matrix_order": 768,
+          "matrix_nnz": 4688,
+          "condition_2": 9.335420972301565,
+          "iterations": 10,
+          "total_spmvs": 11,
+          "total_global_reductions": 21,
+          "total_vector_update_passes": 30,
+          "device_cycles": 141961,
+          "device_runtime_us": 167.0129411764706,
+          "recursive_relative_residual_l2": 0.0007021431888484887,
+          "fresh_relative_residual_l2": 0.0007021412720742454,
+          "relative_backward_error": 0.0003217213724061011,
+          "host_wse_linf_discrepancy": 6.103515625e-05,
+          "compile_seconds": 7.758682,
+          "run_wall_seconds": 28.494133,
+          "total_wall_seconds": 36.259876,
+          "problem_fingerprint_sha256": "1e84892467ab8f1d6682de5896e55ea173af76c167f5e49465a37038f1ecc88b",
+          "sample_count": 1,
+          "solver_case_label": "z=32, CG",
+          "fresh_relative_display": "7.021413e-04",
+          "backward_error_display": "3.217214e-04",
+          "host_wse_display": "6.103516e-05",
+          "success": true
+        },
+        {
+          "case_id": "fixed_4x6_z32",
+          "pair_id": "20260720T132644Z-660941dd",
+          "solver": "BiCGStab",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 32,
+          "z_label": "z=32 (N=768)",
+          "matrix_order": 768,
+          "matrix_nnz": 4688,
+          "condition_2": 9.335420972301565,
+          "iterations": 6,
+          "total_spmvs": 13,
+          "total_global_reductions": 31,
+          "total_vector_update_passes": 36,
+          "device_cycles": 168726,
+          "device_runtime_us": 198.50117647058826,
+          "recursive_relative_residual_l2": 0.0008729490378450988,
+          "fresh_relative_residual_l2": 0.0008729518092237255,
+          "relative_backward_error": 0.000245925344900527,
+          "host_wse_linf_discrepancy": 6.103515625e-05,
+          "compile_seconds": 7.526003,
+          "run_wall_seconds": 33.811075,
+          "total_wall_seconds": 41.344384,
+          "problem_fingerprint_sha256": "1e84892467ab8f1d6682de5896e55ea173af76c167f5e49465a37038f1ecc88b",
+          "sample_count": 1,
+          "solver_case_label": "z=32, BiCGStab",
+          "fresh_relative_display": "8.729518e-04",
+          "backward_error_display": "2.459253e-04",
+          "host_wse_display": "6.103516e-05",
+          "success": true
+        }
+      ],
+      "paired_results": [
+        {
+          "case_id": "fixed_4x6_z4",
+          "pair_id": "20260720T132428Z-5aa209e9",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 4,
+          "z_label": "z=4 (N=96)",
+          "matrix_order": 96,
+          "matrix_nnz": 544,
+          "condition_2": 7.425272706739302,
+          "cg_iterations": 9,
+          "bicgstab_iterations": 6,
+          "cg_total_spmvs": 10,
+          "bicgstab_total_spmvs": 13,
+          "cg_total_global_reductions": 19,
+          "bicgstab_total_global_reductions": 31,
+          "cg_total_vector_update_passes": 27,
+          "bicgstab_total_vector_update_passes": 36,
+          "cg_device_cycles": 47561,
+          "bicgstab_device_cycles": 61970,
+          "cycle_gap": 14409,
+          "cg_cycle_savings_fraction": 0.23251573341939646,
+          "cg_cycle_savings_percent": 23.251573341939647,
+          "bicgstab_over_cg_cycle_ratio": 1.3029583061752277,
+          "cg_fresh_relative_residual_l2": 0.0004376076260184018,
+          "bicgstab_fresh_relative_residual_l2": 0.00031214535652143233,
+          "cg_relative_backward_error": 0.00010475921339273467,
+          "bicgstab_relative_backward_error": 8.663175470714623e-05,
+          "problem_fingerprint_sha256": "ba6913d494f13a6e903bd183577250b61ad5c992ebd30004f273d32749ce769a",
+          "sample_count_per_solver": 1,
+          "iterations_display": "9 / 6",
+          "spmvs_display": "10 / 13",
+          "reductions_display": "19 / 31",
+          "cycles_display": "47,561 / 61,970",
+          "savings_display": "23.3%",
+          "condition_display": "7.425",
+          "pair_success": true
+        },
+        {
+          "case_id": "fixed_4x6_z8",
+          "pair_id": "20260720T132505Z-68f173a7",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 8,
+          "z_label": "z=8 (N=192)",
+          "matrix_order": 192,
+          "matrix_nnz": 1136,
+          "condition_2": 8.678957024523578,
+          "cg_iterations": 9,
+          "bicgstab_iterations": 6,
+          "cg_total_spmvs": 10,
+          "bicgstab_total_spmvs": 13,
+          "cg_total_global_reductions": 19,
+          "bicgstab_total_global_reductions": 31,
+          "cg_total_vector_update_passes": 27,
+          "bicgstab_total_vector_update_passes": 36,
+          "cg_device_cycles": 59180,
+          "bicgstab_device_cycles": 77222,
+          "cycle_gap": 18042,
+          "cg_cycle_savings_fraction": 0.233638082411748,
+          "cg_cycle_savings_percent": 23.363808241174798,
+          "bicgstab_over_cg_cycle_ratio": 1.3048665089557283,
+          "cg_fresh_relative_residual_l2": 0.0009343923645509339,
+          "bicgstab_fresh_relative_residual_l2": 0.0006886965708817321,
+          "cg_relative_backward_error": 0.00028702904500670545,
+          "bicgstab_relative_backward_error": 0.0002344177955791133,
+          "problem_fingerprint_sha256": "1b3e947792d5b38873b4e2492fac7f0427e27499a589e781a8f54d3e5f89cf57",
+          "sample_count_per_solver": 1,
+          "iterations_display": "9 / 6",
+          "spmvs_display": "10 / 13",
+          "reductions_display": "19 / 31",
+          "cycles_display": "59,180 / 77,222",
+          "savings_display": "23.4%",
+          "condition_display": "8.679",
+          "pair_success": true
+        },
+        {
+          "case_id": "fixed_4x6_z16",
+          "pair_id": "20260720T132548Z-08f36852",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 16,
+          "z_label": "z=16 (N=384)",
+          "matrix_order": 384,
+          "matrix_nnz": 2320,
+          "condition_2": 9.180697609117964,
+          "cg_iterations": 10,
+          "bicgstab_iterations": 6,
+          "cg_total_spmvs": 11,
+          "bicgstab_total_spmvs": 13,
+          "cg_total_global_reductions": 21,
+          "bicgstab_total_global_reductions": 31,
+          "cg_total_vector_update_passes": 30,
+          "bicgstab_total_vector_update_passes": 36,
+          "cg_device_cycles": 90811,
+          "bicgstab_device_cycles": 107723,
+          "cycle_gap": 16912,
+          "cg_cycle_savings_fraction": 0.15699525635193967,
+          "cg_cycle_savings_percent": 15.699525635193968,
+          "bicgstab_over_cg_cycle_ratio": 1.1862329453480305,
+          "cg_fresh_relative_residual_l2": 0.0007579592687744584,
+          "bicgstab_fresh_relative_residual_l2": 0.0009753460397875303,
+          "cg_relative_backward_error": 0.000267362579871146,
+          "bicgstab_relative_backward_error": 0.0002681039625515542,
+          "problem_fingerprint_sha256": "8db0f1355712b4241734977193a4039927cc0a906060bda6d2e5ee8403ecd41a",
+          "sample_count_per_solver": 1,
+          "iterations_display": "10 / 6",
+          "spmvs_display": "11 / 13",
+          "reductions_display": "21 / 31",
+          "cycles_display": "90,811 / 107,723",
+          "savings_display": "15.7%",
+          "condition_display": "9.181",
+          "pair_success": true
+        },
+        {
+          "case_id": "fixed_4x6_z32",
+          "pair_id": "20260720T132644Z-660941dd",
+          "pe_grid": "4x6",
+          "pe_count": 24,
+          "z_dim": 32,
+          "z_label": "z=32 (N=768)",
+          "matrix_order": 768,
+          "matrix_nnz": 4688,
+          "condition_2": 9.335420972301565,
+          "cg_iterations": 10,
+          "bicgstab_iterations": 6,
+          "cg_total_spmvs": 11,
+          "bicgstab_total_spmvs": 13,
+          "cg_total_global_reductions": 21,
+          "bicgstab_total_global_reductions": 31,
+          "cg_total_vector_update_passes": 30,
+          "bicgstab_total_vector_update_passes": 36,
+          "cg_device_cycles": 141961,
+          "bicgstab_device_cycles": 168726,
+          "cycle_gap": 26765,
+          "cg_cycle_savings_fraction": 0.15862996811398367,
+          "cg_cycle_savings_percent": 15.862996811398366,
+          "bicgstab_over_cg_cycle_ratio": 1.1885376969731123,
+          "cg_fresh_relative_residual_l2": 0.0007021412720742454,
+          "bicgstab_fresh_relative_residual_l2": 0.0008729518092237255,
+          "cg_relative_backward_error": 0.0003217213724061011,
+          "bicgstab_relative_backward_error": 0.000245925344900527,
+          "problem_fingerprint_sha256": "1e84892467ab8f1d6682de5896e55ea173af76c167f5e49465a37038f1ecc88b",
+          "sample_count_per_solver": 1,
+          "iterations_display": "10 / 6",
+          "spmvs_display": "11 / 13",
+          "reductions_display": "21 / 31",
+          "cycles_display": "141,961 / 168,726",
+          "savings_display": "15.9%",
+          "condition_display": "9.335",
+          "pair_success": true
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "id": "scaling_evidence",
+      "label": "Validated experiment-009 solver and paired summaries",
+      "path": "experiments/009_cg_bicgstab_spd_scaling/final-scaling-results-13.60.206.210-20260720/results/paired_summary.csv",
+      "query": {
+        "engine": "DuckDB",
+        "language": "sql",
+        "id": "fixed-grid-cg-bicgstab-scaling-v1",
+        "sql": "-- Reproducible reader queries for the reviewed experiment-009 summaries.\n-- Run from experiments/009_cg_bicgstab_spd_scaling with DuckDB.\n\nSELECT\n  case_id,\n  pair_id,\n  solver,\n  pe_grid,\n  z_dim,\n  matrix_rows,\n  matrix_nnz,\n  condition_2_spd_f64,\n  wse_iterations,\n  total_spmvs,\n  total_global_reductions,\n  total_vector_update_passes,\n  device_cycles,\n  device_runtime_us,\n  fresh_relative_residual_l2,\n  relative_backward_error,\n  host_wse_linf_discrepancy,\n  problem_fingerprint_sha256\nFROM read_csv_auto(\n  'final-scaling-results-13.60.206.210-20260720/results/solver_summary.csv',\n  header = true\n)\nORDER BY z_dim, CASE solver WHEN 'cg' THEN 1 ELSE 2 END;\n\nSELECT *\nFROM read_csv_auto(\n  'final-scaling-results-13.60.206.210-20260720/results/paired_summary.csv',\n  header = true\n)\nORDER BY z_dim;\n",
+        "description": "Reproducible DuckDB reference query, supplied but not executed by this report generator. The generator reads the strict-validator-approved CSV summaries directly with Python's csv module.",
+        "tables_used": [
+          "experiments/009_cg_bicgstab_spd_scaling/final-scaling-results-13.60.206.210-20260720/results/solver_summary.csv",
+          "experiments/009_cg_bicgstab_spd_scaling/final-scaling-results-13.60.206.210-20260720/results/paired_summary.csv"
+        ],
+        "filters": [
+          "Exactly one successful matched CG/BiCGStab pair at each z in {4,8,16,32}.",
+          "PE grid fixed at 4x6, pe_length=z_dim, max_iterations=20, channels=1.",
+          "Only records with exit status zero, one final SUCCESS marker, verified SPD diagnostics, and matching pinned fingerprints are included.",
+          "No averaging, interpolation, or sampling; one simulator observation per solver and z value."
+        ],
+        "metric_definitions": [
+          "Device runtime in microseconds equals device cycles divided by the 850 MHz reference clock; it is not an independent measurement.",
+          "CG total SpMVs = 1+k, solver-region dot-product reductions = 1+2k, and vector-update passes = 3k.",
+          "BiCGStab total SpMVs = 1+2k, solver-region dot-product reductions = 1+5k, and vector-update passes = 6k.",
+          "Every listed reduction denotes one logical allreduce over the complete 4x6 PE rectangle.",
+          "The listed reduction totals exclude one additional full-grid f_sync allreduce executed before f_tic and outside the measured device region.",
+          "CG cycle savings = 1 - CG device cycles / BiCGStab device cycles within a matched pair.",
+          "Fresh relative residual L2 = ||b-Ax||2 / ||b||2, recomputed in float64 on the returned float32 solution.",
+          "Relative backward error = ||b-Ax||inf / (||A||inf ||x||inf + ||b||inf)."
+        ]
+      }
+    },
+    {
+      "id": "implementation_evidence",
+      "label": "Guarded SDK 2.10.0 solver and collective sources",
+      "path": "experiments/009_cg_bicgstab_spd_scaling/final-scaling-results-13.60.206.210-20260720/worktree/benchmarks/conjugate-gradient/run_spd_scaling.py",
+      "query": {
+        "description": "Hash-guarded generated Python drivers plus byte-identical official CG, BiCGStab, seven-point stencil, and full-rectangle allreduce CSL sources.",
+        "tables_used": [
+          "benchmarks/conjugate-gradient/run_spd_scaling.py",
+          "benchmarks/bicgstab/run_spd_scaling.py",
+          "benchmarks/conjugate-gradient/src/kernel_cg.csl",
+          "benchmarks/bicgstab/src/kernel.csl",
+          "benchmarks/benchmark-libs/allreduce/pe.csl",
+          "benchmarks/benchmark-libs/allreduce/layout.csl",
+          "benchmarks/benchmark-libs/stencil_3d_7pts/wse3/pe.csl"
+        ]
+      }
+    },
+    {
+      "id": "evidence_archive",
+      "label": "Checksummed compact experiment-009 evidence archive",
+      "path": "experiments/009_cg_bicgstab_spd_scaling/009-cg-bicgstab-spd-scaling-evidence-20260720T135025Z.tar.gz",
+      "query": {
+        "description": "SHA-256 81d3578dbf6f93e7241c74d4c22d2c160456afa02f15ca8141a2303624c8972a. Contains source, commands, logs, metadata, summaries, compiled ELFs, and validation evidence. Multi-GiB raw stream0 traces remain on the remote host."
+      }
+    },
+    {
+      "id": "validation_evidence",
+      "label": "Persisted local strict-validation and checksum record",
+      "path": "experiments/009_cg_bicgstab_spd_scaling/report/VALIDATION_RECORD.md",
+      "query": {
+        "description": "Records the exact local validator command and successful eight-run/four-pair result, the independently recomputed compact-archive SHA-256, and the portable report verification receipt.",
+        "tables_used": [
+          "validate_results.py",
+          "results/solver_summary.csv",
+          "results/paired_summary.csv",
+          "009-cg-bicgstab-spd-scaling-evidence-20260720T135025Z.tar.gz",
+          "report/verification_receipt.json"
+        ]
+      }
+    }
+  ]
+}

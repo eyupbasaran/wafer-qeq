@@ -1,0 +1,132 @@
+{
+  "schema": "water3000-real-frame-validator-mutation-audit-v1",
+  "status": "PASS_MUTATION_AUDIT",
+  "validator_sha256": "ebc32972794a51f8c9c729adb05c4cb6a48ad7615f2e9013eb6c25aa6b9c86e3",
+  "script_sha256": "374e60eadfb649ff2d416673d789e9a37e0aba3aabfe7f9ccfd96a0f601d24cf",
+  "cases": [
+    {
+      "case": "unaltered_real_frame_baseline",
+      "expected_failure_gate": null,
+      "observed_status": "PASS_SOURCE_FRAME",
+      "failed_gates": [],
+      "audit_passed": true
+    },
+    {
+      "case": "source_charge_plus_1e-3",
+      "expected_failure_gate": "source_charge_algebra",
+      "observed_status": "FAIL",
+      "failed_gates": [
+        "stock_charges_exact",
+        "export_charges_exact",
+        "source_charge_algebra",
+        "neutral_charge_conservation"
+      ],
+      "audit_passed": true
+    },
+    {
+      "case": "nonzero_source_predictor",
+      "expected_failure_gate": "fresh_zero_predictors",
+      "observed_status": "FAIL",
+      "failed_gates": [
+        "fresh_zero_predictors"
+      ],
+      "audit_passed": true
+    },
+    {
+      "case": "source_s_solution_plus_1e-3",
+      "expected_failure_gate": "fresh_source_residual_s",
+      "observed_status": "FAIL",
+      "failed_gates": [
+        "fresh_source_residual_s",
+        "source_charge_algebra"
+      ],
+      "audit_passed": true
+    },
+    {
+      "case": "capped_source_count",
+      "expected_failure_gate": "source_count_convergence",
+      "observed_status": "FAIL",
+      "failed_gates": [
+        "source_count_convergence"
+      ],
+      "audit_passed": true
+    },
+    {
+      "case": "wrong_fix_identity",
+      "expected_failure_gate": "source_fix_id",
+      "observed_status": "FAIL",
+      "failed_gates": [
+        "source_fix_id"
+      ],
+      "audit_passed": true
+    },
+    {
+      "case": "symmetric_candidate_edge_plus_1e-3",
+      "expected_failure_gate": "candidate_matrix_values",
+      "observed_status": "FAIL",
+      "failed_gates": [
+        "candidate_matrix_values"
+      ],
+      "audit_passed": true
+    },
+    {
+      "case": "symmetric_candidate_edge_removed",
+      "expected_failure_gate": "candidate_exact_pattern",
+      "observed_status": "FAIL",
+      "failed_gates": [
+        "candidate_exact_pattern",
+        "candidate_matrix_values"
+      ],
+      "audit_passed": true
+    },
+    {
+      "case": "wrong_native_bt_sign_parser",
+      "expected_failure": "exact source RHS sign check before truncation",
+      "observed_exception": "source requires exact b_s=-chi and b_t=-1",
+      "audit_passed": true
+    }
+  ],
+  "baseline_gates": {
+    "water3000_atom_count": true,
+    "timestep_zero": true,
+    "water_composition": true,
+    "stock_export_bytes_identical": true,
+    "stock_export_parsed_identical": true,
+    "stock_ids_types": true,
+    "stock_cell_origin": true,
+    "stock_positions": true,
+    "stock_charges_exact": true,
+    "export_ids_types": true,
+    "export_cell_origin": true,
+    "export_positions": true,
+    "export_charges_exact": true,
+    "orthorhombic_periodic_water": true,
+    "source_solver_settings": true,
+    "source_fix_id": true,
+    "source_cutoffs": true,
+    "fresh_zero_predictors": true,
+    "source_count_convergence": true,
+    "candidate_ids_types": true,
+    "candidate_geometry": true,
+    "candidate_chi_exact": true,
+    "candidate_eta_exact": true,
+    "candidate_b_s_exact": true,
+    "candidate_normalized_b_t_exact": true,
+    "source_gamma_exact": true,
+    "candidate_neutral_charge": true,
+    "candidate_exact_pattern": true,
+    "candidate_matrix_values": true,
+    "matrix_symmetric": true,
+    "edge_displacement_congruence": true,
+    "edge_distances_within_cutoff": true,
+    "water_unique_image_geometry": true,
+    "water_expected_edge_inventory": true,
+    "fresh_source_residual_s": true,
+    "fresh_source_residual_t_raw": true,
+    "source_charge_algebra": true,
+    "neutral_charge_conservation": true
+  },
+  "host_seconds": 7.607966799994756,
+  "limits": "Finite targeted mutation set, not exhaustive proof of validator correctness; same implementation is called under controlled input mutations. No source runtime, scientific trajectory or device experiment.",
+  "preserved_inputs_unchanged": true
+}

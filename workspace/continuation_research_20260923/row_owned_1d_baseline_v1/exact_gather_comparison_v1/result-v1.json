@@ -1,0 +1,662 @@
+{
+  "status": "PASS_MATCHED_SINGLE_RUN_SIMULATOR_COMPARISON",
+  "baseline": {
+    "final_audit_sha256": "07a5cd11e01a008799199dc5d9c3298887279b0d66a6c50ebda06a3f03857092",
+    "runtime_receipt_sha256": "e97664e914cf54fa16d130ad0e3401a274578cac61be70a9103272b1f112dacc",
+    "compile_receipt_sha256": "9299a5ad7230ff95c1f87522754f053126683a254948fc255a9509eaf5c66d55",
+    "root_interval_cycles": 661728,
+    "numerical": {
+      "status": "PASS_INDEPENDENT_NUMERICAL_AUDIT_COMPLETED",
+      "cases": [
+        {
+          "true_projected_relative_residual": 3.500865789505152e-07,
+          "charge_max_abs_error": 2.9533967127459704e-07,
+          "scaled_neutrality": 3.4293757407329214e-09,
+          "charge_sum": -5.036592483520508e-06,
+          "normalization_Pchi_norm": 123.29513099540665,
+          "endpoint_joint_pass": true,
+          "checkpoint_update": 55,
+          "host_fp64_proxy_residual": 3.59862497738539e-07,
+          "projected_product_error_relative": 1.8706109052938934e-07,
+          "product_max_abs_error": 1.3706255437284653e-06,
+          "product_error_norm": 2.3070120903583407e-05,
+          "product_error_relative_norm": 1.8708554197961707e-07,
+          "residual_scalar_discrepancy": 9.775918788023803e-09,
+          "triangle_upper_bound": 5.469235882679283e-07,
+          "margins": {
+            "endpoint_residual": 6.499134210494847e-07,
+            "endpoint_charge": 7.046603287254029e-07,
+            "neutrality": 5.6175269034657704e-08,
+            "proxy_online": 1.40137502261461e-07,
+            "projected_product_budget": 3.1293890947061067e-07
+          },
+          "decision": "PASS_HOST_FP64_PROXY_NUMERICAL_SCREEN_ONLY",
+          "host_fp64_proxy_online_gate": true,
+          "true_residual_online_threshold_gate": true,
+          "actual_device_online_acceptance_proven": false
+        }
+      ],
+      "all_cases_pass_screen": true,
+      "thresholds": {
+        "online_residual": 5e-07,
+        "online_residual_fp32": 4.999999987376214e-07,
+        "endpoint_residual": 1e-06,
+        "endpoint_charge_max_abs": 1e-06,
+        "endpoint_scaled_neutrality": 5.960464477539063e-08,
+        "projected_product_screen_budget": 5e-07
+      },
+      "arithmetic": "represented H32 and exact FP32 q promoted to FP64; fsum projection/norm",
+      "geometry_screened": {
+        "width": 40,
+        "height": 25
+      },
+      "geometry_50x30_qualified": false,
+      "native_custody_proven": false,
+      "full_solver_qualified": false,
+      "performance_claimed": false,
+      "actual_device_online_acceptance_proven": false,
+      "general_spmv_correctness_qualified": false,
+      "prior_exact_gamma117_gate_reused": false,
+      "proxy_scope": "No device projection, division, reduction, norm, restart or solver iteration is emulated.",
+      "operator_mapping": "complete-row CSR with replicated vector",
+      "checkpoint_update": 55,
+      "q_input_bits_sha256": "91f299b230956943cda304be160f6c5a0ffda9986e9d772410aa09e43147d5aa",
+      "output_bits_sha256": "8545a2e1082f9ab8a90f1ccefc04c35736e9a0a111d167f2b528e4d7fa406b60",
+      "unchanged_numerical_helper_sha256": "6d249a375ea4e5d49df224c3c662076baf434d345e1d8cf525167a65f087add6",
+      "numerical_thresholds_changed": false,
+      "complete_gather_verified": false,
+      "complete_runtime_matrix_persistence_verified": false,
+      "external_protocol_receipt_and_ack_required": true,
+      "fixture_manifest_sha256": "1ba5b8dda5d74f53513fdbfd36cb39bb5923b9bf1acdf9359d7b57cdb85f9bf4",
+      "input_archive_sha256": "96eb21d4a629737b18de104b339ade6f3b5be8739832bfbde7a7f84c4f63f5df",
+      "source_identities": {
+        "vectors": {
+          "bytes": 6552650,
+          "sha256": "d0f9f158bb4e3c338fbb9847b2cbb48dd13a567b5dc817d2efefcef1c21886b3"
+        },
+        "result": {
+          "bytes": 75582,
+          "sha256": "4f8133cde293e9eb93ddc13b42bdbdff8d052c2d2d1b799484c75d1fe58b68ab"
+        },
+        "h32": {
+          "bytes": 5605107,
+          "sha256": "762d698c587afed8fa16e09a7946b3fee3e844ec3c4d4936ba6bf52305bb7421"
+        },
+        "chi": {
+          "bytes": 744,
+          "sha256": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+        },
+        "permutation": {
+          "bytes": 14538,
+          "sha256": "0589af575fe66a19fe30980607c9f0657cf54e952f8699d7b6a38f4e3a11c182"
+        },
+        "reference": {
+          "bytes": 158821,
+          "sha256": "c4982c3643fa4061200017bdbf6db91b1015471e859d7a692711acef0fcba8e9"
+        },
+        "reference_audit": {
+          "bytes": 3145,
+          "sha256": "8b5fa6e2f5edfaf978629ac9f2a427ce9aec45a7f8b7d73a9af29c6203178ad6"
+        },
+        "compiled_matrix": {
+          "bytes": 5508605,
+          "sha256": "9e4e6fe842575d665a076c1224c48be7384d39d6e978bddf968ad860f76b0da1"
+        },
+        "compiled_manifest": {
+          "bytes": 4817,
+          "sha256": "475be8aa81bbc6df7f87d79b77a9db906c512492a210745d49a1e8ad50be8424"
+        }
+      }
+    },
+    "host_seconds": {
+      "launch_call_seconds": 0.00011296600132482126,
+      "first_postlaunch_d2h_queued_work_wait_plus_transfer_seconds": 1335.8968380859951,
+      "launch_begin_to_first_postlaunch_d2h_end_event_seconds": 1335.897491042997,
+      "later_d2h_seconds": 990.2352987319973,
+      "eight_replica_d2h_seconds": 872.1523084709988,
+      "later_nonreplica_d2h_seconds": 118.08299026099849,
+      "prelaunch_sdk_call_seconds": 105.914027249004,
+      "stop_call_seconds": 0.06110077900666511,
+      "all_sdk_call_seconds": 2432.1073778120044,
+      "whole_driver_session_seconds": 2432.685050464999,
+      "outside_timed_sdk_calls_seconds": 0.5776726529948064,
+      "operation_event_duration_difference_range_seconds": [
+        -1.4360048226080835e-06,
+        2.3715998395346105e-05
+      ],
+      "pure_compute_time_measured": false,
+      "first_read_scope": "May include queued H execution, protocol waiting and input-vector transfer; these components are not separated.",
+      "launch_scope": "Host dispatch duration; a quick return does not imply quick kernel completion.",
+      "bounded_runtime_process_wall_seconds": 2433.5680924650005,
+      "complete_transport_operation_wall_seconds": 2470.265000000014
+    },
+    "memory": {
+      "compute_images": 1000,
+      "all_images": 1014,
+      "compute_min_bytes": 31472,
+      "compute_max_bytes": 31744,
+      "all_images_max_bytes": 35952,
+      "noncompute_max_bytes": 35952,
+      "worst_compute_headroom_to_48KiB": 17408,
+      "worst_compute_headroom_after_1KiB_reserve": 16384,
+      "scope": "Stored low-SRAM section end; runtime stack/materialization/placement are separate"
+    },
+    "source_identities": {
+      "operation.json": {
+        "bytes": 527,
+        "sha256": "9e01015295e32e05906d7ed2dadfff82b28636bf70c28d975eeedc387a41850e"
+      },
+      "simulator_driver.py": {
+        "bytes": 10840,
+        "sha256": "d1fbc377cfc76ea8b28223ce2b6be5ccc51eb3cfdf4fa21fdb2f28d0fc39987f"
+      },
+      "provenance/compile-receipt.json": {
+        "bytes": 297562,
+        "sha256": "9299a5ad7230ff95c1f87522754f053126683a254948fc255a9509eaf5c66d55"
+      },
+      "provenance/memory.json": {
+        "bytes": 3202326,
+        "sha256": "81bf9cbdb6d3cf9e62486d3d72204597df316bd7632e4ee1aca0f7b4aa2bbea5"
+      },
+      "output/result.json": {
+        "bytes": 1867,
+        "sha256": "df84469adca6d5971897499499881481d6e812a2e126a38c807097c5c3040707"
+      },
+      "output/capture.json": {
+        "bytes": 44749,
+        "sha256": "fdab41587253d4c95bacfb292803939e038a0d258b6165cf8217e416ec5fcbd1"
+      },
+      "output/capture.npz": {
+        "bytes": 263691,
+        "sha256": "a1db3371945ed9289ae88a2717af49944bfb79d1d6379535078c35d011515da2"
+      },
+      "output/raw/final_csr_columns.npz": {
+        "bytes": 29222,
+        "sha256": "7f17b0edaa95272de41343bb7cfd31d58657a5c9edbd015b212317e767c06086"
+      },
+      "output/raw/final_csr_rowptr.npz": {
+        "bytes": 8594,
+        "sha256": "ab2467cb20a72e8090adb8ffe5ee4673f900c72ad5891f87c5a8b73adb1bb47e"
+      },
+      "output/raw/final_csr_values.npz": {
+        "bytes": 121239,
+        "sha256": "d008c84f1a4bed3ab13668d2a3849d001b259ae5eb532a568d326b87663e9535"
+      },
+      "output/raw/final_done_result.npz": {
+        "bytes": 513,
+        "sha256": "19fc9fcfe0d89a64e572da25ed1f69c5855e6a6b9e57e7e51af17d87d51990a9"
+      },
+      "output/raw/final_global_q_00_00.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_00_24.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_09_06.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_19_12.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_20_12.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_30_18.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_39_00.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_39_24.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_input_bits.npz": {
+        "bytes": 21066,
+        "sha256": "9698ce9c9e005097a94e4f8827df89c33752325c4c7a48200c4330ecd93326a2"
+      },
+      "output/raw/final_output_bits.npz": {
+        "bytes": 7281,
+        "sha256": "4dd827c0c117f044e55d07d5b53249887379fde419150cc737f1e713dadde21c"
+      },
+      "output/raw/final_precheck_result.npz": {
+        "bytes": 513,
+        "sha256": "54d391902a2d0ea2e4708e16c88eaa468c89e92383b166608692292a13799ab7"
+      },
+      "output/raw/final_ready_result.npz": {
+        "bytes": 513,
+        "sha256": "19fc9fcfe0d89a64e572da25ed1f69c5855e6a6b9e57e7e51af17d87d51990a9"
+      },
+      "output/raw/final_run_config.npz": {
+        "bytes": 491,
+        "sha256": "68d49c763061d78c5efec85641c4a8cb030798e7648614f2d6c8f68e7ea5109d"
+      },
+      "output/raw/final_status.npz": {
+        "bytes": 4125,
+        "sha256": "b05c2ec5ffaefa6491b74de9ba36b8e4f3c2b6744b814b5d3606419e19a12b46"
+      },
+      "output/raw/final_time_words.npz": {
+        "bytes": 528,
+        "sha256": "3510093dbaeb5d96aa238c52433236a8d96c94f4df73e2be0be69d5c887fa3ab"
+      },
+      "output/raw/initial_csr_columns.npz": {
+        "bytes": 29222,
+        "sha256": "7f17b0edaa95272de41343bb7cfd31d58657a5c9edbd015b212317e767c06086"
+      },
+      "output/raw/initial_csr_rowptr.npz": {
+        "bytes": 8594,
+        "sha256": "ab2467cb20a72e8090adb8ffe5ee4673f900c72ad5891f87c5a8b73adb1bb47e"
+      },
+      "output/raw/initial_csr_values.npz": {
+        "bytes": 121239,
+        "sha256": "d008c84f1a4bed3ab13668d2a3849d001b259ae5eb532a568d326b87663e9535"
+      },
+      "output/raw/initial_status.npz": {
+        "bytes": 583,
+        "sha256": "eed8e6a2de54d3143de143d5dd58d737dbdc26f79a6e09ce8ba8ec5dd56d9b18"
+      },
+      "output/raw/prepared_input_bits.npz": {
+        "bytes": 21066,
+        "sha256": "9698ce9c9e005097a94e4f8827df89c33752325c4c7a48200c4330ecd93326a2"
+      },
+      "output/raw/prepared_output_bits.npz": {
+        "bytes": 503,
+        "sha256": "77ca8ef0189f5756dea2885345754cea4ef78c4ff9ec32342dcc1719d066469c"
+      },
+      "output/raw/prepared_run_config.npz": {
+        "bytes": 491,
+        "sha256": "68d49c763061d78c5efec85641c4a8cb030798e7648614f2d6c8f68e7ea5109d"
+      },
+      "logs/runtime.status.json": {
+        "bytes": 1490,
+        "sha256": "0b54f6169709c639c5fa4b00014f129d12b33014cd0e3555d91282118edf3790"
+      }
+    },
+    "samples": [
+      [
+        0,
+        0
+      ],
+      [
+        39,
+        0
+      ],
+      [
+        0,
+        24
+      ],
+      [
+        39,
+        24
+      ],
+      [
+        19,
+        12
+      ],
+      [
+        20,
+        12
+      ],
+      [
+        9,
+        6
+      ],
+      [
+        30,
+        18
+      ]
+    ],
+    "simfab_numthreads": 5
+  },
+  "exact_gather": {
+    "final_audit_sha256": "74e46fd10f4ace5b29191c555aed61be9fc086122d2df736470b626e69428f19",
+    "runtime_receipt_sha256": "89403aecb10791d1b0d8e588d8a66d1a7e0ed2181ddd3c15bb23ac97361b6549",
+    "compile_receipt_sha256": "863498a3bf74864b7105716a2c808b3310c0ddc79b180c9840adc50f1887d234",
+    "root_interval_cycles": 502320,
+    "numerical": {
+      "status": "PASS_INDEPENDENT_NUMERICAL_AUDIT_COMPLETED",
+      "cases": [
+        {
+          "true_projected_relative_residual": 3.500865789505152e-07,
+          "charge_max_abs_error": 2.9533967127459704e-07,
+          "scaled_neutrality": 3.4293757407329214e-09,
+          "charge_sum": -5.036592483520508e-06,
+          "normalization_Pchi_norm": 123.29513099540665,
+          "endpoint_joint_pass": true,
+          "checkpoint_update": 55,
+          "host_fp64_proxy_residual": 3.59862497738539e-07,
+          "projected_product_error_relative": 1.8706109052938934e-07,
+          "product_max_abs_error": 1.3706255437284653e-06,
+          "product_error_norm": 2.3070120903583407e-05,
+          "product_error_relative_norm": 1.8708554197961707e-07,
+          "residual_scalar_discrepancy": 9.775918788023803e-09,
+          "triangle_upper_bound": 5.469235882679283e-07,
+          "margins": {
+            "endpoint_residual": 6.499134210494847e-07,
+            "endpoint_charge": 7.046603287254029e-07,
+            "neutrality": 5.6175269034657704e-08,
+            "proxy_online": 1.40137502261461e-07,
+            "projected_product_budget": 3.1293890947061067e-07
+          },
+          "decision": "PASS_HOST_FP64_PROXY_NUMERICAL_SCREEN_ONLY",
+          "host_fp64_proxy_online_gate": true,
+          "true_residual_online_threshold_gate": true,
+          "actual_device_online_acceptance_proven": false
+        }
+      ],
+      "all_cases_pass_screen": true,
+      "thresholds": {
+        "online_residual": 5e-07,
+        "online_residual_fp32": 4.999999987376214e-07,
+        "endpoint_residual": 1e-06,
+        "endpoint_charge_max_abs": 1e-06,
+        "endpoint_scaled_neutrality": 5.960464477539063e-08,
+        "projected_product_screen_budget": 5e-07
+      },
+      "arithmetic": "represented H32 and exact FP32 q promoted to FP64; fsum projection/norm",
+      "geometry_screened": {
+        "width": 40,
+        "height": 25
+      },
+      "geometry_50x30_qualified": false,
+      "native_custody_proven": false,
+      "full_solver_qualified": false,
+      "performance_claimed": false,
+      "actual_device_online_acceptance_proven": false,
+      "general_spmv_correctness_qualified": false,
+      "prior_exact_gamma117_gate_reused": false,
+      "proxy_scope": "No device projection, division, reduction, norm, restart or solver iteration is emulated.",
+      "operator_mapping": "complete-row CSR with replicated vector",
+      "checkpoint_update": 55,
+      "q_input_bits_sha256": "91f299b230956943cda304be160f6c5a0ffda9986e9d772410aa09e43147d5aa",
+      "output_bits_sha256": "8545a2e1082f9ab8a90f1ccefc04c35736e9a0a111d167f2b528e4d7fa406b60",
+      "unchanged_numerical_helper_sha256": "6d249a375ea4e5d49df224c3c662076baf434d345e1d8cf525167a65f087add6",
+      "numerical_thresholds_changed": false,
+      "complete_gather_verified": false,
+      "complete_runtime_matrix_persistence_verified": false,
+      "external_protocol_receipt_and_ack_required": true,
+      "fixture_manifest_sha256": "1ba5b8dda5d74f53513fdbfd36cb39bb5923b9bf1acdf9359d7b57cdb85f9bf4",
+      "input_archive_sha256": "96eb21d4a629737b18de104b339ade6f3b5be8739832bfbde7a7f84c4f63f5df",
+      "source_identities": {
+        "vectors": {
+          "bytes": 6552650,
+          "sha256": "d0f9f158bb4e3c338fbb9847b2cbb48dd13a567b5dc817d2efefcef1c21886b3"
+        },
+        "result": {
+          "bytes": 75582,
+          "sha256": "4f8133cde293e9eb93ddc13b42bdbdff8d052c2d2d1b799484c75d1fe58b68ab"
+        },
+        "h32": {
+          "bytes": 5605107,
+          "sha256": "762d698c587afed8fa16e09a7946b3fee3e844ec3c4d4936ba6bf52305bb7421"
+        },
+        "chi": {
+          "bytes": 744,
+          "sha256": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+        },
+        "permutation": {
+          "bytes": 14538,
+          "sha256": "0589af575fe66a19fe30980607c9f0657cf54e952f8699d7b6a38f4e3a11c182"
+        },
+        "reference": {
+          "bytes": 158821,
+          "sha256": "c4982c3643fa4061200017bdbf6db91b1015471e859d7a692711acef0fcba8e9"
+        },
+        "reference_audit": {
+          "bytes": 3145,
+          "sha256": "8b5fa6e2f5edfaf978629ac9f2a427ce9aec45a7f8b7d73a9af29c6203178ad6"
+        },
+        "compiled_matrix": {
+          "bytes": 5508605,
+          "sha256": "9e4e6fe842575d665a076c1224c48be7384d39d6e978bddf968ad860f76b0da1"
+        },
+        "compiled_manifest": {
+          "bytes": 4817,
+          "sha256": "475be8aa81bbc6df7f87d79b77a9db906c512492a210745d49a1e8ad50be8424"
+        }
+      }
+    },
+    "host_seconds": {
+      "launch_call_seconds": 8.719399920664728e-05,
+      "first_postlaunch_d2h_queued_work_wait_plus_transfer_seconds": 1189.1227606090033,
+      "launch_begin_to_first_postlaunch_d2h_end_event_seconds": 1189.1234149739976,
+      "later_d2h_seconds": 974.2190424240325,
+      "eight_replica_d2h_seconds": 858.8047841290172,
+      "later_nonreplica_d2h_seconds": 115.41425829501532,
+      "prelaunch_sdk_call_seconds": 103.81050543701713,
+      "stop_call_seconds": 0.06395559999509715,
+      "all_sdk_call_seconds": 2267.2163512640473,
+      "whole_driver_session_seconds": 2267.777520550997,
+      "outside_timed_sdk_calls_seconds": 0.5611692869497347,
+      "operation_event_duration_difference_range_seconds": [
+        -6.05003151576966e-07,
+        1.2245996913406998e-05
+      ],
+      "pure_compute_time_measured": false,
+      "first_read_scope": "May include queued H execution, protocol waiting and input-vector transfer; these components are not separated.",
+      "launch_scope": "Host dispatch duration; a quick return does not imply quick kernel completion.",
+      "bounded_runtime_process_wall_seconds": 2268.6286848279997,
+      "complete_transport_operation_wall_seconds": 2306.390000000014
+    },
+    "memory": {
+      "compute_images": 1000,
+      "all_images": 1014,
+      "compute_min_bytes": 32880,
+      "compute_max_bytes": 33424,
+      "all_images_max_bytes": 35952,
+      "noncompute_max_bytes": 35952,
+      "worst_compute_headroom_to_48KiB": 15728,
+      "worst_compute_headroom_after_1KiB_reserve": 14704,
+      "scope": "Stored low-SRAM section end; runtime stack/materialization/placement are separate"
+    },
+    "source_identities": {
+      "operation.json": {
+        "bytes": 540,
+        "sha256": "7f1cba77a255b424aa5724844decfbcbd31072c5534b9fe94e7a47f7961fa0ed"
+      },
+      "simulator_driver.py": {
+        "bytes": 10859,
+        "sha256": "baaa24cfd2fc44e2ead34d9a0edf6f122ac100ddf36e1f22c0a8742eaed041be"
+      },
+      "provenance/compile-receipt.json": {
+        "bytes": 297572,
+        "sha256": "863498a3bf74864b7105716a2c808b3310c0ddc79b180c9840adc50f1887d234"
+      },
+      "provenance/memory.json": {
+        "bytes": 3203262,
+        "sha256": "abe72649f388458b2d7a2a01e00b8c9bb82b7c1178bfae502d38b59b3d067317"
+      },
+      "output/result.json": {
+        "bytes": 1867,
+        "sha256": "31e0055bc12d1a4fe725898bdde71c51503c5be6d2de9bb66c8f3c2d190738ad"
+      },
+      "output/capture.json": {
+        "bytes": 44753,
+        "sha256": "69fec043f7461414c68106078523c794894b3fab57d6f8177b1ae784685deb88"
+      },
+      "output/capture.npz": {
+        "bytes": 263691,
+        "sha256": "80895d78557cd1336592c4c7653187a9a5162f9bfedd60779075ac4769681d41"
+      },
+      "output/raw/final_csr_columns.npz": {
+        "bytes": 29222,
+        "sha256": "7f17b0edaa95272de41343bb7cfd31d58657a5c9edbd015b212317e767c06086"
+      },
+      "output/raw/final_csr_rowptr.npz": {
+        "bytes": 8594,
+        "sha256": "ab2467cb20a72e8090adb8ffe5ee4673f900c72ad5891f87c5a8b73adb1bb47e"
+      },
+      "output/raw/final_csr_values.npz": {
+        "bytes": 121239,
+        "sha256": "d008c84f1a4bed3ab13668d2a3849d001b259ae5eb532a568d326b87663e9535"
+      },
+      "output/raw/final_done_result.npz": {
+        "bytes": 513,
+        "sha256": "19fc9fcfe0d89a64e572da25ed1f69c5855e6a6b9e57e7e51af17d87d51990a9"
+      },
+      "output/raw/final_global_q_00_00.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_00_24.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_09_06.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_19_12.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_20_12.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_30_18.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_39_00.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_global_q_39_24.npz": {
+        "bytes": 21070,
+        "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+      },
+      "output/raw/final_input_bits.npz": {
+        "bytes": 21066,
+        "sha256": "9698ce9c9e005097a94e4f8827df89c33752325c4c7a48200c4330ecd93326a2"
+      },
+      "output/raw/final_output_bits.npz": {
+        "bytes": 7281,
+        "sha256": "4dd827c0c117f044e55d07d5b53249887379fde419150cc737f1e713dadde21c"
+      },
+      "output/raw/final_precheck_result.npz": {
+        "bytes": 513,
+        "sha256": "54d391902a2d0ea2e4708e16c88eaa468c89e92383b166608692292a13799ab7"
+      },
+      "output/raw/final_ready_result.npz": {
+        "bytes": 513,
+        "sha256": "19fc9fcfe0d89a64e572da25ed1f69c5855e6a6b9e57e7e51af17d87d51990a9"
+      },
+      "output/raw/final_run_config.npz": {
+        "bytes": 491,
+        "sha256": "68d49c763061d78c5efec85641c4a8cb030798e7648614f2d6c8f68e7ea5109d"
+      },
+      "output/raw/final_status.npz": {
+        "bytes": 4125,
+        "sha256": "b05c2ec5ffaefa6491b74de9ba36b8e4f3c2b6744b814b5d3606419e19a12b46"
+      },
+      "output/raw/final_time_words.npz": {
+        "bytes": 530,
+        "sha256": "0f694e52973b2a21e42fa2c7efc50bbf5ac213d8a6af873de56a51b52fb57b37"
+      },
+      "output/raw/initial_csr_columns.npz": {
+        "bytes": 29222,
+        "sha256": "7f17b0edaa95272de41343bb7cfd31d58657a5c9edbd015b212317e767c06086"
+      },
+      "output/raw/initial_csr_rowptr.npz": {
+        "bytes": 8594,
+        "sha256": "ab2467cb20a72e8090adb8ffe5ee4673f900c72ad5891f87c5a8b73adb1bb47e"
+      },
+      "output/raw/initial_csr_values.npz": {
+        "bytes": 121239,
+        "sha256": "d008c84f1a4bed3ab13668d2a3849d001b259ae5eb532a568d326b87663e9535"
+      },
+      "output/raw/initial_status.npz": {
+        "bytes": 583,
+        "sha256": "eed8e6a2de54d3143de143d5dd58d737dbdc26f79a6e09ce8ba8ec5dd56d9b18"
+      },
+      "output/raw/prepared_input_bits.npz": {
+        "bytes": 21066,
+        "sha256": "9698ce9c9e005097a94e4f8827df89c33752325c4c7a48200c4330ecd93326a2"
+      },
+      "output/raw/prepared_output_bits.npz": {
+        "bytes": 503,
+        "sha256": "77ca8ef0189f5756dea2885345754cea4ef78c4ff9ec32342dcc1719d066469c"
+      },
+      "output/raw/prepared_run_config.npz": {
+        "bytes": 491,
+        "sha256": "68d49c763061d78c5efec85641c4a8cb030798e7648614f2d6c8f68e7ea5109d"
+      },
+      "logs/runtime.status.json": {
+        "bytes": 1581,
+        "sha256": "30ceaa9f675cb3ec03fc236b10c111a5cd73d661060ff7fd54dcd64dad9101cb"
+      }
+    },
+    "samples": [
+      [
+        0,
+        0
+      ],
+      [
+        39,
+        0
+      ],
+      [
+        0,
+        24
+      ],
+      [
+        39,
+        24
+      ],
+      [
+        19,
+        12
+      ],
+      [
+        20,
+        12
+      ],
+      [
+        9,
+        6
+      ],
+      [
+        30,
+        18
+      ]
+    ],
+    "simfab_numthreads": 5
+  },
+  "root_interval": {
+    "scope": "before READY broadcast to before DONE broadcast; includes gather/row dots/finite-vector validation",
+    "baseline_cycles": 661728,
+    "exact_gather_cycles": 502320,
+    "exact_minus_baseline_cycles": -159408,
+    "exact_over_baseline": 0.7591034382707094,
+    "baseline_over_exact": 1.3173435260391781,
+    "reduction_percent": 24.089656172929057
+  },
+  "all3000_output_words_bitwise_equal": true,
+  "performance_threshold_defined": false,
+  "hardware_performance_proven": false,
+  "full_solver_speedup_proven": false,
+  "complete_gather_verified": false,
+  "complete_runtime_matrix_persistence_verified": false,
+  "new_scientific_runs": 0,
+  "network_connections": 0,
+  "caveats": [
+    "One accepted run per arm on one frame/checkpoint; no variability or confidence interval measured.",
+    "SDK Fabric Simulator cycle interval includes READY broadcast, zero fill, gather, row arithmetic and local validation; it is not pure SpMV arithmetic.",
+    "Host dispatch, queued-work/first-D2H wait, later readback and transport wall time are different measurements; no pure-compute wall time is isolated.",
+    "Eight gather replicas were read, not all 1000; matrix-prefix echoes do not prove complete runtime matrix persistence.",
+    "Stored compute and I/O memory extrema are separated; static headroom is not dynamic-stack or runtime-placement proof.",
+    "A single-H improvement does not establish native full-solver convergence or end-to-end speedup."
+  ],
+  "comparison_source": {
+    "bytes": 16595,
+    "sha256": "cc78e39d304376aa0fec05fbbc8ce0efd66235f426a4e9a0bb438c1f0426bf0f"
+  }
+}

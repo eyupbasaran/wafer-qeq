@@ -1,0 +1,495 @@
+{
+  "schema": "waferqeq.qeq-packing-occurrence-catalog-prefreeze-protocol",
+  "schema_version": 1,
+  "protocol_id": "waferqeq-qeq-packing-occurrence-catalog-v1",
+  "document_status": "prefreeze-not-activated",
+  "date_utc": "2026-07-27",
+  "evidence_eligible": false,
+  "purpose": "Define an outcome-blind parent/lift plan and a separately bound post-C0 occurrence receipt for the distinct-source/common-terminal QEq packing substrate.",
+  "normative_references": [
+    "docs/paper/QEQ_PACKING_BRIDGE_SUCCESSOR_V1_2026-07-27.md",
+    "docs/paper/C0_QEQ_OPERATOR_INTERCHANGE_V2_2026-07-26.md",
+    "docs/paper/CHEMISTRY_COHORT_DESIGN_2026-07-26.md",
+    "experiments/017_a2_critical_pair_development/V3_DESIGN_PREFREEZE_PROTOCOL.md"
+  ],
+  "inspection_boundary": {
+    "protected_parent_identities_opened": false,
+    "protected_frame_payloads_opened": false,
+    "chemistry_occurrence_results_opened": false,
+    "compiler_or_scheduler_outcomes_opened": false,
+    "fabric_simulator_outcomes_opened": false,
+    "device_outcomes_opened": false,
+    "current_artifact_contains_parent_rows": false,
+    "current_artifact_contains_occurrence_rows": false,
+    "permitted_current_inputs": [
+      "public source contracts",
+      "source-independent integer geometry",
+      "synthetic explicit-integer-v2 test fixtures"
+    ],
+    "prohibited_selection_inputs": [
+      "logical graph statistics",
+      "occurrence metrics",
+      "candidate trees",
+      "schedules",
+      "objectives",
+      "optimizer traces",
+      "cycle counts",
+      "wall time",
+      "simulator observations",
+      "device observations"
+    ]
+  },
+  "two_phase_artifact_contract": {
+    "phase_1_parent_lift_plan": {
+      "schema": "waferqeq.qeq-packing-parent-lift-plan",
+      "version": 1,
+      "status_before_activation": "identity-only-prefreeze-plan",
+      "input_boundary": "Read only an externally sealed acquisition and whole-parent partition manifest. Do not open a graph-bearing frame payload.",
+      "required_top_level_fields": [
+        "schema",
+        "version",
+        "plan_id",
+        "status",
+        "evidence_eligible",
+        "protocol_sha256",
+        "source_closure",
+        "acquisition_manifest_sha256",
+        "partition_manifest_sha256",
+        "ordered_parents",
+        "failure_contract",
+        "claim_boundary"
+      ],
+      "required_parent_fields": [
+        "parent_id",
+        "partition_id",
+        "regime_id",
+        "source_system_id",
+        "condition_id",
+        "replication_id",
+        "trajectory_seed_id",
+        "upstream_input_manifest_sha256",
+        "acquisition_protocol_sha256",
+        "ordered_frame_slots",
+        "atom_set_contract",
+        "primary_lift_id",
+        "verification_child_ids",
+        "graph_null_replicate_ids",
+        "placement_null_replicate_ids"
+      ],
+      "required_frame_slot_fields": [
+        "frame_id",
+        "frame_index",
+        "source_timestep",
+        "raw_frame_sha256",
+        "previous_frame_slot_id"
+      ],
+      "forbidden_fields": [
+        "adjacency",
+        "logical_demands",
+        "common_pairs",
+        "common_neighbor_triples",
+        "suffix_pairs",
+        "suffix_edge_sum",
+        "null_center",
+        "candidate_trees",
+        "schedule",
+        "objective",
+        "cycles",
+        "wall_time"
+      ],
+      "immutability_rule": "The externally hashed phase-1 plan is never rewritten after a C0 payload or occurrence result is opened."
+    },
+    "phase_2_occurrence_receipt": {
+      "schema": "waferqeq.qeq-packing-occurrence-receipt",
+      "version": 1,
+      "status_before_activation": "construction-prohibited",
+      "required_top_level_fields": [
+        "schema",
+        "version",
+        "receipt_id",
+        "status",
+        "evidence_eligible",
+        "protocol_sha256",
+        "parent_lift_plan_sha256",
+        "activation_receipt_sha256",
+        "source_closure",
+        "ordered_parent_receipts",
+        "aggregate_claim_flags",
+        "claim_boundary"
+      ],
+      "required_frame_binding_fields": [
+        "frame_slot_id",
+        "c0_manifest_sha256",
+        "c0_payload_sha256",
+        "raw_source_reconstruction_receipt_sha256",
+        "logical_demand_graph_sha256",
+        "primary_placement_sha256",
+        "witness_record_sha256",
+        "graph_null_receipt_sha256",
+        "placement_null_receipt_sha256"
+      ],
+      "required_metric_fields": [
+        "atom_count",
+        "possible_source_pairs",
+        "logical_pair_count",
+        "common_source_pairs",
+        "common_neighbor_triples",
+        "suffix_source_pairs",
+        "suffix_edge_sum",
+        "fused_suffix_word_edge_sum"
+      ],
+      "binding_rule": "Every phase-2 row binds one pre-existing phase-1 frame slot. Missing, duplicate, additional, reordered, or substituted parents, frames, lifts, or null replicate IDs fail closed.",
+      "self_hash_rule": "A record never contains its own digest. An external receipt binds canonical bytes."
+    }
+  },
+  "source_admission_contract": {
+    "required_image_authority": "exporter-explicit-integer-v2",
+    "required_source_format": "WAFERQEQ_QEQ_SYSTEM",
+    "required_source_format_version": 2,
+    "required_qeq_style": "qeq/reaxff",
+    "required_c0_envelope_verification": "caller-digest-bound-pass",
+    "required_independent_raw_source_reconstruction": "pass",
+    "diagnostic_v1_admitted": false,
+    "synthetic_v2_use": "software qualification only",
+    "current_frame_only": true,
+    "future_frame_access": false,
+    "image_multiplicity_collapse_rule": "Validate the complete explicit-image operator first, then collapse to sorted unique nonself undirected endpoint pairs.",
+    "logical_adjacency_rule": "Expand each collapsed undirected endpoint pair into both source-to-consumer relations. Atoms absent from the logical-demand record remain in the complete atom set with an empty neighbor set."
+  },
+  "whole_parent_contract": {
+    "independent_unit": "source-system x condition x replication x trajectory-seed",
+    "partition_assignment_source": "externally sealed partition manifest",
+    "all_parent_frames_stay_together": true,
+    "all_parent_lifts_stay_together": true,
+    "all_parent_null_replicates_stay_together": true,
+    "parent_selection_rule": "Admit every parent named by the sealed manifest in canonical parent-ID order. Never select, remove, replace, or transfer a parent using graph, occurrence, compiler, simulator, or device information.",
+    "frame_order": [
+      "frame_index",
+      "source_timestep",
+      "frame_id"
+    ],
+    "frame_selection_rule": "Use every frame slot named by the sealed manifest. Any cadence or stride must already be encoded there using identity metadata only.",
+    "frame_chain_rule": "The first frame has frame_index zero and no predecessor. Every later frame binds the immediately preceding planned frame and the C0 backward manifest chain must agree.",
+    "atom_set_rule": "Ascending immutable atom IDs and their atomic numbers must be identical across every frame of one parent. Drift is retained as a parent failure, never a new parent or replacement frame.",
+    "resampling_unit": "whole parent only",
+    "frame_level_resampling_allowed": false,
+    "post_selection_replacement_allowed": false
+  },
+  "rank_grid_lift_contract": {
+    "lift_id": "ascending-atom-rank-near-square-row-major-v1",
+    "placement_reads_graph": false,
+    "placement_reads_outcomes": false,
+    "atom_order": "strictly ascending immutable atom_id over the complete C0 atom array",
+    "atom_count_symbol": "N",
+    "width_rule": "w is the least positive integer such that w*w >= N",
+    "height_rule": "h is the least positive integer such that w*h >= N",
+    "rank_rule": "The zero-based rank i of an atom maps to x=i mod w and y=floor(i/w).",
+    "active_pe_rule": "The active PE set is exactly the first N row-major coordinates of the w-by-h rectangle.",
+    "occupancy_rule": "Exactly one atom occupies each active PE and no atom occupies more than one PE.",
+    "colocation_allowed": false,
+    "unoccupied_tail_pes_are_terminals": false,
+    "placement_persistence_rule": "Because the atom set is fixed, one parent uses byte-identical atom-to-coordinate mapping in every frame.",
+    "device_footprint_claimed": false,
+    "relation_to_cho105_diagnostic": "This prospective rank-grid rule is independent of and does not reuse the inspected development-only 15-by-7 CHO105 placement."
+  },
+  "d4_verification_children": {
+    "purpose": "Metamorphic verification of geometric and serialization equivariance only.",
+    "children_are_independent_samples": false,
+    "children_are_null_replicates": false,
+    "children_are_reseeded": false,
+    "children_are_selected_by_results": false,
+    "coordinate_domain": "0 <= x < w and 0 <= y < h",
+    "actions": [
+      {
+        "action_id": "identity",
+        "output_dimensions": [
+          "w",
+          "h"
+        ],
+        "map": [
+          "x",
+          "y"
+        ]
+      },
+      {
+        "action_id": "mirror-x",
+        "output_dimensions": [
+          "w",
+          "h"
+        ],
+        "map": [
+          "w-1-x",
+          "y"
+        ]
+      },
+      {
+        "action_id": "mirror-y",
+        "output_dimensions": [
+          "w",
+          "h"
+        ],
+        "map": [
+          "x",
+          "h-1-y"
+        ]
+      },
+      {
+        "action_id": "rotate-180",
+        "output_dimensions": [
+          "w",
+          "h"
+        ],
+        "map": [
+          "w-1-x",
+          "h-1-y"
+        ]
+      },
+      {
+        "action_id": "transpose-main",
+        "output_dimensions": [
+          "h",
+          "w"
+        ],
+        "map": [
+          "y",
+          "x"
+        ]
+      },
+      {
+        "action_id": "rotate-90-clockwise",
+        "output_dimensions": [
+          "h",
+          "w"
+        ],
+        "map": [
+          "h-1-y",
+          "x"
+        ]
+      },
+      {
+        "action_id": "rotate-90-counterclockwise",
+        "output_dimensions": [
+          "h",
+          "w"
+        ],
+        "map": [
+          "y",
+          "w-1-x"
+        ]
+      },
+      {
+        "action_id": "transpose-anti",
+        "output_dimensions": [
+          "h",
+          "w"
+        ],
+        "map": [
+          "h-1-y",
+          "w-1-x"
+        ]
+      }
+    ],
+    "materialization_rule": "Transform the parent placement and every coordinate-bearing witness directly. Never rerun placement or witness selection on a child.",
+    "deduplication_rule": "Deduplicate identical transformed atom-to-coordinate bytes in action order without changing the parent record.",
+    "required_checks": [
+      "coordinate bijection",
+      "mesh-adjacency preservation",
+      "inverse and composition closure",
+      "parent-to-child-to-inverse byte equality",
+      "metric invariance",
+      "witness inverse mapping"
+    ]
+  },
+  "witness_contract": {
+    "source_pair_order": "strictly increasing (source_atom_lo, source_atom_hi)",
+    "common_terminal_order": "strictly increasing terminal_atom_id in the exact neighbor-set intersection",
+    "vertical_predicate": "x_u=x_v and min(y_u,y_v)<y_w<max(y_u,y_v) and abs(x_w-x_u)>=2",
+    "vertical_dimension_order": "YX",
+    "vertical_bend": [
+      "x_u",
+      "y_w"
+    ],
+    "vertical_suffix": "The directed unit-link row path from (x_u,y_w) to (x_w,y_w), including both endpoint vertices in path bytes.",
+    "horizontal_predicate": "y_u=y_v and min(x_u,x_v)<x_w<max(x_u,x_v) and abs(y_w-y_u)>=2",
+    "horizontal_dimension_order": "XY",
+    "horizontal_bend": [
+      "x_w",
+      "y_u"
+    ],
+    "horizontal_suffix": "The directed unit-link column path from (x_w,y_u) to (x_w,y_w), including both endpoint vertices in path bytes.",
+    "normalized_orientation_values": [
+      "vertical-u-to-v-north-suffix-east",
+      "vertical-u-to-v-north-suffix-west",
+      "vertical-u-to-v-south-suffix-east",
+      "vertical-u-to-v-south-suffix-west",
+      "horizontal-u-to-v-east-suffix-north",
+      "horizontal-u-to-v-east-suffix-south",
+      "horizontal-u-to-v-west-suffix-north",
+      "horizontal-u-to-v-west-suffix-south"
+    ],
+    "directed_path_bytes": "Canonical compact ASCII JSON of the ordered [x,y] vertex list; suffix link count is vertex count minus one.",
+    "per_pair_witness_choice": [
+      "source_atom_lo",
+      "source_atom_hi",
+      "terminal_atom_id",
+      "normalized_orientation",
+      "directed_path_bytes"
+    ],
+    "choice_direction": "lexicographic minimum",
+    "schedule_or_candidate_state_allowed": false,
+    "complete_tree_match_required": false
+  },
+  "metric_contract": {
+    "representation": "nonnegative integer numerators and denominators only; no JSON floating-point values",
+    "atom_count": "N is the complete C0 atom count, including isolated atoms.",
+    "possible_source_pairs": "N*(N-1)/2",
+    "logical_pair_count": "Number of unique nonself undirected endpoint pairs after C0 validation and image collapse.",
+    "common_source_pairs": "Count of u<v whose exact current-frame neighbor-set intersection is nonempty.",
+    "common_neighbor_triples": "Sum over u<v of the size of the neighbor-set intersection; checksum and descriptive load only.",
+    "suffix_source_pairs": "Count of u<v with at least one passing witness.",
+    "suffix_edge_sum": "Sum of selected witness suffix link counts over passing source pairs.",
+    "fused_suffix_word_edge_sum": "Exactly 2*suffix_edge_sum.",
+    "common_pair_fraction": "common_source_pairs/possible_source_pairs",
+    "suffix_pair_fraction": "suffix_source_pairs/possible_source_pairs",
+    "suffix_edge_mass": "suffix_edge_sum/possible_source_pairs",
+    "fraction_serialization": "Store numerator and denominator separately and reduce only in analysis using exact integer arithmetic.",
+    "parent_summary_rule": "Compute frame records first, then an equal-frame exact-rational mean over every planned frame in the complete parent. A failed planned frame fails the parent instead of changing its denominator.",
+    "null_center_rule": "Arithmetic mean over every required valid replicate, represented as an exact rational. A missing or failed required replicate fails the corresponding parent null rather than changing its denominator.",
+    "common_neighbor_triples_is_enrichment_statistic": false,
+    "candidate_level_metric_enabled": false,
+    "candidate_level_metric_activation_rule": "A later protocol version must freeze a workload-only isometry-equivariant candidate registry that cannot read schedules, congestion prices, objectives, optimizer state, or outcomes.",
+    "complete_tree_nuisance_rule": "Any later complete-tree edge, depth, word-hop, transit, or overlap fields are descriptive outputs and may not select or exclude a frame."
+  },
+  "null_contract": {
+    "all_nulls_are_deterministic": true,
+    "input_order_invariant": true,
+    "call_order_invariant": true,
+    "pythonhashseed_invariant": true,
+    "content_hashes_are_entropy_or_tie_material": false,
+    "failed_replicates_retained": true,
+    "replacement_replicates_allowed": false,
+    "graph_null": {
+      "null_id": "degree-element-distance-label-switch-v1",
+      "interpretation": "Nonphysical conditional network null for topology given degree and named edge-label marginals; not a realizable chemistry trajectory.",
+      "base_graph": "The current-frame simple undirected C0 logical graph.",
+      "edge_element_label": "Sorted pair of endpoint atomic numbers.",
+      "edge_distance_label": "Sorted multiset of frozen periodic-distance-bin IDs over every explicit-image operator entry collapsed into that logical edge.",
+      "proposal": "Choose two distinct simple edges with the same endpoint-element role signature, orient them by element role and canonical atom-ID rules, and cross-switch their aligned endpoints.",
+      "distance_label_transport": "Each removed edge token carries its original distance-label multiset to its corresponding proposed edge. Global distance-label counts are preserved exactly.",
+      "proposal_pair_physical_distance_recomputed": false,
+      "physical_distance_recomputation_rationale": "For a cutoff-complete QEq graph, requiring a proposed nonedge to reproduce an in-cutoff physical-distance bin can make the switch support empty. This protocol therefore names the label-carried null honestly and does not claim physical realizability.",
+      "reject_conditions": [
+        "repeated selected edge",
+        "self loop",
+        "duplicate proposed edge",
+        "unchanged edge set",
+        "endpoint-element role mismatch"
+      ],
+      "exact_invariants": [
+        "atom set",
+        "simple undirected graph",
+        "per-atom degree",
+        "global endpoint-element-pair counts",
+        "global periodic-distance-label multiset",
+        "edge count"
+      ],
+      "mixing_diagnostics_required": true,
+      "fixed_proposal_budget_required": true
+    },
+    "placement_null": {
+      "primary_null_id": "parent-persistent-unstratified-injective-placement-v1",
+      "sensitivity_null_id": "parent-persistent-atomic-number-stratified-injective-placement-v1",
+      "graph_fixed": true,
+      "mesh_fixed": true,
+      "active_pe_set_fixed": true,
+      "permutation_algorithm": "Descending Fisher-Yates using a domain-separated counter digest and exact rejection sampling for each bounded integer; digest modulo without rejection is forbidden.",
+      "primary_rule": "Permute all parent atom IDs over the baseline active PE set.",
+      "sensitivity_rule": "Within each atomic-number stratum, permute atom IDs only over the baseline PE set occupied by that stratum.",
+      "temporal_rule": "Generate replicate r once from the parent identity and reuse the identical permutation in every frame of that parent.",
+      "children_rule": "D4 verification children map an existing null placement and never create another replicate."
+    },
+    "combined_graph_and_placement_null": {
+      "enabled": false,
+      "activation_rule": "A separately frozen secondary analysis may pair matching graph and placement replicate IDs. It cannot replace or rescue either primary null."
+    },
+    "activation_required_parameters": {
+      "graph_null_replicate_count": null,
+      "placement_null_replicate_count": null,
+      "periodic_distance_bin_grid": null,
+      "graph_swap_proposal_budget": null,
+      "graph_swap_mixing_diagnostic": null,
+      "graph_swap_mixing_floor": null,
+      "domain_separated_seed_registry": null,
+      "suffix_pair_fraction_practical_effect_floor": null,
+      "suffix_edge_mass_practical_effect_floor": null
+    },
+    "parameter_freeze_rule": "Every null field above must be resolved by development-only power and mixing qualification, externally reviewed, hash-bound, and frozen before any protected graph or occurrence metric is opened.",
+    "unresolved_parameter_action": "Refuse activation and emit no real-data parent plan or occurrence receipt."
+  },
+  "failure_contract": {
+    "one_terminal_disposition_per_planned_unit": true,
+    "failure_witness_required": true,
+    "failure_retained": true,
+    "failure_replacement_allowed": false,
+    "precedence": [
+      "schema-invalid",
+      "source-closure-drift",
+      "parent-partition-invalid",
+      "frame-chain-invalid",
+      "source-authority-invalid",
+      "raw-source-reconstruction-invalid",
+      "c0-envelope-invalid",
+      "demand-graph-mismatch",
+      "atom-set-drift",
+      "mesh-infeasible",
+      "lift-mismatch",
+      "d4-equivariance-invalid",
+      "witness-reconstruction-mismatch",
+      "graph-null-construction-failed",
+      "placement-null-construction-failed",
+      "independent-verifier-mismatch",
+      "feasible"
+    ],
+    "selection_rule": "Report the first applicable disposition in precedence order.",
+    "occurrence_based_failure_or_exclusion_allowed": false
+  },
+  "source_closure": {
+    "protocol_sha256": null,
+    "narrative_document_sha256": null,
+    "parent_lift_plan_schema_sha256": null,
+    "occurrence_receipt_schema_sha256": null,
+    "contract_source_sha256": null,
+    "plan_builder_sha256": null,
+    "occurrence_builder_sha256": null,
+    "independent_verifier_sha256": null,
+    "activation_receipt_sha256": null
+  },
+  "activation_blockers": [
+    "G0 immutable repository, license, remote, and source custody are incomplete.",
+    "The real explicit-integer-v2 exporter and authority-independent raw-source reconstruction path are not activated.",
+    "No externally sealed acquisition, whole-parent partition, and ordered frame-slot manifest is bound.",
+    "Exact systems, conditions, replications, trajectory seeds, and frame cadence are not frozen.",
+    "Parent-lift-plan and occurrence-receipt schemas, producer, and independent verifier are not implemented and hash-bound.",
+    "Graph-null and placement-null replicate counts are unresolved.",
+    "The periodic-distance bin grid is unresolved.",
+    "The graph-switch proposal budget, mixing diagnostic, and mixing floor are unresolved.",
+    "The domain-separated seed registry is unresolved.",
+    "Practical-effect floors for suffix_pair_fraction and suffix_edge_mass are unresolved.",
+    "The complete source closure and external activation receipt are unresolved."
+  ],
+  "activation_rule": "Activation fails closed while document_status is not activated, any activation-required value or source-closure digest is null, any blocker remains, or any protected payload or outcome was opened before the final externally reviewed freeze.",
+  "claim_flags": {
+    "deterministic_contract_candidate_defined": true,
+    "real_parent_catalog_constructed": false,
+    "source_exact_chemistry_occurrence_measured": false,
+    "chemistry_enrichment_established": false,
+    "matched_complete_tree_occurrence_established": false,
+    "compiler_benefit_established": false,
+    "fabric_simulator_used": false,
+    "fabric_simulator_performance_established": false,
+    "physical_wse3_used": false,
+    "physical_wse3_performance_established": false,
+    "chemistry_accuracy_established": false
+  },
+  "claim_boundary": "This pre-C0, pre-G0 artifact defines only an inactive, source-independent contract candidate. Synthetic explicit-integer-v2 fixtures may test its software semantics. It contains no protected parent identity, graph, occurrence result, compiler result, simulator result, or device result. After every blocker is resolved prospectively, a separately bound execution may support source-exact structural occurrence or enrichment relative to the explicitly named conditional nulls over whole parents. It cannot establish chemical fidelity, a naturally occurring matched whole-tree strict pair, compiler benefit, Fabric Simulator cycle improvement, or physical WSE-3 performance."
+}

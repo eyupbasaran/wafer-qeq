@@ -1,0 +1,1046 @@
+{
+  "activation": "Reset before original whole start. Active only for ENABLE_PROFILE=1 full solve; one-update, sync and probe do not activate recording. End point copies original whole end and then deactivates. Early scientific failure retains a partial timeline.",
+  "arrays": {
+    "phase_trace_words": {
+      "dtype": "uint16",
+      "per_pe_shape": [
+        102,
+        3
+      ],
+      "transfer_words_per_pe": 306
+    },
+    "timeline_meta": {
+      "dtype": "uint32",
+      "per_pe_shape": [
+        4
+      ],
+      "transfer_words_per_pe": 4
+    }
+  },
+  "capacity": 102,
+  "disabled_meta": [
+    1,
+    0,
+    0,
+    0
+  ],
+  "disabled_trace_zero": true,
+  "enabled_success_meta": [
+    1,
+    1,
+    102,
+    0
+  ],
+  "expected_successful_path": {
+    "category_counts": {
+      "direction": 45,
+      "final_x": 1,
+      "initial_x": 1,
+      "p_update": 46,
+      "refresh_x": 7,
+      "setup": 1
+    },
+    "completed_updates": 46,
+    "direction_calls": 45,
+    "fused_spmv_calls": 55,
+    "gather_p_calls": 46,
+    "gather_x_calls": 9,
+    "interval_count": 101,
+    "macro_work": {
+      "direction": {
+        "calls": 45,
+        "scalar_collectives": 90,
+        "spmvs": 0,
+        "vector_gathers": 0
+      },
+      "final_x": {
+        "calls": 1,
+        "scalar_collectives": 2,
+        "spmvs": 1,
+        "vector_gathers": 1
+      },
+      "initial_x": {
+        "calls": 1,
+        "scalar_collectives": 1,
+        "spmvs": 1,
+        "vector_gathers": 1
+      },
+      "p_update": {
+        "calls": 46,
+        "scalar_collectives": 92,
+        "spmvs": 46,
+        "vector_gathers": 46
+      },
+      "refresh_x": {
+        "calls": 7,
+        "scalar_collectives": 7,
+        "spmvs": 7,
+        "vector_gathers": 7
+      },
+      "setup": {
+        "calls": 1,
+        "scalar_collectives": 1,
+        "spmvs": 0,
+        "vector_gathers": 0
+      }
+    },
+    "nested_p_gathers": [
+      {
+        "end_point_index": 3,
+        "gather_index": 0,
+        "iteration": 1,
+        "start_point_index": 2
+      },
+      {
+        "end_point_index": 5,
+        "gather_index": 1,
+        "iteration": 2,
+        "start_point_index": 4
+      },
+      {
+        "end_point_index": 7,
+        "gather_index": 2,
+        "iteration": 3,
+        "start_point_index": 6
+      },
+      {
+        "end_point_index": 9,
+        "gather_index": 3,
+        "iteration": 4,
+        "start_point_index": 8
+      },
+      {
+        "end_point_index": 11,
+        "gather_index": 4,
+        "iteration": 5,
+        "start_point_index": 10
+      },
+      {
+        "end_point_index": 13,
+        "gather_index": 5,
+        "iteration": 6,
+        "start_point_index": 12
+      },
+      {
+        "end_point_index": 15,
+        "gather_index": 6,
+        "iteration": 7,
+        "start_point_index": 14
+      },
+      {
+        "end_point_index": 17,
+        "gather_index": 7,
+        "iteration": 8,
+        "start_point_index": 16
+      },
+      {
+        "end_point_index": 20,
+        "gather_index": 8,
+        "iteration": 9,
+        "start_point_index": 19
+      },
+      {
+        "end_point_index": 22,
+        "gather_index": 9,
+        "iteration": 10,
+        "start_point_index": 21
+      },
+      {
+        "end_point_index": 24,
+        "gather_index": 10,
+        "iteration": 11,
+        "start_point_index": 23
+      },
+      {
+        "end_point_index": 26,
+        "gather_index": 11,
+        "iteration": 12,
+        "start_point_index": 25
+      },
+      {
+        "end_point_index": 28,
+        "gather_index": 12,
+        "iteration": 13,
+        "start_point_index": 27
+      },
+      {
+        "end_point_index": 30,
+        "gather_index": 13,
+        "iteration": 14,
+        "start_point_index": 29
+      },
+      {
+        "end_point_index": 32,
+        "gather_index": 14,
+        "iteration": 15,
+        "start_point_index": 31
+      },
+      {
+        "end_point_index": 34,
+        "gather_index": 15,
+        "iteration": 16,
+        "start_point_index": 33
+      },
+      {
+        "end_point_index": 37,
+        "gather_index": 16,
+        "iteration": 17,
+        "start_point_index": 36
+      },
+      {
+        "end_point_index": 39,
+        "gather_index": 17,
+        "iteration": 18,
+        "start_point_index": 38
+      },
+      {
+        "end_point_index": 41,
+        "gather_index": 18,
+        "iteration": 19,
+        "start_point_index": 40
+      },
+      {
+        "end_point_index": 43,
+        "gather_index": 19,
+        "iteration": 20,
+        "start_point_index": 42
+      },
+      {
+        "end_point_index": 45,
+        "gather_index": 20,
+        "iteration": 21,
+        "start_point_index": 44
+      },
+      {
+        "end_point_index": 47,
+        "gather_index": 21,
+        "iteration": 22,
+        "start_point_index": 46
+      },
+      {
+        "end_point_index": 49,
+        "gather_index": 22,
+        "iteration": 23,
+        "start_point_index": 48
+      },
+      {
+        "end_point_index": 51,
+        "gather_index": 23,
+        "iteration": 24,
+        "start_point_index": 50
+      },
+      {
+        "end_point_index": 54,
+        "gather_index": 24,
+        "iteration": 25,
+        "start_point_index": 53
+      },
+      {
+        "end_point_index": 56,
+        "gather_index": 25,
+        "iteration": 26,
+        "start_point_index": 55
+      },
+      {
+        "end_point_index": 58,
+        "gather_index": 26,
+        "iteration": 27,
+        "start_point_index": 57
+      },
+      {
+        "end_point_index": 60,
+        "gather_index": 27,
+        "iteration": 28,
+        "start_point_index": 59
+      },
+      {
+        "end_point_index": 62,
+        "gather_index": 28,
+        "iteration": 29,
+        "start_point_index": 61
+      },
+      {
+        "end_point_index": 64,
+        "gather_index": 29,
+        "iteration": 30,
+        "start_point_index": 63
+      },
+      {
+        "end_point_index": 66,
+        "gather_index": 30,
+        "iteration": 31,
+        "start_point_index": 65
+      },
+      {
+        "end_point_index": 68,
+        "gather_index": 31,
+        "iteration": 32,
+        "start_point_index": 67
+      },
+      {
+        "end_point_index": 71,
+        "gather_index": 32,
+        "iteration": 33,
+        "start_point_index": 70
+      },
+      {
+        "end_point_index": 73,
+        "gather_index": 33,
+        "iteration": 34,
+        "start_point_index": 72
+      },
+      {
+        "end_point_index": 75,
+        "gather_index": 34,
+        "iteration": 35,
+        "start_point_index": 74
+      },
+      {
+        "end_point_index": 77,
+        "gather_index": 35,
+        "iteration": 36,
+        "start_point_index": 76
+      },
+      {
+        "end_point_index": 79,
+        "gather_index": 36,
+        "iteration": 37,
+        "start_point_index": 78
+      },
+      {
+        "end_point_index": 81,
+        "gather_index": 37,
+        "iteration": 38,
+        "start_point_index": 80
+      },
+      {
+        "end_point_index": 83,
+        "gather_index": 38,
+        "iteration": 39,
+        "start_point_index": 82
+      },
+      {
+        "end_point_index": 85,
+        "gather_index": 39,
+        "iteration": 40,
+        "start_point_index": 84
+      },
+      {
+        "end_point_index": 88,
+        "gather_index": 40,
+        "iteration": 41,
+        "start_point_index": 87
+      },
+      {
+        "end_point_index": 90,
+        "gather_index": 41,
+        "iteration": 42,
+        "start_point_index": 89
+      },
+      {
+        "end_point_index": 92,
+        "gather_index": 42,
+        "iteration": 43,
+        "start_point_index": 91
+      },
+      {
+        "end_point_index": 94,
+        "gather_index": 43,
+        "iteration": 44,
+        "start_point_index": 93
+      },
+      {
+        "end_point_index": 96,
+        "gather_index": 44,
+        "iteration": 45,
+        "start_point_index": 95
+      },
+      {
+        "end_point_index": 99,
+        "gather_index": 45,
+        "iteration": 46,
+        "start_point_index": 98
+      }
+    ],
+    "new_timestamp_calls": 100,
+    "point_count": 102,
+    "points": [
+      {
+        "interval_category": "setup",
+        "iteration": 0,
+        "marker": "whole_start",
+        "point_index": 0
+      },
+      {
+        "interval_category": "initial_x",
+        "iteration": 0,
+        "marker": "initial_x",
+        "point_index": 1
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 1,
+        "marker": "p_update",
+        "point_index": 2
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 1,
+        "marker": "rho_direction",
+        "point_index": 3
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 2,
+        "marker": "p_update",
+        "point_index": 4
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 2,
+        "marker": "rho_direction",
+        "point_index": 5
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 3,
+        "marker": "p_update",
+        "point_index": 6
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 3,
+        "marker": "rho_direction",
+        "point_index": 7
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 4,
+        "marker": "p_update",
+        "point_index": 8
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 4,
+        "marker": "rho_direction",
+        "point_index": 9
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 5,
+        "marker": "p_update",
+        "point_index": 10
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 5,
+        "marker": "rho_direction",
+        "point_index": 11
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 6,
+        "marker": "p_update",
+        "point_index": 12
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 6,
+        "marker": "rho_direction",
+        "point_index": 13
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 7,
+        "marker": "p_update",
+        "point_index": 14
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 7,
+        "marker": "rho_direction",
+        "point_index": 15
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 8,
+        "marker": "p_update",
+        "point_index": 16
+      },
+      {
+        "interval_category": "refresh_x",
+        "iteration": 8,
+        "marker": "refresh_x",
+        "point_index": 17
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 8,
+        "marker": "rho_direction",
+        "point_index": 18
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 9,
+        "marker": "p_update",
+        "point_index": 19
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 9,
+        "marker": "rho_direction",
+        "point_index": 20
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 10,
+        "marker": "p_update",
+        "point_index": 21
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 10,
+        "marker": "rho_direction",
+        "point_index": 22
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 11,
+        "marker": "p_update",
+        "point_index": 23
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 11,
+        "marker": "rho_direction",
+        "point_index": 24
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 12,
+        "marker": "p_update",
+        "point_index": 25
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 12,
+        "marker": "rho_direction",
+        "point_index": 26
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 13,
+        "marker": "p_update",
+        "point_index": 27
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 13,
+        "marker": "rho_direction",
+        "point_index": 28
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 14,
+        "marker": "p_update",
+        "point_index": 29
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 14,
+        "marker": "rho_direction",
+        "point_index": 30
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 15,
+        "marker": "p_update",
+        "point_index": 31
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 15,
+        "marker": "rho_direction",
+        "point_index": 32
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 16,
+        "marker": "p_update",
+        "point_index": 33
+      },
+      {
+        "interval_category": "refresh_x",
+        "iteration": 16,
+        "marker": "refresh_x",
+        "point_index": 34
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 16,
+        "marker": "rho_direction",
+        "point_index": 35
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 17,
+        "marker": "p_update",
+        "point_index": 36
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 17,
+        "marker": "rho_direction",
+        "point_index": 37
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 18,
+        "marker": "p_update",
+        "point_index": 38
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 18,
+        "marker": "rho_direction",
+        "point_index": 39
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 19,
+        "marker": "p_update",
+        "point_index": 40
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 19,
+        "marker": "rho_direction",
+        "point_index": 41
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 20,
+        "marker": "p_update",
+        "point_index": 42
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 20,
+        "marker": "rho_direction",
+        "point_index": 43
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 21,
+        "marker": "p_update",
+        "point_index": 44
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 21,
+        "marker": "rho_direction",
+        "point_index": 45
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 22,
+        "marker": "p_update",
+        "point_index": 46
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 22,
+        "marker": "rho_direction",
+        "point_index": 47
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 23,
+        "marker": "p_update",
+        "point_index": 48
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 23,
+        "marker": "rho_direction",
+        "point_index": 49
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 24,
+        "marker": "p_update",
+        "point_index": 50
+      },
+      {
+        "interval_category": "refresh_x",
+        "iteration": 24,
+        "marker": "refresh_x",
+        "point_index": 51
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 24,
+        "marker": "rho_direction",
+        "point_index": 52
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 25,
+        "marker": "p_update",
+        "point_index": 53
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 25,
+        "marker": "rho_direction",
+        "point_index": 54
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 26,
+        "marker": "p_update",
+        "point_index": 55
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 26,
+        "marker": "rho_direction",
+        "point_index": 56
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 27,
+        "marker": "p_update",
+        "point_index": 57
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 27,
+        "marker": "rho_direction",
+        "point_index": 58
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 28,
+        "marker": "p_update",
+        "point_index": 59
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 28,
+        "marker": "rho_direction",
+        "point_index": 60
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 29,
+        "marker": "p_update",
+        "point_index": 61
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 29,
+        "marker": "rho_direction",
+        "point_index": 62
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 30,
+        "marker": "p_update",
+        "point_index": 63
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 30,
+        "marker": "rho_direction",
+        "point_index": 64
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 31,
+        "marker": "p_update",
+        "point_index": 65
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 31,
+        "marker": "rho_direction",
+        "point_index": 66
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 32,
+        "marker": "p_update",
+        "point_index": 67
+      },
+      {
+        "interval_category": "refresh_x",
+        "iteration": 32,
+        "marker": "refresh_x",
+        "point_index": 68
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 32,
+        "marker": "rho_direction",
+        "point_index": 69
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 33,
+        "marker": "p_update",
+        "point_index": 70
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 33,
+        "marker": "rho_direction",
+        "point_index": 71
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 34,
+        "marker": "p_update",
+        "point_index": 72
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 34,
+        "marker": "rho_direction",
+        "point_index": 73
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 35,
+        "marker": "p_update",
+        "point_index": 74
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 35,
+        "marker": "rho_direction",
+        "point_index": 75
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 36,
+        "marker": "p_update",
+        "point_index": 76
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 36,
+        "marker": "rho_direction",
+        "point_index": 77
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 37,
+        "marker": "p_update",
+        "point_index": 78
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 37,
+        "marker": "rho_direction",
+        "point_index": 79
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 38,
+        "marker": "p_update",
+        "point_index": 80
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 38,
+        "marker": "rho_direction",
+        "point_index": 81
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 39,
+        "marker": "p_update",
+        "point_index": 82
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 39,
+        "marker": "rho_direction",
+        "point_index": 83
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 40,
+        "marker": "p_update",
+        "point_index": 84
+      },
+      {
+        "interval_category": "refresh_x",
+        "iteration": 40,
+        "marker": "refresh_x",
+        "point_index": 85
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 40,
+        "marker": "rho_direction",
+        "point_index": 86
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 41,
+        "marker": "p_update",
+        "point_index": 87
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 41,
+        "marker": "rho_direction",
+        "point_index": 88
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 42,
+        "marker": "p_update",
+        "point_index": 89
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 42,
+        "marker": "rho_direction",
+        "point_index": 90
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 43,
+        "marker": "p_update",
+        "point_index": 91
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 43,
+        "marker": "rho_direction",
+        "point_index": 92
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 44,
+        "marker": "p_update",
+        "point_index": 93
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 44,
+        "marker": "rho_direction",
+        "point_index": 94
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 45,
+        "marker": "p_update",
+        "point_index": 95
+      },
+      {
+        "interval_category": "refresh_x",
+        "iteration": 45,
+        "marker": "refresh_x",
+        "point_index": 96
+      },
+      {
+        "interval_category": "direction",
+        "iteration": 45,
+        "marker": "rho_direction",
+        "point_index": 97
+      },
+      {
+        "interval_category": "p_update",
+        "iteration": 46,
+        "marker": "p_update",
+        "point_index": 98
+      },
+      {
+        "interval_category": "refresh_x",
+        "iteration": 46,
+        "marker": "refresh_x",
+        "point_index": 99
+      },
+      {
+        "interval_category": "final_x",
+        "iteration": 46,
+        "marker": "final_x",
+        "point_index": 100
+      },
+      {
+        "interval_category": null,
+        "iteration": 46,
+        "marker": "whole_end",
+        "point_index": 101
+      }
+    ],
+    "refresh_updates": [
+      8,
+      16,
+      24,
+      32,
+      40,
+      45,
+      46
+    ],
+    "scalar_collective_calls": 193
+  },
+  "exported_bytes_per_pe": 628,
+  "interpretation": "Consecutive points partition each instrumented PE's whole interval into101 nonoverlapping macro-stages. Categories contain arithmetic, checks, audits and collective waiting. No cross-PE maxima sum, causal critical-path claim, pure-network attribution or constant overhead subtraction is permitted.",
+  "interpretation_gates": {
+    "exact_normalized_repeats_required": true,
+    "max_abs_off_vs_original_fraction": 0.01,
+    "max_abs_on_vs_off_fraction": 0.05,
+    "max_abs_r3_vs_r1_slowdown_shift_percentage_points": 2.0
+  },
+  "meta_fields": [
+    "schema_version",
+    "enabled",
+    "completed_points",
+    "overflow"
+  ],
+  "nested_p_contract": "For each existing gather index, corresponding p_update point <= gather_start < gather_end <= next point. P-update minus its same-capture p-gather includes preparation, audits, SpMV, local updates, two scalar collectives and waiting; it is not pure computation.",
+  "overflow": "At capacity, set overflow=1, preserve all recorded words and saturate the count. Continue original science without retries or a new branch in its decisions.",
+  "overhead": "100 new timestamp calls, not100 timestamp pairs. Each point's three stores/count update follow that point, so internal bookkeeping belongs to the following macro-interval. Reset precedes original start; final point storage follows original end. Code generation and scheduling effects require measurement.",
+  "point_word_fields": [
+    "low16",
+    "mid16",
+    "high16"
+  ],
+  "schema": "waferqeq-multirow-raw-timeline-v1",
+  "scope": "Matched R1/R3 qualified control source; same inputs, FP32 order, traces, tolerances, collectives and exports. No added fabric operation, barrier, solver entrypoint or scientific computation.",
+  "sequence_contract": "Raw points have no device labels. The exact source-derived expected sequence and independently validated46-update science assign labels. Counts alone do not prove labels; source pins, full science/traces and nested p-gather containment are required together.",
+  "source_hooks": [
+    {
+      "boundary": "copy original tsc_start after reset before that timestamp",
+      "function": "start_solve",
+      "line": 1297
+    },
+    {
+      "boundary": "entry, before original overflow guard and preparation",
+      "function": "gather_p",
+      "line": 324
+    },
+    {
+      "boundary": "entry, before prepare_gather; initial/refresh/final label from frozen sequence",
+      "function": "gather_x",
+      "line": 288
+    },
+    {
+      "boundary": "entry, before restart flag and local arithmetic",
+      "function": "start_rho_reduction",
+      "line": 802
+    },
+    {
+      "boundary": "copy original tsc_end, then deactivate",
+      "function": "finish_run",
+      "line": 299
+    }
+  ],
+  "timer_contract": "Little-endian raw 48-bit timestamps. Points0/101 must bitwise equal original time_words start/end. Host unwraps relative to each original start, checks positive ordered intervals and exact sum=local whole. All duration arithmetic and chronology checks are host-only.",
+  "version": 1
+}

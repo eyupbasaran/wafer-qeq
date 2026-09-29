@@ -1,0 +1,41 @@
+schema = 'waferqeq.formal-checkpoint-manifest'
+version = 1
+created_at = '2026-07-25T23:37:18+03:00'
+repository_commit = 'UNCOMMITTED'
+repository_state = 'uncommitted-initial-worktree'
+claim_scope = 'abstract multicast causal-epoch optimization and fixed-batch precedence only'
+excluded_claims = [
+  'CSL or WSE image legality',
+  'Fabric Simulator cycle performance',
+  'physical WSE-3 performance',
+  'QEq or molecular-dynamics speedup',
+]
+
+[environment]
+python = '3.11.7'
+numpy = '2.4.4'
+scipy = '1.17.1'
+highs = '1.12.0'
+pytest = '9.0.3'
+platform = 'Windows'
+
+[validation]
+command = 'python -m pytest -q'
+passed = 312
+skipped = 3
+failed = 0
+duration_seconds = 132.40
+skip_reason = 'Windows symlink privileges only'
+integrated_formal_passed = 53
+oracle_milp_agreement_cases = 10
+
+[m4_precedence]
+schedule_sha256 = '85195420b99a409babe4c789daa48c18cb9dbcb4c1f617aac10e078eddc5950b'
+fixed_tree_dilation_epochs = 19
+fixed_current_batch_path_epochs = 20
+batch_dependency_edges = 3278
+certificate_sha256 = '8f6e2ef0eb80fb3730dcc76e16755d7f73e7b68ebaacf3d47cba516413410a95'
+scope = 'fixed-batches-epoch-barrier-v1'
+
+[artifacts]
+hash_file = 'ARTIFACTS.sha256'

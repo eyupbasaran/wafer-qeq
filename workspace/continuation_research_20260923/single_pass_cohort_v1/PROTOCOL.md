@@ -1,0 +1,13 @@
+# Fixed temporal replication of the inner-projection ablation
+
+Freeze eight CPU cases before running any: frames 998, 1004, 1010, 1016, each with the original two-pass inner projections and the single-pass candidate, in that order. The frame choice is an outcome-independent stride-six sample of the remaining qualified temporal window. These are correlated frames of one water trajectory, not independent workloads.
+
+Every case starts from zero. Both arms use the same original-coordinate H32/chi/B/w and the existing seed-zero frame997 permutation. No previous endpoint, reference charge, source charge, or warm-start history enters the solver. The archived warm-start results are not comparison denominators. Frame997's completed cold pair remains separate and is not rerun.
+
+The only arm difference is the search and post-update residual projection pass count, two versus one. Initial and checkpoint projections remain two-pass. Ordinary Krylov products are the existing SciPy FP32 CSR association; checkpoints use the existing separately rounded FP32 full-row Kahan model. This is a host algorithm ablation, not a native SpMV or device convergence prediction. The maxiter200, period16, online residual5e-7, offline residual1e-6, maximum charge error1e-6, and scaled neutrality2^-24 gates are unchanged. All first-return decisions and full traces are saved; no best-iterate selection.
+
+The solver plan excludes numerical reference files. A separate audit-inputs.json pins already cross-checked per-frame references for an independent saved-evidence auditor. Source preparation hashes the references but performs no solve or new numerical experiment.
+
+Run eight cases sequentially using the preserved local_once watchdog, each with one CPU child capped at120 seconds and no retry. The batch has a960-second elapsed limit; it does not launch a case unless at least120 seconds remain. A failure remains preserved. An unconfirmed child termination or watchdog failure stops the batch. A normally terminated numerical failure is retained while the next fixed case may run. The batch output and every case/capture directory are exclusive. No source case runs during preparation or tests.
+
+Compare independently accepted endpoints, update/checkpoint/H-product counts, and logical FP32 scalar reductions. For a complete online return the expected reduction count is (6+2p)*updates+4+7*checkpoints, where p is the inner pass count. Operation counts are not device cycles or native collective counts. No threshold tuning, remote access, SDK/compiler invocation, cleanup, or report modification is part of this experiment.

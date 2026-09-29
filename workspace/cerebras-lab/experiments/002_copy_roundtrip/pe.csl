@@ -1,0 +1,16 @@
+param memcpy_params;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+const N: i16 = 4;
+
+var f32_buffer: [N]f32;
+var u32_buffer: [N]u32;
+
+var f32_buffer_ptr: [*]f32 = &f32_buffer;
+var u32_buffer_ptr: [*]u32 = &u32_buffer;
+
+comptime {
+  @export_symbol(f32_buffer_ptr, "f32_buffer");
+  @export_symbol(u32_buffer_ptr, "u32_buffer");
+}

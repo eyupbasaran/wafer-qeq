@@ -1,0 +1,444 @@
+// Cold paired auxiliary CG + iterative refinement, ABI8 SOURCE PREVIEW ONLY.
+// No fixed trajectory. Each RHS retains its own400-update budget and target.
+const aux_math = @import_module("<math>");
+const AUX_ONLINE: f32 = 5.0e-7;
+const AUX_NEUTRAL: f32 = 0.000000059604644775390625;
+var aux_input_bits = @zeros([6]u32); // immutable chi[3], B[3]
+var aux_status = @zeros([32]u32);
+var aux_vectors = @zeros([54]u32);
+var aux_scalars = @zeros([24]u32);
+var aux_phase_counts = @zeros([48]u32);
+var aux_time = @zeros([6]u16);
+var aux_clock = @zeros([3]u16);
+var aux_base = @zeros([6]f32);
+var aux_x = @zeros([6]f32);
+var aux_r = @zeros([6]f32);
+var aux_z = @zeros([6]f32);
+var aux_d = @zeros([6]f32);
+var aux_hd = @zeros([6]f32);
+var aux_rhs = @zeros([6]f32);
+var aux_q = @zeros([3]f32);
+var aux_qraw = @zeros([3]f32);
+var aux_raw_hq = @zeros([3]f32);
+var aux_g = @zeros([3]f32);
+var aux_fresh = @zeros([3]f32);
+var aux_bnorm = @zeros([2]f32);
+var aux_rho = @zeros([2]f32);
+var aux_eta = @zeros([2]f32);
+var aux_target = @zeros([2]f32);
+var aux_alpha = @zeros([2]f32);
+var aux_beta = @zeros([2]f32);
+var aux_curvature = @zeros([2]f32);
+var aux_den: f32 = 0.0;
+var aux_eta_q: f32 = 0.0;
+var aux_qsum: f32 = 0.0;
+var aux_l1: f32 = 0.0;
+var aux_xi: f32 = 0.0;
+var aux_u: f32 = 0.0;
+var aux_phase: u16 = 0;
+var aux_group_mask: u32 = 0;
+var aux_work_mask: u32 = 0;
+var aux_changed: bool = true;
+var aux_terminal_armed: bool = false;
+var aux_live: bool = false;
+var aux_div_a: f32 = 0.0;
+var aux_div_b: f32 = 0.0;
+
+fn aux_lane(mask: u32, lane: u16) bool { return (mask & (@as(u32, 1) << lane)) != 0; }
+fn aux_width(mask: u32) u32 { return if (mask == 3) @as(u32, 2) else if (mask == 0) @as(u32, 0) else @as(u32, 1); }
+fn aux_neg(v: f32) f32 { return @bitcast(f32, @bitcast(u32, v) ^ 0x80000000); }
+noinline fn aux_div(a: f32, b: f32) f32 {
+    aux_status[26] += 1;
+    if (!regular(a) or !regular(b) or b == 0.0) { error(); return 0.0; }
+    aux_div_a = a; aux_div_b = b;
+    return checked(aux_div_a / aux_div_b);
+}
+fn aux_sqrt(a: f32) f32 {
+    aux_status[27] += 1;
+    if (!regular(a) or a < 0.0) { error(); return 0.0; }
+    const answer: f32 = checked(aux_math.sqrt(a));
+    if (answer < 0.0) { error(); }
+    return answer;
+}
+fn aux_sum(a: [*]f32, offset: u16) f32 {
+    return fp_add(fp_add(a[offset], a[offset + 1]), a[offset + 2]);
+}
+fn aux_dot(a: [*]f32, b: [*]f32, offset: u16) f32 {
+    const x: f32 = fp_mul(a[offset], b[offset]);
+    const y: f32 = fp_mul(a[offset + 1], b[offset + 1]);
+    const z: f32 = fp_mul(a[offset + 2], b[offset + 2]);
+    return fp_add(fp_add(x, y), z);
+}
+fn aux_rhs_value(lane: u16, j: u16) f32 {
+    return if (lane == 0) aux_neg(@bitcast(f32, aux_input_bits[j])) else @as(f32, -1.0);
+}
+fn aux_clock_at(offset: u16) void {
+    if (IS_ROOT) {
+        timestamp.get_timestamp(&aux_clock);
+        for (@range(u16, 3)) |j| { aux_time[offset + j] = aux_clock[j]; }
+    }
+}
+noinline fn aux_reduce(next: u16, a: f32, b: f32) void {
+    if (!aux_live or aux_terminal_armed or active or sum_active or exchange_busy or aux_status[8] >= 4096) { error(); return; }
+    aux_phase = next; aux_status[2] = @as(u32, next);
+    if (next < 48) { aux_phase_counts[next] += 1; }
+    aux_status[8] += 1;
+    sum_input_bits[0] = @bitcast(u32, checked(a));
+    sum_input_bits[1] = @bitcast(u32, checked(b));
+    begin_guarded_sum();
+}
+fn aux_dot_pair(next: u16, a: [*]f32, b: [*]f32, mask: u32) void {
+    var s: f32 = 0.0; var t: f32 = 0.0;
+    if (aux_lane(mask, 0)) { s = aux_dot(a, b, 0); }
+    if (aux_lane(mask, 1)) { t = aux_dot(a, b, 3); }
+    aux_reduce(next, s, t);
+}
+fn aux_project(a: [*]f32, total: f32, slot: u16) void {
+    const mean: f32 = aux_div(total, 105.0);
+    if (slot < 24) { aux_scalars[slot] = @bitcast(u32, mean); }
+    for (@range(u16, 3)) |j| { a[j] = fp_sub(a[j], mean); }
+}
+fn aux_target_met(lane: u16, rho: f32) bool {
+    return if (aux_status[10] == 0) aux_eta[lane] <= 1.0e-6 else rho <= aux_target[lane];
+}
+fn aux_check_rho(lane: u16, rho: f32) void {
+    if (!regular(rho) or rho < 0.0) { error(); }
+    if (rho == 0.0) {
+        for (@range(u16, 3)) |j| { if (aux_r[3 * lane + j] != 0.0) { error(); } }
+    }
+}
+fn aux_export() void {
+    for (@range(u16, 6)) |j| {
+        aux_vectors[j] = @bitcast(u32, aux_base[j]);
+        aux_vectors[18 + j] = @bitcast(u32, aux_x[j]);
+        aux_vectors[24 + j] = @bitcast(u32, aux_r[j]);
+        aux_vectors[30 + j] = @bitcast(u32, aux_z[j]);
+        aux_vectors[36 + j] = @bitcast(u32, aux_d[j]);
+        aux_vectors[42 + j] = @bitcast(u32, aux_hd[j]);
+        aux_vectors[48 + j] = @bitcast(u32, aux_rhs[j]);
+    }
+    for (@range(u16, 3)) |j| {
+        aux_vectors[6 + j] = @bitcast(u32, aux_q[j]);
+        aux_vectors[9 + j] = @bitcast(u32, aux_qraw[j]);
+        aux_vectors[12 + j] = @bitcast(u32, aux_raw_hq[j]);
+        aux_vectors[15 + j] = @bitcast(u32, aux_g[j]);
+    }
+    aux_scalars[0] = @bitcast(u32, aux_den); aux_scalars[1] = @bitcast(u32, aux_eta_q);
+    aux_scalars[2] = @bitcast(u32, aux_qsum); aux_scalars[3] = @bitcast(u32, aux_l1);
+    aux_scalars[4] = @bitcast(u32, aux_xi); aux_scalars[5] = @bitcast(u32, aux_u);
+    for (@range(u16, 2)) |lane| {
+        aux_scalars[10 + lane] = @bitcast(u32, aux_bnorm[lane]);
+        aux_scalars[12 + lane] = @bitcast(u32, aux_rho[lane]);
+        aux_scalars[14 + lane] = @bitcast(u32, aux_eta[lane]);
+        aux_scalars[16 + lane] = @bitcast(u32, aux_target[lane]);
+        aux_scalars[18 + lane] = @bitcast(u32, aux_alpha[lane]);
+        aux_scalars[20 + lane] = @bitcast(u32, aux_beta[lane]);
+        aux_scalars[22 + lane] = @bitcast(u32, aux_curvature[lane]);
+    }
+}
+noinline fn aux_finish(reason: u32) void {
+    if (active or sum_active or exchange_busy or aux_terminal_armed or !aux_live) { error(); return; }
+    aux_export(); aux_status[11] = reason; aux_status[2] = 101;
+    collective[0] = @as(f32, reason); collective[1] = aux_neg(@as(f32, reason));
+    collective[2] = 1.0; collective[3] = if (aux_status[7] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    aux_terminal_armed = true;
+    reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.MAX);
+}
+fn aux_terminal_done() void {
+    aux_terminal_armed = false;
+    const bad: bool = collective[0] != aux_neg(collective[1]) or collective[0] < 1.0 or
+        collective[0] > 5.0 or collective[2] != 1.0 or collective[3] != 0.0 or
+        !regular(collective[0]) or !regular(collective[1]);
+    aux_status[11] = if (bad) @as(u32, 5) else @as(u32, collective[0]);
+    aux_status[21] += 1; aux_status[22] = if (bad) @as(u32, 0) else @as(u32, 1);
+    aux_status[1] = 0; aux_live = false;
+    aux_clock_at(3); sys_mod.unblock_cmd_stream();
+}
+fn aux_launch_h(role: u32, mask: u32) void {
+    if (active or sum_active or exchange_busy or aux_terminal_armed or mask == 0 or mask > 3 or aux_status[3] >= 825) { error(); return; }
+    aux_status[3] += 1; aux_status[23] = mask; aux_status[25] = role;
+    run_config[0] = aux_status[3]; run_config[1] = if (role == 0) @as(u32, 0) else @as(u32, 1);
+    run_config[2] = mask;
+    for (@range(u16, 6)) |j| { input_bits[j] = POISON; }
+    for (@range(u16, 2)) |lane| {
+        if (aux_lane(mask, lane)) {
+            for (@range(u16, 3)) |j| {
+                const value: f32 = if (role == 0) aux_d[3 * lane + j] else
+                    if (role == 1) aux_base[3 * lane + j] else aux_q[j];
+                input_bits[3 * lane + j] = @bitcast(u32, value);
+            }
+        }
+    }
+    start_operator();
+}
+fn aux_begin_check() void {
+    aux_reduce(30, aux_sum(&aux_base, 0), aux_sum(&aux_base, 3));
+}
+fn aux_commit() void {
+    aux_changed = aux_status[10] == 0;
+    for (@range(u16, 2)) |lane| {
+        if (aux_lane(aux_group_mask, lane)) {
+            for (@range(u16, 3)) |j| {
+                const k: u16 = 3 * lane + j;
+                const before: u32 = @bitcast(u32, aux_base[k]);
+                aux_base[k] = if (aux_status[10] == 0) aux_x[k] else fp_add(aux_base[k], aux_x[k]);
+                if (@bitcast(u32, aux_base[k]) != before) { aux_changed = true; }
+            }
+        }
+    }
+    aux_begin_check();
+}
+fn aux_continue_pcg() void {
+    aux_status[24] = aux_work_mask;
+    if (aux_work_mask == 0) { aux_commit(); }
+    else { aux_launch_h(0, aux_work_mask); }
+}
+fn aux_begin_group(mask: u32) void {
+    aux_group_mask = mask; aux_work_mask = mask; aux_status[24] = mask;
+    for (@range(u16, 6)) |j| { aux_x[j] = 0.0; }
+    if (mask == 0) { aux_commit(); return; }
+    aux_status[16] += 1; aux_status[18] += aux_width(mask); aux_status[19] += aux_width(mask);
+    for (@range(u16, 2)) |lane| {
+        if (aux_lane(mask, lane)) {
+            for (@range(u16, 3)) |j| {
+                const k: u16 = 3 * lane + j;
+                aux_r[k] = fp_sub(aux_rhs[k], 0.0);
+                aux_z[k] = fp_mul(aux_r[k], @bitcast(f32, aux_input_bits[3 + j]));
+                aux_d[k] = aux_z[k];
+            }
+        }
+    }
+    aux_dot_pair(10, &aux_rhs, &aux_rhs, mask);
+}
+fn aux_h_done() void {
+    const mask: u32 = aux_status[23]; const role: u32 = aux_status[25];
+    const epoch: u32 = aux_status[3]; const width: u32 = aux_width(mask);
+    if (active or sum_active or exchange_busy or operator_lifecycle[0] != epoch or
+        operator_lifecycle[1] != epoch or operator_lifecycle[2] != epoch or operator_lifecycle[3] != 0 or
+        status[0] != 1 or status[1] != 1 or status[2] != 0 or status[3] != IDLE or status[4] != epoch or
+        status[5] != (if (role == 0) @as(u32, 0) else @as(u32, 1)) or
+        status[6] != 1 or status[7] != 1 or status[8] != 1 or status[9] != 3 * width or
+        status[10] != csr_rowptr[3] * width or status[11] != 1 or status[14] != 3 * width or
+        status[15] != 7 or status[16] != mask or status[17] != width) { error(); }
+    aux_status[4] += 1;
+    if (aux_status[4] != epoch) { error(); }
+    for (@range(u16, 2)) |lane| {
+        if (aux_lane(mask, lane)) {
+            for (@range(u16, 3)) |j| {
+                const value: f32 = if (role == 0) aux_d[3 * lane + j] else
+                    if (role == 1) aux_base[3 * lane + j] else aux_q[j];
+                if (input_bits[3 * lane + j] != @bitcast(u32, value)) { error(); }
+            }
+        } else {
+            for (@range(u16, 3)) |j| { if (output_bits[3 * lane + j] != POISON) { error(); } }
+        }
+    }
+    if (role == 0) {
+        aux_status[12] += 1; aux_status[14] += width;
+        for (@range(u16, 2)) |lane| {
+            if (aux_lane(mask, lane)) {
+                for (@range(u16, 3)) |j| { aux_hd[3 * lane + j] = checked(@bitcast(f32, output_bits[3 * lane + j])); }
+            }
+        }
+        aux_dot_pair(20, &aux_d, &aux_hd, mask);
+    } else if (role == 1) {
+        aux_status[13] += 1; aux_status[15] += width; aux_status[17] += 1;
+        for (@range(u16, 2)) |lane| {
+            if (aux_lane(mask, lane)) {
+                for (@range(u16, 3)) |j| {
+                    const k: u16 = 3 * lane + j;
+                    aux_rhs[k] = fp_sub(aux_rhs_value(lane, j), checked(@bitcast(f32, output_bits[k])));
+                    aux_r[k] = aux_rhs[k];
+                    aux_z[k] = fp_mul(aux_r[k], @bitcast(f32, aux_input_bits[3 + j]));
+                }
+            }
+        }
+        aux_dot_pair(40, &aux_r, &aux_z, mask);
+    } else if (role == 2 and mask == 1) {
+        aux_status[13] += 1; aux_status[15] += 1;
+        for (@range(u16, 3)) |j| {
+            aux_raw_hq[j] = checked(@bitcast(f32, output_bits[j]));
+            aux_g[j] = fp_add(aux_raw_hq[j], @bitcast(f32, aux_input_bits[j]));
+        }
+        aux_reduce(33, aux_sum(&aux_g, 0), 0.0);
+    } else { error(); aux_finish(5); }
+}
+fn aux_sum_done() void {
+    const s: u16 = aux_phase;
+    const a: f32 = @bitcast(f32, sum_result_bits[0]);
+    const b: f32 = @bitcast(f32, sum_result_bits[1]);
+    if (active or sum_active or exchange_busy or sum_status[0] != 1 or sum_status[1] != 1 or
+        sum_status[2] != 0 or sum_status[3] != aux_status[8] or sum_status[4] != OWNERS or
+        sum_status[6] != 1 or sum_status[7] != 7 or aux_status[7] != 0) { error(); aux_finish(5); return; }
+    if (s == 100) { aux_reduce(0, aux_sum(&aux_g, 0), 0.0); return; }
+    if (s == 0 or s == 1) {
+        aux_project(&aux_g, a, 24);
+        if (s == 0) { aux_reduce(1, aux_sum(&aux_g, 0), 0.0); }
+        else {
+            for (@range(u16, 3)) |j| { aux_g[j] = aux_neg(aux_g[j]); }
+            aux_reduce(2, aux_dot(&aux_g, &aux_g, 0), 0.0);
+        }
+        return;
+    }
+    if (s == 2) {
+        aux_den = aux_sqrt(a);
+        for (@range(u16, 2)) |lane| {
+            for (@range(u16, 3)) |j| { aux_rhs[3 * lane + j] = aux_rhs_value(lane, j); }
+        }
+        aux_begin_group(3); return;
+    }
+    if (s == 10) {
+        for (@range(u16, 2)) |lane| {
+            if (aux_lane(aux_group_mask, lane)) { aux_bnorm[lane] = aux_sqrt(if (lane == 0) a else b); }
+        }
+        aux_dot_pair(11, &aux_r, &aux_z, aux_group_mask); return;
+    }
+    if (s == 11) {
+        aux_work_mask = aux_group_mask;
+        for (@range(u16, 2)) |lane| {
+            if (aux_lane(aux_group_mask, lane)) {
+                aux_rho[lane] = if (lane == 0) a else b; aux_check_rho(lane, aux_rho[lane]);
+                if (aux_bnorm[lane] == 0.0) {
+                    for (@range(u16, 3)) |j| { if (aux_r[3 * lane + j] != 0.0) { error(); } }
+                    aux_eta[lane] = 0.0;
+                } else { aux_eta[lane] = aux_div(aux_sqrt(aux_rho[lane]), aux_bnorm[lane]); }
+                if (aux_target_met(lane, aux_rho[lane])) { aux_work_mask &= ~(@as(u32, 1) << lane); }
+            }
+        }
+        aux_continue_pcg(); return;
+    }
+    if (s == 20) {
+        for (@range(u16, 2)) |lane| {
+            if (aux_lane(aux_work_mask, lane)) {
+                const curv: f32 = if (lane == 0) a else b;
+                aux_curvature[lane] = curv;
+                if (curv <= 0.0 or aux_rho[lane] <= 0.0) { error(); }
+                aux_alpha[lane] = aux_div(aux_rho[lane], curv);
+                for (@range(u16, 3)) |j| {
+                    const k: u16 = 3 * lane + j;
+                    aux_x[k] = fp_add(aux_x[k], fp_mul(aux_alpha[lane], aux_d[k]));
+                    aux_r[k] = fp_sub(aux_r[k], fp_mul(aux_alpha[lane], aux_hd[k]));
+                    aux_z[k] = fp_mul(aux_r[k], @bitcast(f32, aux_input_bits[3 + j]));
+                }
+            }
+        }
+        aux_dot_pair(21, &aux_r, &aux_z, aux_work_mask); return;
+    }
+    if (s == 21) {
+        const old_mask: u32 = aux_work_mask;
+        for (@range(u16, 2)) |lane| {
+            if (aux_lane(old_mask, lane)) {
+                const next_rho: f32 = if (lane == 0) a else b; aux_check_rho(lane, next_rho);
+                aux_eta[lane] = aux_div(aux_sqrt(next_rho), aux_bnorm[lane]);
+                aux_status[5 + lane] += 1;
+                if (aux_status[5 + lane] > 400) { error(); }
+                if (aux_target_met(lane, next_rho) or aux_status[5 + lane] >= 400) {
+                    aux_beta[lane] = 0.0; aux_status[20] += 1;
+                    aux_work_mask &= ~(@as(u32, 1) << lane);
+                } else {
+                    aux_beta[lane] = aux_div(next_rho, aux_rho[lane]);
+                    for (@range(u16, 3)) |j| {
+                        const k: u16 = 3 * lane + j;
+                        aux_d[k] = fp_add(aux_z[k], fp_mul(aux_beta[lane], aux_d[k]));
+                    }
+                }
+                aux_rho[lane] = next_rho;
+            }
+        }
+        aux_continue_pcg(); return;
+    }
+    if (s == 30) {
+        aux_u = aux_div(a, b);
+        for (@range(u16, 3)) |j| { aux_qraw[j] = fp_sub(aux_base[j], fp_mul(aux_u, aux_base[3 + j])); aux_q[j] = aux_qraw[j]; }
+        aux_reduce(31, aux_sum(&aux_q, 0), if (aux_changed) @as(f32, 1.0) else @as(f32, 0.0)); return;
+    }
+    if (s == 31 or s == 32) {
+        aux_project(&aux_q, a, if (s == 31) @as(u16, 6) else @as(u16, 7));
+        if (s == 31) {
+            if (b < 0.0 or b > 35.0) { error(); }
+            aux_status[29] = if (b == 0.0) @as(u32, 1) else @as(u32, 0);
+            aux_reduce(32, aux_sum(&aux_q, 0), 0.0);
+        } else { aux_launch_h(2, 1); }
+        return;
+    }
+    if (s == 33 or s == 34) {
+        aux_project(&aux_g, a, if (s == 33) @as(u16, 8) else @as(u16, 9));
+        if (s == 33) { aux_reduce(34, aux_sum(&aux_g, 0), 0.0); }
+        else {
+            for (@range(u16, 3)) |j| { aux_fresh[j] = aux_neg(aux_g[j]); }
+            aux_reduce(35, aux_dot(&aux_fresh, &aux_fresh, 0), 0.0);
+        }
+        return;
+    }
+    if (s == 35) {
+        const norm: f32 = aux_sqrt(a);
+        aux_eta_q = if (aux_den == 0.0) norm else aux_div(norm, aux_den);
+        aux_reduce(36, aux_sum(&aux_q, 0), 0.0); return;
+    }
+    if (s == 36) {
+        aux_qsum = a;
+        aux_reduce(37, fp_add(fp_add(abs(aux_q[0]), abs(aux_q[1])), abs(aux_q[2])), 0.0); return;
+    }
+    if (s == 37) {
+        aux_l1 = a;
+        if (a < 0.0) { error(); }
+        aux_xi = 0.0;
+        if (a == 0.0) { for (@range(u16, 3)) |j| { if (aux_q[j] != 0.0) { error(); } } }
+        else { aux_xi = aux_div(abs(aux_qsum), a); }
+        aux_status[9] += 1;
+        if (aux_eta_q <= AUX_ONLINE and aux_xi <= AUX_NEUTRAL) { aux_finish(1); return; }
+        if (aux_status[5] == 400 and aux_status[6] == 400) { aux_finish(2); return; }
+        if (aux_status[10] == 8) { aux_finish(3); return; }
+        if (aux_status[29] != 0) { aux_finish(4); return; }
+        aux_status[10] += 1;
+        var mask: u32 = 0;
+        if (aux_status[5] < 400) { mask |= 1; }
+        if (aux_status[6] < 400) { mask |= 2; }
+        aux_launch_h(1, mask); return;
+    }
+    if (s == 40) {
+        var mask: u32 = 0;
+        for (@range(u16, 2)) |lane| {
+            if (aux_lane(aux_status[23], lane)) {
+                const rho: f32 = if (lane == 0) a else b; aux_check_rho(lane, rho);
+                aux_target[lane] = fp_mul(0.01, rho);
+                if (rho > 0.0) { mask |= @as(u32, 1) << lane; }
+            }
+        }
+        aux_begin_group(mask); return;
+    }
+    error(); aux_finish(5);
+}
+fn start() void {
+    if (aux_live or aux_terminal_armed or active or sum_active or exchange_busy) { error(); return; }
+    const stale: bool = aux_status[0] != 0;
+    for (@range(u16, 32)) |j| { aux_status[j] = 0; }
+    for (@range(u16, 54)) |j| { aux_vectors[j] = POISON; }
+    for (@range(u16, 24)) |j| { aux_scalars[j] = 0; }
+    for (@range(u16, 48)) |j| { aux_phase_counts[j] = 0; }
+    for (@range(u16, 6)) |j| { aux_base[j] = 0.0; aux_x[j] = 0.0; aux_time[j] = 0; }
+    aux_status[0] = 1; aux_status[1] = 1; aux_status[31] = 8; aux_live = true;
+    if (stale or sum_calls != 0) { error(); }
+    for (@range(u16, 4)) |j| { if (operator_lifecycle[j] != 0) { error(); } }
+    for (@range(u16, 3)) |j| {
+        aux_g[j] = checked(@bitcast(f32, aux_input_bits[j]));
+        const b: f32 = @bitcast(f32, aux_input_bits[3 + j]);
+        if (!regular(b) or b <= 0.0) { error(); }
+    }
+    timestamp.enable_tsc(); aux_clock_at(0);
+    aux_reduce(100, 0.0, 0.0);
+}
+var aux_input_ptr: [*]u32 = &aux_input_bits;
+var aux_status_ptr: [*]u32 = &aux_status;
+var aux_vectors_ptr: [*]u32 = &aux_vectors;
+var aux_scalars_ptr: [*]u32 = &aux_scalars;
+var aux_phase_counts_ptr: [*]u32 = &aux_phase_counts;
+var aux_time_ptr: [*]u16 = &aux_time;
+comptime {
+    @export_symbol(aux_input_ptr, "aux_input_bits");
+    @export_symbol(aux_status_ptr, "aux_status");
+    @export_symbol(aux_vectors_ptr, "aux_vectors");
+    @export_symbol(aux_scalars_ptr, "aux_scalars");
+    @export_symbol(aux_phase_counts_ptr, "aux_phase_counts");
+    @export_symbol(aux_time_ptr, "aux_time");
+}

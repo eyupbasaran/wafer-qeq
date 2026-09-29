@@ -1,0 +1,97 @@
+{
+  "generated_sources": {
+    "layout_timeline.csl": {
+      "bytes": 4228,
+      "sha256": "711979ba7e8dc1872e16646fcc6e82ff8794c556e1ceed89616e5018ba10713c"
+    },
+    "pe_timeline.csl": {
+      "bytes": 46140,
+      "sha256": "16e70ebb6b70bff00e899a430aeca3d49c8485ec2a8d9ee757aa07cc1365c924"
+    }
+  },
+  "generator_sha256": "db64a0314bf05a932f3fe56a00be6a4368a9f4b6f7a9299c76fb4d122674b208",
+  "input_sources": {
+    "layout_multirow_control.csl": {
+      "bytes": 3997,
+      "sha256": "6d95092fec3e7de1ebfe7854138cc4e6c13fb815ed80dd950d4285c176800cab"
+    },
+    "pe_multirow_control.csl": {
+      "bytes": 44269,
+      "sha256": "f0d11f33759857b43f7ff41e41541f3a245d365a74f7c58ec5e186c08ae325ea"
+    }
+  },
+  "operations": {
+    "layout_timeline.csl": [
+      {
+        "label": "profile compile parameter",
+        "new": "param MAX_GATHER_RECORDS: i16;\nparam ENABLE_PROFILE: i16 = 0;",
+        "old": "param MAX_GATHER_RECORDS: i16;"
+      },
+      {
+        "label": "profile parameter bounds",
+        "new": "layout {\n  @comptime_assert((ENABLE_PROFILE == 0) or (ENABLE_PROFILE == 1));",
+        "old": "layout {"
+      },
+      {
+        "label": "separate PE filename",
+        "new": "\"pe_timeline.csl\"",
+        "old": "\"pe_multirow_control.csl\""
+      },
+      {
+        "label": "forward compile parameter",
+        "new": "        .MAX_GATHER_RECORDS = MAX_GATHER_RECORDS,\n        .ENABLE_PROFILE = ENABLE_PROFILE,",
+        "old": "        .MAX_GATHER_RECORDS = MAX_GATHER_RECORDS,"
+      },
+      {
+        "label": "timeline ABI exports",
+        "new": "  @export_name(\"phase_trace_words\", [*]u16, true);\n  @export_name(\"timeline_meta\", [*]u32, true);\n  @export_name(\"diag\", [*]f32, true);",
+        "old": "  @export_name(\"diag\", [*]f32, true);"
+      }
+    ],
+    "pe_timeline.csl": [
+      {
+        "label": "profile compile parameter",
+        "new": "param MAX_GATHER_RECORDS: i16;\nparam ENABLE_PROFILE: i16;",
+        "old": "param MAX_GATHER_RECORDS: i16;"
+      },
+      {
+        "label": "raw timeline state and helpers",
+        "new": "\n// Raw macro-stage timeline: all timestamp decoding and sums are host-only.\n// 102 points * 3 u16 + 4 u32 metadata = 628 exported bytes per PE.\nconst TIMELINE_CAPACITY: i16 = 102;\nvar phase_trace_words = @zeros([3 * TIMELINE_CAPACITY]u16);\n// version, enabled, completed_points, overflow\nvar timeline_meta = @zeros([4]u32);\nvar timeline_scratch = @zeros([timestamp.tsc_size_words]u16);\nvar timeline_active: bool = false;\nvar phase_trace_words_ptr: [*]u16 = &phase_trace_words;\nvar timeline_meta_ptr: [*]u32 = &timeline_meta;\n\nfn reset_timeline() void {\n  timeline_active = false;\n  for (@range(i16, 3 * TIMELINE_CAPACITY)) |i| {\n    phase_trace_words[i] = 0;\n  }\n  timeline_meta[0] = 1;\n  timeline_meta[1] = @as(u32, ENABLE_PROFILE);\n  timeline_meta[2] = 0;\n  timeline_meta[3] = 0;\n}\n\n// Called only within an enabled, active full solve. No scientific return path.\nfn timeline_append(words: [*]u16) void {\n  if (timeline_meta[2] >= @as(u32, TIMELINE_CAPACITY)) {\n    timeline_meta[3] = 1;\n  } else {\n    const base: i16 = 3 * @as(i16, timeline_meta[2]);\n    phase_trace_words[base] = words[0];\n    phase_trace_words[base + 1] = words[1];\n    phase_trace_words[base + 2] = words[2];\n    timeline_meta[2] += 1;\n  }\n}\n\nfn timeline_mark() void {\n  if ((ENABLE_PROFILE == 1) and timeline_active) {\n    timestamp.get_timestamp(&timeline_scratch);\n    timeline_append(&timeline_scratch);\n  }\n}\n\nfn abs_f32(value: f32) f32 {",
+        "old": "fn abs_f32(value: f32) f32 {"
+      },
+      {
+        "label": "reset before original whole start; copy original start",
+        "new": "  reset_timeline();\n  timestamp.get_timestamp(&tsc_start);\n  timeline_active = (ENABLE_PROFILE == 1) and (!diagnostic);\n  if ((ENABLE_PROFILE == 1) and timeline_active) {\n    timeline_append(&tsc_start);\n  }",
+        "old": "  timestamp.get_timestamp(&tsc_start);"
+      },
+      {
+        "label": "copy original whole end and deactivate",
+        "new": "  timestamp.get_timestamp(&tsc_end);\n  if ((ENABLE_PROFILE == 1) and timeline_active) {\n    timeline_append(&tsc_end);\n  }\n  timeline_active = false;",
+        "old": "  timestamp.get_timestamp(&tsc_end);"
+      },
+      {
+        "label": "p-update entry",
+        "new": "fn gather_p() void {\n  timeline_mark();",
+        "old": "fn gather_p() void {"
+      },
+      {
+        "label": "initial/refresh/final x entry",
+        "new": "fn gather_x(next_phase: i16) void {\n  timeline_mark();",
+        "old": "fn gather_x(next_phase: i16) void {"
+      },
+      {
+        "label": "direction entry",
+        "new": "fn start_rho_reduction(restart: bool) void {\n  timeline_mark();",
+        "old": "fn start_rho_reduction(restart: bool) void {"
+      },
+      {
+        "label": "timeline exports",
+        "new": "  @export_symbol(phase_trace_words_ptr, \"phase_trace_words\");\n  @export_symbol(timeline_meta_ptr, \"timeline_meta\");\n  @export_symbol(diag_ptr, \"diag\");",
+        "old": "  @export_symbol(diag_ptr, \"diag\");"
+      }
+    ]
+  },
+  "reversibility": "Reverse ordered substitutions reproduce normalized frozen sources byte-for-byte",
+  "schema": "waferqeq-multirow-raw-timeline-source-v1",
+  "source_normalization": "CRLF to LF only before exact anchored edits"
+}

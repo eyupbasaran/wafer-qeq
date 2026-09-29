@@ -1,0 +1,7 @@
+{
+  "new_add": "fn fp_add(a: f32, b: f32) f32 {\n    const value: f32 = a + b;\n    return checked(value);\n}",
+  "new_mul": "fn fp_mul(a: f32, b: f32) f32 {\n    const value: f32 = a * b;\n    return checked(value);\n}",
+  "old_add": "fn fp_add(a: f32, b: f32) f32 {\n    aa[0] = a; ab[0] = b;\n    @load_to_dsr(dst, cd); @load_to_dsr(src0, ad); @load_to_dsr(src1, bd);\n    @fadds(dst, src0, src1); return checked(ac[0]);\n}",
+  "old_mul": "fn fp_mul(a: f32, b: f32) f32 {\n    var left: f32 = a; ab[0] = b;\n    @load_to_dsr(dst, cd); @load_to_dsr(src1, bd);\n    @fmuls(dst, left, src1); return checked(ac[0]);\n}",
+  "removed_declarations": "var aa = @zeros([1]f32);\nvar ab = @zeros([1]f32);\nvar ac = @zeros([1]f32);\nconst ad = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> aa[i] });\nconst bd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> ab[i] });\nconst cd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> ac[i] });\nconst dst = @get_dsr(dsr_dest, 2);\nconst src0 = @get_dsr(dsr_src0, 2);\nconst src1 = @get_dsr(dsr_src1, 2);\n"
+}

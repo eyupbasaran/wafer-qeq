@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "status": "PASS_OFFLINE_REDUCTION_FIXTURE",
+  "primitive_only": true,
+  "geometry": {
+    "nrows": 192,
+    "ncols": 192,
+    "width": 8,
+    "height": 8,
+    "local_vec_sz": 3,
+    "local_out_vec_sz": 3,
+    "y_pad_start_row_idx": 24
+  },
+  "capacities": {
+    "max_local_nnz": 200,
+    "max_local_nnz_cols": 24,
+    "max_local_nnz_rows": 24
+  },
+  "source_pins": {
+    "manifest": "09aecea930efa714498ee051c46143e768b63abf1e92cbde154081f559fc3f47",
+    "arrays": "9a1ba08d3076c099774994467beb814ed9c7b08c318a9ebd5845805d6ee01d18"
+  },
+  "source_charge_provenance": {
+    "source_case": "R1_1000",
+    "source_arm": "pairwise",
+    "source_step": 59,
+    "selection": "Final accepted last_q first192 entries, unchanged FP32 bits, no fitting or rescaling",
+    "global_q_bits_sha256": "0fcffbf0bd31494bcf39fa6998b905c897a98234a062b5ce027834523ee989e9"
+  },
+  "source_slice_scope": "Preserved first192 charges as arithmetic inputs; not a 192-atom chemical system",
+  "residual_scope": "Synthetic residual-like values ((i%17)-8)*2^-12; not a measured projected residual",
+  "reduction_order": {
+    "row": [
+      7,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "column": [
+      7,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "rounding": "FP32 after every separate add; no initial +0"
+  },
+  "call_sequence": [
+    {
+      "epoch": 1,
+      "mode": 0,
+      "case": "checkpoint_like"
+    },
+    {
+      "epoch": 2,
+      "mode": 1,
+      "case": "checkpoint_like"
+    },
+    {
+      "epoch": 3,
+      "mode": 2,
+      "case": "checkpoint_like"
+    },
+    {
+      "epoch": 4,
+      "mode": 1,
+      "case": "association_probe"
+    },
+    {
+      "epoch": 5,
+      "mode": 2,
+      "case": "association_probe"
+    },
+    {
+      "epoch": 6,
+      "mode": 1,
+      "case": "zero"
+    },
+    {
+      "epoch": 7,
+      "mode": 2,
+      "case": "zero"
+    },
+    {
+      "epoch": 8,
+      "mode": 1,
+      "case": "checkpoint_like"
+    },
+    {
+      "epoch": 9,
+      "mode": 2,
+      "case": "checkpoint_like"
+    },
+    {
+      "epoch": 10,
+      "mode": 0,
+      "case": "checkpoint_like"
+    }
+  ],
+  "entrypoint_calls": 10,
+  "scalar_mode_calls": 4,
+  "packed_mode_calls": 4,
+  "wrapper_mode_calls": 2,
+  "output_scalars": 1536,
+  "arrays_bytes": 3416,
+  "arrays_sha256": "a1fae1a3b6176a995d407654ade778ed087c72a81d5b72d57d8410d3874dfe55",
+  "arrays": {
+    "source_charge_bits": {
+      "shape": [
+        192
+      ],
+      "dtype": "<u4",
+      "raw_bytes": 768
+    },
+    "synthetic_residual_bits": {
+      "shape": [
+        192
+      ],
+      "dtype": "<u4",
+      "raw_bytes": 768
+    },
+    "input_checkpoint_like": {
+      "shape": [
+        8,
+        8,
+        3
+      ],
+      "dtype": "<u4",
+      "raw_bytes": 768
+    },
+    "input_association_probe": {
+      "shape": [
+        8,
+        8,
+        3
+      ],
+      "dtype": "<u4",
+      "raw_bytes": 768
+    },
+    "input_zero": {
+      "shape": [
+        8,
+        8,
+        3
+      ],
+      "dtype": "<u4",
+      "raw_bytes": 768
+    },
+    "expected_checkpoint_like": {
+      "shape": [
+        3
+      ],
+      "dtype": "<u4",
+      "raw_bytes": 12
+    },
+    "expected_association_probe": {
+      "shape": [
+        3
+      ],
+      "dtype": "<u4",
+      "raw_bytes": 12
+    },
+    "expected_zero": {
+      "shape": [
+        3
+      ],
+      "dtype": "<u4",
+      "raw_bytes": 12
+    }
+  },
+  "builder_sha256": "c94d0322bc801b27c74dc180f716e7e7cd2675dcb2fc8f256666af3e2caaf22f",
+  "solver_runs": 0,
+  "SDK_calls": 0,
+  "wall_seconds": 0.0
+}

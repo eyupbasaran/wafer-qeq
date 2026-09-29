@@ -1,0 +1,39 @@
+{
+  "patch_version": 1,
+  "problem_fingerprint_schema": "cg-spd-problem-v1",
+  "matrix_class": "symmetric_positive_definite",
+  "kernel_policy": "Official SDK CSL sources are staged unchanged; only Python run drivers are generated.",
+  "drivers": {
+    "cg": {
+      "source": "/home/ubuntu/cerebras-lab/experiments/009_cg_bicgstab_spd_scaling/worktree/benchmarks/conjugate-gradient/run.py",
+      "source_sha256": "21f89e85c7f26006e951a54f1d492919445bac678faf0b034be62915e77162be",
+      "output": "/home/ubuntu/cerebras-lab/experiments/009_cg_bicgstab_spd_scaling/worktree/benchmarks/conjugate-gradient/run_spd_scaling.py",
+      "output_sha256": "1c3ae3d3b5a2f2200a7945793609892facd847ee1220c404d6547e09cb8dfbc1",
+      "controlled_changes": [
+        "x0 changed to the all-zero float32 vector",
+        "center stencil coefficient changed from 6 to 6+j",
+        "host and WSE iteration histories receive distinct labels",
+        "matched SPD, fingerprint, residual, error, and discrepancy diagnostics added"
+      ]
+    },
+    "bicgstab": {
+      "source": "/home/ubuntu/cerebras-lab/experiments/009_cg_bicgstab_spd_scaling/worktree/benchmarks/bicgstab/run.py",
+      "source_sha256": "9f98441e5e6201b599359212321d5e8399e4926a944e8fe151e763080a0d59a3",
+      "output": "/home/ubuntu/cerebras-lab/experiments/009_cg_bicgstab_spd_scaling/worktree/benchmarks/bicgstab/run_spd_scaling.py",
+      "output_sha256": "b08c1e66d77983bee429c0ebfc1ef34378db89b9ffe96b4465ac372c89271712",
+      "controlled_changes": [
+        "existing zero x0 and 6+j stencil are hash/anchor verified and unchanged",
+        "host and WSE iteration histories receive distinct labels",
+        "matched SPD, fingerprint, residual, error, and discrepancy diagnostics added"
+      ]
+    }
+  },
+  "fingerprint_components": [
+    "matrix_shape:<i8",
+    "A_row:<i8",
+    "A_col:<i8",
+    "A_value:<f4",
+    "b:<f4",
+    "x0:<f4"
+  ]
+}

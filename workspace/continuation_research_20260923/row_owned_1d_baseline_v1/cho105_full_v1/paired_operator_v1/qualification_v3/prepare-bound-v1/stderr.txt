@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification_v3\prepare_outer.py", line 133, in <module>
+    a=p.parse_args();print(json.dumps(prepare(a.compile_receipt_sha256,a.fixture_manifest_sha256),indent=2))
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification_v3\prepare_outer.py", line 98, in prepare
+    need(not OUT.exists(),'Fresh component runtime controls');need(fixture_sha==FIXTURE_SHA,'Exact preserved input-only fixture');m=parent();b=bounds();admission=compile_gate(receipt)
+                                                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification_v3\prepare_outer.py", line 49, in compile_gate
+    def compile_gate(receipt):return parent().compile_gate(receipt)
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 19, in compile_gate
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_operator_v1\qualification_v3\contract.py", line 24, in need
+    if not bool(ok):raise ValueError(label)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Exact compile-only complete CHO scope

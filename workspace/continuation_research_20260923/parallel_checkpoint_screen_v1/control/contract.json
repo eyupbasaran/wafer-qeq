@@ -1,0 +1,28 @@
+{
+  "checkpoint_update": 55,
+  "geometry": [40, 25],
+  "package_sources": {
+    "simulator_driver.py": "driver/driver.py",
+    "operator_driver.py": "driver/operator_driver.py",
+    "protocol_validation.py": "driver/protocol_validation.py",
+    "checkpoint/native-manifest.json": "numerics/fixture-v1/native-manifest.json",
+    "checkpoint/native-inputs.npz": "numerics/fixture-v1/native-inputs.npz"
+  },
+  "driver_cli": [
+    "--build", "{ROOT}/build",
+    "--matrix-fixture", "{ROOT}/fixture",
+    "--checkpoint-fixture", "{ROOT}/checkpoint",
+    "--fixture-manifest-sha256", "1ba5b8dda5d74f53513fdbfd36cb39bb5923b9bf1acdf9359d7b57cdb85f9bf4",
+    "--compile-receipt", "{ROOT}/provenance/compile-receipt.json",
+    "--checkpoint-update", "55",
+    "--output", "{ROOT}/output"
+  ],
+  "driver_contract": {
+    "status": "PASS_CHECKPOINT_SCREEN_PROTOCOL_ONLY",
+    "checkpoint_update": 55,
+    "runtime_sessions_requested": 1,
+    "full_solver_executed": false,
+    "performance_claim": false,
+    "current_50x30_qualified": false
+  }
+}

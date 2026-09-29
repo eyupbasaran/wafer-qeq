@@ -1,0 +1,116 @@
+*** Begin Patch
+*** Update File: wafer-qeq-m4/experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh
+@@
+-readonly TRUSTED_HOST_PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+-export PATH="${TRUSTED_HOST_PATH}"
+-export LC_ALL=C
+-
+ die() {
+@@
+ }
++
++readonly TRUSTED_HOST_PATH="/usr/bin:/bin"
++[[ "${HOME-}" == "/home/ubuntu" ]] \
++  || die "Initial HOME differs from the frozen env-i launch contract."
++[[ "${USER-}" == "ubuntu" ]] \
++  || die "Initial USER differs from the frozen env-i launch contract."
++[[ "${LOGNAME-}" == "ubuntu" ]] \
++  || die "Initial LOGNAME differs from the frozen env-i launch contract."
++[[ "${PATH-}" == "${TRUSTED_HOST_PATH}" ]] \
++  || die "Initial PATH differs from the frozen env-i launch contract."
++[[ "${IFS}" == $' \t\n' ]] \
++  || die "Initial IFS differs from the frozen shell contract."
++[[ -z "$(declare -F)" ]] \
++  || die "Imported shell functions are forbidden."
++export PATH="${TRUSTED_HOST_PATH}"
++export LC_ALL=C
+@@
+-    APPTAINER*|SINGULARITY*|LD_*|GIT_*|PYTHON*|PYTEST*|BASH_ENV|BASHOPTS|SHELLOPTS|ENV|CDPATH|GLOBIGNORE)
++    APPTAINER*|SINGULARITY*|LD_*|GIT_*|PYTHON*|PYTEST*|BASH_FUNC_*|BASH_ENV|BASHOPTS|SHELLOPTS|BASH_XTRACEFD|PROMPT_COMMAND|PS4|IFS|ENV|CDPATH|GLOBIGNORE)
+@@
+-readonly EXPECTED_FOCUSED_TEST_COUNT=256
++readonly EXPECTED_FOCUSED_TEST_COUNT=263
+@@
+ readonly RUN001_FAILURE_CLOSURE_COMMIT="c24ec9955f330a81c912a9005d00d938fe83898a"
+ readonly REPAIRED_SCIENTIFIC_SOURCE_COMMIT="aac03152703fc91c3d9af7e5cb2ff291289f10a6"
+ readonly PRIOR_RUN001_ACTIVATION_COMMIT="478a8079a58af174afd9df70656c5badb7a4f3de"
++readonly RUN002_G3_COMMIT="33deff448d313e99e7e443aa8ea8cdb60d823c2a"
+@@
+-readonly M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/qualifications/m4_sparse_multicast_run002_preactivation_v1.json"
++readonly M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE="provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json"
++readonly M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE="experiments/006_cho105_sparse_wse/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_2026-08-17.md"
++readonly M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE="provenance/m4/m4_run002_q3_attempt001_failure_closure_v1.json"
+@@
+   --archive-manifest "${repo_root}/${M4_RUN001_ARCHIVE_MANIFEST_RELATIVE}"
++  --container-bind-repair-addendum "${repo_root}/${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}"
++  --q3-attempt001-failure-closure "${repo_root}/${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}"
+   --preactivation-qualification "${repo_root}/${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}"
+@@
+-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
++  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
+       "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" ]] \
+     || return 1
++  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
++      "${RUN002_G3_COMMIT}" ]] \
++    || return 1
+@@
+-  for revision in 'HEAD^^' 'HEAD^'; do
++  for revision in 'HEAD^^^' 'HEAD^^' 'HEAD^'; do
+@@
+   [[ "${#governance_changes[@]}" -eq 7 ]] \
+     && [[ "${governance_changes[0]}" == \
+-      "${M4_AMENDMENT_3_RELATIVE}" ]] \
++      "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" ]] \
+     && [[ "${governance_changes[1]}" == \
+       "${M4_RUN002_WRAPPER_RELATIVE}" ]] \
+     && [[ "${governance_changes[2]}" == \
+       "${M4_RUN002_GATE_RELATIVE}" ]] \
+     && [[ "${governance_changes[3]}" == \
+-      "${M4_AMENDMENT_3_FREEZE_RELATIVE}" ]] \
++      "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}" ]] \
+     && [[ "${governance_changes[4]}" == \
+-      "tests/test_experiment006_m4_preregistration_amendment_3.py" ]] \
++      "tests/test_experiment006_m4_run002_activation_gate.py" ]] \
+     && [[ "${governance_changes[5]}" == \
+-      "tests/test_experiment006_m4_run002_activation_gate.py" ]] \
++      "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py" ]] \
+@@
+   "${M4_AMENDMENT_3_RELATIVE}"
+   "${M4_AMENDMENT_3_FREEZE_RELATIVE}"
++  "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}"
++  "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}"
+   "${M4_RUN002_PREACTIVATION_QUALIFICATION_RELATIVE}"
+@@
+   "tests/test_experiment006_m4_run002_activation_gate.py"
++  "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py"
+   "tests/test_experiment006_m4_run002_wrapper.py"
+@@
+   "${repo_root}/tests/test_experiment006_m4_run002_activation_gate.py" \
++  "${repo_root}/tests/test_experiment006_m4_run002_container_bind_repair_addendum.py" \
+   "${repo_root}/tests/test_experiment006_m4_run002_wrapper.py" \
+@@
+-  || die "Focused-test JUnit verification did not report exactly 256 all-pass tests."
++  || die "Focused-test JUnit verification did not report exactly 263 all-pass tests."
+@@
+   cmp -s -- "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}" \
+     "${invocation_root}/m4_sparse_multicast_amendment_3_freeze_v1.json" \
+     || die "Invocation Amendment 3 freeze copy changed."
++  cmp -s -- "${repo_root}/${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" \
++    "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md" \
++    || die "Invocation container-bind repair addendum copy changed."
++  cmp -s -- "${repo_root}/${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}" \
++    "${invocation_root}/M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json" \
++    || die "Invocation Q3 attempt-001 failure-closure copy changed."
+@@
+   cp -- "${repo_root}/${M4_AMENDMENT_3_FREEZE_RELATIVE}" \
+     "${invocation_root}/m4_sparse_multicast_amendment_3_freeze_v1.json"
++  cp -- "${repo_root}/${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" \
++    "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md"
++  cp -- "${repo_root}/${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}" \
++    "${invocation_root}/M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json"
+@@
+     "${invocation_root}/M4_SPARSE_MULTICAST_PREREGISTRATION_AMENDMENT_3.md" \
+     "${invocation_root}/m4_sparse_multicast_amendment_3_freeze_v1.json" \
++    "${invocation_root}/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM.md" \
++    "${invocation_root}/M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE.json" \
+*** End Patch

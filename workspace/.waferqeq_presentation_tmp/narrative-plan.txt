@@ -1,0 +1,33 @@
+WaferQEq ParCoreLab narrative plan
+
+Audience: HPC researchers and graduate students who know MPI, sparse solvers, and performance analysis, but not necessarily QEq, ReaxFF, or the Cerebras execution model.
+
+Main story (12 slides)
+1. Thesis and simulator-only scope.
+2. Why environment-dependent charges create a repeated constrained solve.
+3. QEq exposes two related systems; fuse traversal, retain independent PCG state.
+4. One atom and one sparse row can live on each WSE processing element.
+5. Contribution boundary: project implementation versus reused mathematics/tools.
+6. Trajectory coherence helps, but predictor ranking reverses across two fixtures.
+7. CHO105 establishes a validated distributed 105-PE solver and replay.
+8. Falsifiable communication hypothesis: less modeled payload should mean fewer cycles.
+9. Central negative result: 71.056% fewer modeled payload word-hops, 3.443% more complete-solve cycles.
+10. Equal-payload and exchange-only ablations show that word-hops are not a latency model.
+11. Fixed-traffic dual-RHS co-packing recovers latency across six geometries, but remains behind the SDK control.
+12. Completed evidence, open boundaries, and next research checkpoint.
+
+Appendix (7 slides)
+13. QEq algebra and reconstruction.
+14. Numerical reliability gates and conditioning boundary.
+15. One-PE f32 result ledger.
+16. CHO105 M0/M1/M2 validation ledger.
+17. Communication ablation ledger.
+18. Six-geometry Gate E-A ledger.
+19. Schedule/backend path and D0R5 status.
+
+Claim boundary
+- Every timing is a WSE-3 Fabric Simulator device-cycle observation under SDK 2.10.
+- No physical WSE, CPU/GPU speedup, full-MD, scaling, or universal chemistry claim.
+- The completed exact route is an owner-word allgather/store, not graph-selective row-only delivery.
+- Gate D baseline and Gate E-A 15x7 are separate campaigns and are not numerically mixed.
+- The project uses fused two-RHS PCG, never block-CG.

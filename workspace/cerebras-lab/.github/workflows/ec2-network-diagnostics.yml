@@ -1,0 +1,42 @@
+name: EC2 network diagnostics
+
+"on":
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: [self-hosted, cerebras, linux, x64]
+    timeout-minutes: 5
+    steps:
+      - name: Show EC2 network identity
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "hostname=$(hostname)"
+          echo "public_ip_seen_by_internet=$(curl -fsS https://api.ipify.org || true)"
+
+          token="$(curl -fsS -X PUT \
+            -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' \
+            http://169.254.169.254/latest/api/token || true)"
+
+          imds() {
+            curl -fsS -H "X-aws-ec2-metadata-token: $token" \
+              "http://169.254.169.254/latest/meta-data/$1" || true
+          }
+
+          echo "instance_id=$(imds instance-id)"
+          echo "public_ipv4=$(imds public-ipv4)"
+          echo "local_ipv4=$(imds local-ipv4)"
+          echo "security_groups=$(imds security-groups)"
+
+          for mac in $(imds network/interfaces/macs/); do
+            echo "mac=$mac"
+            echo "vpc_id=$(imds network/interfaces/macs/${mac}vpc-id)"
+            echo "subnet_id=$(imds network/interfaces/macs/${mac}subnet-id)"
+            echo "security_group_ids=$(imds network/interfaces/macs/${mac}security-group-ids)"
+          done
+
+          echo "ssh_service=$(systemctl is-active ssh || true)"
+          echo "listening_22:"
+          sudo ss -ltnp '( sport = :22 )' || true

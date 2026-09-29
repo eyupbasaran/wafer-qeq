@@ -1,0 +1,37 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadInstanceStatusInStockholm",
+      "Effect": "Allow",
+      "Action": ["ec2:DescribeInstances", "ec2:DescribeInstanceStatus"],
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "eu-north-1"}}
+    },
+    {
+      "Sid": "ControlOnlyTheExistingResearchVm",
+      "Effect": "Allow",
+      "Action": ["ec2:StartInstances", "ec2:StopInstances", "ec2:DescribeInstanceAttribute"],
+      "Resource": "arn:aws:ec2:eu-north-1:026090539577:instance/i-05427334d0e0bf830"
+    },
+    {
+      "Sid": "DenyEveryOtherApiAction",
+      "Effect": "Deny",
+      "NotAction": ["sts:GetCallerIdentity", "ec2:DescribeInstances", "ec2:DescribeInstanceStatus", "ec2:DescribeInstanceAttribute", "ec2:StartInstances", "ec2:StopInstances"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyOtherInstanceTargets",
+      "Effect": "Deny",
+      "Action": ["ec2:StartInstances", "ec2:StopInstances", "ec2:DescribeInstanceAttribute"],
+      "NotResource": "arn:aws:ec2:eu-north-1:026090539577:instance/i-05427334d0e0bf830"
+    },
+    {
+      "Sid": "DenyEc2OutsideStockholm",
+      "Effect": "Deny",
+      "Action": "ec2:*",
+      "Resource": "*",
+      "Condition": {"StringNotEquals": {"aws:RequestedRegion": "eu-north-1"}}
+    }
+  ]
+}

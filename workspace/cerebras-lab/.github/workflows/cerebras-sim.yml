@@ -1,0 +1,42 @@
+name: Cerebras simulator
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  simulator-smoke:
+    runs-on: [self-hosted, cerebras, linux, x64]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check SDK tools
+        run: |
+          set -euo pipefail
+          source "$HOME/cerebras_env.sh"
+          which cslc
+          which cs_python
+          which sdk_debug_shell
+          cslc --help | head -20
+
+      - name: Run experiments
+        run: |
+          set -euo pipefail
+          source "$HOME/cerebras_env.sh"
+
+          shopt -s nullglob
+          commands=(experiments/[0-9]*/commands.sh)
+
+          if [ "${#commands[@]}" -gt 0 ]; then
+            for command in "${commands[@]}"; do
+              experiment_dir="$(dirname "$command")"
+              echo "::group::${experiment_dir}"
+              (cd "$experiment_dir" && ./commands.sh)
+              echo "::endgroup::"
+            done
+          else
+            cd "$SDK_INSTALL_PATH/csl-extras-202604101435-6-d2f7d96e/examples/tutorials/gemv-01-complete-program"
+            ./commands_wse3.sh
+          fi

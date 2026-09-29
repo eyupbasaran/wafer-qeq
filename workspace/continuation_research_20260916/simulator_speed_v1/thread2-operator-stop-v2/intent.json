@@ -1,0 +1,25 @@
+{
+  "command": [
+    "C:/Windows/System32/OpenSSH/ssh.exe",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "HostKeyAlias=13.48.56.68",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=15",
+    "-o",
+    "ServerAliveCountMax=2",
+    "ubuntu@16.171.5.14",
+    "/usr/bin/python3 -B -"
+  ],
+  "script": "\nimport hashlib,json,os,pathlib,signal,subprocess\nP=pathlib.Path\nassert os.getuid()==1000\nassert P('/sys/devices/virtual/dmi/id/board_asset_tag').read_text().strip()=='i-05427334d0e0bf830'\nroot=P('/home/ubuntu/qeq-resident-pcg-clockfix50x30-threads2-20260916-runtime-v1')\nassert root.is_dir() and not root.is_symlink() and root.stat().st_uid==1000\ndef checked(path):\n    assert path.is_file() and not path.is_symlink() and path.stat().st_uid==1000\n    return path.read_bytes()\nassert hashlib.sha256(checked(root/'simulator_driver.py')).hexdigest()=='a366b0216bfb2ccca52c778d4af1751d3ddad60508f1864b363a203567fae84d'\nguard=P('/opt/waferqeq-vm-guard/v1/guard.py')\nassert not guard.is_symlink() and hashlib.sha256(guard.read_bytes()).hexdigest()=='bff325b489fb89b08be88da4b1449e1fc4e8952556f77cfa5fcff39e49d7dc83'\nstate=json.loads(subprocess.check_output(['sudo','-n','/usr/bin/python3',str(guard),'status'],timeout=15))\njob='resident-clockfix50x30-threads2-runtime-v1-20260916'\npending={k:v for k,v in state['state']['jobs'].items() if v['phase']!='received'}\nassert set(pending)=={job}\nstatus=root/'logs/runtime.status.json'\nif status.exists():\n    value=json.loads(checked(status));assert value['known_terminated'] is True\n    print(json.dumps(dict(status='ALREADY_TERMINATED_NO_SIGNAL',signal_count=0,runtime_status=value)))\nelse:\n    assert pending[job]['phase']=='active'\n    owner=json.loads(checked(root/'logs/runtime.owner.json'))\n    pid=owner['pid'];assert isinstance(pid,int) and pid==owner['pgid'] and pid>1\n    raw=P('/proc',str(pid),'stat').read_text();fields=raw[raw.rfind(')')+2:].split()\n    assert fields[0]!='Z' and int(fields[2])==pid and int(fields[19])==owner['start_ticks']\n    assert os.getpgid(0)!=pid\n    assert pid==7165 and owner['start_ticks']==2455397\n    expected={7165:(7164,2455397),7187:(7165,2455400),7215:(7187,2455405)}\n    observed={}\n    for proc in P('/proc').iterdir():\n        if not proc.name.isdecimal():continue\n        try:\n            row=(proc/'stat').read_text();f=row[row.rfind(')')+2:].split()\n        except FileNotFoundError:continue\n        if int(f[2])==pid and f[0]!='Z':\n            assert int(f[3])==pid\n            observed[int(proc.name)]=(int(f[1]),int(f[19]))\n    assert observed==expected\n    leader=P('/proc',str(pid),'cmdline').read_bytes().split(bytes([0]))\n    assert leader[0]==b'Apptainer runtime parent: sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif'\n    cmd=P('/proc/7215/cmdline').read_bytes().split(bytes([0]))\n    assert cmd==[b'/python/python-x86_64/bin/python',b'-B',str(root/'simulator_driver.py').encode(),\n        b'--build',str(root/'build').encode(),b'--input',str(root/'input/arrays.npz').encode(),\n        b'--output',str(root/'output').encode(),b'']\n    assert P('/proc/7215/cwd').resolve()==root\n    os.killpg(pid,signal.SIGTERM)\n    print(json.dumps(dict(status='ONE_TERM_SENT_TO_EXACT_OWNED_RUNTIME_GROUP',signal_count=1,\n        pid=pid,pgid=pid,start_ticks=owner['start_ticks'],job=job,retry=False,\n        remote_source_or_evidence_mutations=0,guard_mutations=0,\n        termination_not_yet_verified=True,\n        reason='Operator stops slow configuration screen; preserve failed/incomplete evidence; no deadlock claim')))\n",
+  "scope": "Stop this owned experiment only; no cleanup, restart or retry"
+}

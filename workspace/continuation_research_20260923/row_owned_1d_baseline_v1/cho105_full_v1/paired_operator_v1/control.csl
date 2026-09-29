@@ -1,0 +1,136 @@
+fn begin_done() void {
+    phase = DONE; status[3] = phase;
+    collective[0] = 1.0; collective[1] = @as(f32, operator_epoch);
+    collective[2] = @as(f32, operator_mask);
+    collective[3] = if (status[2] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+fn before_root_broadcast() void {
+    if (sum_active) {
+        if (!IS_ROOT or active or exchange_busy) { sum_status[2] += 1; error(); }
+        sum_status[5] += 1;
+        return;
+    }
+    if (!active or !IS_ROOT) { error(); return; }
+    if (phase == READY) { status[12] += 1; timestamp.get_timestamp(&t0); }
+    else if (phase == DONE) { status[13] += 1; timestamp.get_timestamp(&t1); }
+    else if (phase != PRECHECK and phase != GATHER) { error(); }
+}
+fn external_completion() bool { return false; }
+fn barrier_done() void {
+    if (sum_active) {
+        sum_status[6] += 1;
+        for (@range(u16, 4)) |j| { sum_result_bits[j] = @bitcast(u32, collective[j]); }
+        if (active or exchange_busy or collective[2] != @as(f32, OWNERS) or collective[3] != 0.0 or
+            !regular(collective[0]) or !regular(collective[1]) or
+            sum_status[6] != 1 or (IS_ROOT and sum_status[5] != 1) or
+            (!IS_ROOT and sum_status[5] != 0)) { sum_status[2] += 1; error(); }
+        if (collective[2] == @as(f32, OWNERS)) { sum_status[4] = OWNERS; }
+        sum_status[1] = 1; sum_active = false;
+        sys_mod.unblock_cmd_stream();
+        return;
+    }
+    if (!active) { error(); return; }
+    if (phase == PRECHECK) {
+        status[6] += 1;
+        for (@range(u16, 4)) |j| { precheck_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, operator_epoch) or collective[1] != @as(f32, operator_mode) or
+            collective[2] != @as(f32, operator_mask) or collective[3] != 0.0) { error(); }
+        phase = READY; status[3] = phase;
+        collective[0] = 1.0; collective[1] = @as(f32, operator_epoch);
+        collective[2] = @as(f32, operator_mask);
+        collective[3] = if (status[2] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+        reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+        return;
+    }
+    if (phase == READY) {
+        status[7] += 1;
+        for (@range(u16, 4)) |j| { ready_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, OWNERS) or
+            collective[1] != @as(f32, OWNERS * operator_epoch) or
+            collective[2] != @as(f32, OWNERS * operator_mask) or collective[3] != 0.0) { error(); }
+        if (status[2] != 0) { begin_done(); return; }
+        for (@range(u16, 2 * N)) |j| { global_q[j] = 0.0; }
+        for (@range(u16, 3)) |r| {
+            var lane: u16 = 0;
+            while (lane < active_width) : (lane += 1) {
+                const value: f32 = @bitcast(f32, input_bits[3 * source_lane(lane) + r]);
+                global_q[active_width * (3 * OWNER + r) + lane] = if (value == 0.0) @as(f32, 0.0) else value;
+            }
+        }
+        set_exchange_lengths();
+        phase = GATHER; status[3] = phase;
+        begin_exact_gather();
+        return;
+    }
+    if (phase == GATHER) { error(); return; }
+    if (phase == DONE) {
+        status[11] += 1;
+        for (@range(u16, 4)) |j| { done_result[j] = collective[j]; }
+        if (collective[0] != @as(f32, OWNERS) or
+            collective[1] != @as(f32, OWNERS * operator_epoch) or
+            collective[2] != @as(f32, OWNERS * operator_mask) or collective[3] != 0.0) { error(); }
+        if (status[6] != 1 or status[7] != 1 or status[8] != 1 or status[9] != 3 * @as(u32, active_width) or
+            status[10] != csr_rowptr[3] * @as(u32, active_width) or status[11] != 1 or
+            status[14] != 3 * @as(u32, active_width)) { error(); }
+        if (IS_ROOT) {
+            if (status[12] != 1 or status[13] != 1) { error(); }
+            for (@range(u16, 3)) |j| { time_words[j] = t0[j]; time_words[j + 3] = t1[j]; }
+        } else if (status[12] != 0 or status[13] != 0) { error(); }
+        status[1] = 1; phase = IDLE; status[3] = phase; active = false;
+        operator_lifecycle[1] += 1; operator_lifecycle[2] = operator_epoch;
+        if (operator_lifecycle[0] != operator_lifecycle[1] or
+            operator_lifecycle[2] != operator_lifecycle[1]) { error(); }
+        sys_mod.unblock_cmd_stream();
+        return;
+    }
+    error();
+}
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+    .reduce_params = reduceParams, .f_callback = barrier_done,
+    .f_before_root_broadcast = before_root_broadcast, .f_external_completion = external_completion,
+    .input_queues = [1]u16{3}, .output_queues = [1]u16{6},
+    .dest_dsr_ids = [1]u16{1}, .src0_dsr_ids = [1]u16{1}, .src1_dsr_ids = [1]u16{1},
+});
+fn start() void {
+    if (active or sum_active or exchange_busy) { error(); return; }
+    timestamp.enable_tsc();
+    const invalid: bool = operator_lifecycle[0] >= 825 or operator_lifecycle[3] != 0 or
+        operator_lifecycle[0] != operator_lifecycle[1] or
+        operator_lifecycle[2] != operator_lifecycle[1] or
+        run_config[0] != operator_lifecycle[0] + 1 or run_config[0] > 825;
+    operator_lifecycle[0] += 1;
+    for (@range(u16, 18)) |j| { status[j] = 0; }
+    for (@range(u16, 6)) |j| { time_words[j] = 0; output_bits[j] = POISON; }
+    for (@range(u16, 3)) |j| { t0[j] = 0; t1[j] = 0; }
+    for (@range(u16, 4)) |j| { precheck_result[j] = 0.0; ready_result[j] = 0.0; done_result[j] = 0.0; }
+    operator_epoch = run_config[0]; operator_mode = run_config[1]; operator_mask = run_config[2];
+    active_width = if (operator_mask == 3) @as(u16, 2) else @as(u16, 1);
+    owner_stride = 3 * active_width; row_stride = 21 * active_width;
+    status[0] = 1; status[4] = operator_epoch; status[5] = operator_mode; status[15] = 7;
+    status[16] = operator_mask; status[17] = @as(u32, active_width);
+    if (invalid) { error(); }
+    validate_input_matrix();
+    active = true; phase = PRECHECK; status[3] = phase;
+    collective[0] = @as(f32, operator_epoch); collective[1] = @as(f32, operator_mode);
+    collective[2] = @as(f32, operator_mask);
+    collective[3] = if (status[2] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.MAX);
+}
+fn start_sum() void {
+    if (active or sum_active or exchange_busy) { error(); return; }
+    sum_calls += 1;
+    for (@range(u16, 8)) |j| { sum_status[j] = 0; }
+    for (@range(u16, 4)) |j| { sum_result_bits[j] = POISON; }
+    sum_status[0] = 1; sum_status[3] = sum_calls; sum_status[7] = 7;
+    if (sum_calls > 4096 or operator_lifecycle[3] != 0) { sum_status[2] += 1; error(); }
+    for (@range(u16, 2)) |j| {
+        const value: f32 = @bitcast(f32, sum_input_bits[j]);
+        if (!regular(value)) { sum_status[2] += 1; error(); collective[j] = 0.0; }
+        else { collective[j] = value; }
+    }
+    collective[2] = 1.0;
+    collective[3] = if (sum_status[2] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    sum_active = true;
+    reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}

@@ -1,0 +1,5 @@
+# Deferred ABI6 runtime
+
+This source-only derivative binds complete ABI6 candidate539cd442...df351 and reviewed ABI6 terminal auditor. It preserves the strict progress runtime's27 D2H reads, one24KB chi/B upload, one cold SDK session/start, exact CSR-prefix checks, all3000 endpoint words and raw/session/receipt/ACK joins. The new terminal ledger is5K+12C+5 SUMs; capped/error/zero-RHS outcomes remain distinct. Independent FP64 endpoint thresholds are unchanged.
+
+No runtime fixture, operational controls or SDK run may be prepared before the actual successful ABI6 compile receipt+ACK and complete ELF/CSR replay. The prospective runtime bounds remain6600/6780/6840 seconds with180s publication margin and absolute19UTC deadline; root must decide admission while that entire bound fits. No retries or automatic extensions. QFP source context is ABI6; use the parser in constraint_residual_update_native_v1/progress_tools, not the ABI5 parser. Progress never proves receipt custody or numerical acceptance. Division/sqrt and complete trajectory remain conditional/unreplayed.

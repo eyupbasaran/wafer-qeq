@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "aux-seeded-paid-cost",
+  "queryId": "hybrid-paid-cost",
+  "title": "s/t + düzeltmenin işlem sayıları",
+  "height": 320,
+  "chart": {
+    "type": "bar",
+    "x": "metric",
+    "y": "relative_percent",
+    "series": "window",
+    "xLabel": "İşlem türü",
+    "yLabel": "Lineer-q = 100 (%)",
+    "startAtZero": true
+  },
+  "rows": [
+    {
+      "metric": "H çarpımı",
+      "window": "16 değerlendirme adımı",
+      "baseline_count": 745,
+      "hybrid_count": 734,
+      "relative_percent": 98.52348993288591
+    },
+    {
+      "metric": "H çarpımı",
+      "window": "20 adım, başlangıç dahil",
+      "baseline_count": 948,
+      "hybrid_count": 1096,
+      "relative_percent": 115.61181434599156
+    },
+    {
+      "metric": "Mantıksal reduction",
+      "window": "16 değerlendirme adımı",
+      "baseline_count": 7226,
+      "hybrid_count": 4133,
+      "relative_percent": 57.1962358151121
+    },
+    {
+      "metric": "Mantıksal reduction",
+      "window": "20 adım, başlangıç dahil",
+      "baseline_count": 9200,
+      "hybrid_count": 5547,
+      "relative_percent": 60.29347826086956
+    }
+  ],
+  "source": {
+    "label": "Water3000 R1: s/t + düzeltme ve lineer-q karşılaştırması",
+    "files": [
+      {
+        "label": "aux_seeded_projection_v1/comparison-v1/comparison.json"
+      },
+      {
+        "label": "aux_seeded_projection_v1/review/evidence-v1/result.json"
+      },
+      {
+        "label": "linear_q_v1/review/evidence-v1/result.json"
+      }
+    ],
+    "filters": [
+      "Sistem: water3000 R1",
+      "Değerlendirme: 1001–1016",
+      "Başlangıç dahil: 997–1016"
+    ],
+    "caveats": [
+      "Her iki yöntemin yirmi son yükü aynı mevcut residual, yük hatası ve ölçeklenmiş nötrlük koşullarını geçti; eski mutlak nötrlük koşulu her iki yöntemde de başarısız.",
+      "H çarpımları farklı maliyetli sıradan CSR ürünlerini ve Kahan kontrollerini içerir. Mantıksal reduction sayısı gerçek ağ kolektifi sayısı değildir.",
+      "Bunlar işlem sayılarıdır; Cerebras veya simülatör hızlanması ölçülmedi.",
+      "Yöntem önceden incelenmiş tek bir MD dizisinde seçildi; genelleme veya yeni algoritma kanıtı değildir.",
+      "Hibrit s/t geçmişi 96 KB, lineer-q geçmişi 24 KB tutar; grafik tam bellek veya vektör işlemi maliyetini göstermez."
+    ]
+  },
+  "theme": "codex-classic"
+}

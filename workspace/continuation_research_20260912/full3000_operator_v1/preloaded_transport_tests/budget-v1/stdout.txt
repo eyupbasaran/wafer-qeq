@@ -1,0 +1,106 @@
+{
+  "scope": "Planning scenarios from existing observations; no new scientific execution",
+  "input_counts": {
+    "native192": {
+      "shape": [
+        8,
+        8
+      ],
+      "total": 7180,
+      "minimum_per_pe": 58,
+      "maximum_per_pe": 200,
+      "row_band_products": [
+        693,
+        863,
+        867,
+        907,
+        993,
+        950,
+        1072,
+        835
+      ],
+      "maximum_row_band_products": 1072
+    },
+    "full3000": {
+      "shape": [
+        25,
+        40
+      ],
+      "total": 1259670,
+      "minimum_per_pe": 579,
+      "maximum_per_pe": 2165,
+      "row_band_products": [
+        50380,
+        50347,
+        50719,
+        50608,
+        50508,
+        50409,
+        50260,
+        50171,
+        50377,
+        50260,
+        50770,
+        50578,
+        50423,
+        50282,
+        50403,
+        50419,
+        50337,
+        50522,
+        50184,
+        50009,
+        49917,
+        50448,
+        50538,
+        50563,
+        50238
+      ],
+      "maximum_row_band_products": 50770
+    }
+  },
+  "observed_native192_launch_to_first_readback_seconds": [
+    37.339577,
+    37.307777,
+    37.480847,
+    37.460315,
+    37.177921,
+    37.280279
+  ],
+  "observed_native192_median_seconds": 37.323677,
+  "aggregate_product_ratio": 175.441504178273,
+  "longest_serial_row_band_product_ratio": 47.360074626865675,
+  "observed_32000_word_io_seconds": 34.178692,
+  "scenarios": {
+    "linear_io_only_seconds": 1459.00291475,
+    "two_kahan_calls_if_constant_aggregate_products_per_wall_second": 13096.244068688024,
+    "io_plus_two_kahan_constant_aggregate_work_seconds": 14555.246983438024,
+    "two_kahan_calls_if_only_critical_row_band_scales": 3535.3042561380603
+  },
+  "recommended_prospective_runtime_bound_seconds": 21600,
+  "rationale": "Six hours gives margin above the roughly four-hour aggregate-work scenario; it is not a completion guarantee.",
+  "limitations": [
+    "Launch-to-first-readback includes queued compute, wrappers, and a small D2H; it is not pure kernel wall time.",
+    "Simulator wall time does not scale reliably with either hardware cycle count or total products.",
+    "The full build has more PEs, more sparse work, larger packets, and longer serial carry paths.",
+    "Ordinary calls, setup/teardown, per-command overhead, and altered simulator scheduling remain unmodeled."
+  ],
+  "sources": {
+    "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260911\\native_kahan_hq_v2\\device-evidence-v1\\logs\\runtime.stderr": {
+      "bytes": 82332,
+      "sha256": "ff00ed93a87dc10c41775486a95bca2620f1f96353646457af4c72b071fe7f71"
+    },
+    "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260912\\full3000_operator_v1\\io-diagnostic-v1\\retrieved\\logs\\runtime.stderr": {
+      "bytes": 3404,
+      "sha256": "b5a45342745351a94b09a7ec0f80f39f2309bc298f714f2b4d07927e7465f1e4"
+    },
+    "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260911\\native_kahan_hq_v2\\host\\evidence-v1\\arrays.npz": {
+      "bytes": 31892,
+      "sha256": "437c7a61f8e975e0d5d4b37f73ac4b47177e73fb2c9ca5751f0460e482e6a4ff"
+    },
+    "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260912\\full3000_operator_v1\\input-v1\\arrays.npz": {
+      "bytes": 5405060,
+      "sha256": "3f705d2612c87c0d4aa59f01d7e81a0dcdfdfa6746bda629434d7b3afe28d79b"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+E.
+======================================================================
+ERROR: test_actual_closed_packet_without_freeze (__main__.FreezeTests.test_actual_closed_packet_without_freeze)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\source_tools\test_prepare.py", line 11, in test_actual_closed_packet_without_freeze
+    with mock.patch.object(p,'read',read):result=p.packets()
+                                                 ^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\source_tools\prepare.py", line 71, in packets
+    source_tests=identity(read(HERE/'tests-v2/result.json')),prepare_tests=identity(read(HERE/'prepare-tests-v1/result.json')),
+                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\source_tools\test_prepare.py", line 10, in read
+    return original(path)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\source_tools\prepare.py", line 16, in read
+    path=Path(path);need(path.is_file() and not path.is_symlink() and path.stat().st_size<16*1024**2,'Bounded regular source')
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\source_tools\derive.py", line 16, in need
+    if not bool(ok):raise ValueError(label)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Bounded regular source
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.057s
+
+FAILED (errors=1)

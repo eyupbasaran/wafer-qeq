@@ -1,0 +1,167 @@
+{
+  "status": "PASS_WITH_CAVEATS",
+  "inputs": {
+    "polynomial_pilot.py": "fdc9e51dc073f4793fb8885804f60245c34bc5064ba5981b0c01ef9751927152",
+    "polynomial_results_v2.json": "ba1164cdf9e97fd541fbb17d14ca39f51cc9553877e7d54f4e534e66ceb0f644"
+  },
+  "polynomial_state_checks": 84,
+  "max_error_against_independent_polynomial": 1.63202784619898e-14,
+  "instrumented_matvec_count_cases": [
+    {
+      "n": 3,
+      "method": "pcg",
+      "refresh": null,
+      "actual": 5,
+      "reported": 5
+    },
+    {
+      "n": 3,
+      "method": "pcg",
+      "refresh": 8,
+      "actual": 5,
+      "reported": 5
+    },
+    {
+      "n": 3,
+      "method": "cheby",
+      "refresh": null,
+      "actual": 17,
+      "reported": 17
+    },
+    {
+      "n": 5,
+      "method": "pcg",
+      "refresh": null,
+      "actual": 7,
+      "reported": 7
+    },
+    {
+      "n": 5,
+      "method": "pcg",
+      "refresh": 8,
+      "actual": 7,
+      "reported": 7
+    },
+    {
+      "n": 5,
+      "method": "cheby",
+      "refresh": null,
+      "actual": 33,
+      "reported": 33
+    },
+    {
+      "n": 8,
+      "method": "pcg",
+      "refresh": null,
+      "actual": 10,
+      "reported": 10
+    },
+    {
+      "n": 8,
+      "method": "pcg",
+      "refresh": 8,
+      "actual": 10,
+      "reported": 10
+    },
+    {
+      "n": 8,
+      "method": "cheby",
+      "refresh": null,
+      "actual": 49,
+      "reported": 49
+    },
+    {
+      "n": 11,
+      "method": "pcg",
+      "refresh": null,
+      "actual": 13,
+      "reported": 13
+    },
+    {
+      "n": 11,
+      "method": "pcg",
+      "refresh": 8,
+      "actual": 42,
+      "reported": 42
+    },
+    {
+      "n": 11,
+      "method": "cheby",
+      "refresh": null,
+      "actual": 57,
+      "reported": 57
+    }
+  ],
+  "aggregate_frame_records_checked": 384,
+  "spectral_recalculations": [
+    {
+      "dtype": "float64",
+      "max_scaled_matrix_asymmetry": 1.1102230246251565e-16,
+      "first_nonpositive_causal_lower": 4
+    },
+    {
+      "dtype": "float32",
+      "max_scaled_matrix_asymmetry": 5.960464477539063e-08,
+      "first_nonpositive_causal_lower": 4
+    }
+  ],
+  "fp32_predictor_key_counts": {
+    "pcg_refresh8": {
+      "sum_paired_matvecs": 392,
+      "steady_frames4_15_paired_matvecs": 165,
+      "fresh_gate_failures": [],
+      "kkt_gate_failures": []
+    },
+    "pcg_no_periodic_refresh": {
+      "sum_paired_matvecs": 289,
+      "steady_frames4_15_paired_matvecs": 141,
+      "fresh_gate_failures": [],
+      "kkt_gate_failures": []
+    },
+    "cheby_oracle8": {
+      "sum_paired_matvecs": 384,
+      "steady_frames4_15_paired_matvecs": 140,
+      "fresh_gate_failures": [],
+      "kkt_gate_failures": []
+    },
+    "cheby_causal8": {
+      "sum_paired_matvecs": 380,
+      "steady_frames4_15_paired_matvecs": 0,
+      "fresh_gate_failures": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "kkt_gate_failures": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    }
+  },
+  "caveats": [
+    "Host operation/numerical screening only; no cycle/performance result.",
+    "Scaled FP32 matrix is only approximately symmetric; eigvalsh and endpoint padding are not a formal certificate.",
+    "Each solver uses its own history; zero-padded startup and frames4..15 must both be reported.",
+    "Invalid causal frames skip work and enter unqualified predictor values into history; zero counts are failures, not speedups.",
+    "Final charge reconstruction and norm diagnostics are host FP64, not the device arithmetic path."
+  ]
+}

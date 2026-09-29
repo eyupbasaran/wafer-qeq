@@ -1,0 +1,363 @@
+// Transfer idioms derived from the Apache-2.0 Cerebras SDK examples.
+// Copyright 2025 Cerebras Systems.
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy at http://www.apache.org/licenses/LICENSE-2.0
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Native horizontal transfer-mechanics replay; correctness isolation only.
+// One source and one sink, original-offset/zero-offset-row-scratch arms.
+param memcpy_params;
+param px: i16;
+const IS_SOURCE: bool = px == 1;
+const CAP: i16 = 24;
+const COACHES: i16 = 4;
+const LENGTHS = [4]u16{11, 12, 9, 7};
+const OFFSETS = [4]i16{0, 3, 1, 2};
+const POISON: u32 = 0xdeadbeef;
+const TX_TASK = @get_local_task_id(19);
+const RX_TASK = @get_local_task_id(17);
+const COLOR = @get_color(6);
+const sys = @import_module("<memcpy/memcpy>", memcpy_params);
+const diag = @import_module("<simprint>");
+const tx_dsr = @get_dsr(dsr_dest, 2);
+const tx_mem_dsr = @get_dsr(dsr_src1, 3);
+const rx_dsr = @get_dsr(dsr_src1, 7);
+const rx_mem_dsr = @get_dsr(dsr_dest, 1);
+const tx_fab = @get_dsd(fabout_dsd, .{ .extent = 1, .output_queue = @get_output_queue(4) });
+const rx_fab = @get_dsd(fabin_dsd, .{ .extent = 1, .input_queue = @get_input_queue(7) });
+
+var run_config = @zeros([2]u32); // epoch,mode0 original rows/mode1 zero-offset scratch rows
+var status = @zeros([8]u32);
+var header_history = @zeros([4]u32);
+var rows_history = @zeros([96]u32);
+var value_history = @zeros([96]u32);
+var transition_history = @zeros([64]u32);
+// SCRATCH_BEGIN fields
+var row_scratch = @zeros([CAP]u16);
+var scratch_history = @zeros([96]u32);
+const row_scratch_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{CAP} -> row_scratch[i] });
+// SCRATCH_END fields
+var rows0 = @zeros([CAP]u16);
+var rows1 = @zeros([CAP]u16);
+var vals0 = @zeros([CAP]f32);
+var vals1 = @zeros([CAP]f32);
+var len0 = @zeros([1]u16);
+var len1 = @zeros([1]u16);
+const rows0_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{CAP} -> rows0[i] });
+const rows1_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{CAP} -> rows1[i] });
+const vals0_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{CAP} -> vals0[i] });
+const vals1_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{CAP} -> vals1[i] });
+const len0_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> len0[i] });
+const len1_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> len1[i] });
+var coach: i16 = 0;
+var state: u16 = 0;
+var buffer: i16 = 0;
+var effective_length: u16 = 0;
+var prepared: bool = false;
+var active: bool = false;
+var epoch: u16 = 0;
+var mode: u16 = 0;
+
+fn error() void {
+  if (status[7] < 65535) { status[7] += 1; }
+}
+fn current_length() u16 { return if (buffer == 0) len0[0] else len1[0]; }
+fn record_step(stage: u16, raw_length: u16, offset: u16) void {
+  if (status[5] >= 16 or coach < 0 or coach >= COACHES) { error(); return; }
+  const at: i16 = coach * 16 + @as(i16, stage) * 4;
+  transition_history[at] = @as(u32, stage);
+  transition_history[at + 1] = @as(u32, buffer);
+  transition_history[at + 2] = @as(u32, raw_length);
+  transition_history[at + 3] = @as(u32, offset);
+  status[5] += 1;
+  diag.fmt("QEQFR {d} {d} {d} {d} {d} {d} {d} {d}",
+    .{epoch, @as(u16, px), mode, @as(u16, coach), stage, @as(u16, buffer), raw_length, offset});
+}
+fn capture_rows() void {
+  for (@range(i16, CAP)) |i| {
+    rows_history[coach * CAP + i] = @as(u32, if (buffer == 0) rows0[i] else rows1[i]);
+  }
+}
+fn capture_values() void {
+  for (@range(i16, CAP)) |i| {
+    value_history[coach * CAP + i] = @bitcast(u32, if (buffer == 0) vals0[i] else vals1[i]);
+  }
+}
+// SCRATCH_BEGIN helpers
+// Copy in both modes; only send_rows chooses a different memory operand.
+fn prepare_row_scratch() void {
+  const length: i16 = @as(i16, LENGTHS[coach]);
+  const offset: i16 = OFFSETS[coach];
+  for (@range(i16, CAP)) |i| {
+    row_scratch[i] = 65535;
+    if (i < length) {
+      row_scratch[i] = if (buffer == 0) rows0[offset + i] else rows1[offset + i];
+    }
+  }
+}
+fn capture_row_scratch() void {
+  for (@range(i16, CAP)) |i| {
+    scratch_history[coach * CAP + i] = @as(u32, row_scratch[i]);
+  }
+}
+// SCRATCH_END helpers
+fn prepare_buffer() void {
+  if (IS_SOURCE) {
+    buffer = 1 - (coach % 2);
+    const raw_length: u16 = LENGTHS[coach];
+    if (buffer == 0) { len0[0] = raw_length; } else { len1[0] = raw_length; }
+    for (@range(i16, CAP)) |i| {
+      const row: u16 = @as(u16, CAP - 1 - i);
+      const bits: u32 = 0x3f800000 + (@as(u32, coach + 1) << @as(u16, 12)) + @as(u32, i);
+      if (buffer == 0) { rows0[i] = row; vals0[i] = @bitcast(f32, bits); }
+      else { rows1[i] = row; vals1[i] = @bitcast(f32, bits); }
+    }
+    // SCRATCH_BEGIN common_prepare
+    prepare_row_scratch();
+    // SCRATCH_END common_prepare
+  } else {
+    buffer = coach % 2;
+    if (buffer == 0) { len0[0] = 65535; } else { len1[0] = 65535; }
+    for (@range(i16, CAP)) |i| {
+      if (buffer == 0) { rows0[i] = 65535; vals0[i] = @bitcast(f32, POISON); }
+      else { rows1[i] = 65535; vals1[i] = @bitcast(f32, POISON); }
+    }
+  }
+}
+fn finish_coach() void {
+  status[4] += 1;
+  coach += 1;
+  if (coach == COACHES) {
+    active = false;
+    prepared = false;
+    status[0] = if (status[7] == 0) 1 else 2;
+    sys.unblock_cmd_stream();
+    return;
+  }
+  state = 0;
+  prepare_buffer();
+  if (IS_SOURCE) { @activate(TX_TASK); } else { @activate(RX_TASK); }
+}
+// Original fabric-output extent1 is fixed in both arms.
+fn load_tx_payload(length: u16) void {
+  @load_to_dsr(tx_dsr, tx_fab, .{ .async = true, .activate = TX_TASK, .ut_id = @get_ut_id(2) });
+}
+fn send_rows(length: u16, offset: i16) void {
+  load_tx_payload(length);
+  // SCRATCH_BEGIN row_operand
+  if (mode == 1) {
+    const payload = @set_dsd_length(row_scratch_dsd, length);
+    @load_to_dsr(tx_mem_dsr, payload);
+    @mov16(tx_dsr, tx_mem_dsr, .{ .async = true, .priority = .{ .high = true } });
+    return;
+  }
+  // SCRATCH_END row_operand
+  if (buffer == 0) {
+    if (offset == 0) {
+      const payload = @set_dsd_length(rows0_dsd, length);
+      @load_to_dsr(tx_mem_dsr, payload);
+      @mov16(tx_dsr, tx_mem_dsr, .{ .async = true, .priority = .{ .high = true } });
+    } else {
+      const payload = @increment_dsd_offset(@set_dsd_length(rows0_dsd, length), offset, u16);
+      @load_to_dsr(tx_mem_dsr, payload);
+      @mov16(tx_dsr, tx_mem_dsr, .{ .async = true, .priority = .{ .high = true } });
+    }
+  }
+  else if (buffer == 1) {
+    if (offset == 0) {
+      const payload = @set_dsd_length(rows1_dsd, length);
+      @load_to_dsr(tx_mem_dsr, payload);
+      @mov16(tx_dsr, tx_mem_dsr, .{ .async = true, .priority = .{ .high = true } });
+    } else {
+      const payload = @increment_dsd_offset(@set_dsd_length(rows1_dsd, length), offset, u16);
+      @load_to_dsr(tx_mem_dsr, payload);
+      @mov16(tx_dsr, tx_mem_dsr, .{ .async = true, .priority = .{ .high = true } });
+    }
+  }
+}
+fn receive_rows(length: u16) void {
+  const incoming = @set_dsd_length(rx_fab, length);
+  @load_to_dsr(rx_dsr, incoming, .{ .async = true, .activate = RX_TASK });
+  if (buffer == 0) {
+    @load_to_dsr(rx_mem_dsr, rows0_dsd);
+    @mov16(rx_mem_dsr, rx_dsr, .{ .async = true, .priority = .{ .medium = true } });
+  }
+  else if (buffer == 1) {
+    @load_to_dsr(rx_mem_dsr, rows1_dsd);
+    @mov16(rx_mem_dsr, rx_dsr, .{ .async = true, .priority = .{ .medium = true } });
+  }
+}
+fn send_vals(length: u16, offset: i16) void {
+  load_tx_payload(length);
+  if (buffer == 0) {
+    if (offset == 0) {
+      const payload = @set_dsd_length(vals0_dsd, length);
+      @load_to_dsr(tx_mem_dsr, payload);
+      @mov32(tx_dsr, tx_mem_dsr, .{ .async = true, .priority = .{ .high = true } });
+    } else {
+      const payload = @increment_dsd_offset(@set_dsd_length(vals0_dsd, length), offset, f32);
+      @load_to_dsr(tx_mem_dsr, payload);
+      @mov32(tx_dsr, tx_mem_dsr, .{ .async = true, .priority = .{ .high = true } });
+    }
+  }
+  else if (buffer == 1) {
+    if (offset == 0) {
+      const payload = @set_dsd_length(vals1_dsd, length);
+      @load_to_dsr(tx_mem_dsr, payload);
+      @mov32(tx_dsr, tx_mem_dsr, .{ .async = true, .priority = .{ .high = true } });
+    } else {
+      const payload = @increment_dsd_offset(@set_dsd_length(vals1_dsd, length), offset, f32);
+      @load_to_dsr(tx_mem_dsr, payload);
+      @mov32(tx_dsr, tx_mem_dsr, .{ .async = true, .priority = .{ .high = true } });
+    }
+  }
+}
+fn receive_vals(length: u16) void {
+  const incoming = @set_dsd_length(rx_fab, length);
+  @load_to_dsr(rx_dsr, incoming, .{ .async = true, .activate = RX_TASK });
+  if (buffer == 0) {
+    @load_to_dsr(rx_mem_dsr, vals0_dsd);
+    @mov32(rx_mem_dsr, rx_dsr, .{ .async = true, .priority = .{ .medium = true } });
+  }
+  else if (buffer == 1) {
+    @load_to_dsr(rx_mem_dsr, vals1_dsd);
+    @mov32(rx_mem_dsr, rx_dsr, .{ .async = true, .priority = .{ .medium = true } });
+  }
+}
+
+task tx_step() void {
+  if (!active or !IS_SOURCE or coach >= COACHES) { error(); return; }
+  const length: u16 = current_length();
+  const offset: i16 = OFFSETS[coach];
+  if (state == 0) {
+    // SCRATCH_BEGIN common_capture
+    capture_row_scratch();
+    // SCRATCH_END common_capture
+    record_step(0, length, @as(u16, offset));
+    header_history[coach] = @as(u32, length);
+    state = 1;
+    @load_to_dsr(tx_dsr, tx_fab, .{ .async = true, .activate = TX_TASK, .ut_id = @get_ut_id(2) });
+    if (buffer == 0) { @load_to_dsr(tx_mem_dsr, len0_dsd); }
+    else { @load_to_dsr(tx_mem_dsr, len1_dsd); }
+    @mov16(tx_dsr, tx_mem_dsr, .{ .async = true, .priority = .{ .high = true } });
+  } else if (state == 1) {
+    record_step(1, length, @as(u16, offset));
+    state = 2;
+    if (length == 0) { @activate(TX_TASK); return; }
+    send_rows(length, offset);
+  } else if (state == 2) {
+    record_step(2, length, @as(u16, offset));
+    capture_rows();
+    state = 4;
+    if (length == 0) { @activate(TX_TASK); return; }
+    send_vals(length, offset);
+  } else if (state == 4) {
+    record_step(3, length, @as(u16, offset));
+    capture_values();
+    finish_coach();
+  } else { error(); }
+}
+task rx_step() void {
+  if (!active or IS_SOURCE or coach >= COACHES) { error(); return; }
+  if (state == 0) {
+    record_step(0, 65535, 0);
+    state = 1;
+    @load_to_dsr(rx_dsr, rx_fab, .{ .async = true, .activate = RX_TASK });
+    if (buffer == 0) { @load_to_dsr(rx_mem_dsr, len0_dsd); }
+    else { @load_to_dsr(rx_mem_dsr, len1_dsd); }
+    @mov16(rx_mem_dsr, rx_dsr, .{ .async = true, .priority = .{ .medium = true } });
+  } else if (state == 1) {
+    const actual: u16 = current_length();
+    // The raw observed header is recorded before the capacity containment branch.
+    record_step(1, actual, 0);
+    header_history[coach] = @as(u32, actual);
+    effective_length = actual;
+    if (actual != LENGTHS[coach]) { error(); }
+    if (actual > @as(u16, CAP)) {
+      status[6] += 1;
+      effective_length = LENGTHS[coach];
+    }
+    state = 2;
+    if (effective_length == 0) { @activate(RX_TASK); return; }
+    receive_rows(effective_length);
+  } else if (state == 2) {
+    record_step(2, current_length(), 0);
+    capture_rows();
+    state = 3;
+    if (effective_length == 0) { @activate(RX_TASK); return; }
+    receive_vals(effective_length);
+  } else if (state == 3) {
+    record_step(3, current_length(), 0);
+    capture_values();
+    finish_coach();
+  } else { error(); }
+}
+fn prepare() void {
+  if (active) { error(); sys.unblock_cmd_stream(); return; }
+  for (@range(i16, 8)) |i| { status[i] = 0; }
+  for (@range(i16, 4)) |i| { header_history[i] = POISON; }
+  for (@range(i16, 96)) |i| { rows_history[i] = POISON; value_history[i] = POISON; }
+  for (@range(i16, 64)) |i| { transition_history[i] = POISON; }
+  // SCRATCH_BEGIN reset
+  for (@range(i16, 96)) |i| { scratch_history[i] = POISON; }
+  for (@range(i16, CAP)) |i| { row_scratch[i] = 65535; }
+  // SCRATCH_END reset
+  coach = 0; state = 0; effective_length = 0;
+  prepared = false;
+  status[1] = run_config[0]; status[2] = run_config[1]; status[3] = if (IS_SOURCE) 1 else 0;
+  if (run_config[0] == 0 or run_config[0] > 65535 or run_config[1] > 1) {
+    error();
+    status[0] = 2;
+  } else {
+    epoch = @as(u16, run_config[0]);
+    mode = @as(u16, run_config[1]);
+    prepared = true;
+    prepare_buffer();
+  }
+  sys.unblock_cmd_stream();
+}
+fn start() void {
+  if (active or !prepared or run_config[0] != @as(u32, epoch) or run_config[1] != @as(u32, mode)) {
+    error(); status[0] = 2; sys.unblock_cmd_stream(); return;
+  }
+  active = true;
+  if (IS_SOURCE) { @activate(TX_TASK); } else { @activate(RX_TASK); }
+}
+var run_config_ptr: [*]u32 = &run_config;
+var status_ptr: [*]u32 = &status;
+var header_history_ptr: [*]u32 = &header_history;
+var rows_history_ptr: [*]u32 = &rows_history;
+var value_history_ptr: [*]u32 = &value_history;
+var transition_history_ptr: [*]u32 = &transition_history;
+// SCRATCH_BEGIN pointer
+var scratch_history_ptr: [*]u32 = &scratch_history;
+// SCRATCH_END pointer
+comptime {
+  @comptime_assert(@is_arch("wse3"));
+  @comptime_assert(px == 0 or px == 1);
+  @bind_local_task(tx_step, TX_TASK);
+  @bind_local_task(rx_step, RX_TASK);
+  @initialize_queue(@get_output_queue(4), .{ .color = COLOR });
+  @initialize_queue(@get_input_queue(7), .{ .color = COLOR });
+  if (IS_SOURCE) {
+    @set_local_color_config(COLOR, .{ .routes = .{ .rx = .{RAMP}, .tx = .{WEST} } });
+  } else {
+    @set_local_color_config(COLOR, .{ .routes = .{ .rx = .{EAST}, .tx = .{RAMP} } });
+  }
+  @export_symbol(run_config_ptr, "run_config");
+  @export_symbol(status_ptr, "status");
+  @export_symbol(header_history_ptr, "header_history");
+  @export_symbol(rows_history_ptr, "rows_history");
+  @export_symbol(value_history_ptr, "value_history");
+  @export_symbol(transition_history_ptr, "transition_history");
+  // SCRATCH_BEGIN export
+  @export_symbol(scratch_history_ptr, "scratch_history");
+  // SCRATCH_END export
+  @export_symbol(prepare);
+  @export_symbol(start);
+}

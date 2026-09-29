@@ -1,0 +1,67 @@
+*** Begin Patch
+*** Update File: wafer-qeq-m4/experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py
+@@
+-def _validate_preactivation(
++def _validate_container_bind_contract(
++    value: object, junit_sha256: object
++) -> None:
++    if type(value) is not dict:
++        raise ValueError("container-bind qualification ledger differs")
++    record = value
++    expected_keys = set(EXPECTED_CONTAINER_BIND_LEDGER_FIXED) | {
++        "repository_root_persistence"
++    }
++    if set(record) != expected_keys:
++        raise ValueError("container-bind qualification ledger differs")
++    for key, expected in EXPECTED_CONTAINER_BIND_LEDGER_FIXED.items():
++        if not _typed_equal(record.get(key), expected):
++            raise ValueError(
++                f"container-bind qualification field differs: {key}"
++            )
++    persistence = record.get("repository_root_persistence")
++    if type(persistence) is not dict or set(persistence) != {
++        "qualified_output",
++        "focused_tests_junit",
++        "both_persisted_and_host_rehashed",
++    }:
++        raise ValueError("repository-root persistence ledger differs")
++    if persistence.get("both_persisted_and_host_rehashed") is not True:
++        raise ValueError("repository-root persistence was not demonstrated")
++    for name, path_role in (
++        ("qualified_output", "qualified-output-probe"),
++        ("focused_tests_junit", "focused-tests-junit"),
++    ):
++        artifact = persistence.get(name)
++        if type(artifact) is not dict or set(artifact) != {
++            "path_role",
++            "inside_bytes",
++            "inside_sha256",
++            "host_bytes",
++            "host_sha256",
++            "persisted",
++            "host_rehashed",
++        }:
++            raise ValueError(f"repository-root artifact ledger differs: {name}")
++        inside_bytes = artifact.get("inside_bytes")
++        host_bytes = artifact.get("host_bytes")
++        inside_sha256 = artifact.get("inside_sha256")
++        host_sha256 = artifact.get("host_sha256")
++        if (
++            artifact.get("path_role") != path_role
++            or type(inside_bytes) is not int
++            or inside_bytes <= 0
++            or type(host_bytes) is not int
++            or host_bytes != inside_bytes
++            or not _digest(inside_sha256)
++            or host_sha256 != inside_sha256
++            or artifact.get("persisted") is not True
++            or artifact.get("host_rehashed") is not True
++        ):
++            raise ValueError(f"repository-root artifact evidence differs: {name}")
++    junit = persistence["focused_tests_junit"]
++    if junit["host_sha256"] != junit_sha256:
++        raise ValueError("persisted JUnit digest differs from test qualification")
++
++
++def _validate_preactivation(
+*** End Patch

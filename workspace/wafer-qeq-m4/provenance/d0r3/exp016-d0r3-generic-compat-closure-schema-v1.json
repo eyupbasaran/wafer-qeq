@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:waferqeq:experiment016:d0r3-generic-compatibility-closure:v1",
+  "title": "WaferQEq Experiment016 D0R3 generic compatibility closure v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "advances_to_d0r3_target_compile",
+    "artifacts",
+    "authority",
+    "compatibility_established",
+    "nonadvancing",
+    "schema",
+    "source_custody",
+    "verification",
+    "version"
+  ],
+  "properties": {
+    "advances_to_d0r3_target_compile": {"const": false},
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempt_claim",
+        "offline_verification",
+        "receipt",
+        "receipt_sidecar",
+        "same_host_verification"
+      ],
+      "properties": {
+        "attempt_claim": {
+          "$ref": "#/$defs/artifactBinding",
+          "properties": {"filename": {"const": "attempt.claim"}}
+        },
+        "offline_verification": {
+          "$ref": "#/$defs/artifactBinding",
+          "properties": {
+            "filename": {
+              "const": "exp016-d0r3-generic-compat-verification-offline.json"
+            }
+          }
+        },
+        "receipt": {
+          "$ref": "#/$defs/artifactBinding",
+          "properties": {
+            "filename": {"const": "exp016-d0r3-generic-compat-receipt.json"}
+          }
+        },
+        "receipt_sidecar": {
+          "$ref": "#/$defs/artifactBinding",
+          "properties": {
+            "filename": {"const": "exp016-d0r3-generic-compat-receipt.sha256"}
+          }
+        },
+        "same_host_verification": {
+          "$ref": "#/$defs/artifactBinding",
+          "properties": {
+            "filename": {
+              "const": "exp016-d0r3-generic-compat-verification-same-host.json"
+            }
+          }
+        }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chemistry_claim",
+        "compile_promotion",
+        "compiler_observation",
+        "cycle_claim",
+        "execution",
+        "independent_scientific_result",
+        "materialization",
+        "performance_claim",
+        "production_claim",
+        "runtime_launch",
+        "simulator_launch",
+        "timing_analysis",
+        "trusted_compile",
+        "wse_launch"
+      ],
+      "properties": {
+        "chemistry_claim": {"const": false},
+        "compile_promotion": {"const": false},
+        "compiler_observation": {"const": false},
+        "cycle_claim": {"const": false},
+        "execution": {"const": false},
+        "independent_scientific_result": {"const": false},
+        "materialization": {"const": false},
+        "performance_claim": {"const": false},
+        "production_claim": {"const": false},
+        "runtime_launch": {"const": false},
+        "simulator_launch": {"const": false},
+        "timing_analysis": {"const": false},
+        "trusted_compile": {"const": false},
+        "wse_launch": {"const": false}
+      }
+    },
+    "compatibility_established": {"const": true},
+    "nonadvancing": {"const": true},
+    "schema": {
+      "const": "waferqeq.experiment016.d0r3-generic-compatibility-closure.v1"
+    },
+    "source_custody": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "origin", "tag", "tag_object", "tree"],
+      "properties": {
+        "commit": {"$ref": "#/$defs/gitObjectId"},
+        "origin": {"const": "https://github.com/eyupbasaran/wafer-qeq.git"},
+        "tag": {
+          "const": "private-d0r3-exp016-compat-source-v1"
+        },
+        "tag_object": {"$ref": "#/$defs/gitObjectId"},
+        "tree": {"$ref": "#/$defs/gitObjectId"}
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offline_nonadvancing",
+        "offline_status",
+        "same_host_checks_performed",
+        "same_host_status"
+      ],
+      "properties": {
+        "offline_nonadvancing": {"const": true},
+        "offline_status": {
+          "const": "verified-generic-toolchain-syntax-compatible"
+        },
+        "same_host_checks_performed": {"const": true},
+        "same_host_status": {
+          "const": "verified-generic-toolchain-syntax-compatible"
+        }
+      }
+    },
+    "version": {"const": 1}
+  },
+  "$defs": {
+    "artifactBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filename", "sha256", "size_bytes"],
+      "properties": {
+        "filename": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "size_bytes": {"type": "integer", "minimum": 1}
+      }
+    },
+    "gitObjectId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

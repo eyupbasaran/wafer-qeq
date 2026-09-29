@@ -1,0 +1,60 @@
+{
+  "status": "FAIL_PRESERVED",
+  "frames": [
+    {
+      "timestep": 997,
+      "status": "PASS_SOURCE_FRAME",
+      "validation_sha256": "12c0d5d82bc50b3885b5fb1a0c32db7f9cb8fec00d2debc09efa2691554bb9f8",
+      "source_nnz": 1259670,
+      "raw_pairs": 628337,
+      "failed_gates": []
+    },
+    {
+      "timestep": 998,
+      "status": "PASS_SOURCE_FRAME",
+      "validation_sha256": "26eb5af911de269b7207f8229c1a5457d020b45127ab34e20cbfbebbef7ad002",
+      "source_nnz": 1259622,
+      "raw_pairs": 628311,
+      "failed_gates": []
+    },
+    {
+      "timestep": 999,
+      "status": "FAIL",
+      "validation_sha256": "e997734958d23f106f05672d8fa75a3d6d8c0cd6a9b000db3df29815e374ce41",
+      "source_nnz": 1259588,
+      "raw_pairs": 628294,
+      "failed_gates": [
+        "candidate_exact_pattern"
+      ]
+    }
+  ],
+  "source_or_candidate_runs": 0,
+  "reference_solves": 0,
+  "confirmed_completed_validator_H_applications": 15,
+  "potential_unconfirmed_H_applications": 0,
+  "scope": "Saved sparse operator/auxiliary-residual qualification only; no global SPD or chemistry claim.",
+  "bindings": {
+    "lineage_sha256": "184f8a666d007bbc02ea347c4b419a6e0369fb7362462a0fe1fc028f4334f736",
+    "plan_sha256": "6a621f8dc22f441244b370de0739d0d9a8d3c38e424bec0477d6425e6c2061ca",
+    "inventory_sha256": "c6bf45b4b48dae199c0ddad095783ec5d4e93c6714b695e4c0a9a3fc21edec13",
+    "root": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260911\\temporal_source_v1\\retrieved",
+    "scripts": {
+      "kernel.py": "7471c5cf4053cffca7601ed0b1070cbb2d98a120cfafb512cf26773aebe521cb",
+      "sparse_validation.py": "58c7f8ba68f3c1174dfc204c5412eb25c9ae016fd1c7433ac89713ab6bec520c",
+      "source_history.py": "ec30f220d31e8fe06e4ff9ad70b333c9a66265aff6893aa2a07021066edbd913",
+      "source_state.py": "e3491053d28afa1432dbc9a7c260102795e9b4772e7111e90e116b788e198de6",
+      "audit_source.py": "4275e7d6bcb2205eabebd0fb3810c399086b9e22721bab6c41433e179dee9324",
+      "qualify_window.py": "3f7f3909dc4ecbfee57d08cf57c4d3d1d3c0cf93ee6a3502401ffdd40f5dbb9c"
+    }
+  },
+  "failure": "ValueError('source frame failed; preserve and stop')",
+  "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260911\\temporal_source_v1\\validation\\qualify_window.py\", line 265, in main\n    need(evaluation['status'] == 'PASS_SOURCE_FRAME', 'source frame failed; preserve and stop')\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260911\\temporal_source_v1\\validation\\qualify_window.py\", line 38, in need\n    raise ValueError(message)\nValueError: source frame failed; preserve and stop\n",
+  "resources": {
+    "active_wall_seconds": 36.14438230000087,
+    "process_cpu_seconds": 34.65625,
+    "allowance_seconds": 540.0,
+    "peak_sampled_rss_bytes": 221507584,
+    "peak_sampled_output_bytes": 22141683,
+    "hard_parent_watchdog_required": true
+  }
+}

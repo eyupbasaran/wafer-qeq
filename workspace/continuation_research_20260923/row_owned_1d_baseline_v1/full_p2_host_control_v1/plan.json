@@ -1,0 +1,160 @@
+{
+  "all_product_grouping": {
+    "column_band": 3000,
+    "local_reverse": false,
+    "owner_merge": false,
+    "width": 1
+  },
+  "arithmetic_assumption": "Every modeled FP32 intermediate finite normal or zero; no fallback; separately rounded products",
+  "automatic_retry": false,
+  "baseline_rerun": false,
+  "cases": [
+    {
+      "accumulation_order": "increasing_column",
+      "arm": "neumaier",
+      "case_id": "fullrow-P2-neumaier-all",
+      "mode": "all_products",
+      "owner_merge": false
+    }
+  ],
+  "checkpoint_charge_passes": 2,
+  "checkpoint_gradient_passes": 2,
+  "cold_start": true,
+  "comparison": "One feasibility control for the upcoming native ABI5 policy, not a speed comparison or device convergence prediction.",
+  "cooperative_seconds": 110,
+  "coordinate_order": "seed0 H[p,:][:,p] sorted CSR; chi/B/w[p]",
+  "core_modules": {
+    "blocked_model.py": {
+      "bytes": 6248,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\code\\blocked_model.py",
+      "sha256": "743b7ceb692ad9705dd3108a663a3f3125a1bf845e6707bade36eb6b9ce25144"
+    },
+    "core.py": {
+      "bytes": 14979,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\code\\core.py",
+      "sha256": "b809648c7b8f53dd1e1be172478243d6e296e0b236bbb5768046212932c37e6f"
+    },
+    "kahan_model.py": {
+      "bytes": 2119,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\code\\kahan_model.py",
+      "sha256": "a6d7c36e15cd46718dd8100aee9f692f97d032c291bc9bfe7e9859fdac90b0bc"
+    }
+  },
+  "dependencies": {
+    "fp32_primitives": {
+      "bytes": 10156,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\parallel_checkpoint_screen_v1\\compensation_local_v1\\model.py",
+      "sha256": "a9b31fa9d2e4d6a6b78ec3c7f3da6e6f5bc9ffb1845e2a10a64616be01322612"
+    },
+    "fullrow_model": {
+      "bytes": 1262,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\fullrow_solver_screen_v1\\model.py",
+      "sha256": "9d7afb5a1767edc926b191d091df96dffde499dc7475bb201db6313e55ef179b"
+    },
+    "outer_watchdog": {
+      "bytes": 3592,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\local_once.py",
+      "sha256": "ba3bacba7da9ca563376d4fa24f4d67fb0782a1f9932c20e55198ba32f2734a4"
+    }
+  },
+  "frame": 997,
+  "geometry": {
+    "chunk": 3,
+    "column_band": 75,
+    "height": 25,
+    "row_band": 120,
+    "width": 40
+  },
+  "independent_saved_output_audit_required": true,
+  "initial_passes": 2,
+  "inner_residual_passes": 2,
+  "inner_search_passes": 2,
+  "inputs": {
+    "h32_csr.npz": {
+      "bytes": 5605107,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\inputs\\h32_csr.npz",
+      "sha256": "762d698c587afed8fa16e09a7946b3fee3e844ec3c4d4936ba6bf52305bb7421"
+    },
+    "permutation.npz": {
+      "bytes": 14538,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\inputs\\permutation.npz",
+      "sha256": "0589af575fe66a19fe30980607c9f0657cf54e952f8699d7b6a38f4e3a11c182"
+    },
+    "solver-inputs.npz": {
+      "bytes": 744,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\inputs\\solver-inputs.npz",
+      "sha256": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+    }
+  },
+  "local_files": {
+    "PROTOCOL.md": {
+      "bytes": 2425,
+      "sha256": "61e112165f8a7e90ffca308fd65faa35e23f84ffbc1631d219b07d230da26b29"
+    },
+    "adapter.py": {
+      "bytes": 1959,
+      "sha256": "3cbf17fcfa253455d358f2f6885fb7a9260ea6bb8255e3035a4a563c67a0af20"
+    },
+    "audit_saved.py": {
+      "bytes": 10465,
+      "sha256": "967c1cca46b1cab9cf912859486cf4e6ae3d8a5b5d0afd1a477072b3085fbf9f"
+    },
+    "derive.py": {
+      "bytes": 1664,
+      "sha256": "b9c837ea37a8a372d5c8f9c70037547fb3066cd2d893f9e813b6a2f28c99f211"
+    },
+    "prepare.py": {
+      "bytes": 4377,
+      "sha256": "b2398b3b0d28351cd886f58e5c33147a53c077ac7abc2e537c6083af83d5bf2a"
+    },
+    "run_case.py": {
+      "bytes": 7552,
+      "sha256": "74dc9887c93f9828baee4da8ad14a85035f7b04042f5d1252635a927645dc036"
+    },
+    "test_control.py": {
+      "bytes": 8053,
+      "sha256": "34720b5dc1a8036204d90b843263e0e8396c941684615d5f1c7684982a1b366e"
+    },
+    "tests-v2/result.json": {
+      "bytes": 461,
+      "sha256": "a6649da313c5f0b5ede0d8db6375ff037db18646c3b8aad66e95f41c7063193c"
+    }
+  },
+  "maxiter": 200,
+  "model_scope": "Host policy control only. Complete CSR rows in increasing permuted-column order, Neumaier for every H product. Host reductions/divisions are not the SDK reduction tree or device arithmetic.",
+  "n": 3000,
+  "native_execution": false,
+  "native_prediction": false,
+  "native_source_correspondence": {
+    "manifest_sha256": "e2c84f93a717e5cc4bc9387668dee0431119504046d317900c2f2aa10947bdca",
+    "native_reduction_order_reproduced": false,
+    "policies_only": true
+  },
+  "neutrality": 5.960464477539063e-08,
+  "nnz": 1259670,
+  "offline_charge_max": 1e-06,
+  "offline_eta": 1e-06,
+  "online_eta": 5e-07,
+  "outer_seconds": 120,
+  "output_root": "cases",
+  "parent_plan_sha256": "4f60442319817ee1d649f3602768c994964c89fcec7ff9bb55017381a459f627",
+  "parent_runner_sha256": "41058281d04574883a5de0cb5d53c9c78c3f09462dd5c1ba9bf766e869858281",
+  "period": 16,
+  "recurrence_policy": "Original P2 inner search/residual; both Hp and Hq use full-row separately-rounded Neumaier arithmetic.",
+  "reference_read_by_candidate": false,
+  "schema": "frame997-fullrow-P2-allproducts-control-v1",
+  "scientific_attempts_per_case": 1,
+  "scientific_attempts_total": 1,
+  "source_proof": {
+    "kernel": {
+      "bytes": 30312,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_source_v1\\candidate-v1\\source\\kernel.csl",
+      "sha256": "27a2293de455b5f502927634ae516ecf531663f13f7d119caa3d2c1b717d4734"
+    },
+    "manifest": {
+      "bytes": 291456,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_source_v1\\candidate-v1\\manifest.json",
+      "sha256": "e2c84f93a717e5cc4bc9387668dee0431119504046d317900c2f2aa10947bdca"
+    }
+  }
+}

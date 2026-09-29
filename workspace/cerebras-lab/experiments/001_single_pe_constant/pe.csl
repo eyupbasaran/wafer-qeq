@@ -1,0 +1,16 @@
+param memcpy_params;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+var result: [1]u32;
+const result_ptr: [*]u32 = &result;
+
+fn set_value() void {
+  result[0] = 42;
+  sys_mod.unblock_cmd_stream();
+}
+
+comptime {
+  @export_symbol(result_ptr, "result");
+  @export_symbol(set_value);
+}

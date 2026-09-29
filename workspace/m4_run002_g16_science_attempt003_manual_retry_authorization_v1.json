@@ -1,0 +1,98 @@
+{
+  "schema": "waferqeq.m4-run002-manual-transport-retry-authorization.v1",
+  "version": 1,
+  "status": "owner-manual-retry-authorized",
+  "attempt": 3,
+  "authorized_utc": "2026-09-03T08:31:59Z",
+  "authorized_utc_semantics": "receipt-recorded immediately after the owner instruction; not an asserted signed message-send timestamp",
+  "source": {
+    "kind": "explicit-repository-owner-instruction-after-attempt-002-review",
+    "user_message": "I authorize exactly one manual attempt-003, with one SSH connection and no automatic or within-attempt retry, to package the exact frozen dataset and exact frozen Gate-E archive into a fresh remote namespace and invoke the unchanged G16 Run002 wrapper once on the already authorized host, after reviewing attempt-002’s pre-claim packaging failure."
+  },
+  "authorized_scope": "exactly one fresh dataset-and-gate-e-complete transport attempt using one SSH connection and exactly one invocation of the unchanged G16 Run002 wrapper on the already authorized host",
+  "reason": "attempt-002 installed the frozen gitignored dataset successfully but omitted the frozen gitignored Gate-E governance archive and failed in the initial activation gate before claim, compile, materialization, simulator execution, or outcome access",
+  "authorization_chain": {
+    "attempt001_failure_closure": {
+      "path": "m4_run002_g16_science_attempt001_missing_dataset_failure_closure_v1.json",
+      "bytes": 4128,
+      "sha256": "ccd2c9219af35916908d5fdc2020709cc4b2910b73bc565017accdf0b08bc284"
+    },
+    "attempt002_authorization": {
+      "path": "m4_run002_g16_science_attempt002_manual_retry_authorization_v1.json",
+      "bytes": 1418,
+      "sha256": "c702f7e94180fc6cb2d1338a47873cf6a3b71c6a77ef03cf2268c513668b3c41"
+    },
+    "attempt002_failure_closure": {
+      "path": "m4_run002_g16_science_attempt002_missing_gate_e_archive_failure_closure_v1.json",
+      "bytes": 5287,
+      "sha256": "eeab9c2a773b02e76815b6487a88ba0a4113a66a0aaf140dab667f95abf9ca32"
+    }
+  },
+  "source_custody": {
+    "activation_commit": "0cd4f62da6f207b18277af65913c65fb2d396487",
+    "activation_tree": "ecd2e9deba04e11ef018538f6400523c2d374c5a",
+    "wrapper_bytes": 121648,
+    "wrapper_sha256": "768f7e2656fca80abcbe29c60c6f921b0a51f9ee598466ce07691b7566673283",
+    "activation_gate_bytes": 128557,
+    "activation_gate_sha256": "553d4df909422c6b9099f0ab3121e8e39a09ee3095a2171ac69966a900dcc3e8",
+    "bundle_bytes": 3715914,
+    "bundle_sha256": "4732de605fbab2833b1f503f05803117d472f627b481900d4853106f93ad9c57",
+    "q7_bytes": 31640,
+    "q7_sha256": "ded182fff426f03cbd32cb2a0dffcb0b4c75c452f8955450be062e3834dd124c",
+    "active_receipt_bytes": 10035,
+    "active_receipt_sha256": "1b8add0aa570e02aa39a919b60687acc0d8eac86da700e83cc760ed3ffda3106"
+  },
+  "transport_payloads": {
+    "dataset_files": [
+      {
+        "path": "data/generated/lammps-reaxff-cho105-exact-v1/arrays.npz",
+        "bytes": 1485578,
+        "sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83"
+      },
+      {
+        "path": "data/generated/lammps-reaxff-cho105-exact-v1/manifest.json",
+        "bytes": 7098,
+        "sha256": "2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b"
+      },
+      {
+        "path": "data/generated/lammps-reaxff-cho105-exact-v1/source-evidence.npz",
+        "bytes": 1746382,
+        "sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74"
+      }
+    ],
+    "gate_e_archive": {
+      "path": "evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz",
+      "bytes": 30082067,
+      "sha256": "d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f"
+    },
+    "checkout_external_files_exactly": 4
+  },
+  "endpoint": {
+    "user": "ubuntu",
+    "public_ipv4": "13.60.31.131",
+    "private_ipv4": "172.31.47.234",
+    "hostname": "ip-172-31-47-234",
+    "machine_id_bytes": 33,
+    "machine_id_sha256": "b6d0813151d41a470e041e230e23b116bed3b452b88798b0fe7774c8b9acb968"
+  },
+  "authorized_remote_namespace_tag": "run002-a2-0cd4f62da6f2-science-v3",
+  "connection_attempts_exactly": 1,
+  "wrapper_invocations_maximum": 1,
+  "invoke_once_if_remote_prelaunch_checks_pass": true,
+  "automatic_retry_authorized": false,
+  "retry_within_attempt_authorized": false,
+  "subsequent_manual_retry_authorized": false,
+  "manual_retry_authorized": true,
+  "scope_expansion_authorized": false,
+  "physical_wse3_execution_authorized": false,
+  "fresh_remote_namespace_required": true,
+  "preserve_attempt001_unchanged": true,
+  "preserve_attempt002_unchanged": true,
+  "attempt002_transport_authority_consumed_before_attempt": true,
+  "attempt003_transport_authority_newly_authorized": true,
+  "one_shot_science_campaign_unconsumed_before_attempt": true,
+  "science_campaigns_maximum": 1,
+  "newly_authorized_science_campaigns": 0,
+  "automatic_cleanup_authorized": false,
+  "new_owner_instruction_required_after_any_failure": true
+}

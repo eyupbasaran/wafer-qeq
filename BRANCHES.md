@@ -1,0 +1,51 @@
+# Branch organization
+
+The default branch is `main`: a navigable, evidence-backed research catalog.
+Historical implementations are not silently merged into one executable codebase.
+All old branches remain available; none are renamed destructively or force-pushed.
+
+| Maintained branch | Purpose |
+|---|---|
+| `main` | Current overview, experiment index, full inventory and evidence access |
+| `research/2026-09-qeq-catalog` | Versioned September catalog integration branch |
+| `research/abi27-dense-cold-qeq` | Accepted complete 3000-row cold solve; dedicated focus index |
+| `research/abi30-selective-accumulation` | Replicated CHO105 selective accumulation; case-specific scope |
+| `research/sdk-accurate-controls` | Strong accurate SDK controls and failed full-solve integrations |
+| `research/m4-sparse-multicast` | Original M4 implementation history, including the 14 previously unpushed commits |
+
+The three September focus branches share the catalog baseline but have their
+own `RESEARCH_FOCUS.md` entry point. They are read-only research snapshots, not
+claims that independent implementations have been combined or revalidated.
+M4 deliberately retains its original source history rather than inheriting the
+September evidence tree.
+
+## Dated preservation tags
+
+Every existing local branch tip is retained under a dated `archive/2026-09-29/`
+tag and in the all-refs Git bundle. Old `agent/...` branches are legacy references,
+not the preferred entry point for new reading. Their names are retained to avoid
+breaking historical URLs, worktrees and exact-source qualification records.
+
+| Legacy branch | Preserved tag | Commit |
+|---|---|---|
+| `agent/exp016-g1-source-freeze` | `archive/2026-09-29/exp016-g1-source-freeze` | `4b21fef7a68d` |
+| `agent/m4-sparse-multicast-v2` | `archive/2026-09-29/m4-sparse-multicast-v2` | `ee74a8e959cc` |
+| `agent/private-d0-exp016-source-v1` | `archive/2026-09-29/d0-exp016-source-v1` | `7d7831baf7ca` |
+| `agent/private-d0-exp016-source-v2` | `archive/2026-09-29/d0-exp016-source-v2` | `21509899c06e` |
+| `agent/private-d0-exp016-source-v3` | `archive/2026-09-29/d0-exp016-source-v3` | `1e5e9efa97ee` |
+| `agent/private-d0r1-exp016-source-v1` | `archive/2026-09-29/d0r1-exp016-source-v1` | `1508dfc85b8f` |
+| `agent/private-d0r2-exp016-source-v1` | `archive/2026-09-29/d0r2-exp016-source-v1` | `a3c67330fa50` |
+| `agent/private-d0r2-exp016-source-v2` | `archive/2026-09-29/d0r2-exp016-source-v2` | `8dcfdf01453e` |
+| `agent/private-d0r3-exp016-evidence-v1` | `archive/2026-09-29/d0r3-exp016-evidence-v1` | `632cdd60a89e` |
+| `agent/private-d0r3-exp016-source-v1` | `archive/2026-09-29/d0r3-exp016-source-v1` | `8e870e16eb46` |
+| `agent/private-d0r4-exp016-failure-closure-repair-v1` | `archive/2026-09-29/d0r4-exp016-failure-closure-repair-v1` | `3fe3cf7385a0` |
+| `agent/private-d0r4-exp016-failure-recovery-evidence-v1` | `archive/2026-09-29/d0r4-exp016-failure-recovery-evidence-v1` | `5225f6a0ca9e` |
+| `agent/private-d0r4-exp016-target-source-v1` | `archive/2026-09-29/d0r4-exp016-target-source-v1` | `97c23abc4163` |
+| `agent/private-d0r4-exp016-target-source-v2` | `archive/2026-09-29/d0r4-exp016-target-source-v2` | `6505b9e32a3d` |
+| `agent/private-d0r5-exp016-target-source-v1` | `archive/2026-09-29/d0r5-exp016-target-source-v1` | `5225f6a0ca9e` |
+| `agent/private-g0-source-baseline` | `archive/2026-09-29/g0-source-baseline` | `a29d94637e2e` |
+| `agent/private-g1-exp016-source-v2` | `archive/2026-09-29/g1-exp016-source-v2` | `cc2b47268467` |
+| `agent/private-g1-exp016-source-v3` | `archive/2026-09-29/g1-exp016-source-v3` | `75f7c64d9c6b` |
+| `agent/private-g1-exp016-source-v4` | `archive/2026-09-29/g1-exp016-source-v4` | `6690c1571445` |
+| `agent/private-g1-simulator-qualification` | `archive/2026-09-29/g1-simulator-qualification` | `9957a4c1e9a9` |
+| `main` | `archive/2026-09-29/main` | `bad15bb11de1` |

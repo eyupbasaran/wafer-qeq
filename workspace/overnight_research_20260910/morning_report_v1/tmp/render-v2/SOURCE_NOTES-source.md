@@ -1,0 +1,112 @@
+# Evidence and figure notes
+
+Fresh research update, separate from every earlier professor report and slide
+version. Paths below are relative to the workspace unless otherwise stated.
+No new reference solve, source experiment, network request or external sharing
+is performed by report assembly. No source or captured output is modified.
+
+## Scope and model
+
+The general quadratic and neutral constraint describe the exported QEq model.
+The actual source units, cutoff, atom count and initial-frame limitations are
+in water3000_source_qualification_20260909/v1/validation-v1/validation.json,
+read directly. It records cutoff0..10Angstrom, chargeelementarycharge,
+energyelectronvolt, timestep0,3000atoms and628433offdiagonalhalfedges. The
+source's qualification itself did not certify SPD or chemicalaccuracy. Later
+independent KKT reference work is distinct and used by saved solver controls.
+
+Canonical H64 NPZ SHA256:
+7b1213b781b8ae0104948ae60b1c346088d5784c0260fbe31eff9a113c945236.
+The192row principal test uses the corresponding representedH32 values;
+it is neither a complete fullsource charge solve nor an independent workload.
+
+## Figure1: matrix and vector ownership
+
+Source: overnight_research_20260910/native192_rowowned_timing_v1/PLAN.md,
+SOURCE_REVIEW.md, simulator_driver.py and actual-v1 independent audit.
+All were read by root; the device source was also independently reviewed.
+At PE(x,y), rowowned index24y+3x+lane; nativeinput24x+3y+lane.
+Matrix2Dblockrows24y..24y+23,columns24x..24x+23. For(x,y)=(2,5),
+matrixrows120..143,columns48..71, outputrows126..128. The custom samePE
+owns complete rows126..128. Blockgridcells24x24; rowstrip3rows tall.
+Shading encodes storage regions, not nonzero density. This is exact index
+arithmetic, not new source scientific execution. Inputtranspose source(x,y)
+to(y,x) gives56offdiagonaltriplets168values,8localtriplets. ActualallPE
+row/nativeinput bits and packets were audited rather than inferred fromfigure.
+
+## Figure2 and component table
+
+Custom audit:
+overnight_research_20260910/scalar_custom_timing_v2/review/actual-v1/evidence/result.json
+SHA256 cf9a31776a2aa18878b0a036ec4f0db3ab94823d30c8cbfaf6e582b9d700814f.
+Rowowned native audit:
+overnight_research_20260910/native192_rowowned_timing_v1/review/actual-v1/evidence/result.json
+SHA256 c26d00b7c79b98c781b65ad297d382484ae6eabef6e9872cb176cefdc4fc1bd2.
+
+Four numerical custom observations in order(s,t,s,t):
+164859,161770,161770,161770. Native34564,34564,34564,34564.
+Customwrapperonly7621,7621; nativerowwrapperonly4278,4278. Values are whole
+reference-PE release-to-completion-gather intervals; no no-op subtraction.
+Comparison ratios:161770/34564=4.680303205...,164859/34564=4.769673648....
+The range is the observed fixed-call range, not uncertainty or hardwarevariance.
+Different legitimate arithmetic orders/protocol/validationwork stayincluded.
+
+Compute staticendmax25696Bcustom,26320Browownednative. Native81finalELFs
+include64compute+14support+3runtimegenerated; allimagesmax35952B is not the
+compute-only value. Staticends donotmeasurestack. Hostcompile/runtime durations
+are not used as device performance in the report. No hardwarefrequencyconversion.
+
+The nativeinputpreloaded control27490cycles is contextual only and omitted
+from the mainchart because its ownership boundary differs. Its independent
+auditSHA4a0ba607107dea6d1f49175e7e90ce059ee075b1548bf6cc5604c934e2bda2d5.
+The7074difference acrosscompiledarms is not isolatedtransposecost.
+
+## Profiling distinction
+
+Newcustomphaseprofile:
+overnight_research_20260910/scalar_phase_profile_v1/review/actual-v2/README.md
+and evidence/result.json, hash9cf4434cf0329f354a9200b8666abbf8ba4e74b23d1435001f4ef61176a08a2a.
+Repeatedlargestearlyrootwindows28679and33000 include multipleactivities;
+no criticalpathshareor networkpercentage iscomputed. Instrumentationperturbs
+fullinterval about0.70..0.71%, and rawnonclockoutputs staybitidentical.
+
+Historicalreport report_20260909_latex_v7/report.tex SHA256
+330a5fd012899ca8407ccf8bbf4af60c26bc32d87ab68587b1e464aeb893e397.
+Root read it fully. Qualified CHO105 macro/localcallsite profiling is preserved;
+it is a separate implementedsolver withothermatrix/ownership/clockdefinitions.
+No old percentages are transferred to the newnative/waterbackend.
+
+## Numerical and structural controls
+
+Saved fullsource controls audit:
+overnight_research_20260910/saved_control_accuracy_screen_v1/review/actual-audit-v1/result.json
+SHA2568b76b91b9e2fc141b2bbb77c8a5d0e49d04fe25bc3ca1ef4ffd210d611aba0ef.
+Full219updates/223checkpoints independently reconstructed. Sourcepaths,
+sameH64KKTreferenceand4x1000ownerstructuralledgers were reauthenticated.
+CaseorderJacobi,identityr3,Mortonr3,strengthr3; primary44/40/48/38,
+sensitivity58/50/65/46. Every update also pays oneHchargecertificate.
+No new source iteration is run by drafting the report.
+
+Dual common-quality control is still prospective at this file's creation.
+Add exact source/batch/audit identities and table values only after its actual
+independent audit. No extrapolated/predicted outcome may be rendered as data.
+
+METIS partial audit1eb5b6697b1668e90cd4124af70f3f0385950e2cff3142961532387bf15243f2
+in standard_partition_screen_v2/review/actual-partial-audit-v1. All six
+adverse/incomplete case states remain visible. Exactthree bound separately
+reviewed at review/EXACT_THREE_GRANULARITY.md. It bounds internalnnz only;
+no claimofnoveltheorem,routecost or optimalpartitioning.
+
+## Review and next action
+
+Root read DECISION_REVIEW.md and the complete V1-to-V3 correctiondiff from
+overnight_research_20260910/morning_decision_review_v1. V3 SHA256
+a216870c9781f69b6c4cb13e682ea4846d3f2650d9610dd20e7ca90a7a90a49f.
+This informed withdrawing unsupported selective-overlap motivation and
+separating measured baseline improvement from publication novelty. The strongest
+next question is currently a falsifiable solver-feasibility study, not a promise
+of a strong paper. Heldoutchemistrysystems/actualresidentFP32costremainneeded.
+
+QA pending: actualdualresult, sourcevaluecheck, fullrender, perpagevisualcheck,
+Englishstylepass. Draft is not ready to send until these are completed or the
+missingdualresult is explicitly labelled as an open question without numbers.

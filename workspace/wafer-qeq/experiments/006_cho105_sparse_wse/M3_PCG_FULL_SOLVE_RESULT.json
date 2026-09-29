@@ -1,0 +1,283 @@
+{
+  "experiment": "006_cho105_sparse_wse_m3_exact_exchange_full_solve",
+  "target": "wse3-fabric-simulator",
+  "status": "passed",
+  "date_utc": "2026-07-20",
+  "dataset": {
+    "id": "lammps-reaxff-cho105-exact-v1",
+    "source_timestep": 0,
+    "n_atoms": 105,
+    "input_sha256": {
+      "source_frame": "7a509f950878c3b703b19c4f951d8c6ba78ba8f881d6c32f2aa577041572f2a2",
+      "columns": "042309ba231b3ea6bbfe5717d2ad56864fd497f3bcc5d65d4df0c129bcf3ced6",
+      "values": "60a6aaa557e7c1ac414fd36cdb685013f3178cf01ce70207cc32d97fdb0e1f36",
+      "row_length": "857ad7ecda253b86bbd935bce95ac2a2f8fb8e02f14ab1fc4df1f939f0b73a51",
+      "diag": "1df950b42fccab13482adbeba3904aeb991c7b4a12b6efd987d2ed389d508a09",
+      "rhs": "7ff3fbb8dffa5df67f9bae8e0beba1e9f47fd567890f11ae58777ef5ccb6f9a8",
+      "initial_x": "5e7cd42fa86234be61338cad64e891c172824ddca62501f29d11df04b6ef03aa"
+    }
+  },
+  "configuration": {
+    "rectangle": [15, 7],
+    "compile_parameters": {
+      "width": 15,
+      "height": 7,
+      "N": 105,
+      "MAX_DEGREE": 66,
+      "REDUCE_COLOR_ID": 8,
+      "REPLACE_INTERVAL": 8,
+      "MAX_GATHER_RECORDS": 128
+    },
+    "solve_parameters": {
+      "max_iterations": 128,
+      "replace_interval": 8,
+      "rtol_requested": 1e-5,
+      "rtol_f32": 9.999999747378752e-6,
+      "rtol_f32_bits": "0x3727c5ac",
+      "atol_requested": 1e-7,
+      "atol_f32": 1.0000000116860974e-7,
+      "atol_f32_bits": "0x33d6bf95",
+      "total_charge": 0.0,
+      "total_charge_f32_bits": "0x00000000"
+    },
+    "matched_design": "one compiled image with solve_control and solve_exact entrypoints; mode selected before the whole-solve timestamp",
+    "control_gather_p": "210-lane zero-filled f32 ADD allreduce from frozen M1",
+    "exact_gather_p": "20-stage 2-D row/column mov32 allgather-store carrying two owner words",
+    "changed_scope": "all 43 gather_p operations only; all nine gather_x operations, scalar reductions, ELL traversal, active-mask logic, reliable replacement, arithmetic order after gather, final residual, Q reconstruction, outputs, and timer code are shared"
+  },
+  "execution_path": {
+    "synchronized_updates": 43,
+    "rhs_stopping_updates": [41, 43],
+    "replacement_counts": [6, 7],
+    "gather_p_calls": 43,
+    "unchanged_gather_x_calls": 9,
+    "replicated_stats": [43, 41, 43, 0, 0, 0, 6, 7],
+    "active_masks": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2],
+    "path_audit_per_pe": {
+      "control": [0, 43, 43, 0, 0],
+      "exact": [1, 43, 0, 43, 0],
+      "control_manifest_sha256": "da232752ee9035893f4c67b0803320dac0cbd6e77709663a4e588a2a9a3fd6af",
+      "exact_manifest_sha256": "298cc0cb31e3d750354ce5343172a7d42de6066a9f153421506eaf47205db458"
+    }
+  },
+  "measurement": {
+    "metric": "reference-corrected cross-PE timestamp envelope in Fabric Simulator cycles",
+    "control": {
+      "full_solve_cycles": [1196301, 1196301],
+      "per_event_gather_cycles": [5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934, 5934],
+      "gather_cycles_summary": {
+        "count": 43,
+        "sum": 255162,
+        "minimum": 5934,
+        "median": 5934,
+        "maximum": 5934
+      }
+    },
+    "exact": {
+      "full_solve_cycles": [1237495, 1237495],
+      "per_event_gather_cycles": [6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881, 6881],
+      "gather_cycles_summary": {
+        "count": 43,
+        "sum": 295883,
+        "minimum": 6881,
+        "median": 6881,
+        "maximum": 6881
+      }
+    },
+    "exact_minus_control": {
+      "full_solve_cycles": 41194,
+      "full_solve_ratio": 1.0344344776105678,
+      "full_solve_more_percent": 3.44344776105679,
+      "per_gather_cycles": 947,
+      "sum_gather_cycles": 40721,
+      "sum_gather_ratio": 1.15958881024604,
+      "sum_gather_more_percent": 15.958881024604,
+      "whole_minus_nested_delta_arithmetic_residual_cycles": 473,
+      "arithmetic_residual_is_not_a_causal_attribution": true
+    },
+    "gate_b_predeclared_prediction": {
+      "nested_gather_delta_cycles": 41882,
+      "whole_update_equivalent_delta_cycles": 42355,
+      "observed_nested_delta_cycles": 40721,
+      "observed_whole_delta_cycles": 41194,
+      "observed_minus_predicted_nested_cycles": -1161,
+      "observed_minus_predicted_whole_cycles": -1161,
+      "whole_prediction_absolute_error_percent": 2.74111675126904,
+      "role": "pre-run planning estimate only; neither value nor sign was an acceptance criterion"
+    },
+    "historical_frozen_m1_anchor": {
+      "full_solve_cycles": 1185126,
+      "record_sha256": "00c3663a0005f1d48f65e982637b33cc0e405c52d76c296fddc1a484dc96fe22",
+      "gate_c_control_minus_historical_cycles": 11175,
+      "gate_c_control_more_percent": 0.942937712952041,
+      "role": "external semantic and planning anchor only; the instrumented same-image 1196301-cycle control is the matched timing denominator",
+      "instrumentation_caveat": "Gate C adds per-event traces, nested timestamps, path auditing, and A/B selection; its whole-solve envelope is therefore not an absolute like-for-like timing comparison with historical M1"
+    },
+    "raw_simulator_process_cycle_count_diagnostic": {
+      "pair_a_control": 2051692,
+      "pair_a_exact": 2092887,
+      "pair_b_control": 2051685,
+      "pair_b_exact": 2092878
+    },
+    "raw_cycle_caveat": "sim_stats cycle_count includes simulator setup, host interaction, transfers, and idle shutdown and is not the matched kernel metric; raw absolute timestamp words were retained but not compared across invocations",
+    "timing_scope": "H2D, D2H, reference-timestamp launch, compilation, simulator startup/shutdown, and host validation are outside the corrected whole-solve and nested-gather envelopes",
+    "physical_wse3_speedup_inferred": false
+  },
+  "traffic": {
+    "counting_unit": "source-counted payload f32 word-hop",
+    "vendored_allreduce_links_per_lane": 1154,
+    "control": {
+      "vector_collectives": 52,
+      "packed_vector_lanes_per_collective": 210,
+      "scalar_lanes": 643,
+      "allreduce_lanes": 11563,
+      "formula": "(52*210 + 643) * 1154",
+      "payload_word_hops": 13343702,
+      "gather_p_formula": "43*210*1154",
+      "gather_p_payload_word_hops": 10420620
+    },
+    "exact": {
+      "changed_gather_p_formula": "43 * (2*105*(105-1))",
+      "gather_p_payload_word_hops": 939120,
+      "unchanged_allreduce_formula": "(9*210 + 643) * 1154",
+      "unchanged_allreduce_lanes": 2533,
+      "unchanged_allreduce_payload_word_hops": 2923082,
+      "total_formula": "43*(2*105*(105-1)) + (9*210 + 643)*1154",
+      "payload_word_hops": 3862202
+    },
+    "saved_payload_word_hops": 9481500,
+    "reduction_percent_control_denominator": 71.05599330680496,
+    "control_over_exact_ratio": 3.45494668585434,
+    "gather_p_reduction_percent_control_denominator": 90.98786828422877,
+    "model_boundary": "payload-link traversals only; excludes headers, routing/control wavelets, completion, queueing, backpressure, task activations, arithmetic, and teardown and is not a latency, bandwidth, byte, energy, or power measurement"
+  },
+  "validation": {
+    "pair_count": 2,
+    "separate_cs_python_arm_invocations": 4,
+    "counterbalanced_invocation_order": ["pair-a-control", "pair-a-exact", "pair-b-exact", "pair-b-control"],
+    "same_compiled_tree": true,
+    "simconfig_identical_across_invocations": true,
+    "control_exact_bitwise_equal_in_both_pairs": true,
+    "within_arm_array_manifests_identical_across_pairs": true,
+    "corrected_full_solve_and_per_event_cycles_identical_across_pairs": true,
+    "raw_timestamps_compared_for_cross_invocation_equality": false,
+    "first_mismatch": null,
+    "compared_arrays": ["x", "r", "z", "p", "Ap", "fresh_r", "q", "diagnostics", "metrics", "stats", "status", "p_trace", "ap_trace", "active_trace"],
+    "signed_zero_gate": {
+      "active_p_negative_zero_count_control": 0,
+      "active_p_negative_zero_count_exact": 0,
+      "strict_uint32_bitwise_policy": true,
+      "zero_sign_fallback_used": false,
+      "inactive_owner_values_raw_positive_zero": true,
+      "nonfinite_values_allowed": false
+    },
+    "trace_gates": {
+      "gather_count": 43,
+      "maximum_ap_error_vs_independent_ordered_f32_spmv": 0.0,
+      "active_masks_match_frozen_path": true,
+      "unused_records_bitwise_zero": true,
+      "per_pe_timestamp_containment": true,
+      "per_pe_ordered_nonoverlap": true,
+      "p_trace_sha256": "c0132e80312514f51952a71d0e86cdabdfb4e851953f4058186f8a562bb7cfb1",
+      "ap_trace_sha256": "0722b3e4fb947bdeb8874bc0236848993c2ae7b5877c3174a2642bf7d5309cb6",
+      "active_trace_sha256": "d22edb7ee7dcc6a4b8c05440e525a8c096af387336fed5cc20471861045d5078"
+    },
+    "chemistry": {
+      "identical_in_both_pairs": true,
+      "frozen_m1_metrics_stats_phase_bitwise": true,
+      "diagnostics_sha256": "44d71afe89a7906340c707155f728eb1dad92512511174850a07b0b688474a4f",
+      "independent_fresh_residual2": [3.827890395768918e-7, 9.209529139297956e-9],
+      "independent_threshold2": [4.00518644028125e-7, 1.0520504467592673e-8],
+      "independent_neutrality_error": 1.4193356037139893e-6,
+      "max_x_abs_error_vs_ordered_host": 4.4330954551696777e-7,
+      "max_q_abs_error_vs_ordered_host": 7.003545761108398e-7,
+      "gates": {
+        "charge_max_error_vs_rounded_kkt": 7.674037730431849e-5,
+        "charge_max_error_vs_source": 7.68850794398146e-5,
+        "charge_rmse_vs_rounded_kkt": 2.1040681647341265e-5,
+        "stationarity_inf": 2.0954688978847003e-4,
+        "scaled_kkt_backward_error": 3.8728693994185786e-6,
+        "energy_error_vs_rounded_kkt": 9.054556229681765e-6,
+        "dipole_error_vs_rounded_kkt": 4.275792864065476e-4,
+        "neutrality_error": 1.4193356037139893e-6
+      }
+    },
+    "scientific_array_manifest_identical_across_all_four_invocations": {
+      "x": {"dtype": "float32", "shape": [105, 2], "sha256": "9796f3df81d2b0a513aa70a8e8e157d099ff15b2a50466baffd4fbabf42936c1"},
+      "r": {"dtype": "float32", "shape": [105, 2], "sha256": "cdf70afeb38894cb985e390321ce83b1549eca80cea1bbd1a8b277d6396a0203"},
+      "z": {"dtype": "float32", "shape": [105, 2], "sha256": "765efd69752854c8ae69bb8c6c1c49750378c3017beafe9dae493abd74451a6c"},
+      "p": {"dtype": "float32", "shape": [105, 2], "sha256": "c95bd999c1ff82738f211d3e9402b2476234c345e193a28cf138778497f28440"},
+      "Ap": {"dtype": "float32", "shape": [105, 2], "sha256": "a3d325edc36a9b78eb777ddb866c039c34eab882bdf098644e9ed9f70bea216b"},
+      "fresh_r": {"dtype": "float32", "shape": [105, 2], "sha256": "cdf70afeb38894cb985e390321ce83b1549eca80cea1bbd1a8b277d6396a0203"},
+      "q": {"dtype": "float32", "shape": [105], "sha256": "3477a5723867d3ec7418c381d2ea9cf4456d7120528bf89f7b8d32e5cafbc75f"},
+      "diagnostics": {"dtype": "float32", "shape": [105, 12], "sha256": "a2dd53e154802313799173230a38d4ea3cccabc8dc02c5e64799516cff99eb9d"},
+      "metrics": {"dtype": "float32", "shape": [105, 16], "sha256": "401e47f5e21ae739560d7d61401beb0d86de5fc1d3ff80d88f8543d1bc1d499e"},
+      "stats": {"dtype": "uint32", "shape": [105, 8], "sha256": "940f0b3801bb1dc47bb27ac63210106ba5155e69f86a80aa817a0b1c91b7b69a"},
+      "status": {"dtype": "uint32", "shape": [105, 4], "sha256": "debbe24ac82b4568848cb75ce1c64f31b2e53e192f288e88a3d2b8b51fcf62ec"},
+      "p_trace": {"dtype": "float32", "shape": [105, 128, 2], "sha256": "c0132e80312514f51952a71d0e86cdabdfb4e851953f4058186f8a562bb7cfb1"},
+      "ap_trace": {"dtype": "float32", "shape": [105, 128, 2], "sha256": "0722b3e4fb947bdeb8874bc0236848993c2ae7b5877c3174a2642bf7d5309cb6"},
+      "active_trace": {"dtype": "uint32", "shape": [105, 128], "sha256": "d22edb7ee7dcc6a4b8c05440e525a8c096af387336fed5cc20471861045d5078"}
+    }
+  },
+  "provenance": {
+    "sdk_artifact_path_label": "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif",
+    "sdk_artifact_sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a",
+    "source_sha256": {
+      "layout_m3_pcg_full_solve.csl": "a0c01b2e7f121e9d50006b68a97a493bb69bb28b38185b060144b3a471ad41a9",
+      "pe_m3_pcg_full_solve.csl": "d96bc008ad785034f5c9f78572afd0778fb7b016173e844b1ab7e476b0ab5411",
+      "run_m3_pcg_full_solve.py": "9c35c6e24a2e1598c6e328b51cdf08d90f45a5c48e23edd97def509c84144097",
+      "commands_m3_pcg_full_solve.sh": "fe3e04ca00fa193a3963a5a564f5a444329135f5face5ec8039fd89631e33a10",
+      "M3_PCG_FULL_SOLVE_ABI.md": "8b40842be731a14d915e800a4abd93cace63d2eb5ab150bcb980a951675d1fe6",
+      "run_m3_pcg_one_update.py": "a897d7c4cad65a75ee55c0acc8259ddbcb8a917e7c71819b3fb3f59f0bad85c9",
+      "preprocess.py": "88c9d4178134f383194f70e7e80e939ba6d100bed5ae808507924f45eb6431f0",
+      "m1_reference.py": "2f0f1cd4dc8e0fc4bb182112d39daae793ec4dcdb1c2474fde12d95d9a75c7dd",
+      "run_m1.py": "f2fab36e8c6a63e5c6d0ddf02c2bee356f7c3eafcd78f77dd270472c423f4956",
+      "M1_FULL_RESULT.json": "00c3663a0005f1d48f65e982637b33cc0e405c52d76c296fddc1a484dc96fe22",
+      "vendor/allreduce/layout.csl": "c8cfc8e1ac6dbdffd35fb59d8b615f007ba7988a8e8958bb9dbe44957a0af6d3",
+      "vendor/allreduce/pe.csl": "6263e528ce2ad37e39b116d6ea348f9852cf45d19401b59602a631431c61c8fb",
+      "waferqeq_python_tree": "5aca755dc1408bf35e02f59bfe5f9faa8aaa66977411a9e971b269453e86ece2"
+    },
+    "compiled_tree_sha256": "b55851c88eb8ceafdf5f61133c1fea671d0f449ba424b5cadd74e0f6739e2d7b",
+    "compiled_tree_hash_method": "sha256 of sorted '<file_sha256>  ./<relative_path>\\n' records",
+    "compile_out_json_sha256": "21cf3f7ff8e83c2e8919d45d30f649ce8599604b40672da49fdb1ca020016795",
+    "simconfig_sha256_all_invocations": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+    "publication_bundle": {
+      "relative_path": "results/m3-pcg-full-solve-gatec-20260720a",
+      "raw_aggregate_result_sha256": "7f671fa1c822b215ffa8324ef0d8339bc91c7a9623461033b32975b7ca5fe31a",
+      "artifacts_manifest_sha256_bundle_root": "c21d872e7fd5850debf308f3a9e99c80c90ffac52120009851c17d2eaa00093d",
+      "artifacts_manifest_entry_count": 28,
+      "artifacts_manifest_verified": true,
+      "artifact_sha256": {
+        "captures/pair-a-control.npz": "732cf1dac4a68c515944066f999128dd3eeaf83558af9a60a90b4335324898d7",
+        "captures/pair-a-exact.npz": "aec2e9fd3678e6e43dc7c019d58338081bb3b66786223063a74a8e99146b7b2a",
+        "captures/pair-b-control.npz": "390da60febb6e64c227170583d5f1b261908d9255c1e300d17f01fb5d1d9bb5a",
+        "captures/pair-b-exact.npz": "fccdaff8d61c1d02e9fa00d8def96763edd77d1798aab8b49a6f93e520b8412e",
+        "child-records/pair-a-control.json": "77a09c250a6b2f8de9ff32a78493174a55d69dfcf88f8274c5df2400cd1ff00c",
+        "child-records/pair-a-exact.json": "f2bee7b1c549ce3a724243cd1581a46ee5e7d6601b4f9419f4f084930194cd32",
+        "child-records/pair-b-control.json": "c3c01c3a5a995485ae7bcbf91bd60944a2b5f1f4b1c68d1c335d3ffc7e376777",
+        "child-records/pair-b-exact.json": "9530f42d5a6995b10e3cc0ed10f81d5ed449ff4858c25a1e3b456f85f7d2cbda",
+        "logs/aggregate.log": "dc1ff81b95b6ea2b7efbc59a0d1d1f6ede4c04a5c904d979b94780e2563147c6",
+        "logs/compile.log": "96440c3e82adcabd8c6fc93d161d74a47fa3306881d45d67c57fe2e25d262420",
+        "logs/pair-a-control.log": "dc5b5aa15fefdd5365b7057825114b760ed03e27efd38f2e0fe2548bd842c68b",
+        "logs/pair-a-exact.log": "93a18356969b141ad9735e4205a6430226f8f7540a4b80932011fe4d60af721e",
+        "logs/pair-b-control.log": "6552b0fe44b196f85f99b5a9e1e1a16bd90856da9bab1f5ac94f26742feace35",
+        "logs/pair-b-exact.log": "e503355e53469c2adfbb698bbe5db2bb46b8346cbb76d7195e206370375dd5cd",
+        "logs/sdk-artifact.sha256": "0ce19d618d17f92146e2a5ca6385dac286a43edcb2833763186421ef50d6afc7",
+        "pair-a/control/sim.log": "c7cc9e4290bf5f208845c44141a5170c9776bbabbc1bb968a9d948f6509abf9a",
+        "pair-a/control/sim_stats.json": "16f4d0800dbf9baa00574a43728aee427e93809fada70f5a8a80562f453944f3",
+        "pair-a/control/simconfig.json": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+        "pair-a/exact/sim.log": "a09b86b9cfd04b74d2366f64b9b32e88e9cb6b014f9d72f8ddba38379b43271a",
+        "pair-a/exact/sim_stats.json": "ba99843c5a7dbc44269cb2e8a77402f471f2090730a8b7cb392b4468c28483e5",
+        "pair-a/exact/simconfig.json": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+        "pair-b/control/sim.log": "47b6bd00e8fd30300224f53559ef819559a01bcbff0c7c6baa8241842e7478b7",
+        "pair-b/control/sim_stats.json": "3af19efd6e63c189b7504709039fd2cec91161eb9ccd1ce3c44d124abc512fb0",
+        "pair-b/control/simconfig.json": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+        "pair-b/exact/sim.log": "5a4e341028099b0b154617226371f9d27a705aafd836a89b368b38383a49317e",
+        "pair-b/exact/sim_stats.json": "3a6df8ef0bd6a4d32b2390b5a057dd85a4460e17364d4b5973058c0f75b103cc",
+        "pair-b/exact/simconfig.json": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+        "result.json": "7f671fa1c822b215ffa8324ef0d8339bc91c7a9623461033b32975b7ca5fe31a"
+      }
+    }
+  },
+  "claim_boundary": "For finite CHO105 frame-zero data, the frozen rtol=1e-5, atol=1e-7, max-128, Q=0 full solve, and one fixed 15x7 WSE-3 Fabric Simulator image, replacing only all 43 gather_p ADD allreduces with the implemented 2-D mov32 exchange preserves the audited complete PCG/QEq path and final chemistry bitwise while reducing source-counted payload word-hops; the implemented exact arm is nevertheless slower in the matched corrected simulator envelopes. This is not physical WSE-3 performance, wall-clock latency, throughput, power, energy, a trajectory, scaling, another frame, molecule, system size, rectangle, tolerance, or arbitrary-bit communication result, and it is not evidence that the traffic model predicts latency."
+}

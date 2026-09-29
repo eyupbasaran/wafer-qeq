@@ -1,0 +1,11 @@
+# Strict full-solve progress runtime
+
+This additive runtime binds the frozen `2ede9d49...a7681` source. It preserves the selective/exact driver's complete schedule: one cold SDK session, one immutable 24 KB chi/B upload, one external start, and all 27 readbacks (968 KB wire data). No iteration readback or numerical policy change is introduced. Forward naive Hp, Neumaier Hq, P2 projections, period 16, 200-update/400-H caps, strict 5e-7 reported online test, independent 1e-6 residual/charge tests and 2^-24 neutrality remain unchanged.
+
+The runtime source can be prepared only after the actual strict-progress compile receipt, exact ACK, all 1000 ELF/CSR initializer checks and memory limit pass. It cannot use a presumed compile outcome. The SDK bound is fixed at 6600 s, its supervisor at 6780 s, and outer watchdog at 6840 s. The proven detached helper requires a further 180 s publication margin before the absolute 19:00 UTC deadline. No extension or retry is automatic.
+
+The dispatch SSH returns only a process-created acknowledgement. The worker is detached with namespace-local standard descriptors; final logs are sealed before entering the canonical receipt. Separate read-only progress queries and final receipt collection cannot launch science. Collection reproduces the original complete receipt verification and verifies the detached launch-intent join. Exact ACK and independent raw/session/terminal audit are still required before native acceptance. A failed or capped science result is preserved, not retried or relabelled.
+
+Progress reads at most 1 MiB of existing sim.log and 8 KiB of host stderr, keeps complete bounded lines, reports truncation, and exposes QFP markers, last host events and bootstrap identity/liveness. These observations are provisional; missing markers do not prove deadlock, and root markers do not establish all-PE completion. QFP instrumentation makes the run diagnostic, not a timing benchmark. Terminal counters and independent endpoint checks determine acceptance.
+
+No hardware execution, full gathered-vector validation, runtime matrix persistence proof or complete trajectory replay is claimed. Actual division/sqrt words remain conditions for the limited terminal replay; independent FP64 endpoint quality is checked separately.

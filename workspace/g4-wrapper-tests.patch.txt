@@ -1,0 +1,82 @@
+*** Begin Patch
+*** Update File: wafer-qeq-m4/tests/test_experiment006_m4_run002_wrapper.py
+@@
+     for injection in (
++        "APPTAINER*",
++        "SINGULARITY*",
++        "LD_*",
++        "GIT_*",
++        "PYTHON*",
++        "PYTEST*",
++        "BASH_ENV",
++        "BASHOPTS",
++        "SHELLOPTS",
+         "PYTHONOPTIMIZE",
+         "PYTEST_ADDOPTS",
+         "PYTEST_PLUGINS",
+         "PYTEST_DISABLE_PLUGIN_AUTOLOAD",
+@@
+-    assert '"${CS_PYTHON}" -I -B' in gate_argv
++    assert "run_cs_python -I -B" in gate_argv
+@@
+-    assert '"${CS_PYTHON}" -I -B' in verifier
++    assert "run_cs_python -I -B" in verifier
+@@
+-        '"${CS_PYTHON}" -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}"'
++        'run_cs_python -I -B -c "${ACTIVE_RECEIPT_CUSTODY_CODE}"'
+         in custody
+     )
+@@
+ def test_no_retry_overwrite_calibration_or_physical_wse_path_exists() -> None:
+@@
+     assert "physical WSE-3" not in SOURCE
++
++
++def test_every_cs_python_execution_uses_one_fail_closed_container_helper() -> None:
++    helper = _section("run_cs_python() {", "\n}\n\nverify_prior_run001_failure() {")
++    assert len(
++        re.findall(r'^\s*run_cs_python (?:-I|-B)', SOURCE, flags=re.MULTILINE)
++    ) == 15
++    assert not re.search(
++        r'^\s*"\$\{CS_PYTHON\}"\s+(?:-I|-B)', SOURCE, flags=re.MULTILINE
++    )
++    assert helper.count('"${CS_PYTHON}" "$@"') == 1
++    assert helper.count("/usr/bin/env -i") == 1
++    assert 'cd -- "${repo_root}"' in helper
++
++
++def test_cs_python_helper_has_only_the_probe_qualified_exact_binds() -> None:
++    expected = (
++        'readonly CS_PYTHON_BINDPATH="${RUN001_FAILURE_ARCHIVE_PATH}:'
++        '${RUN001_FAILURE_ARCHIVE_PATH}:ro,${RUN001_CLAIM_PATH}:'
++        '${RUN001_CLAIM_PATH}:ro,${SDK_DIRECTORY}:${SDK_DIRECTORY}:ro"'
++    )
++    assert expected in SOURCE
++    assert "${repo_root}:${repo_root}" not in SOURCE
++    assert "/home/ubuntu:/home/ubuntu" not in SOURCE
++    helper = _section("run_cs_python() {", "\n}\n\nverify_prior_run001_failure() {")
++    assert 'APPTAINER_BINDPATH="${CS_PYTHON_BINDPATH}"' in helper
++    assert helper.count("APPTAINER_BINDPATH=") == 1
++
++
++def test_cs_python_helper_uses_a_fixed_minimal_environment() -> None:
++    helper = _section("run_cs_python() {", "\n}\n\nverify_prior_run001_failure() {")
++    for assignment in (
++        "HOME=/home/ubuntu",
++        "USER=ubuntu",
++        "LOGNAME=ubuntu",
++        'PATH="${TRUSTED_HOST_PATH}"',
++        "LC_ALL=C",
++        "LANG=C",
++        "TMPDIR=/tmp",
++        "PYTHONDONTWRITEBYTECODE=1",
++        "PYTHONNOUSERSITE=1",
++        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
++        "APPTAINERENV_PYTHONDONTWRITEBYTECODE=1",
++        "APPTAINERENV_PYTHONNOUSERSITE=1",
++        "APPTAINERENV_PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
++    ):
++        assert assignment in helper
++    assert 'TRUSTED_HOST_PATH="/usr/local/sbin:/usr/local/bin:' in SOURCE
++    assert 'export PATH="${TRUSTED_HOST_PATH}"' in SOURCE
+*** End Patch

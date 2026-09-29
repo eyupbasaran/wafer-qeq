@@ -1,0 +1,75 @@
+{
+  "schema": "compensated-arithmetic-probe-v1",
+  "remote_namespace": "/home/ubuntu/qeq-compensated-arithmetic-probe-20260923-v1",
+  "deadline_epoch": 1790118243.2731707,
+  "bounds": {
+    "compile_seconds": 120,
+    "runtime_seconds": 120,
+    "runner_seconds": 420,
+    "outer_seconds": 450,
+    "transport_seconds": 600,
+    "deadline_seconds": 780,
+    "trace_limit_bytes": 1048576,
+    "hostlog_limit_bytes": 4194304
+  },
+  "params": {
+    "ncases": 8,
+    "maxterms": 32
+  },
+  "compile_invocations": 1,
+  "runtime_sessions": 1,
+  "automatic_retry": false,
+  "driver_cli": [
+    "--build",
+    "{ROOT}/build",
+    "--fixture",
+    "{ROOT}/fixture",
+    "--fixture-sha",
+    "9a15a2ed7cf5d555fe2ae598366b84a50bc4564ca4edc064f37c5005467250cc",
+    "--output",
+    "{ROOT}/output"
+  ],
+  "driver_contract": {
+    "status": "PASS_TWO_CALL_SCALAR_PROBE_PROTOCOL_ONLY",
+    "protocol_pass": true,
+    "runtime_sessions": 1,
+    "entrypoint_calls": 2,
+    "native_spmv_calls": 0,
+    "numerical_accuracy_proven": false,
+    "performance_claimed": false
+  },
+  "files": {
+    "candidate/source/layout.csl": {
+      "bytes": 667,
+      "sha256": "02a72637db5531f97f2f716754d65c3fd262fb771f873689be82b59b18827948"
+    },
+    "candidate/source/kernel.csl": {
+      "bytes": 4247,
+      "sha256": "c3d302dec498a48941f236dd57d6477208b6a8101ebfeef442138315b449b2e2"
+    },
+    "candidate/driver.py": {
+      "bytes": 9342,
+      "sha256": "4bbc5851d45b332bdcd49032323f2507e59be938ded10b25ffbf7ec95a718c0e"
+    },
+    "fixture/native-manifest.json": {
+      "bytes": 3170,
+      "sha256": "9a15a2ed7cf5d555fe2ae598366b84a50bc4564ca4edc064f37c5005467250cc"
+    },
+    "fixture/native-inputs.npz": {
+      "bytes": 837,
+      "sha256": "c43c08756774431d82f98f33b3ee4fade21652457a355dfb1c9b44dea78e64b1"
+    },
+    "remote.py": {
+      "bytes": 6186,
+      "sha256": "48b57cd84817425988856fc038f53983898bd71e6effefa07bcbb850fef1359e"
+    },
+    "process_support.py": {
+      "bytes": 7295,
+      "sha256": "944baa8444c9720a812b8f2f4e4d5f02342df889650df2c22db27e3e2071712d"
+    },
+    "elf_gate.py": {
+      "bytes": 15129,
+      "sha256": "49df3b3eaf1e47b7933bd6ad32165ce3614421e932f6b7c0f27b308e6accfa21"
+    }
+  }
+}

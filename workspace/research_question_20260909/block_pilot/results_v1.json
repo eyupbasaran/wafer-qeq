@@ -1,0 +1,503 @@
+{
+  "schema": "cpu-block-spatial-feasibility-v1",
+  "status": "all_planned_complete",
+  "precision": "FP64 host only",
+  "numpy_version": "2.4.4",
+  "scipy_version": "1.17.1",
+  "matrix_sha256": "12b1c99034b8e9a6129cb8883f0bcc491c13878320d6df505b3aea21ff5d35bc",
+  "vectors_sha256": "53430ceb36604096cf7e85a0fc4bdbb6882074c550eabc59554f5c56b469ab91",
+  "script_sha256": "f544aef8cdd210b6be0c4f936a869182a8dfe1274196852d50304a54b8b70408",
+  "matrix_shape": [
+    3000,
+    3000
+  ],
+  "matrix_nnz": 1259866,
+  "triplet_validation": {
+    "sequential_atom_ids": true,
+    "O_H_H_type_pattern": true,
+    "periodic_OH_distance_min": 0.8825449488572765,
+    "periodic_OH_distance_max": 23.032126403092587,
+    "all_triplets_geometrically_plausible": false,
+    "interpretation": "Molecule-order candidate rejected: NPZ has no molecule-ID field and some consecutive OHH triplets have remote H atoms. Identity is only an input ordering, not authenticated molecule grouping."
+  },
+  "fixed_ownership": "250 logical owners, 12 rows each; varying preconditioner subblock size does not alter owner count within an ordering.",
+  "rtol": 5e-06,
+  "atol": 0.0,
+  "initial_guess": "zero",
+  "maxiter": 500,
+  "matrix_caveat": "Source-faithful reconstruction candidate; not exact exported LAMMPS trajectory, chemically qualified dataset, or global SPD certificate. Local block SPD is independently checked.",
+  "performance_caveat": "Iteration counts and structural costs only. Host timings are provenance, not WSE timing, speedup, or calibrated cycle estimates. Methods change arithmetic/factor storage; global solve counts do not prove latency.",
+  "records": [
+    {
+      "ordering": "identity",
+      "preconditioner": {
+        "block_size": 1,
+        "kind": "Jacobi",
+        "minimum_block_eigenvalue": 16.6244,
+        "cholesky_all_pass": true,
+        "factorization_inverse_residual_max": 0.0,
+        "dense_factor_fp32_entries_per_owner": 12,
+        "dense_inverse_fp32_entries_per_owner": 12,
+        "prep_host_seconds": 0.0007904999947641045,
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 48014,
+        "inverse_plus_matrix_plus_two_rhs_halo_bytes_max": 48014
+      },
+      "ownership": {
+        "owners": 250,
+        "rows_per_owner": 12,
+        "unique_remote_inputs_total": 389402,
+        "unique_remote_inputs_mean": 1557.608,
+        "unique_remote_inputs_max": 2207,
+        "local_nnz_total": 14030,
+        "local_nnz_fraction": 0.011136104950843979,
+        "row_matrix_storage_fp32_u16_bytes_mean": 30288.784,
+        "row_matrix_storage_fp32_u16_bytes_max": 30928,
+        "matrix_plus_two_rhs_halo_bytes_max": 47966,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation."
+      },
+      "solves": [
+        {
+          "rhs": "b_s",
+          "iterations": 37,
+          "cg_info": 0,
+          "true_relative_residual": 4.609378547043906e-06,
+          "host_solve_seconds": 0.02797199999622535
+        },
+        {
+          "rhs": "b_t",
+          "iterations": 29,
+          "cg_info": 0,
+          "true_relative_residual": 4.928546223091022e-06,
+          "host_solve_seconds": 0.02219909999985248
+        }
+      ],
+      "sum_charge_roundoff": -4.884981308350689e-15,
+      "qeq_stationarity_l2": 0.0020566299000202956,
+      "six_rows_per_owner_alternative": {
+        "owners": 500,
+        "rows_per_owner": 6,
+        "unique_remote_inputs_total": 484112,
+        "unique_remote_inputs_mean": 968.224,
+        "unique_remote_inputs_max": 1616,
+        "local_nnz_total": 10378,
+        "local_nnz_fraction": 0.008237383975756152,
+        "row_matrix_storage_fp32_u16_bytes_mean": 15146.392,
+        "row_matrix_storage_fp32_u16_bytes_max": 15748,
+        "matrix_plus_two_rhs_halo_bytes_max": 27998,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation.",
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 28022,
+        "interpretation": "Same host preconditioner blocks/iteration counts also correspond to six rows per owner, with 500 owners. Structural alternative only, not a simulated configuration."
+      }
+    },
+    {
+      "ordering": "identity",
+      "preconditioner": {
+        "block_size": 3,
+        "kind": "exact block Jacobi, cached inverse from Cholesky triangular solves",
+        "minimum_block_eigenvalue": 4.946675530462696,
+        "cholesky_all_pass": true,
+        "inverse_blocks_positive_eigenvalues": true,
+        "factorization_inverse_residual_max": 1.1102230246251565e-15,
+        "inverse_symmetry_error_max": 0.0,
+        "dense_factor_fp32_entries_per_owner": 24,
+        "dense_inverse_fp32_entries_per_owner": 36,
+        "prep_host_seconds": 0.11472949999733828,
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 48062,
+        "inverse_plus_matrix_plus_two_rhs_halo_bytes_max": 48110
+      },
+      "ownership": {
+        "owners": 250,
+        "rows_per_owner": 12,
+        "unique_remote_inputs_total": 389402,
+        "unique_remote_inputs_mean": 1557.608,
+        "unique_remote_inputs_max": 2207,
+        "local_nnz_total": 14030,
+        "local_nnz_fraction": 0.011136104950843979,
+        "row_matrix_storage_fp32_u16_bytes_mean": 30288.784,
+        "row_matrix_storage_fp32_u16_bytes_max": 30928,
+        "matrix_plus_two_rhs_halo_bytes_max": 47966,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation."
+      },
+      "solves": [
+        {
+          "rhs": "b_s",
+          "iterations": 32,
+          "cg_info": 0,
+          "true_relative_residual": 3.3390986720832843e-06,
+          "host_solve_seconds": 0.026437399996211752
+        },
+        {
+          "rhs": "b_t",
+          "iterations": 24,
+          "cg_info": 0,
+          "true_relative_residual": 3.967372184570338e-06,
+          "host_solve_seconds": 0.020098099994356744
+        }
+      ],
+      "sum_charge_roundoff": -6.106226635438361e-15,
+      "qeq_stationarity_l2": 0.0015368510199265063,
+      "six_rows_per_owner_alternative": {
+        "owners": 500,
+        "rows_per_owner": 6,
+        "unique_remote_inputs_total": 484112,
+        "unique_remote_inputs_mean": 968.224,
+        "unique_remote_inputs_max": 1616,
+        "local_nnz_total": 10378,
+        "local_nnz_fraction": 0.008237383975756152,
+        "row_matrix_storage_fp32_u16_bytes_mean": 15146.392,
+        "row_matrix_storage_fp32_u16_bytes_max": 15748,
+        "matrix_plus_two_rhs_halo_bytes_max": 27998,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation.",
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 28046,
+        "interpretation": "Same host preconditioner blocks/iteration counts also correspond to six rows per owner, with 500 owners. Structural alternative only, not a simulated configuration."
+      }
+    },
+    {
+      "ordering": "identity",
+      "preconditioner": {
+        "block_size": 6,
+        "kind": "exact block Jacobi, cached inverse from Cholesky triangular solves",
+        "minimum_block_eigenvalue": 4.796985441560455,
+        "cholesky_all_pass": true,
+        "inverse_blocks_positive_eigenvalues": true,
+        "factorization_inverse_residual_max": 1.3322676295501878e-15,
+        "inverse_symmetry_error_max": 0.0,
+        "dense_factor_fp32_entries_per_owner": 42,
+        "dense_inverse_fp32_entries_per_owner": 72,
+        "prep_host_seconds": 0.06578530000115279,
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 48134,
+        "inverse_plus_matrix_plus_two_rhs_halo_bytes_max": 48254
+      },
+      "ownership": {
+        "owners": 250,
+        "rows_per_owner": 12,
+        "unique_remote_inputs_total": 389402,
+        "unique_remote_inputs_mean": 1557.608,
+        "unique_remote_inputs_max": 2207,
+        "local_nnz_total": 14030,
+        "local_nnz_fraction": 0.011136104950843979,
+        "row_matrix_storage_fp32_u16_bytes_mean": 30288.784,
+        "row_matrix_storage_fp32_u16_bytes_max": 30928,
+        "matrix_plus_two_rhs_halo_bytes_max": 47966,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation."
+      },
+      "solves": [
+        {
+          "rhs": "b_s",
+          "iterations": 31,
+          "cg_info": 0,
+          "true_relative_residual": 4.925753192714958e-06,
+          "host_solve_seconds": 0.023193799999717157
+        },
+        {
+          "rhs": "b_t",
+          "iterations": 24,
+          "cg_info": 0,
+          "true_relative_residual": 4.6205242082898926e-06,
+          "host_solve_seconds": 0.018245899998873938
+        }
+      ],
+      "sum_charge_roundoff": 4.218847493575595e-15,
+      "qeq_stationarity_l2": 0.002084971376104358,
+      "six_rows_per_owner_alternative": {
+        "owners": 500,
+        "rows_per_owner": 6,
+        "unique_remote_inputs_total": 484112,
+        "unique_remote_inputs_mean": 968.224,
+        "unique_remote_inputs_max": 1616,
+        "local_nnz_total": 10378,
+        "local_nnz_fraction": 0.008237383975756152,
+        "row_matrix_storage_fp32_u16_bytes_mean": 15146.392,
+        "row_matrix_storage_fp32_u16_bytes_max": 15748,
+        "matrix_plus_two_rhs_halo_bytes_max": 27998,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation.",
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 28082,
+        "interpretation": "Same host preconditioner blocks/iteration counts also correspond to six rows per owner, with 500 owners. Structural alternative only, not a simulated configuration."
+      }
+    },
+    {
+      "ordering": "identity",
+      "preconditioner": {
+        "block_size": 12,
+        "kind": "exact block Jacobi, cached inverse from Cholesky triangular solves",
+        "minimum_block_eigenvalue": 4.796985441560457,
+        "cholesky_all_pass": true,
+        "inverse_blocks_positive_eigenvalues": true,
+        "factorization_inverse_residual_max": 1.5543122344752192e-15,
+        "inverse_symmetry_error_max": 0.0,
+        "dense_factor_fp32_entries_per_owner": 78,
+        "dense_inverse_fp32_entries_per_owner": 144,
+        "prep_host_seconds": 0.04263849999551894,
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 48278,
+        "inverse_plus_matrix_plus_two_rhs_halo_bytes_max": 48542
+      },
+      "ownership": {
+        "owners": 250,
+        "rows_per_owner": 12,
+        "unique_remote_inputs_total": 389402,
+        "unique_remote_inputs_mean": 1557.608,
+        "unique_remote_inputs_max": 2207,
+        "local_nnz_total": 14030,
+        "local_nnz_fraction": 0.011136104950843979,
+        "row_matrix_storage_fp32_u16_bytes_mean": 30288.784,
+        "row_matrix_storage_fp32_u16_bytes_max": 30928,
+        "matrix_plus_two_rhs_halo_bytes_max": 47966,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation."
+      },
+      "solves": [
+        {
+          "rhs": "b_s",
+          "iterations": 31,
+          "cg_info": 0,
+          "true_relative_residual": 4.704893132577208e-06,
+          "host_solve_seconds": 0.023295300001336727
+        },
+        {
+          "rhs": "b_t",
+          "iterations": 24,
+          "cg_info": 0,
+          "true_relative_residual": 4.375792978966762e-06,
+          "host_solve_seconds": 0.017638500001339708
+        }
+      ],
+      "sum_charge_roundoff": -1.1102230246251565e-15,
+      "qeq_stationarity_l2": 0.001984438635660116
+    },
+    {
+      "ordering": "atom_coordinate_morton",
+      "preconditioner": {
+        "block_size": 1,
+        "kind": "Jacobi",
+        "minimum_block_eigenvalue": 16.6244,
+        "cholesky_all_pass": true,
+        "factorization_inverse_residual_max": 0.0,
+        "dense_factor_fp32_entries_per_owner": 12,
+        "dense_inverse_fp32_entries_per_owner": 12,
+        "prep_host_seconds": 0.0007316000046557747,
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 39996,
+        "inverse_plus_matrix_plus_two_rhs_halo_bytes_max": 39996
+      },
+      "ownership": {
+        "owners": 250,
+        "rows_per_owner": 12,
+        "unique_remote_inputs_total": 214281,
+        "unique_remote_inputs_mean": 857.124,
+        "unique_remote_inputs_max": 1188,
+        "local_nnz_total": 34416,
+        "local_nnz_fraction": 0.02731719087585505,
+        "row_matrix_storage_fp32_u16_bytes_mean": 30288.784,
+        "row_matrix_storage_fp32_u16_bytes_max": 31150,
+        "matrix_plus_two_rhs_halo_bytes_max": 39948,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation."
+      },
+      "solves": [
+        {
+          "rhs": "b_s",
+          "iterations": 37,
+          "cg_info": 0,
+          "true_relative_residual": 4.609378241526435e-06,
+          "host_solve_seconds": 0.027613399994152132
+        },
+        {
+          "rhs": "b_t",
+          "iterations": 29,
+          "cg_info": 0,
+          "true_relative_residual": 4.928546186629476e-06,
+          "host_solve_seconds": 0.02101099999708822
+        }
+      ],
+      "sum_charge_roundoff": 4.6629367034256575e-15,
+      "qeq_stationarity_l2": 0.0020566290866702096,
+      "six_rows_per_owner_alternative": {
+        "owners": 500,
+        "rows_per_owner": 6,
+        "unique_remote_inputs_total": 344507,
+        "unique_remote_inputs_mean": 689.014,
+        "unique_remote_inputs_max": 1072,
+        "local_nnz_total": 17590,
+        "local_nnz_fraction": 0.013961802286909878,
+        "row_matrix_storage_fp32_u16_bytes_mean": 15146.392,
+        "row_matrix_storage_fp32_u16_bytes_max": 15712,
+        "matrix_plus_two_rhs_halo_bytes_max": 23808,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation.",
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 23832,
+        "interpretation": "Same host preconditioner blocks/iteration counts also correspond to six rows per owner, with 500 owners. Structural alternative only, not a simulated configuration."
+      }
+    },
+    {
+      "ordering": "atom_coordinate_morton",
+      "preconditioner": {
+        "block_size": 3,
+        "kind": "exact block Jacobi, cached inverse from Cholesky triangular solves",
+        "minimum_block_eigenvalue": 5.000975887501094,
+        "cholesky_all_pass": true,
+        "inverse_blocks_positive_eigenvalues": true,
+        "factorization_inverse_residual_max": 1.1102230246251565e-15,
+        "inverse_symmetry_error_max": 0.0,
+        "dense_factor_fp32_entries_per_owner": 24,
+        "dense_inverse_fp32_entries_per_owner": 36,
+        "prep_host_seconds": 0.11275500000192551,
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 40044,
+        "inverse_plus_matrix_plus_two_rhs_halo_bytes_max": 40092
+      },
+      "ownership": {
+        "owners": 250,
+        "rows_per_owner": 12,
+        "unique_remote_inputs_total": 214281,
+        "unique_remote_inputs_mean": 857.124,
+        "unique_remote_inputs_max": 1188,
+        "local_nnz_total": 34416,
+        "local_nnz_fraction": 0.02731719087585505,
+        "row_matrix_storage_fp32_u16_bytes_mean": 30288.784,
+        "row_matrix_storage_fp32_u16_bytes_max": 31150,
+        "matrix_plus_two_rhs_halo_bytes_max": 39948,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation."
+      },
+      "solves": [
+        {
+          "rhs": "b_s",
+          "iterations": 40,
+          "cg_info": 0,
+          "true_relative_residual": 4.34851009094678e-06,
+          "host_solve_seconds": 0.03369469999597641
+        },
+        {
+          "rhs": "b_t",
+          "iterations": 28,
+          "cg_info": 0,
+          "true_relative_residual": 4.762629280876451e-06,
+          "host_solve_seconds": 0.0259927000006428
+        }
+      ],
+      "sum_charge_roundoff": 6.8833827526759706e-15,
+      "qeq_stationarity_l2": 0.0019229673238550355,
+      "six_rows_per_owner_alternative": {
+        "owners": 500,
+        "rows_per_owner": 6,
+        "unique_remote_inputs_total": 344507,
+        "unique_remote_inputs_mean": 689.014,
+        "unique_remote_inputs_max": 1072,
+        "local_nnz_total": 17590,
+        "local_nnz_fraction": 0.013961802286909878,
+        "row_matrix_storage_fp32_u16_bytes_mean": 15146.392,
+        "row_matrix_storage_fp32_u16_bytes_max": 15712,
+        "matrix_plus_two_rhs_halo_bytes_max": 23808,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation.",
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 23856,
+        "interpretation": "Same host preconditioner blocks/iteration counts also correspond to six rows per owner, with 500 owners. Structural alternative only, not a simulated configuration."
+      }
+    },
+    {
+      "ordering": "atom_coordinate_morton",
+      "preconditioner": {
+        "block_size": 6,
+        "kind": "exact block Jacobi, cached inverse from Cholesky triangular solves",
+        "minimum_block_eigenvalue": 4.831258173444544,
+        "cholesky_all_pass": true,
+        "inverse_blocks_positive_eigenvalues": true,
+        "factorization_inverse_residual_max": 1.3322676295501878e-15,
+        "inverse_symmetry_error_max": 0.0,
+        "dense_factor_fp32_entries_per_owner": 42,
+        "dense_inverse_fp32_entries_per_owner": 72,
+        "prep_host_seconds": 0.06918550000409596,
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 40116,
+        "inverse_plus_matrix_plus_two_rhs_halo_bytes_max": 40236
+      },
+      "ownership": {
+        "owners": 250,
+        "rows_per_owner": 12,
+        "unique_remote_inputs_total": 214281,
+        "unique_remote_inputs_mean": 857.124,
+        "unique_remote_inputs_max": 1188,
+        "local_nnz_total": 34416,
+        "local_nnz_fraction": 0.02731719087585505,
+        "row_matrix_storage_fp32_u16_bytes_mean": 30288.784,
+        "row_matrix_storage_fp32_u16_bytes_max": 31150,
+        "matrix_plus_two_rhs_halo_bytes_max": 39948,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation."
+      },
+      "solves": [
+        {
+          "rhs": "b_s",
+          "iterations": 37,
+          "cg_info": 0,
+          "true_relative_residual": 4.695578573949931e-06,
+          "host_solve_seconds": 0.0273449999949662
+        },
+        {
+          "rhs": "b_t",
+          "iterations": 27,
+          "cg_info": 0,
+          "true_relative_residual": 3.846930674331557e-06,
+          "host_solve_seconds": 0.024331799999345094
+        }
+      ],
+      "sum_charge_roundoff": 1.7319479184152442e-14,
+      "qeq_stationarity_l2": 0.0018169957035555787,
+      "six_rows_per_owner_alternative": {
+        "owners": 500,
+        "rows_per_owner": 6,
+        "unique_remote_inputs_total": 344507,
+        "unique_remote_inputs_mean": 689.014,
+        "unique_remote_inputs_max": 1072,
+        "local_nnz_total": 17590,
+        "local_nnz_fraction": 0.013961802286909878,
+        "row_matrix_storage_fp32_u16_bytes_mean": 15146.392,
+        "row_matrix_storage_fp32_u16_bytes_max": 15712,
+        "matrix_plus_two_rhs_halo_bytes_max": 23808,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation.",
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 23892,
+        "interpretation": "Same host preconditioner blocks/iteration counts also correspond to six rows per owner, with 500 owners. Structural alternative only, not a simulated configuration."
+      }
+    },
+    {
+      "ordering": "atom_coordinate_morton",
+      "preconditioner": {
+        "block_size": 12,
+        "kind": "exact block Jacobi, cached inverse from Cholesky triangular solves",
+        "minimum_block_eigenvalue": 4.667698910672751,
+        "cholesky_all_pass": true,
+        "inverse_blocks_positive_eigenvalues": true,
+        "factorization_inverse_residual_max": 1.3322676295501878e-15,
+        "inverse_symmetry_error_max": 0.0,
+        "dense_factor_fp32_entries_per_owner": 78,
+        "dense_inverse_fp32_entries_per_owner": 144,
+        "prep_host_seconds": 0.047307000000728294,
+        "factor_plus_matrix_plus_two_rhs_halo_bytes_max": 40260,
+        "inverse_plus_matrix_plus_two_rhs_halo_bytes_max": 40524
+      },
+      "ownership": {
+        "owners": 250,
+        "rows_per_owner": 12,
+        "unique_remote_inputs_total": 214281,
+        "unique_remote_inputs_mean": 857.124,
+        "unique_remote_inputs_max": 1188,
+        "local_nnz_total": 34416,
+        "local_nnz_fraction": 0.02731719087585505,
+        "row_matrix_storage_fp32_u16_bytes_mean": 30288.784,
+        "row_matrix_storage_fp32_u16_bytes_max": 31150,
+        "matrix_plus_two_rhs_halo_bytes_max": 39948,
+        "memory_caveat": "Structural estimate only; excludes program, runtime, routing, counters, owner vectors, alignment, additional scratch. Counts halo values for two simultaneous RHS. Not a device allocation."
+      },
+      "solves": [
+        {
+          "rhs": "b_s",
+          "iterations": 34,
+          "cg_info": 0,
+          "true_relative_residual": 4.2155392748367945e-06,
+          "host_solve_seconds": 0.026035499999125022
+        },
+        {
+          "rhs": "b_t",
+          "iterations": 26,
+          "cg_info": 0,
+          "true_relative_residual": 3.823635538239111e-06,
+          "host_solve_seconds": 0.020372999999381136
+        }
+      ],
+      "sum_charge_roundoff": 7.771561172376096e-15,
+      "qeq_stationarity_l2": 0.0016856421772569754
+    }
+  ],
+  "elapsed_host_seconds": 1.316454200001317
+}

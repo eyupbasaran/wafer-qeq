@@ -1,0 +1,176 @@
+{
+  "schema": "complete-cho105-frame0-fixture-plan-v1",
+  "status": "SOURCE_PLAN_NO_REFERENCE_SOLVES",
+  "provenance": {
+    "dataset_id": "lammps-reaxff-cho105-exact-v1",
+    "frame": 0,
+    "atom_count": 105,
+    "frame_source": {
+      "file": "waferqeq_qeq_0.wqeq",
+      "sha256": "7a509f950878c3b703b19c4f951d8c6ba78ba8f881d6c32f2aa577041572f2a2",
+      "timestep": 0
+    },
+    "files": {
+      "manifest.json": {
+        "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\wafer-qeq\\data\\generated\\lammps-reaxff-cho105-exact-v1\\manifest.json",
+        "bytes": 7098,
+        "sha256": "2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b"
+      },
+      "arrays.npz": {
+        "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\wafer-qeq\\data\\generated\\lammps-reaxff-cho105-exact-v1\\arrays.npz",
+        "bytes": 1485578,
+        "sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83"
+      },
+      "source-evidence.npz": {
+        "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\wafer-qeq\\data\\generated\\lammps-reaxff-cho105-exact-v1\\source-evidence.npz",
+        "bytes": 1746382,
+        "sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74"
+      }
+    },
+    "license": {
+      "generated_dataset_redistribution_status": "local-only-pending-review",
+      "source_exporter_spdx": "GPL-2.0-only"
+    },
+    "units": {
+      "cell": "angstrom",
+      "charge": "elementary_charge",
+      "electronegativity": "eV_per_elementary_charge",
+      "energy": "eV",
+      "hessian": "eV_per_elementary_charge_squared",
+      "position": "angstrom",
+      "time": "femtosecond"
+    },
+    "force_field": {
+      "name": "official LAMMPS ffield.reax.cho",
+      "sha256": "c7f3893219a7808028c94ec8c3567c4f1c238f8a9d564ff788ff4a6f85949713"
+    },
+    "engine": {
+      "commit": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+      "execution": "serial fix qeq/reaxff/export",
+      "name": "LAMMPS"
+    },
+    "qeq": {
+      "cuthi_angstrom": 10.0,
+      "cutlo_angstrom": 0.0,
+      "fix_id": "qeq",
+      "history_depth": 4,
+      "max_iterations": 1000,
+      "style": "qeq/reaxff/export",
+      "tolerance": 1e-12,
+      "total_charge": 0.0
+    },
+    "objective": "chi^T q + 0.5 q^T H q",
+    "total_charge": 0.0,
+    "coordinate_order": "original atom array order; identity permutation",
+    "complete_system": true,
+    "principal_submatrix": false,
+    "source_charges_read": false,
+    "geometry": {
+      "width": 7,
+      "height": 5,
+      "rows_per_owner": 3,
+      "owners": 35
+    },
+    "nnz": 4239,
+    "max_row_nnz": 66,
+    "capacity": 196,
+    "owner_nnz": [
+      69,
+      83,
+      64,
+      66,
+      77,
+      68,
+      63,
+      83,
+      83,
+      108,
+      119,
+      137,
+      149,
+      143,
+      160,
+      156,
+      169,
+      88,
+      89,
+      125,
+      149,
+      173,
+      184,
+      196,
+      180,
+      188,
+      176,
+      163,
+      185,
+      67,
+      133,
+      90,
+      109,
+      80,
+      67
+    ],
+    "coefficient_max_abs_cast_error": 8.270263656129373e-07,
+    "chi_max_abs_cast_error": 2.3574829111083773e-07,
+    "B_construction": "FP64 reciprocal of represented FP32 diagonal, then cast FP32",
+    "molecular_connectivity_claimed": false,
+    "chemical_force_accuracy_established": false
+  },
+  "local_files": {
+    "data.py": {
+      "bytes": 6105,
+      "sha256": "3b658c16d2d29345c22a5a30c3ce2aa781915cb84efbb1bae1815318158fbcf7"
+    },
+    "prepare.py": {
+      "bytes": 6110,
+      "sha256": "99289d31fd40b565bdaf4dce6d20f9639a5b231bfaf9617eea29bebc72d14d62"
+    },
+    "test_fixture.py": {
+      "bytes": 2049,
+      "sha256": "2a50222d8390ee2d69a28f590dfa9950991cb9fe129e933fb1db92805f651cc3"
+    },
+    "PROTOCOL.md": {
+      "bytes": 2732,
+      "sha256": "32a4a13cff3cd74177e0a0b4eb86043dd82eedde2269fdf81050823006a17f16"
+    }
+  },
+  "reference_module": {
+    "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260911\\warm_start_v1\\inputs\\reference_math.py",
+    "bytes": 8050,
+    "sha256": "cac960f74267af6a81978f2af3b9f12a2ca9fe16ffe4593236e2eecb80a131a9"
+  },
+  "reference_systems": [
+    "represented_H32_chi32_promoted_FP64",
+    "original_H64_chi64"
+  ],
+  "reference_factorizations": 4,
+  "reference_solve_calls": 4,
+  "reference_scalar_rhs": 6,
+  "SPD_Cholesky_checks": 2,
+  "auxiliary_residual_limit": 1e-11,
+  "reference_projected_residual_limit": 1e-11,
+  "reference_neutrality_abs_limit": 1e-10,
+  "reference_cross_charge_scale": 1e-10,
+  "outer_seconds": 120,
+  "cooperative_seconds": 110,
+  "solver_trajectories": 0,
+  "scientific_attempts": 1,
+  "automatic_retry": false,
+  "downstream": {
+    "cold_start": true,
+    "online_eta": 5e-07,
+    "offline_eta": 1e-06,
+    "offline_charge_max": 1e-06,
+    "neutrality": 5.960464477539063e-08,
+    "period": 16,
+    "maxiter": 200
+  },
+  "inputs_contain_reference_charges": false,
+  "native_execution": false,
+  "performance_claimed": false,
+  "tests": {
+    "bytes": 470,
+    "sha256": "f7b61a6aa119d8341d48c95fa008018df2aa2c75e4bf41fbccc2544db161dbbe"
+  }
+}

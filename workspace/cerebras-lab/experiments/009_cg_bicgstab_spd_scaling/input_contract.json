@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "profile": "bicgstab_sdk_baseline_fixed_4x6_scaling",
+  "fingerprint_schema": "cg-spd-problem-v1",
+  "purpose": "Matched CG/BiCGStab local-length scaling at a fixed 4x6 PE grid",
+  "numeric_type": "float32",
+  "matrix": {
+    "stencil": "seven_point",
+    "off_diagonal_coefficients": [-1, -1, -1, -1, -1, -1],
+    "center_coefficient": "6 + PE column index j",
+    "boundary_condition": "zero outside the finite 3D domain",
+    "class": "symmetric_positive_definite"
+  },
+  "rhs": "reshape(arange(height*width*pe_length), (height,width,pe_length)) + 1, transferred in SDK column-major HWL order",
+  "initial_guess": "all-zero float32 vector",
+  "relative_tolerance": 0.001,
+  "max_iterations": 20,
+  "architecture": "wse3",
+  "channels": 1,
+  "block_size": 2,
+  "fabric_offsets": [4, 1],
+  "fabric_dimensions": [13, 6],
+  "width_west_buffer": 0,
+  "width_east_buffer": 0,
+  "device_clock_mhz": 850,
+  "invariants": [
+    "height=4 and width=6 for every case",
+    "pe_length=z_dim for every case",
+    "only z_dim/pe_length and the resulting matrix order vary",
+    "CG and BiCGStab must hash identical A, b, and x0 bytes within each pair",
+    "official SDK CSL kernels and benchmark libraries remain byte-for-byte unchanged"
+  ],
+  "records": [
+    {
+      "case_id": "fixed_4x6_z4",
+      "height": 4,
+      "width": 6,
+      "pe_length": 4,
+      "z_dim": 4,
+      "matrix_order": 96,
+      "matrix_nnz": 544,
+      "problem_fingerprint_sha256": "ba6913d494f13a6e903bd183577250b61ad5c992ebd30004f273d32749ce769a"
+    },
+    {
+      "case_id": "fixed_4x6_z8",
+      "height": 4,
+      "width": 6,
+      "pe_length": 8,
+      "z_dim": 8,
+      "matrix_order": 192,
+      "matrix_nnz": 1136,
+      "problem_fingerprint_sha256": "1b3e947792d5b38873b4e2492fac7f0427e27499a589e781a8f54d3e5f89cf57"
+    },
+    {
+      "case_id": "fixed_4x6_z16",
+      "height": 4,
+      "width": 6,
+      "pe_length": 16,
+      "z_dim": 16,
+      "matrix_order": 384,
+      "matrix_nnz": 2320,
+      "problem_fingerprint_sha256": "8db0f1355712b4241734977193a4039927cc0a906060bda6d2e5ee8403ecd41a"
+    },
+    {
+      "case_id": "fixed_4x6_z32",
+      "height": 4,
+      "width": 6,
+      "pe_length": 32,
+      "z_dim": 32,
+      "matrix_order": 768,
+      "matrix_nnz": 4688,
+      "problem_fingerprint_sha256": "1e84892467ab8f1d6682de5896e55ea173af76c167f5e49465a37038f1ecc88b"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "status": "FAIL",
+  "tests": 8,
+  "scope": "Synthetic/mock only; no actual scientific source arrays loaded or evaluated",
+  "wall_seconds": 0.35365980000642594,
+  "whole_process_cpu_seconds": 0.390625,
+  "failures": [
+    [
+      "test_authentication_stops_on_first_bad_pin (__main__.Tests.test_authentication_stops_on_first_bad_pin)",
+      "Traceback (most recent call last):\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 91, in test_authentication_stops_on_first_bad_pin\n    m.authenticate(g)\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\evaluate.py\", line 125, in authenticate\n    require(actual == expected, 'Source hash mismatch: '+name)\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\model.py\", line 8, in require\n    raise ValueError(message)\nValueError: Source hash mismatch: b\n"
+    ],
+    [
+      "test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=True)",
+      "Traceback (most recent call last):\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 53, in test_invalid_priors_rejected_before_source_access\n    self.guard(v, 0.)\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 36, in guard\n    return m.Guard(pw, pc, self.base/'output', wall=lambda:self.wall,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\evaluate.py\", line 84, in __init__\n    require(all(type(v) in (int, float) and math.isfinite(v) and 0 <= v < CAP\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\model.py\", line 8, in require\n    raise ValueError(message)\nValueError: Finite nonnegative prior aggregate below cap\n"
+    ],
+    [
+      "test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=-1)",
+      "Traceback (most recent call last):\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 53, in test_invalid_priors_rejected_before_source_access\n    self.guard(v, 0.)\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 36, in guard\n    return m.Guard(pw, pc, self.base/'output', wall=lambda:self.wall,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\evaluate.py\", line 84, in __init__\n    require(all(type(v) in (int, float) and math.isfinite(v) and 0 <= v < CAP\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\model.py\", line 8, in require\n    raise ValueError(message)\nValueError: Finite nonnegative prior aggregate below cap\n"
+    ],
+    [
+      "test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=30.0)",
+      "Traceback (most recent call last):\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 53, in test_invalid_priors_rejected_before_source_access\n    self.guard(v, 0.)\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 36, in guard\n    return m.Guard(pw, pc, self.base/'output', wall=lambda:self.wall,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\evaluate.py\", line 84, in __init__\n    require(all(type(v) in (int, float) and math.isfinite(v) and 0 <= v < CAP\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\model.py\", line 8, in require\n    raise ValueError(message)\nValueError: Finite nonnegative prior aggregate below cap\n"
+    ],
+    [
+      "test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=nan)",
+      "Traceback (most recent call last):\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 53, in test_invalid_priors_rejected_before_source_access\n    self.guard(v, 0.)\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 36, in guard\n    return m.Guard(pw, pc, self.base/'output', wall=lambda:self.wall,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\evaluate.py\", line 84, in __init__\n    require(all(type(v) in (int, float) and math.isfinite(v) and 0 <= v < CAP\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\model.py\", line 8, in require\n    raise ValueError(message)\nValueError: Finite nonnegative prior aggregate below cap\n"
+    ],
+    [
+      "test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v=inf)",
+      "Traceback (most recent call last):\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 53, in test_invalid_priors_rejected_before_source_access\n    self.guard(v, 0.)\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 36, in guard\n    return m.Guard(pw, pc, self.base/'output', wall=lambda:self.wall,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\evaluate.py\", line 84, in __init__\n    require(all(type(v) in (int, float) and math.isfinite(v) and 0 <= v < CAP\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\model.py\", line 8, in require\n    raise ValueError(message)\nValueError: Finite nonnegative prior aggregate below cap\n"
+    ],
+    [
+      "test_invalid_priors_rejected_before_source_access (__main__.Tests.test_invalid_priors_rejected_before_source_access) (v='1')",
+      "Traceback (most recent call last):\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 53, in test_invalid_priors_rejected_before_source_access\n    self.guard(v, 0.)\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\review\\harness-v1\\test_harness.py\", line 36, in guard\n    return m.Guard(pw, pc, self.base/'output', wall=lambda:self.wall,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\evaluate.py\", line 84, in __init__\n    require(all(type(v) in (int, float) and math.isfinite(v) and 0 <= v < CAP\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\native_checkpoint_association_v1\\model.py\", line 8, in require\n    raise ValueError(message)\nValueError: Finite nonnegative prior aggregate below cap\n"
+    ]
+  ],
+  "source_sha256": {
+    "test_harness.py": "91a06fc2210b83861a174f1b3abed8594f4548e35fd6b1089b8f57a38060c22f",
+    "evaluate.py": "323b5c6ef209f21552dac448b14d48013677b3568d126d863927a428eff17327",
+    "model.py": "6091dd01957e8028f98616209eccd5425e0e74ab059e96e1fcc3d23462599452",
+    "EXECUTION_CONTRACT.md": "b8118dbb0031a4e777b5565a55c6320ba522bdf0f85b44588ddd4815e8f9a6cb"
+  }
+}

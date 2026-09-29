@@ -1,0 +1,23 @@
+{
+  "command": [
+    "ssh",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=15",
+    "-o",
+    "ServerAliveInterval=10",
+    "-o",
+    "ServerAliveCountMax=2",
+    "ubuntu@13.48.56.68",
+    "python3 -B -u -c '\nimport datetime,hashlib,json,os,signal,socket,time\nfrom pathlib import Path\nassert os.getuid()==1000 and socket.gethostname()=='\"'\"'ip-172-31-47-234'\"'\"'\npid=17286;d=Path('\"'\"'/proc'\"'\"')/str(pid)\nout={'\"'\"'utc'\"'\"':datetime.datetime.now(datetime.timezone.utc).isoformat(),'\"'\"'pid'\"'\"':pid,'\"'\"'file_changes'\"'\"':False,'\"'\"'signal_sent'\"'\"':False}\nif not d.exists():out['\"'\"'status'\"'\"']='\"'\"'ALREADY_ABSENT'\"'\"'\nelse:\n assert d.stat().st_uid==1000\n fd=os.pidfd_open(pid)\n try:\n  state=(d/'\"'\"'stat'\"'\"').read_text()\n  assert state.rsplit('\"'\"')'\"'\"',1)[1].split()[19]=='\"'\"'10294950'\"'\"','\"'\"'PID starttime mismatch'\"'\"'\n  argv=(d/'\"'\"'cmdline'\"'\"').read_bytes().replace(b'\"'\"'\\0'\"'\"',b'\"'\"' '\"'\"').decode('\"'\"'utf-8'\"'\"','\"'\"'replace'\"'\"')\n  assert hashlib.sha256(argv.encode()).hexdigest()=='\"'\"'f815ec1b2efbab90c6e8f5d20caa87f8343e2d50309956ccb8b988e0561c15f4'\"'\"','\"'\"'Exact original bootstrap command mismatch'\"'\"'\n  assert (d/'\"'\"'wchan'\"'\"').read_text().strip()=='\"'\"'anon_pipe_write'\"'\"','\"'\"'Expected blocked evidence-stream process'\"'\"'\n  children=(d/'\"'\"'task'\"'\"'/str(pid)/'\"'\"'children'\"'\"').read_text().strip()\n  assert not children,'\"'\"'Unexpected remaining child processes'\"'\"'\n  out['\"'\"'before_stat'\"'\"']=state;out['\"'\"'before_wchan'\"'\"']='\"'\"'anon_pipe_write'\"'\"'\n  signal.pidfd_send_signal(fd,signal.SIGTERM);out['\"'\"'signal_sent'\"'\"']=True\n  for unused in range(20):\n   if not d.exists():break\n   try:\n    state=(d/'\"'\"'stat'\"'\"').read_text()\n    if state.rsplit('\"'\"')'\"'\"',1)[1].split()[0]=='\"'\"'Z'\"'\"':break\n   except FileNotFoundError:break\n   time.sleep(0.1)\n  if not d.exists():out['\"'\"'status'\"'\"']='\"'\"'TERMINATED_ABSENT'\"'\"'\n  else:\n   out['\"'\"'after_stat'\"'\"']=(d/'\"'\"'stat'\"'\"').read_text()\n   assert out['\"'\"'after_stat'\"'\"'].rsplit('\"'\"')'\"'\"',1)[1].split()[0]=='\"'\"'Z'\"'\"','\"'\"'SIGTERM did not finish owned retriever'\"'\"'\n   out['\"'\"'status'\"'\"']='\"'\"'TERMINATED_ZOMBIE_PENDING_PARENT_REAP'\"'\"'\n finally:os.close(fd)\nprint(json.dumps(out),flush=True)\n'"
+  ],
+  "scope": "Only original owned blocked archive streamer, exact PID/starttime/argv/wchan/nochildren check; no file writes or scientific invocation",
+  "retry": false
+}

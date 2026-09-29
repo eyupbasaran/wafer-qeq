@@ -1,0 +1,157 @@
+{
+  "records": [
+    {
+      "label": "initial-coefficient_bits",
+      "symbol": "coefficient_bits",
+      "file": "raw/initial-coefficient_bits.npz",
+      "complete": true,
+      "sha256": "7639a27205e375dd1479a11cabb4e0adc2d87a8bd47af24f9173eca0abf1e409",
+      "bytes": 1014,
+      "shape": [
+        2,
+        2,
+        512
+      ],
+      "dtype": "<u4"
+    },
+    {
+      "label": "initial-q_bits",
+      "symbol": "q_bits",
+      "file": "raw/initial-q_bits.npz",
+      "complete": true,
+      "sha256": "0c7ea971d86e9ceb180e15eb26c42eaff538c969cfc7c9cd3ae403307bdb7e86",
+      "bytes": 311,
+      "shape": [
+        2,
+        2,
+        512
+      ],
+      "dtype": "<u4"
+    },
+    {
+      "label": "epoch-1-coefficient_bits-before",
+      "symbol": "coefficient_bits",
+      "file": "raw/epoch-1-coefficient_bits-before.npz",
+      "complete": true,
+      "sha256": "7639a27205e375dd1479a11cabb4e0adc2d87a8bd47af24f9173eca0abf1e409",
+      "bytes": 1014,
+      "shape": [
+        2,
+        2,
+        512
+      ],
+      "dtype": "<u4"
+    },
+    {
+      "label": "epoch-1-q_bits-before",
+      "symbol": "q_bits",
+      "file": "raw/epoch-1-q_bits-before.npz",
+      "complete": true,
+      "sha256": "0c7ea971d86e9ceb180e15eb26c42eaff538c969cfc7c9cd3ae403307bdb7e86",
+      "bytes": 311,
+      "shape": [
+        2,
+        2,
+        512
+      ],
+      "dtype": "<u4"
+    },
+    {
+      "label": "epoch-1-row_config-before",
+      "symbol": "row_config",
+      "file": "raw/epoch-1-row_config-before.npz",
+      "complete": true,
+      "sha256": "48d1e051088d73f3db58b5703774d0e9daf1fef777002b3d1ae992098093b476",
+      "bytes": 248,
+      "shape": [
+        2,
+        2,
+        4
+      ],
+      "dtype": "<u4"
+    }
+  ],
+  "operations": [
+    {
+      "operation": "h2d",
+      "symbol": "coefficient_bits",
+      "purpose": "static_input",
+      "status": "completed"
+    },
+    {
+      "operation": "h2d",
+      "symbol": "q_bits",
+      "purpose": "static_input",
+      "status": "completed"
+    },
+    {
+      "operation": "d2h",
+      "symbol": "coefficient_bits",
+      "label": "initial-coefficient_bits",
+      "status": "completed"
+    },
+    {
+      "operation": "d2h",
+      "symbol": "q_bits",
+      "label": "initial-q_bits",
+      "status": "completed"
+    },
+    {
+      "operation": "h2d",
+      "symbol": "row_config",
+      "purpose": "epoch_input",
+      "status": "completed"
+    },
+    {
+      "operation": "h2d",
+      "symbol": "products",
+      "purpose": "output_poison",
+      "status": "completed"
+    },
+    {
+      "operation": "h2d",
+      "symbol": "tree_nodes",
+      "purpose": "output_poison",
+      "status": "completed"
+    },
+    {
+      "operation": "h2d",
+      "symbol": "prefix",
+      "purpose": "output_poison",
+      "status": "completed"
+    },
+    {
+      "operation": "h2d",
+      "symbol": "status",
+      "purpose": "output_poison",
+      "status": "completed"
+    },
+    {
+      "operation": "d2h",
+      "symbol": "coefficient_bits",
+      "label": "epoch-1-coefficient_bits-before",
+      "status": "completed"
+    },
+    {
+      "operation": "d2h",
+      "symbol": "q_bits",
+      "label": "epoch-1-q_bits-before",
+      "status": "completed"
+    },
+    {
+      "operation": "d2h",
+      "symbol": "row_config",
+      "label": "epoch-1-row_config-before",
+      "status": "completed"
+    },
+    {
+      "operation": "launch",
+      "symbol": "fmain",
+      "epoch": 1,
+      "status": "started"
+    }
+  ],
+  "epochs": [],
+  "error": "RuntimeError('Synthetic launch failure')",
+  "stop_error": null
+}

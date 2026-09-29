@@ -1,0 +1,59 @@
+% Illustrative connectivity derived from the measured implementations.
+% A phase panel is not a claim of simultaneous globally synchronized traffic.
+\begin{center}
+\begin{tikzpicture}[x=0.85cm,y=0.85cm,>={Stealth[length=3pt,width=3pt]},font=\scriptsize,
+  pe/.style={circle,draw=rulegray,fill=white,minimum size=12pt,inner sep=1pt},
+  hop/.style={->,blueink,line width=0.7pt,shorten >=6pt,shorten <=6pt},
+  copyhop/.style={<->,remote,line width=0.7pt,shorten >=6pt,shorten <=6pt}]
+  % Three control panels; all links represent router paths, not per-hop sums.
+  \foreach \shift/\title in {0/{1. Row reduction},7/{2. Column reduction},14/{3. Broadcast}}{
+    \begin{scope}[xshift=\shift*0.85cm]
+      \node[font=\small\bfseries,anchor=south] at (1,2.65) {\title};
+      \foreach \y in {0,1,2}{\foreach \x in {0,1,2}{
+        \pgfmathtruncatemacro{\rank}{3*(2-\y)+\x}
+        \node[pe] at (\x,\y) {\rank};
+      }}
+    \end{scope}
+  }
+  \foreach \y in {0,1,2}{
+    \draw[hop] (0,\y)--(1,\y);\draw[hop] (1,\y)--(2,\y);
+    \node[text=blueink,font=\small] at (2.45,\y) {$+$};
+  }
+  \foreach \x in {7,8,9}{
+    \draw[hop] (\x,2)--(\x,1);\draw[hop] (\x,1)--(\x,0);
+    \node[text=blueink,font=\small] at (\x,-0.45) {$+$};
+  }
+  \draw[hop] (16,0)--(16,1);\draw[hop] (16,1)--(16,2);
+  \foreach \y in {0,1,2}{
+    \draw[hop] (16,\y)--(15,\y);\draw[hop] (15,\y)--(14,\y);
+  }
+  \node[anchor=north,align=center,text=muted] at (1,-0.7) {Row's input values at east endpoint};
+  \node[anchor=north,align=center,text=muted] at (8,-0.7) {Full result at PE 8};
+  \node[anchor=north,align=center,text=muted] at (15,-0.7) {Full result on every PE};
+\end{tikzpicture}
+
+\vspace{1pt}
+\begin{tikzpicture}[x=0.85cm,y=0.85cm,>={Stealth[length=3pt,width=3pt]},font=\scriptsize,
+  pe/.style={circle,draw=rulegray,fill=white,minimum size=12pt,inner sep=1pt},
+  copyhop/.style={<->,remote,line width=0.7pt,shorten >=6pt,shorten <=6pt}]
+  \foreach \shift/\title in {0/{Custom: horizontal},7/{Custom: vertical}}{
+    \begin{scope}[xshift=\shift*0.85cm]
+      \node[font=\small\bfseries,anchor=south] at (1,2.65) {\title};
+      \foreach \y in {0,1,2}{\foreach \x in {0,1,2}{
+        \pgfmathtruncatemacro{\rank}{3*(2-\y)+\x}
+        \node[pe] at (\x,\y) {\rank};
+      }}
+    \end{scope}
+  }
+  \foreach \y in {0,1,2}{
+    \draw[copyhop] (0,\y)--(1,\y);\draw[copyhop] (1,\y)--(2,\y);
+  }
+  \foreach \x in {7,8,9}{
+    \draw[copyhop] (\x,0)--(\x,1);\draw[copyhop] (\x,1)--(\x,2);
+  }
+  \node[anchor=north,align=center,text=muted] at (1,-0.45) {Two rounds: collect each row};
+  \node[anchor=north,align=center,text=muted] at (8,-0.45) {Two rounds: collect all rows};
+  \node[anchor=west,text width=4.1cm,align=left,font=\small] at (12,1.2)
+    {Every hop ends in PE memory.\\Later rounds forward saved values.\\No addition or final broadcast.};
+\end{tikzpicture}
+\end{center}

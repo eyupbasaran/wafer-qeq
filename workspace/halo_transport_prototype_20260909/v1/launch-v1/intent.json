@@ -1,0 +1,22 @@
+{
+  "command": [
+    "ssh",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=15",
+    "ubuntu@13.48.56.68",
+    "python3 -u -c '\nimport hashlib,io,json,os,subprocess,sys,tarfile\nfrom pathlib import Path,PurePosixPath\nraw=sys.stdin.buffer.read()\nassert len(raw)==31665 and hashlib.sha256(raw).hexdigest()=='\"'\"'7394f3de507cb2fcd5bc151808f66d6c3629b47ec8aeb79411978898cc7dc369'\"'\"'\nroot=Path('\"'\"'/home/ubuntu/qeq-halo-prototype-20260909-v1'\"'\"');assert os.getuid()==1000 and not root.exists()\nt=tarfile.open(fileobj=io.BytesIO(raw),mode='\"'\"'r:gz'\"'\"');members=t.getmembers();seen=set()\nfor m in members:\n p=PurePosixPath(m.name)\n assert m.isfile() and not p.is_absolute() and '\"'\"'..'\"'\"' not in p.parts and m.name not in seen\n seen.add(m.name)\nos.umask(0o077);root.mkdir(mode=0o700)\nfor m in members:\n p=root/m.name;p.parent.mkdir(parents=True,exist_ok=True)\n with p.open('\"'\"'xb'\"'\"') as f:f.write(t.extractfile(m).read())\nwith (root/'\"'\"'bootstrap.stdout'\"'\"').open('\"'\"'xb'\"'\"') as out,(root/'\"'\"'bootstrap.stderr'\"'\"').open('\"'\"'xb'\"'\"') as err:\n result=subprocess.run(['\"'\"'python3'\"'\"','\"'\"'-B'\"'\"',str(root/'\"'\"'remote_runner.py'\"'\"')],cwd=root,stdout=out,stderr=err,timeout=550)\nassert result.returncode==0\nfiles=[p for p in root.rglob('\"'\"'*'\"'\"') if p.is_file() and '\"'\"'tmp'\"'\"' not in p.relative_to(root).parts]\nmanifest={str(p.relative_to(root)):dict(bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in files}\nwith (root/'\"'\"'retrieval_manifest.json'\"'\"').open('\"'\"'x'\"'\"') as f:json.dump(manifest,f,indent=2)\nwith tarfile.open(fileobj=sys.stdout.buffer,mode='\"'\"'w|gz'\"'\"') as archive:\n for p in sorted(files):archive.add(p,arcname=str(p.relative_to(root)),recursive=False)\n archive.add(root/'\"'\"'retrieval_manifest.json'\"'\"',arcname='\"'\"'retrieval_manifest.json'\"'\"',recursive=False)\n'"
+  ],
+  "package_identity": {
+    "bytes": 31665,
+    "sha256": "7394f3de507cb2fcd5bc151808f66d6c3629b47ec8aeb79411978898cc7dc369"
+  },
+  "retry": false
+}

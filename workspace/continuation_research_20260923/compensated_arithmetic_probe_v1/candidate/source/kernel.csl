@@ -1,0 +1,110 @@
+// One-PE lowering probe only. Ordinary scalar CSL; no manual DSR arithmetic.
+param memcpyParams;
+param ncases: u16;
+param maxterms: u16;
+const sys_mod = @import_module("<memcpy/memcpy>", memcpyParams);
+const POISON: u32 = 0x7fc0c0de;
+const TERMS: u16 = ncases * maxterms;
+var input_a_bits = @zeros([TERMS]u32);
+var input_b_bits = @zeros([TERMS]u32);
+var input_lengths = @zeros([ncases]u32);
+// Per term: product, naive_s, kahan_s, kahan_c, neumaier_s, neumaier_c, branch.
+var trace_bits = @zeros([TERMS * 7]u32);
+// Per case: naive_s, kahan_s, kahan_c, neumaier_s, neumaier_c, neumaier_final.
+var final_bits = @zeros([ncases * 6]u32);
+var status = @zeros([8]u32);
+var launches: u32 = 0;
+
+fn abs32(value: f32) f32 {
+    return @bitcast(f32, @bitcast(u32, value) & 0x7fffffff);
+}
+
+fn start() void {
+    launches += 1;
+    for (@range(u16, 8)) |i| { status[i] = 0; }
+    status[0] = launches;
+    status[6] = 1;
+    for (@range(u16, TERMS * 7)) |i| { trace_bits[i] = POISON; status[4] += 1; }
+    for (@range(u16, ncases * 6)) |i| { final_bits[i] = POISON; status[5] += 1; }
+    for (@range(u16, ncases)) |c| {
+        if (input_lengths[c] > @as(u32, maxterms)) {
+            status[3] = 1;
+            sys_mod.unblock_cmd_stream();
+            return;
+        }
+    }
+    for (@range(u16, ncases)) |c| {
+        var naive_s: f32 = 0.0;
+        var kahan_s: f32 = 0.0;
+        var kahan_c: f32 = 0.0;
+        var neumaier_s: f32 = 0.0;
+        var neumaier_c: f32 = 0.0;
+        var term: u16 = 0;
+        while (term < @as(u16, input_lengths[c])) : (term += 1) {
+            const at: u16 = c * maxterms + term;
+            const trace: u16 = at * 7;
+            const a: f32 = @bitcast(f32, input_a_bits[at]);
+            const b: f32 = @bitcast(f32, input_b_bits[at]);
+            const product: f32 = a * b;
+            trace_bits[trace] = @bitcast(u32, product);
+
+            naive_s = naive_s + product;
+
+            const adjusted: f32 = product - kahan_c;
+            const kahan_t: f32 = kahan_s + adjusted;
+            const kahan_delta: f32 = kahan_t - kahan_s;
+            kahan_c = kahan_delta - adjusted;
+            kahan_s = kahan_t;
+
+            const neumaier_t: f32 = neumaier_s + product;
+            var increment: f32 = 0.0;
+            var branch: u32 = 0;
+            if (abs32(neumaier_s) >= abs32(product)) {
+                const difference: f32 = neumaier_s - neumaier_t;
+                increment = difference + product;
+                branch = 1;
+            } else {
+                const difference: f32 = product - neumaier_t;
+                increment = difference + neumaier_s;
+            }
+            neumaier_c = neumaier_c + increment;
+            neumaier_s = neumaier_t;
+
+            trace_bits[trace + 1] = @bitcast(u32, naive_s);
+            trace_bits[trace + 2] = @bitcast(u32, kahan_s);
+            trace_bits[trace + 3] = @bitcast(u32, kahan_c);
+            trace_bits[trace + 4] = @bitcast(u32, neumaier_s);
+            trace_bits[trace + 5] = @bitcast(u32, neumaier_c);
+            trace_bits[trace + 6] = branch;
+            status[2] += 1;
+        }
+        const base: u16 = c * 6;
+        const neumaier_final: f32 = neumaier_s + neumaier_c;
+        final_bits[base] = @bitcast(u32, naive_s);
+        final_bits[base + 1] = @bitcast(u32, kahan_s);
+        final_bits[base + 2] = @bitcast(u32, kahan_c);
+        final_bits[base + 3] = @bitcast(u32, neumaier_s);
+        final_bits[base + 4] = @bitcast(u32, neumaier_c);
+        final_bits[base + 5] = @bitcast(u32, neumaier_final);
+        status[1] += 1;
+    }
+    sys_mod.unblock_cmd_stream();
+}
+
+var input_a_ptr: [*]u32 = &input_a_bits;
+var input_b_ptr: [*]u32 = &input_b_bits;
+var lengths_ptr: [*]u32 = &input_lengths;
+var trace_ptr: [*]u32 = &trace_bits;
+var final_ptr: [*]u32 = &final_bits;
+var status_ptr: [*]u32 = &status;
+comptime {
+    @comptime_assert(@is_arch("wse3"));
+    @comptime_assert(ncases == 8 and maxterms == 32);
+    @export_symbol(input_a_ptr, "input_a_bits");
+    @export_symbol(input_b_ptr, "input_b_bits");
+    @export_symbol(lengths_ptr, "input_lengths");
+    @export_symbol(trace_ptr, "trace_bits");
+    @export_symbol(final_ptr, "final_bits");
+    @export_symbol(status_ptr, "status");
+    @export_symbol(start);
+}

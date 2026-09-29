@@ -1,0 +1,1569 @@
+1
+2
+          ucTrace: Monitoring MPI Communication with UCX Tracing                                                                                                  59
+                                                                                                                                                                  60
+3
+4
+                         Emir Gencer                              Mohammad Kefah Taha Issa                              Ilyas Turimbetov                          61
+                                                                                                                                                                  62
+5
+                     egencer20@ku.edu.tr                                missa18@ku.edu.tr                            iturimbetov18@ku.edu.tr                      63
+6
+                        Koç University                                   Koç University                                   Koç University                          64
+7                          Turkey                                            Turkey                                           Turkey                              65
+8                                                                                                                                                                 66
+9                                               James D. Trotter                                   Didem Unat                                                     67
+10                                            james@simula.no                                     dunat@ku.edu.tr                                                 68
+11                                        Simula Research Laboratory                               Koç University                                                 69
+12                                                 Norway                                             Turkey                                                      70
+13                                                                                                                                                                71
+14   ABSTRACT                                                                           modern HPC systems. Understanding how communication unfolds               72
+15   Unified Communication X (UCX) is a communication framework                         within applications across CPUs, GPUs, and network interfaces is          73
+
+
+
+
+                                                                      .
+                                                                                        essential. A detailed view of the communication stack, including
+
+
+
+
+                                                                 n. ft
+16   that enables low-latency, high-bandwidth communication in HPC                                                                                                74
+17   systems. With its unified API, UCX facilitates efficient data trans-               the data paths, protocols, transport mechanisms, communication            75
+
+
+
+
+                                                               io ra
+18   fers across multi-node CPU-GPU clusters. UCX is widely used as                     topology, and the underlying hardware resources, can significantly        76
+19   the transport layer for MPI, particularly in GPU-aware implemen-                   enhance both application and system efficiency. System administra-        77
+
+
+
+
+                                                             ut d
+20   tations. However, existing profiling tools lack fine-grained com-                  tors, communication library developers, and application developers        78
+21   munication traces at the UCX level, do not capture transport-layer                 all benefit from comprehensive UCX profiling tools that support
+
+
+
+
+                                                           ib ing
+                                                                                                                                                                  79
+22   behavior, or are limited to specific MPI implementations.                          performance tuning and provide actionable insights into communi-          80
+23      To address these gaps, we introduce ucTrace, a novel profiler                   cation behavior.                                                          81
+24   that exposes and visualizes UCX-driven communication in HPC                            Several tools have been developed to support profiling and vi-        82
+                                                        str rk
+25   environments. ucTrace provides insights into MPI workflows by                      sualization of communication in multi-node and GPU-accelerated            83
+26   profiling message passing at the UCX level, linking operations be-                 systems. Tools such as Extrae [8] with Paraver [11], OSU INAM [26],       84
+                                                      di o
+27   tween hosts and devices (e.g., GPUs and NICs) directly to their                    Nsight Systems [15], and Snoopie [21] offer varying levels of sup-        85
+                                                    or d w
+
+28   originating MPI functions. Through interactive visualizations of                   port for communication profiling. While Extrae and Paraver provide        86
+29   process- and device-specific interactions, ucTrace helps system                    detailed tracing and flexible visualizations, they lack visibility into   87
+30   administrators, library and application developers optimize perfor-                transport-layer behavior. OSU INAM collects network metrics via           88
+                                                                                        an InfiniBand daemon and combines them with MPI statistics, but
+                                                 t f he
+
+
+
+31   mance and debug communication patterns in large-scale workloads.                                                                                             89
+32   We demonstrate ucTrace’s features through wide range of experi-                    it is specifically designed for MVAPICH, relies on non-standard           90
+33   ments including MPI point-to-point behavior under different UCX                    MPI_T extensions, and requires a system-wide daemon. NVIDIA’s             91
+                                               No blis
+
+
+
+
+34   settings, Allreduce comparisons across MPI libraries, communica-                   Nsight Systems can trace MPI and some UCX calls but provides              92
+35   tion analysis of a linear solver, NUMA binding effects, and profiling              limited visibility into communication directionality. Snoopie fo-         93
+36   of GROMACS PME simulations at scale. ucTrace is publicly avail-                    cuses on intra-node GPU communication and lacks support for               94
+                                         pu
+
+
+
+
+37   able at https://doi.org/10.5281/zenodo.15220445.                                   CUDA-aware MPI. To our knowledge, none of these tools offers              95
+38                                                                                      profiling capabilities with a specific focus on UCX.                      96
+                                                                                            To address these limitations, we introduce ucTrace, a multi-
+                             Un
+
+
+
+
+39                                                                                                                                                                97
+     1    INTRODUCTION
+40                                                                                      node profiling and visualization tool that captures and analyzes          98
+41
+     Unified Communication X (UCX) is a high-performance communi-                       UCX communication activity. ucTrace effectively profiles applica-         99
+42
+     cation framework designed to support low-latency, high-bandwidth                   tions that use UCX as their transport layer, including both standard      100
+43
+     data transfers in parallel applications [44, 48]. It improves message-             and GPU-aware MPI implementations. It provides a multi-layer              101
+44
+     passing performance in several widely used frameworks, such as                     view of communication behavior, enabling developers to trace in-          102
+45
+     OpenMPI [36], MPICH [31], OpenSHMEM [37, 41], and NCCL1 , and                      teractions from the low-level UCX transport layer, through protocol-      103
+46
+     enables scalable execution across both CPU- and GPU-based sys-                     level operations, and up to MPI functions. This layered analysis          104
+47
+     tems. By providing a unified API that abstracts multiple transport                 supports the needs of diverse users: system administrators can            105
+48
+     technologies, including InfiniBand, RDMA, TCP, and GPUDirect                       validate library configurations, library developers can investigate       106
+49
+     [33], UCX allows applications to communicate efficiently without                   protocol behavior and transport usage, and application developers         107
+50
+     being tied to a specific interconnect. A notable use case is CUDA-                 can gain insights into communication patterns involving CPUs,             108
+51
+     aware MPI, where UCX eliminates the need for explicit host mem-                    GPUs, and NICs via an interactive visualization interface equipped        109
+52
+     ory copies by allowing GPU memory pointers to be passed directly                   with various filtering options.                                           110
+53
+     to MPI functions [42].                                                                 We demonstrate the utility of ucTrace through several experi-         111
+54
+        Profiling communication patterns and identifying scalability                    ments with both CPU and GPU applications on MareNostrum and               112
+55
+     bottlenecks are critical tasks for achieving high performance on                   Leonardo supercomputers. These include analyses of eager and              113
+56   1 NCCL can use UCX as underlying communication layer, when the UCX plugin is       rendezvous protocol usage at the UCX level, comparison of MPI             114
+57   used (https://github.com/Mellanox/nccl-rdma-sharp-plugins)                                                                                                   115
+58   2025-08-15 18:47. Page 1 of 1–12.                                              1                                                                             116
+                                                                                        Emir Gencer, Mohammad Kefah Taha Issa, Ilyas Turimbetov, James D. Trotter, and Didem Unat
+
+
+117                       User Application                                       UCX                                                          ucTrace                                           175
+118                                                                                                                                                                                             176
+                                                                                                         1    UCT Function Calls
+                                             Runtime                 Modified                                                              Recording UCT   Tracking UCT        UCP
+119    OpenMPI/MPICH      OpenSHMEM
+                                             Systems
+                                                                      UCT
+                                                                                        UCP              2   Completion Tracking
+                                                                                                                                          Communications   Completions     Attrib﻿ution
+                                                                                                                                                                                                177
+120                                                                                                                                                                                             178
+121          UCP (Unified Communication Protocols)                                                             MPI                                  Logs from                                   179
+                                                                                                              Module          MPI Ranks             multiple
+122                                                                                                                       3                         processes
+                                                                                                                                                                                                180
+               UCT (Unified Communication Transports)
+123                                                                                                                                                                                             181
+                                                                      Process                                 Device                         Log
+124                                                                                    Compute                                                                                                  182
+         InfiniBand       Host shared     Device Transports:        (OpenMPI ,                               Attributor                   Processing
+125    VERBS: rc_mlx5,   memory: sysv,   cuda_copy, cuda_ipc,
+                                                                      MPICH)           Sanitizer                                                                          Visualizer
+                                                                                                                                                                                                183
+          ud_mlx5          knem, cm      rocm_copy, rocm_ipc                                                              4                            5                                  6
+126                                                                                                                                                                                             184
+127                                                                                                                                                                                             185
+128
+           Figure 1: UCX architecture                                                   Figure 2: Overview of ucTrace and its components.                                                       186
+129                                                                                                                                                                                             187
+130                                                                                                                                                                                             188
+      Allreduce algorithms employed by OpenMPI and MPICH, visual-                                  cuda_ipc transport is preferred. Consequently, UCP can accept
+131                                                                                                                                                                                             189
+      ization of communication graphs in a conjugate gradient solver and                           device pointers as data payloads and transfer data using the appro-
+
+
+
+
+                                                                                       .
+                                                                                  n. ft
+132                                                                                                                                                                                             190
+      a molecular dynamics simulation (GROMACS [40]), and detection                                priate mechanism, making it inherently GPU-aware. This capability
+133                                                                                                                                                                                             191
+      of performance bugs related to task placement. These case stud-                              enables higher-level communication libraries, including OpenMPI
+
+
+
+
+                                                                                io ra
+134                                                                                                                                                                                             192
+      ies demonstrate how ucTrace can be used across different users,                              and MPICH, to support device pointers in their communication
+135                                                                                                                                                                                             193
+      application domains and abstraction levels. Our contributions are:                           primitives, thereby extending GPU-awareness to these libraries.
+
+
+
+
+                                                                              ut d
+136                                                                                                                                                                                             194
+            • A profiling and analysis tool for tracking UCX communica-                               OpenFabrics Interface (OFI) [35] is another communication frame-
+137
+
+
+
+
+                                                                            ib ing
+                                                                                                                                                                                                195
+               tion across distributed memory systems.                                             work that enables highly scalable network communication in HPC
+138                                                                                                                                                                                             196
+            • Mapping of UCX events to corresponding MPI-level opera-                              systems. While popular MPI implementations such as OpenMPI
+139                                                                                                                                                                                             197
+               tions for improved interpretability.                                                and MPICH support both UCX and OFI as underlying communica-
+140                                                                                                                                                                                             198
+                                                                         str rk
+            • GPU device attribution for CUDA-aware MPI, enabling                                  tion frameworks, we focus on UCX because of its higher level API
+141                                                                                                                                                                                             199
+               detailed tracing of GPU-originated communication.                                   compared to OFI and better integration with GPU communications.
+142                                                                                                                                                                                             200
+            • A flexible visualization interface for exploring communica-
+                                                                       di o
+143                                                                                                                                                                                             201
+               tion patterns at process, device, and transport levels.
+                                                                     or d w
+
+144
+            • Extensive case studies demonstrating ucTrace’s utility in
+                                                                                                   2.2       Related work                                                                       202
+145
+               diverse scenarios                                                                   With the continuing rise of multi-node communication frameworks                              203
+146
+         Although ucTrace may not be as comprehensive as other tools                               and technologies [49], there exist several tools that offer communi-                         204
+                                                                  t f he
+
+
+
+147
+      that have been around for 10+ years; it sets itself apart by addressing                      cation profiling and visualization capabilities.                                             205
+148
+      an emerging need through its multi-layer communication attribu-                                  Given MPI’s widespread use, many tools offer extensive profiling                         206
+149                                                                                                support. mpiP [27] is a lightweight library that collects statistical                        207
+                                                                No blis
+
+
+
+
+      tion for UCX. ucTrace links MPI communication to transport-layer
+150
+      events in the UCX stack, visualizes interactions across the GPU,                             data on MPI call execution times and can be extended to generate                             208
+151
+      NIC, and host without requiring privileged setup or being tied to a                          communication matrices [3]. EZTrace [47] is a generic performance                            209
+152
+      specific MPI implementation. While ucTrace currently focuses on                              analysis tool that can generate communication matrices of the MPI                            210
+                                                     pu
+
+
+
+
+153
+      MPI and CUDA-aware MPI applications, its reliance on the UCX                                 application. Extrae [8] is an instrumentation tool to trace parallel                         211
+154
+      transport layer enables future support for OpenSHMEM, NCCL,                                  programs that use MPI or OpenMP and supports GPU kernel pro-                                 212
+                                     Un
+
+
+
+
+155
+      and ROCm-aware MPI [43] with modest extensions.                                              filing with CUDA and CUPTI [34]. It supports hardware counters                               213
+156                                                                                                through PAPI [2], and incorporates advanced analysis features such                           214
+157
+      2 BACKGROUND AND RELATED WORK                                                                as structure detection and periodicity analysis [28]. Its traces are                         215
+158                                                                                                visualized using Paraver [11], which supports flexible timelines,                            216
+159   2.1 UCX                                                                                      tables, and histograms.                                                                      217
+160   UCX is structured into three layers: UCP (UCX Protocol), which                                   The Scalasca toolset [18, 54] is a widely adopted suite for profiling                    218
+161   offers high-level communication primitives such as messaging and                             parallel applications. It relies on Score-P[25] for instrumentation,                         219
+162   remote memory access (RMA); UCT (UCX Transport), which pro-                                  the successor of VampirTrace [24], and supports automatic perfor-                            220
+163   vides low-level access to network hardware; and UCS (Support),                               mance analysis for MPI and OpenMP programs. It presents data                                 221
+164   which includes utilities for memory management and threading.                                using metric, call tree, and system topology views, and is extensible                        222
+165      Figure 1 displays how user applications and communication                                 via plugins [52]. Traces generated by Scalasca can also be visualized                        223
+166   libraries interact with UCX stack. UCT supports various trans-                               in Vampir [24], enabling the generation of communication matrices.                           224
+167   ports leveraging InfiniBand VERBs for inter-node communication                                   While powerful, these tools do not expose transport-layer com-                           225
+168   and host shared memory, CUDA and ROCm functionalities for                                    munication details or NIC-level activity. They lack visibility into the                      226
+169   intra-node communication. During runtime, a UCP communication                                underlying transport mechanisms used by UCX and do not directly                              227
+170   dynamically selects UCT transports based on the passed pointer                               attribute communication to specific NICs, as ucTrace does.                                   228
+171   type and system topology. For instance, when a CUDA pointer is                                   The authors of [23] showed that multiple data transfers within                           229
+172   passed to a inter-node UCP communication, the rc_mlx5 transport                              a single non-blocking MPI call could be visualized with peer task                            230
+173   might be utilized, whereas for a same-node communication, the                                send/receive timings to infer network performance. This was achieved                         231
+174                                                                                           2                                                             2025-08-15 18:47. Page 2 of 1–12.   232
+      ucTrace: Monitoring MPI Communication with UCX Tracing
+
+
+233                                                Transports to display                                                                                                         Filter Options                                  Communication Table                                  291
+                  ucTrace Visualizer                                                                                             MPI-​level functions to display
+                                                                                                                                                                                                             f
+234                                                Functions to display                    e                                                                                                                     List of communications
+                                                                                                                                                                                                                                                                                      292
+                  Communication units
+                                                                                                  Filters dictate which data                                                                                      by UCT functions and
+235                 Bytes     Data transfers                                                   transfer types, participants or                                                                                      transport protocol                                                293
+                                                                                                                                 Process names to display
+                                                                                                     protocols are shown
+236               Node names to display
+                                                                                                                                                                                                                                                                                      294
+237                                                                                                                                                                                                                                                                                   295
+              a                                                             b                                                                                                                                                                      Graph Legend
+238                The timeline shows temporal                                  communication matrix as a                                                                c                                                                                                     Host   296
+                    variations in data transfers                                                                                                                               The heatmap data is also                                              Compute node color
+                                                                                 heatmap of data transfers
+                                                                                                                                                                             visualized in a graph format,                                                                     GPU
+239                                                                               between process pairs
+                                                                                                                                                                             with edge scales representing
+                                                                                                                                                                                                                                                     Communication                    297
+                                                                                                                                                                                                                                                     initialized by the node   NIC
+                                                                                                                                                                              the communication volume
+240                                                                                                                                                                                                                                                                                   298
+241                                                                                                                                                                                                                                                                                   299
+242                                                                                                                                                                                                                                                                                   300
+243                                                                                                                                                                          *                               d                                                                        301
+                                                                                                                                                The graph colors represent
+                                                                                                                                                                                                                    Device view shows a more
+                                                                                                                                               compute nodes, the closeup
+244                                                                                                                                               shows the 4 processes
+                                                                                                                                                                                                                  detailed graph, with transfers                                      302
+                                                                                                                                                                                                                  between CPUs, GPUs and NICs
+                                                                                                                                               belonging to the same node
+245                                                                                                                                                                                                                                                                                   303
+246           Communication Timeline                                       Communication Matrix                                             Process View Network Graph                                                        Device View Network Graph                               304
+247                                                                                                                                                                                                                                                                                   305
+
+
+
+
+                                                                                                       .
+                                                                                                  n. ft
+248                                                                        Figure 3: Screenshots of the different features of ucTrace visualizer                                                                                                                                      306
+249                                                                                                                                                                                                                                                                                   307
+
+
+
+
+                                                                                                io ra
+250                                                                                                                                                                                                                                                                                   308
+251   by implementing the PERUSE specification [30] in OpenMPI, col-                                                                                               3         METHODOLOGY                                                                                              309
+
+
+
+
+                                                                                              ut d
+252   lecting metrics via PERUSE events, and visualizing them using                                                                                                ucTrace intercepts and collects communication events at both the                                                   310
+253   Paraver [11]. However, performance concerns with PERUSE led to                                                                                               UCT and UCP layers, linking UCP send and receive operations
+
+
+
+                                                                                            ib ing
+                                                                                                                                                                                                                                                                                      311
+254   the introduction of the MPI_T events interface [20] as an alternative.                                                                                       and associating UCT-level transfers with their corresponding UCP                                                   312
+255   A notable tool leveraging MPI_T is OSU INAM (InfiniBand Network                                                                                              operations. It further attributes these communications to higher-                                                  313
+256   Analysis and Monitoring) [26].                                                                                                                               level MPI functions and identifies the source and target GPU devices                                               314
+                                                                                         str rk
+257      OSU INAM is arguably the closest related tool to ucTrace. It                                                                                              involved. As a result, ucTrace builds a comprehensive profile of                                                   315
+258   collects network metrics via an InfiniBand daemon, gathers MPI                                                                                               UCT communications, enriched with GPU and NIC-level context, as                                                    316
+                                                                                       di o
+259   metrics through the MPI_T interface, and correlates the two to pro-                                                                                          well as MPI-layer associations. This enables application developers                                                317
+                                                                                     or d w
+
+260   vide insights such as real-time link utilization, network topology,                                                                                          to gain detailed insights into communication behavior, understand                                                  318
+261   and MPI primitive usage. INAM was later extended with CUPTI                                                                                                  data movement across the system, and identify performance bottle-                                                  319
+262   support to incorporate CUDA information [39]. However, it re-                                                                                                necks more effectively.                                                                                            320
+      lies on proposed MPI_T extensions that are not yet part of the
+                                                                                  t f he
+
+
+
+263                                                                                                                                                                   Figure 2 illustrates the workflow of ucTrace. A modestly modi-                                                  321
+264   standard [26], and its MPI integration is primarily designed and                                                                                             fied UCT library is dynamically linked against the target executable                                               322
+265   tested with MVAPICH. Additionally, INAM requires a system-wide                                                                                               to capture inline UCT send function calls. When the user applica-                                                  323
+                                                                                No blis
+
+
+
+
+266   daemon initiated by an administrator [32], which reduces acces-                                                                                              tion makes a UCX communication, a UCT primitive is called and                                                      324
+267   sibility for end users. In contrast, ucTrace operates at the UCX                                                                                             that UCT communication is intercepted by ucTrace ○.      1 For each                                                325
+268   layer, supports multiple MPI implementations and potentially other                                                                                           UCT send function call, ucTrace stores the send function family,                                                   326
+                                                                pu
+
+
+
+
+269   communication libraries, and is more accessible without requiring                                                                                            source endpoint and interface attributes such as memory domain                                                     327
+270   privileged setup.                                                                                                                                            name, transport layer name and the associated NIC. To collect tim-                                                 328
+         When comes to GPU-specific tools, ComScribe[1], one of the                                                                                                ing information of these UCT communications, ucTrace replaces
+                                               Un
+
+
+
+
+271                                                                                                                                                                                                                                                                                   329
+272   earliest tools targeting GPU communication and focuses on moni-                                                                                              the completion callback of the UCT primitive with a wrapper func-                                                  330
+273   toring NVLink traffic and NCCL-based applications. Snoopie[21]                                                                                               tion and records the time of the function call ○.2 To provide MPI                                                  331
+274   supports direct remote memory accesses between GPUs within                                                                                                   rank information for visualization, ucTrace calls MPI_Comm_rank                                                    332
+275   a node. While it supports NCCL and NVSHMEM, it lacks inter-                                                                                                  upon MPI initialization and stores the rank ○. 3 During the execu-                                                 333
+276   node communication support, particularly for CUDA-aware MPI.                                                                                                 tion, the device attributor stores device memory allocations and                                                   334
+277   ucTrace builds on Snoopie’s approach for device attribution in                                                                                               frees from each process to support GPU attribution using Compute                                                   335
+278   CUDA-aware MPI. Nsight Systems [15], NVIDIA’s system-wide                                                                                                    Sanitizer by NVIDIA ○.   4 After the execution is complete, stored                                                 336
+279   profiler, traces MPI and some UCX protocol layer calls, providing                                                                                            values from each process and device attributor outputs are analyzed                                                337
+280   call types, durations, and ordering. However, it does not capture                                                                                            and combined, and a python pickle file is generated that contains the                                              338
+281   the directionality of communication beyond the basic one-to-one                                                                                              merged and analyzed communications ○.      5 The visualizer accepts                                                339
+282   calls or offer the same level of visualization as ucTrace.                                                                                                                                                              6
+                                                                                                                                                                   the generated pickle file and creates interactive visuals ○.                                                       340
+283      In summary, ucTrace distinguishes itself through multi-layer                                                                                                                                                                                                                 341
+284   attribution of communication: it links high-level MPI calls to low-                                                                                                                                                                                                             342
+285   level transport events at the UCT layer, attributes communication                                                                                            3.1           ucTrace Visualization                                                                                343
+286   to UCP and GPU devices, captures directionality, and visualizes                                                                                              Before diving into the details of the implementation of ucTrace,                                                   344
+287   interactions across GPU, NIC, and host components. Operating at                                                                                              Figure 3 shows an overview of its visualizer. The visualizer shows                                                 345
+288   the UCT layer, ucTrace is agnostic to specific MPI implementations                                                                                           data transfers on multiple levels of granularity, has a wide range of                                              346
+289   and remains accessible without requiring privileged system setup.                                                                                            filtering options to configure the displayed data, allows tracking the                                             347
+290   2025-08-15 18:47. Page 3 of 1–12.                                                                                                                      3                                                                                                                        348
+                                                                       Emir Gencer, Mohammad Kefah Taha Issa, Ilyas Turimbetov, James D. Trotter, and Didem Unat
+
+
+349   communications in the time dimension and provides fine-grained              protocol specific endpoints, to use the information stored in them,                407
+350   details about individual data transfers, devices, communication             one would need to understand the internal UCX API which is not                     408
+351   types and protocols.                                                        well documented.                                                                   409
+352      The communications timeline, labeled a on Figure 3, shows the               ucTrace overcomes these issues by intercepting interface cre-                   410
+353   communications of each process over time, highlighting periods              ation, endpoint creation and endpoint connection functions. The                    411
+354   when no communication occurs. Hovering over a communication                 UCT interface creation calls accept memory domain and creation pa-                 412
+355   displays an information block with details about the communi-               rameters that together contain the transport protocol information,                 413
+356   cation. The communication matrix visualizes the communication               network devices used by this interface and optionally an interface                 414
+357   between each process using a heatmap b . Hovering over a cell re-           address. This information is stored in a lookup table with the in-                 415
+358   veals the distribution of MPI-level communications within that cell.        terface’s pointer as the key. Similarly, endpoint creation accepts a               416
+359   The process view network graph c displays the communication                 parameters argument that defines the address of the endpoint. Ac-                  417
+360   between host processes.                                                     cording to these parameters, the endpoint might use its interface’s                418
+361      The processes belonging to the same node are shown with the              address or a unique endpoint address with a device address. The                    419
+362   same color. The device view network graph d separates this com-             parameters can also define an initial connection for the endpoint,                 420
+363   munication to GPUs, NICs, and hosts, which are represented as               providing address for the remote interface or the remote endpoint.                 421
+
+
+
+
+                                                                 .
+                                                            n. ft
+364   squares, triangles and circles, respectively. The arrows represent          These addresses are stored as pointers, and the structures of them                 422
+365   the logical communications between the illustrated devices and do           are protocol specific. However, it is possible to get the size of an ad-           423
+
+
+
+
+                                                          io ra
+366   not represent topological links. To display NICs, each UCT com-             dress by querying the owner endpoint or interface, and comparing                   424
+367   munication that has a network device associated to its interface            the addresses as binary values. Lastly, ucTrace also intercepts the                425
+
+
+
+
+                                                        ut d
+368   and remote interface is split into three visualized communications.         endpoint to endpoint connection function, recording the addresses                  426
+369   The three communications are from the source device to the source           of the source and target endpoints, as well as the connection time.
+
+
+
+                                                      ib ing
+                                                                                                                                                                     427
+370   NIC, the source NIC to the target NIC and the target NIC to the                                                                                                428
+371   target device. For both the communication matrix and the network            3.2.1 Required Changes to UCT library. In addition to the end-                     429
+372   graphs, the user can filter e the displayed communications with             point and interface information, ucTrace needs to intercept UCT                    430
+                                                   str rk
+373   respect to UCT protocols, UCT level functions or MPI level func-            communication functions. However, these functions are inline func-                 431
+374   tions, as well as participating node or process. Moreover, the data         tions, therefore they cannot be intercepted using LD_PRELOAD                       432
+                                                 di o
+375   can be visualized in terms of number of communications or bytes             hooking. We slightly modify the UCT library to call an empty proxy                 433
+                                               or d w
+
+376   transferred. Lastly, a table f shows the most frequently observed           function inside the inline communication calls to provide an in-                   434
+377   UCT functions with a breakdown of the corresponding transports.             terceptible function call. The modification is kept minimal and                    435
+378                                                                                                                                                                  436
+                                                                                  limited to uct.h and uct_iface.c files. Once ucTrace intercepts
+                                            t f he
+
+
+
+379                                                                                                                                                                  437
+                                                                                  the communication function, we record the current time, the source
+380   3.2    Recording UCT Communications                                         endpoint, and other arguments provided to the send function. At                    438
+381   UCT supports different communication operations. These are short            the end of the execution, ucTrace creates a log file capturing all the             439
+                                          No blis
+
+
+
+
+382   for small messages, bcopy for buffered copy and zcopy for large             information it has recorded: interface information, endpoint infor-                440
+383   messages with zero-copy operations. Moreover, each operation can            mation, endpoint connections with timestamps, communications                       441
+384   utilize remote memory operations (get, put) and active messages.            with timestamps.                                                                   442
+                                  pu
+
+
+
+
+385   Each operation and remote memory access combination is a dif-                                                                                                  443
+386   ferent inline function that calls the provided endpoint’s internal                                                                                             444
+                         Un
+
+
+
+
+387   function in UCT. Endpoints of different transport protocols can             3.3    Tracking UCT Completions                                                    445
+388   support multiple UCT communication types. To understand the na-             ucTrace provides information on how long UCT communications                        446
+389   ture of the communication, ucTrace needs to extract information             take. Some UCT communications such as short messages complete                      447
+390   about the source and target devices, the transport protocol that is         when the function returns a success flag. However, other commu-                    448
+391   being used and which operation is used.                                     nications including zcopy operations do not complete when the                      449
+392      One way to profile all UCT communications is by intercepting             function returns. Instead, these functions return an in-progress flag              450
+393   protocol-specific functions for each protocol supported by UCX.             and update a completion provided by the user upon completion.                      451
+394   However, this requires implementing tracking logic separately for           These completions contain a counter and a callback function. When                  452
+395   multiple transports. Any future protocols introduced in UCX would           a completion is updated, its counter is reduced, and once the counter              453
+396   also require additional effort to support, making maintenance com-          becomes zero, the callback is called. This is useful when one MPI                  454
+397   plex and time-consuming. Another approach is to infer the needed            communication is split into multiple UCT communications, and the                   455
+398   information from inline UCT send functions. These functions ac-             callback is called when all the communications are completed.                      456
+399   cept the endpoint as an argument and call its corresponding internal           While it is simple enough to replace the user provided comple-                  457
+400   function. However, UCT endpoints are simply wrappers for inter-             tion with a custom one, there are multiple issues to consider. First               458
+401   faces which are collections of function pointers. Internally, UCX           of all, the user provided completion callback needs to be called                   459
+402   casts these endpoints and interfaces to protocol specific structs           when the completion is complete not to break the correct behav-                    460
+403   that contain relevant information. Without prior knowledge of the           ior. Therefore the replaced completion callback needs to store the                 461
+404   protocol used, it is not possible to cast an endpoint to its protocol       original callback function. While some programming languages                       462
+405   specific version. Moreover, even if it was possible to obtain the           allow dynamically creating functions that store a value, C does not                463
+406                                                                           4                                                  2025-08-15 18:47. Page 4 of 1–12.   464
+      ucTrace: Monitoring MPI Communication with UCX Tracing
+
+
+465   support this feature. In C++, std::function provides similar func-               ucTrace keeps track of active and completed UCP operations.          523
+466   tionality, but instances of std::function with captures cannot be             When a UCP send or receive operation is called, its data is added       524
+467   converted to function pointers. The second issue is that multiple             to the respective active map. The completion handle of active UCP       525
+468   UCT communications are given the same completion. To measure                  communications are checked when: 1) a new UCP communication             526
+469   the time it takes to complete individual UCT communications, each             starts 2) a UCT send communication is intercepted 3) completion         527
+470   communication needs to be given an individual callback. Moreover,             of a UCT communication is called 4) ucp_worker_progress is called       528
+471   to keep the original behavior, once all the grouped communications            5) ucp_request_free is called. When a request handle check returns      529
+472   complete, the original completion needs to be called.                         complete for a UCP communication, its data is moved to the com-         530
+473      To tackle these issues, ucTrace defines 𝑁 functions that have              pleted list. For each UCP communication, the UCT endpoints man-         531
+474   the same function signature of a completion callback. The number              aged by that UCP endpoint, the buffer, communication size, the call     532
+475   of functions is defined during compile time, and the functions are            stack trace, starting and ending times are recorded. These values       533
+476   generated by a python script automatically. When a UCT commu-                 are written to the log files at the end of the execution, and UCT       534
+477   nication function is called, if it supports completions, an unused            communications are matched with UCP communications at the               535
+478   completion ID is reserved from the range 0 to 𝑁 . The user-provided           time of log processing.                                                 536
+479   completion is then replaced with a new completion, where the                                                                                          537
+
+
+
+
+                                                                    .
+                                                                                    3.4.1 MPI Attribution. Popular MPI implementations such as
+
+
+
+
+                                                               n. ft
+480   count is set to 1 and the callback is assigned to the function corre-                                                                                 538
+481   sponding to the chosen completion ID. The original completion is              OpenMPI and MPICH supports multiple network transports includ-          539
+
+
+
+
+                                                             io ra
+482   stored in a lookup table with the completion id as the key. When the          ing UCX. While OpenMPI supports a btl (byte level transfer) trans-      540
+483   function is called, it triggers an on completion function with the com-       port that uses UCT directly, it is generally disabled during compile    541
+
+
+
+
+                                                           ut d
+484   pletion ID as an argument. The corresponding communication’s                  time. OpenMPI can still be configured to use UCX for point to point     542
+485   completion time is recorded, and the original completion’s count              communications, OpenSHMEM support and RMA operations using
+
+
+
+
+                                                         ib ing
+                                                                                                                                                            543
+486   is decremented. The completion ID is freed only when both the                 UCX pml (point-to-point messaging layer), spml (shared memory           544
+487   communication is recorded and the completion function is called.              point-to-point messaging layer) and osc (one-sided communication        545
+488   The order of these events can change, and both cases are handled.             layer). These modules use UCP level functions. Similarly, MPICH         546
+                                                      str rk
+489      While this approach allows ucTrace to record the completion                uses UCP level functions when utilizing UCX for communications.         547
+490   times for individual UCT communications without breaking the                     It is not possible to obtain the triggering MPI function by in-      548
+                                                    di o
+491   regular behavior of the software, the number of possible completion           tercepting only the UCT level send function. That is because non-       549
+                                                  or d w
+
+492   IDs needs to be defined at compile time, and there is no real upper           blocking MPI functions (such as ISend) invoke non-blocking UCP          550
+493   bound for that number defined by UCX. For our experiments, the                functions. These UCP operations can schedule multiple UCT active        551
+494   number of functions was set to 128, however in practice we observed           message operations that are invoked from ucp_worker_progress.           552
+                                                                                    Therefore, the call stack of these UCT functions does not contain
+                                               t f he
+
+
+
+495   that a much smaller number (< 50) would suffice.                                                                                                      553
+496                                                                                 the triggering MPI function name. Moreover, UCP can use the             554
+497                                                                                 RNDV (Rendezvous) protocol with zero-copy operations to send            555
+                                             No blis
+
+
+
+
+498   3.4     UCP Attribution                                                       large buffers. If the RNDV scheme is set as get_zcopy (default), the    556
+499   While UCT can be used independently, applications and libraries               source process sends a small header to the target process informing     557
+500   that support UCX such as OpenMPI and MPICH typically rely on                  the data transfer, and the target process initiates the actual UCT      558
+                                          pu
+
+
+
+
+501   UCP for its high-level, user-friendly interface. Therefore, providing         zero-copy data transfer. As a result, the actual data transfer cannot   559
+502   only UCT-level information may be of limited use to users interested          be linked to the original MPI function call, and appear to be called    560
+                                                                                    from MPI wait functions.
+                              Un
+
+
+
+
+503   in monitoring MPI. Moreover, it is not possible to get source and                                                                                     561
+504   target address information when active messages are used in UCT                  With UCP attribution, different UCT communications, including        562
+505   without implementing protocol specific logic. By associating UCT              remote RNDV operations, are linked to the source UCP call. Fur-         563
+506   operations with higher level UCP operations, it is possible to obtain         thermore, the call stack of the UCP operation correctly displays        564
+507   the source and target memory addresses for active messages, and               the triggering MPI operation. Hence, these UCT operations can be        565
+508   obtain the MPI function that triggered the UCP operation.                     linked to the triggering MPI call, achieving MPI attribution.           566
+509      UCP attribution is implemented by intercepting UCP send and                                                                                        567
+510   receive functions. Currently, ucTrace only tracks tagged non block-           3.5    GPU Device Attribution                                           568
+511   ing UCP operations. These functions accept a memory address, the              UCP supports device pointers to be passed as payloads to commu-         569
+512   size of the operation, a tag and return a status handle. The send             nications and chooses the appropriate UCT transports to be used.        570
+513   function also accepts a UCP endpoint that contains a set of UCT               Applications that use UCX for communications such as MPI im-            571
+514   endpoints managed by it. Because these operations are non block-              plementations like OpenMPI and MPICH take advantage of this             572
+515   ing operations, the communication is not necessarily completed                feature of UCP to provide GPU-aware functionality such as CUDA-         573
+516   when returned. The returned handle can be checked to see if the               aware MPI and ROCm-aware MPI [43]. The GPU-aware property               574
+517   communication is completed. To obtain the most precise communi-               MPI is widely used, hence, it is useful to differentiate GPU commu-     575
+518   cation timing information, it is desirable to check the incomplete            nications from regular communications and indicate source and           576
+519   communication handles regularly. Moreover, UCP expects the user               target devices for GPU based communications. ucTrace attributes         577
+520   to free the returned handles and checking the status of a freed               UCX communications to source and target devices to provide in-          578
+521   handle results in undefined behavior.                                         formation on GPU based communications.                                  579
+522   2025-08-15 18:47. Page 5 of 1–12.                                         5                                                                           580
+                                                                       Emir Gencer, Mohammad Kefah Taha Issa, Ilyas Turimbetov, James D. Trotter, and Didem Unat
+
+
+581      While endpoint connections can be used to identify source and            UCT communications to remote processes, 2) match UCP sends                         639
+582   target processes, they do not provide information about whether             with UCP receives, 3) apply device attribution to UCT and UCP                      640
+583   the communication involves devices. For example, a cuda_ipc com-            communications, and 4) associate UCT communications to UCP                         641
+584   munication provides source and target memory pointers but does              communications.                                                                    642
+585   not indicate which devices these pointers belong to. Similarly, a               Linking UCT communications to processes: Recorded UCT                          643
+586   zero-copy communication in the ib domain, using rc_mlx5 trans-              communications include an address field, which can represent an                    644
+587   port, could correspond to either a GPU Direct RDMA operation or             endpoint, interface, or device address. For each communication, the                645
+588   an RDMA transfer from host memory.                                          most recent connection preceding it that uses the same endpoint is                 646
+589      One way to perform device attribution involves tracking two              identified. If the remote connection address is an interface address,              647
+590   main components. The first is to instrument memory management               all remote endpoints are examined to find a match with the remote                  648
+591   operations, namely memory allocations, and the second is tracking           address. If the remote connection address is an endpoint address, the              649
+592   when the UCT send operations are invoked. This allows us to asso-           logs of all processes are searched to find the most recent connection              650
+593   ciate the send buffer with a source device if there exists a captured       prior to the local connection that mirrors it.                                     651
+594   memory allocation range which the send buffer falls within. For                 Device Attribution on UCT and UCP communications: For                          652
+595   correctness, we also need to keep track of device memory free               each UCT and UCP communication, we compare the communica-                          653
+
+
+
+
+                                                                 .
+                                                            n. ft
+596   operations as the virtual address space can be reused for different         tion time and source/target pointers with device attribution logs to               654
+597   types of memory. However this approach requires this device mem-            associate the addresses with specific devices.                                     655
+
+
+
+
+                                                          io ra
+598   ory allocation information to be communicated to remote peers                   Matching UCP sends with UCP receives: When UCX is built                        656
+599   to determine if the target memory address is a device address in a          in debug mode, UCP endpoints store the peer process ID. During Log                 657
+
+
+
+
+                                                        ut d
+600   UCT send operation. Instead, ucTrace stores the time information            Processing, the earliest receive operation from the same peer ID                   658
+601   alongside the device memory allocation operations, and logs them.           that completes after the send operation begins and has a matching
+
+
+
+                                                      ib ing
+                                                                                                                                                                     659
+602   These logs are analyzed at the time of log processing to determine          tag is assigned to the send.                                                       660
+603   source and target devices for all UCT and UCP send and receive                  Associating UCT communications with UCP communica-                             661
+604   operations. This approach is preferred over relying on CUDA’s               tions: For each UCT communication, candidate UCP communica-                        662
+                                                   str rk
+605   cuPointerGetAttribute, which has several limitations such as                tions are first filtered such that the send originates from the source             663
+606   failing on freed pointers or pointers allocated by other processes.         process and the corresponding receive belongs to the target pro-                   664
+                                                 di o
+607      ucTrace currently only supports NVIDIA device attribution and            cess. The candidates are then narrowed down by verifying whether                   665
+                                               or d w
+
+608   uses NVIDIA Compute Sanitizer API’s to record CUDA memory                   the UCP send endpoint manages the UCT endpoint. Finally, the                       666
+609   allocation and free operations. Support for AMD attribution is in           source and target buffers of the UCT communication are compared                    667
+610   progress, and could be achieved with a similar approach.                    with those of the UCP communication to determine a match.                          668
+                                            t f he
+
+
+
+611                                                                                   When log processing is complete, a Python pickle file is gener-                669
+612   3.5.1 UCT Active Message Device Attribution. We discussed                   ated that contains the analyzed and combined logs for visualization.               670
+613   how device attribution is achieved for a UCT communication, as-                 Emir: Removed limitations section                                              671
+                                          No blis
+
+
+
+
+614   suming the communication provides source and target memory                                                                                                     672
+615   pointers. However, UCT active message communications do not                                                                                                    673
+616   provide either of these pointers.                                                                                                                              674
+                                  pu
+
+
+
+
+617      Active Messages is a communication paradigm that sends a                                                                                                    675
+618   header along side the data. The header contains the address of                                                                                                 676
+      a remote handler function, and the peer executes the handler func-
+                         Un
+
+
+
+
+619                                                                               4    EVALUATION                                                                    677
+620   tion with the data when the message arrives [16]. UCX implements            In this section, we present a series of experiments to demonstrate                 678
+621   active messages with an ID which is sent alongside the message.             the capabilities of ucTrace.                                                       679
+622   The remote peer registers a valid active message handler to an                 Hardware: ucTrace is evaluated on the MareNostrum 5 super-                      680
+623   active message ID. Since UCT allows user defined functions to be            computer at the Barcelona Supercomputing Center (BSC) and the                      681
+624   registered as active message handlers, it is not possible to get the        Leonardo supercomputer at CINECA. Each node in MareNostrum                         682
+625   target memory address from the send operation. Moreover, the                is equipped with two Intel Xeon Platinum 8460Y, four NVIDIA                        683
+626   buffered-copy active messages do not take source memory address.            Hopper H100 GPUs and four ConnectX-7 NDR200 InfiniBand NICs.                       684
+627   Instead, these operations expect a user-defined argument and pack-          Leonardo is equipped with an Intel Xeon Platinum 8358, four NVIDIA                 685
+628   ing function that transfers the data to the given internal buffer.          Ampere GPUs and two dual port HDR100 per node.                                     686
+629      By linking UCT active messages to UCP operations, and applying              Software: For all experiments, UCX 1.16.0 compiled with CUDA                    687
+630   device attribution to UCP operations, ucTrace obtains the source            and GDRCopy support was used. On MareNostrum, OpenMPI                              688
+631   and target devices for UCT active messages.                                 4.1.5 included in nvidia-hpc-sdk 24.9 module was used for ex-                      689
+632                                                                               periments in Section 4.1, 4.2 and 4.6. OpenMPI 4.1.7a1 included in                 690
+633   3.6    Log Processing                                                       nvidia-hpc-sdk 24.3 module with hpcx 2.17.1 was used for the                       691
+634   Upon completion, each process creates two log files. One log file           experiments in Section 4.3. MPICH 4.3.0 was compiled from source                   692
+635   contains the information about the device memory allocations for            as the MPICH module on MareNostrum did not have CUDA sup-                          693
+636   device attribution, and the other contains UCT and UCP communi-             port. On Leonardo, OpenMPI 4.1.5 from the provided nvhpc@24.3                      694
+637   cation logs. The Log Processing analyses these log files to: 1) link        package from Spack was used.                                                       695
+638                                                                           6                                                  2025-08-15 18:47. Page 6 of 1–12.   696
+      ucTrace: Monitoring MPI Communication with UCX Tracing
+
+
+697              MareNostrum @ BSC                       Host / MPI rank    GPU      NIC                 Leonardo @ CINECA                                                  * Total Transfers = Gets+ Puts   755
+698                                                                                                                                                                                                          756
+699                                                                                                                                                                                                          757
+700                                                                                                                                                                                                          758
+701
+702
+             Node 1
+
+             Node 0                                                                                                                   =                                 +                                    759
+                                                                                                                                                                                                             760
+703                                                                                                                                                                                                          761
+704                                                                                                                                                                                                          762
+705                                                                                                                                                                                                          763
+706          Eager                Auto RNDV                    Eager                      Get RNDV               Auto RNDV                Auto RNDV - filtered by get        Auto RNDV - filtered by put     764
+707                                                                                                                                                                                                          765
+708                                     Figure 4: CUDA-aware MPI_ISend with eager and different rendezvous protocols                                                                                         766
+709                                                                                                                                                                                                          767
+710                                                                                                                                                                                                          768
+                               Recursive Doubling                      Reduce Scatter Allgather                                                      Ring
+711                                                                                                                                                                                                          769
+
+
+
+
+                                                                         .
+                         Communication Matrix   Process View       Communication Matrix        Process View    Communication Matrix       Process View              Device View
+
+
+
+
+                                                                    n. ft
+712                                                                                                                                                                                                          770
+713                                                                                                                                                                                                          771
+
+
+
+
+                                                                  io ra
+714                                                                                                                                                                                                          772
+        MPICH
+715         v4.3.0                                                                                                                                                                                           773
+
+
+
+
+                                                                ut d
+        built from src
+716                                                                                                                                                                                                          774
+717
+
+
+
+
+                                                              ib ing
+                                                                                                                                                                                                             775
+718                                                                                                                                                                                                          776
+719                                                                                                                                                                                                          777
+720    OpenMPI                                                                                                                                                                                               778
+                                                           str rk
+           v4.1.5
+721                                                                                                                                                                                                          779
+          prebuilt
+722                                                                                                                                                                                                          780
+                                                         di o
+723                                                                                                                                                                                                          781
+                                                       or d w
+
+724                                                                                                                                                                                                          782
+      Figure 5: Communication graphs and communication matrices for MPI_Allreduce on 8 nodes each with 4 cores run with
+725                                                                                                                                                                                                          783
+      recursive doubling, reduce scatter allgather and ring algorithms using OpenMPI v4.1.5 and MPICH v4.3.0 on MareNostrum 5
+726                                                                                                                                                                                                          784
+                                                    t f he
+
+
+
+727                                                                                                                                                                                                          785
+728   4.1       UCX Eager and Rendezvous Protocols                                                       gdr_copy handler on the receiver side places the data on the target                                 786
+729   UCX supports eager and rendezvous (rndv) protocols for zero-copy                                   device. These behaviors can be observed using ucTrace’s filters.                                    787
+                                                  No blis
+
+
+
+
+730   operations. Eager sends the data with no preceding notification                                        When set to automatic, UCX exclusively uses the get rndv scheme                                 788
+731   while rndv sends a notification first and completes the data transfer                              on MareNostrum. In contrast, Leonardo employs both put and get                                      789
+732   later. Rndv supports two schemes: get_zcopy utilizes RDMA_READ                                     schemes complementarily, as shown in Figure 4 using ucTrace                                         790
+                                            pu
+
+
+
+
+733   from the receiver while put_zcopy utilizes RDMA_WRITE from                                         filters. This is confirmed by forcing UCX to use only get rndv, which                               791
+734   the sender. By default the rndv threshold and the rndv scheme is                                   differs from the auto mode and is also shown in the figure as Get                                   792
+                                                                                                         RNDV. In auto mode, get_zcopy with cuda_ipc handles intra-node
+                                Un
+
+
+
+
+735   automatically determined by UCX to provide the best performance.                                                                                                                                       793
+736      In this experiment, we use CUDA-aware OpenMPI to send GPU                                       GPU communication, while cuda_copy moves data to the host. The                                      794
+737   buffers to all other MPI ranks using MPI_Isend. We conduct runs                                    host data is then written to the target device using put_zcopy over                                 795
+738   with various UCX configurations to analyze eager and rndv pro-                                     rc_mlx5. Notably, each GPU sends data directly to its NIC, so each                                  796
+739   tocols, as well as different rndv schemes. Figure 4 illustrates the                                host rank communicates only with the other three NICs, evident in                                   797
+740   communication patterns observed. These observations made by                                        the "auto RNDV filtered by put" case in Figure 4.                                                   798
+741   ucTrace can be valuable for both system administrators and com-                                                                                                                                        799
+742   munication library developers.                                                                     4.2    OpenMPI and MPICH AllReduce                                                                  800
+743      First of all, UCX behaves differently on Leonardo and MareNos-                                  Allreduce is a common collective with multiple algorithmic vari-                                    801
+744   trum in terms of data paths. On MareNostrum, each GPU com-                                         ants optimized for different system configurations and message                                      802
+745   municates with a dedicated NIC, and all NICs communicate with                                      sizes. MPI selects the best one dynamically at runtime. This ex-                                    803
+746   each other. In contrast, on Leonardo, GPUs communicate to differ-                                  periment configures OpenMPI and MPICH to use three specific                                         804
+747   ent NICs, and each NIC communicates exclusively with a single                                      AllReduce algorithms: Recursive Doubling, Reduce-Scatter-Allgather,                                 805
+748   corresponding remote NIC.                                                                          and Ring. While both libraries support more variants, we chose these                                806
+749      For rndv protocols, UCX uses cuda_ipc for intra-node GPU-to-                                    three due to their direct counterparts in both implementations.                                     807
+750   GPU communication, while the eager protocol relies on gdr_copy                                        We use the prebuilt OpenMPI 4.1.5 on MareNostrum, but build                                      808
+751   [45] along with sysv. For inter-node communication, eager uses an                                  MPICH 4.3.0 from source, as the available version was not CUDA-                                     809
+752   active message pattern: data is sent as an active message, and the                                 aware. As a result, some differences may stem from configuration                                    810
+753                                                                                                      or build environment. Our goal here is not to compare two MPI                                       811
+754   2025-08-15 18:47. Page 7 of 1–12.                                                              7                                                                                                       812
+                                                                         Emir Gencer, Mohammad Kefah Taha Issa, Ilyas Turimbetov, James D. Trotter, and Didem Unat
+
+
+813   implementations, but to demonstrate the capabilities of ucTrace,                   Matrix Hook_1498
+                                                                                                                                                1
+                                                                                                                                                                                            871
+814   showing how it can assist library developers or system administra-                                                                                                                    872
+815   tors in building or configuring libraries and verifying their behavior.                                                                                                               873
+816   All library configurations are made available in Artifacts.                                                                                                                           874
+817      Figure 5 shows communication matrices and process-level graphs                                                                                                                     875
+818   for different Allreduce algorithms in OpenMPI and MPICH, plus                                                                                                                         876
+819   device-level graphs for the Ring algorithm. MPICH typically assigns                                                                                       cuda_ipc
+                                                                                                                                                        (zero copy get operation)
+                                                                                                                                                                                            877
+820   one process per node for inter-node communication, while Open-                                                                                                                        878
+821   MPI involves multiple processes. This is evident in the first two                                                                                                                     879
+                                                                                                                                     2
+822   algorithms: both MPI libraries communicate with the same nodes,                                                                                                                       880
+823   but MPICH channels inter-node traffic through a single process                                                                                                                        881
+824   (thicker arrows), whereas OpenMPI distributes it (thinner arrows).                                                                                     rc_mlx5                        882
+                                                                                                                                                    (zero copy get operation)
+825      A similar pattern is seen in the Ring algorithm. In MPICH, the                                                                                                                     883
+826   process-level communication graph forms a ring using one pro-                                                                                                                         884
+                                                                                           Matrix nd24k
+827   cess per node as the communication point. In contrast, OpenMPI                                                                 3                                                      885
+
+
+
+
+                                                                  .
+                                                             n. ft
+828   involves all processes forming a ring. As a result, MPICH uses a                                                                                                                      886
+829   single NIC for both sending and receiving, while OpenMPI utilizes                                                                                      sysv                           887
+
+
+
+
+                                                           io ra
+                                                                                                                                                (buffered copy active message)
+830   separate NICs, one for receiving, one for sending, clearly illustrated                                                                   gdr_copy                   gdr_copy
+                                                                                                                                                                                            888
+831   in the device view graph generated with ucTrace.                                                                                   (short get operation)      (short put operation)   889
+
+
+
+
+                                                         ut d
+832                                                                                                                                                                                         890
+833
+
+
+
+
+                                                       ib ing
+      4.3    Communication Graph Analysis of CG                                                                                                                                             891
+                                                                                                                                     4
+834                                                                                                                                                                                         892
+      Conjugate Gradient (CG) solves large linear systems of the form                                                                                              rc_mlx5
+835                                                                                                                                                                                         893
+      𝐴𝑥 = 𝑏, where 𝐴 is sparse, symmetric, and positive definite. In this                                                                                (zero copy active message)
+
+836                                                                                                                                                                                         894
+                                                    str rk
+      experiment, we profile a multi-GPU CG implementation. Each CG
+837                                                                                                                                                                                         895
+      iteration involves a SpMV (Sparse Matrix-Vector multiply), where
+838                                                                                                                                                                                         896
+                                                  di o
+      each GPU holds a partition of matrix 𝐴 and the part of input vector                                                                                              gdr_copy
+839                                                                                                                                                              (short put operation)      897
+      𝑥. We use the METIS partitioner [22] to distribute matrix rows by
+                                                or d w
+
+840                                                                                                                                                                                         898
+      minimizing the edge cut. To compute SpMV, GPUs exchange parts of
+841                                                                                                                                                                                         899
+      𝑥 corresponding to nonzero columns in their local matrices using
+842                                                                                                                                                                                         900
+      MPI_Isend and MPI_Irecv primitives. For our experiments, we                   Figure 6: Communication graphs of two sparse matrices fil-
+                                             t f he
+
+
+
+843                                                                                                                                                                                         901
+      used two sparse matrices (Hook_1498 and nd24k) from SuitSparse                tered for p2p communications highlighting 4 commonly used
+844                                                                                                                                                                                         902
+      matrix collection. While nd24k is a smaller matrix and has fewer              GPU communication patterns by UCX
+845                                                                                                                                                                                         903
+                                           No blis
+
+
+
+
+      nonzeros, it is denser than Hook_1498 as shown in Table 1.
+846                                                                                                                                                                                         904
+847
+        Table 1: Matrix size and nnzs for Hook_1498 and nd24k                       rc_mlx5 transport, ○ 3 buffered copy active messages with gdr_copy                                      905
+848                                                                                 transport to copy data to/from the host buffer and sysv transport to                                    906
+                                   pu
+
+
+
+
+849                                                                                 copy the buffer to peer process, and ○ 4 zero copy active messages                                      907
+       Matrix Name           Rows          NNZs      Mean NNZs/Rows
+850                                                                                 with rc_mlx5 transport to transfer data from GPU to remote host                                         908
+       Hook_1498          1,498,023    59,374,451                39.6
+                          Un
+
+
+
+
+851                                                                                 and gdr_copy transport to put the data to the remote GPU.                                               909
+       nd24k                 72,000    28,715,634               398.8
+852                                                                                    Pattern ○1 uses cuda_ipc to transfer GPU buffers between GPUs                                        910
+853                                                                                 on the same node. Since cuda_ipc leverages NVLINK for high                                              911
+854      Figure 6 displays communication graphs of these two matri-                 bandwidth and low latency, UCX uses it for most intra-node GPU-                                         912
+855   ces used for solving CG with OpenMPI on MareNostrum. Using                    GPU communications. However, it requires sending a memory                                               913
+856   the filters in ucTrace, the figure only displays MPI_Isend and                handle via the host, creating a bottleneck. For small messages,                                         914
+857   MPI_Irecv. Because Hook_1498 has more than two times the num-                 UCX may choose other transports. For instance, ucTrace observed                                         915
+858   ber of nonzeros compared to nd24k, it requires more data to be                                                                  3 for intra-node
+                                                                                    active messages via a host buffer, as in pattern ○,                                                     916
+859   transferred. However, nd24k is denser than Hook_1498, and as a                communication with matrix nd24k.                                                                        917
+860   result the nonzero values in each GPU’s partial matrix are dis-                  Pattern ○2 uses rc_mlx5 transport which forms a reliable con-                                        918
+861   tributed across more columns, requiring data transfer from/to more            nection using MLX5 drivers for NVIDIA ConnectX and BlueField                                            919
+862   ranks. Conversely, Hook_1498 has larger message sizes compared to             NICs over InfiniBand to enable inter-node RDMA operations. As                                           920
+863   nd24k’s smaller but more frequent messages. This communication                discussed in Section 4.1, UCX prefers the get RNDV schema for                                           921
+864   behavior is illustrated in Figure 6, where Hook_1498’s communica-             large messages, and this pattern is frequently used for inter-node                                      922
+865   tion pattern appears as thicker but less frequent arrows, contrasting         GPU to GPU communication for both matrices.                                                             923
+866   with nd24k’s thinner but more frequent arrows.                                   Pattern ○ 3 uses a three step approach for buffered copy. First,                                     924
+867      Figure 6 also highlights four common communication patterns                the gdr_copy transport is used to transfer the data to the host by                                      925
+868   observed in solving CG. These patterns are ○    1 zero copy get op-           utilizing GDRcopy [45]. Then, the sysv transport is used to transfer                                    926
+869   eration with cuda_ipc transport, ○   2 zero copy get operation with           the data to the target process via SystemV shared memory. Finally,                                      927
+870                                                                             8                                                  2025-08-15 18:47. Page 8 of 1–12.                        928
+      ucTrace: Monitoring MPI Communication with UCX Tracing
+
+
+929   Table 2: Top contributing transports and UCT functions fil-                                  Not NUMA-​aware                                   NUMA-​aware        987
+930   tered for P2P communications in CG                                                                                       GPU to Host                              988
+                                                                                                                             communication is
+931                                                                                                                                                                     989
+                                                                                                                            mostly with gdr_copy
+932                    Bytes Transferred % (Number of Data Transfers %)                                                                                                 990
+       Hook_1498        cuda_ipc gdr_copy         rc_mlx5         sysv             total
+933                                                                                                                                                                     991
+       am_bcopy           0.0 (0.0)    0.0 (0.0)   0.0 (0.1) 0.9 (10.9)       0.9 (11.0)                                      GPU to GPU /
+934    am_short           0.0 (0.0)    0.0 (0.0)  0.5 (27.0) 0.0 (10.9)       0.5 (38.0)                                       GPU to Host                              992
+935    am_zcopy           0.0 (0.0)    0.0 (0.0)   2.5 (6.6)   0.0 (0.0)        2.5 (6.6)                Node 1            behavior with rc_mlx5        Node 1          993
+       get_short          0.0 (0.0)    0.0 (0.0)   0.0 (0.0)   0.0 (0.0)        0.0 (0.0)
+936                                                                                                      Node 0                                         Node 0          994
+       get_zcopy       55.3 (10.9)     0.0 (0.0) 38.2 (26.7)   0.0 (0.0)     93.5 (37.6)
+937    put_short          0.0 (0.0)    2.5 (6.6)   0.0 (0.0)   0.0 (0.0)        2.5 (6.6)                                      Without NUMA                             995
+       total           55.3 (10.9)     2.5 (6.6) 41.2 (60.4) 0.9 (21.9)    100.0 (100.0)                                      alignment, some
+938                                                                                                                                                                     996
+       nd24k            cuda_ipc gdr_copy         rc_mlx5         sysv             total                                       communication
+939                                                                                                                             happens with                            997
+       am_bcopy           0.0 (0.0)    0.0 (0.0)   0.0 (0.1)   1.7 (8.9)        1.7 (9.0)
+940    am_short           0.0 (0.0)    0.0 (0.0)  0.9 (23.6)   0.1 (8.2)      1.0 (31.8)                                          cuda_copy                             998
+941    am_zcopy           0.0 (0.0)    0.0 (0.0)  8.8 (13.0)   0.0 (0.0)      8.8 (13.0)                                                                                999
+       get_short          0.0 (0.0)    0.4 (0.8)   0.0 (0.0)   0.0 (0.0)        0.4 (0.8)
+942    get_zcopy         39.2 (8.2)    0.0 (0.0) 39.8 (23.4)   0.0 (0.0)     79.0 (31.5)                                                                                1000
+943    put_short          0.0 (0.0)   9.2 (13.8)   0.0 (0.0)   0.0 (0.0)      9.2 (13.8)
+                                                                                                Figure 7: CG communications with (right) and without (left)             1001
+
+
+
+
+                                                                        .
+       total             39.2 (8.2)   9.5 (14.5) 49.5 (60.1) 1.8 (17.1)    100.0 (100.0)        NUMA-aware mapping filtered by nodes 0 and 1, displaying
+
+
+
+
+                                                                   n. ft
+944                                                                                                                                                                     1002
+945
+                                                                                                only rc_mlx5, gdr_copy and cuda_copy transports. Without                1003
+
+
+
+
+                                                                 io ra
+946
+                                                                                                NUMA-awareness, GPU-0 of node 0 communicates with host                  1004
+947   another gdr_copy operation is used to put the data to the target                          processes 6 and 7. With NUMA-awareness, these communi-                  1005
+
+
+
+
+                                                               ut d
+948   device memory. Nevertheless, this pattern is rare, accounting for                         cations are made directly to GPU-2 and GPU-3 of node 1.                 1006
+949   under 0.4% of total data transfers, and only observed with nd24k.
+
+
+
+
+                                                             ib ing
+                                                                                                                                                                        1007
+950      Pattern ○4 uses rc_mlx5 active messages with gdr_copy active                                                                                                   1008
+951   message handlers to send inter-node eager messages as discussed                           precisely matches the number of transfers for get_short with            1009
+952   in Section 4.1. UCX typically chooses to use active messages when                         gdr_copy.                                                               1010
+                                                          str rk
+953   the message size is small. As a result, this pattern is more common                                                                                               1011
+954   in the nd24k matrix compared to Hook_1498.                                                4.5    Detecting a Performance Bug: NUMA                                1012
+                                                        di o
+955                                                                                                    Affinity Study with CG                                           1013
+                                                      or d w
+
+956   4.4     Top Contenders Analysis in CG                                                     In this experiment, we show how ucTrace helps application devel-        1014
+957   Next, we highlight the top contributors to communication, show-                           opers detect and diagnose initialization bugs that would otherwise      1015
+958   casing another useful feature of ucTrace. For clarity, we filter                          go unnoticed, by exposing low-level communication behavior.             1016
+                                                   t f he
+
+
+
+959   point-to-point communication in CG and present it as a table.                                A NUMA (Non-Uniform Memory Access) node is a group of                1017
+960      Table 2 shows the percentage of bytes transferred and the number                       CPU cores that share local memory. In multi-GPU systems, each           1018
+961   of data transfers for UCT communication primitives and transports.                        GPU typically connects to a specific NUMA node via PCIe, allowing       1019
+                                                 No blis
+
+
+
+
+962   As discussed in Section 4.3, patterns ○1 and ○  3 enabled intra-node                      faster transfers when accessed from its local domain. To ensure that    1020
+963   GPU-to-GPU communication. However, the gdr_copy transport                                 each MPI rank uses a GPU local to its NUMA node, different binding      1021
+964   with short get operations accounted for only 0.37% of total bytes for                     strategies can be applied. One option is OpenMPI’s –bind-to numa,       1022
+                                          pu
+
+
+
+
+965   nd24k and was unused for Hook_1498, indicating that cuda_ipc                              which binds MPI tasks to NUMA nodes, but this alone does not            1023
+966   was the preferred intra-node transport by UCX. Notably, cuda_ipc                          ensure correct CPU-to-GPU affinity, as OpenMPI lacks awareness          1024
+                              Un
+
+
+
+
+967   accounted for 55.32% and 39.15% of total bytes for Hook_1498 and                          of the system topology. Instead, we use a custom script to define       1025
+968   nd24k, respectively, but just 10.94% and 8.16% of the total transfers,                    CPU masks based on actual CPU–GPU mapping and pass it to                1026
+969   indicating that thanks to the Metis partitioner, most communication                       numactl for precise control. In this case study, we compare CG          1027
+970   remained within the node.                                                                 solver performance on the nd24k matrix with and without explicit        1028
+971      For inter-node communications, pattern ○     2 was commonly ob-                        NUMA alignment.                                                         1029
+972   served, with zero-copy get operations using the rc_mlx5 trans-                               Figure 7 compares rc_mlx5, gdr_copy and cuda_copy commu-             1030
+973   port accounting for nearly 40% of total bytes transferred for both                        nications of nodes 0 and 1. The communication graph on the left         1031
+974   matrices. Additionally, zero-copy active messages were used, con-                         was obtained by using "–bind-to none", allowing each MPI task in        1032
+975   tributing 2.5% and 8.8% of total bytes for Hook_1498 and nd24k,                           a node to be run on any CPU core while the graph on the right was       1033
+976   respectively. Pattern ○4 was used more frequently with the nd24k                          obtained by explicitly setting the physical CPU mask according to       1034
+977   matrix, likely because its smaller size leads to smaller individual                       the MPI rank using numactl. It is clear that the non-NUMA-aware         1035
+978   messages, where the RNDV protocol is less efficient.                                      case cannot take advantage of GPU to GPU direct communications.         1036
+979      The top contenders table also validates our pattern analysis from                      Particularly, GPU-0 of node 0 communicates with host processes 6        1037
+980   Section 4.3. For pattern ○4 and matrix Hook_1498, the percentages                         and 7, and these host processes transfer the data to their respective   1038
+981   for bytes transferred and number of data transfers of am_zcopy with                       GPUs. In contrast, in the NUMA-aware case, these communications         1039
+982   rc_mlx5 match those of put_short with gdr_copy. For nd24k, this                           are made directly to GPU-2 and GPU-3 of node 1. These communi-          1040
+983   does not hold exactly, as gdr_copy is used in both patterns ○  3 and                      cations are indicated with orange circles in the figure.                1041
+984    4 However, the difference in transfer counts between put_short
+      ○.                                                                                           In the non-NUMA-aware case, we observe intermittent use of the       1042
+985   with gdr_copy and am_zcopy with rc_mlx5 (13.76 − 13.00 = 0.76)                            cuda_copy transport for host-to-device transfers. This transport        1043
+986   2025-08-15 18:47. Page 9 of 1–12.                                                     9                                                                           1044
+                                                                        Emir Gencer, Mohammad Kefah Taha Issa, Ilyas Turimbetov, James D. Trotter, and Didem Unat
+
+
+1045   relies on cudaMemcpyAsync and is chosen over gdr_copy when                    8 nodes - 8 tasks per node
+                                                                                                                                                                                    1103
+1046   memory is not properly registered or GPUDirect RDMA is unavail-                                                                        MPI_Alltoall                          1104
+                                                                                     MPI_Sendrecv + MPI_Alltoall
+1047   able. These cuda_copy operations, highlighted in red in the figure,                                                                                                          1105
+1048   are absent in the NUMA-aware case. Additionally, NIC utilization                                                                                                             1106
+1049   is suboptimal without NUMA alignment: only one NIC per node                                                                                                                  1107
+1050   is used during collective Allreduce operations, compared to all                                                                                                              1108
+1051   four in the NUMA-aware case (not shown). Consequently, the non-                                                                                                              1109
+1052   NUMA-aware execution is about five times slower.                                                                                                                             1110
+1053                                                                                                                                                                                1111
+1054                                                                                                                                                                                1112
+       4.6    GROMACS Simulation
+1055                                                                                                                                                                                1113
+1056
+       GROMACS is a molecular dynamics simulation widely used in vari-                                                                                                              1114
+1057
+       ous scientific fields [40] and is optimized for parallel execution with                                                                                                      1115
+1058
+       MPI. In this experiment, we profiled GROMACS by running a Parti-                                                                 MPI_Sendrecv                                1116
+1059
+       cle Mesh Ewald (PME) simulation using water-cut1.0_GMX50_bare                                                                                                                1117
+
+
+
+
+                                                                  .
+       /0003 for 1000 iterations. The other simulation parameters were                                  dc_mlx5                  sysv                    rc_mlx5
+
+
+
+
+                                                             n. ft
+1060                                                                                             (Dynamically Connected)   (Shared Memory)        (Reliable Connection)             1118
+1061
+       left at their default values. Although GROMACS supports GPU                                                                                                                  1119
+                                                                                     4 nodes - 16 tasks per node                                       4 nodes - 8 tasks per node
+
+
+
+
+                                                           io ra
+1062
+       acceleration, this experiment was run on the host CPUs. The simu-                                                                                                            1120
+1063
+       lation was carried out using three configurations: 8 nodes × 8 MPI            MPI_Sendrecv + MPI_Alltoall                                   MPI_Sendrecv + MPI_Alltoall
+                                                                                                                                                                                    1121
+
+
+
+
+                                                         ut d
+1064
+       tasks, 4 nodes × 16 MPI tasks and 4 nodes × 8 MPI tasks.                                                                                                                     1122
+1065
+          Figure 8 displays the profiled communications for GROMACS.
+
+
+
+
+                                                       ib ing
+                                                                                                                                                                                    1123
+1066
+       The communications are filtered by MPI_Alltoall and MPI_Sendrecv                                                                                                             1124
+1067
+       for conciseness, as ucTrace reported these functions account for                                                                                                             1125
+1068
+       92% and 88% of the overall communication for the 8 node setup                                                                                                                1126
+                                                    str rk
+1069
+       and the 4 node setup with 64 tasks, respectively. The figures on the                                                                                                         1127
+1070
+       right further isolate the communication pattern of the 8 node ex-                                                                                                            1128
+                                                  di o
+1071
+       periment to individual MPI functions. For 64 tasks, at the UCT level,                                                                                                        1129
+                                                or d w
+
+1072
+       we observed that uct_ep_am_bcopy which are buffered copy active                                                                                                              1130
+1073
+       messages dominates the communication operations, accounting for                                                                                                              1131
+1074
+       approximately 80% and 85% of the total communication in the 8-                                                                                                               1132
+       node and 4-node setup, respectively. In contrast, uct_ep_am_short           Figure 8: GROMACS PME communications on 8 nodes × 8
+                                             t f he
+
+
+
+1075                                                                                                                                                                                1133
+1076
+       operations which are short active messages represent a smaller              MPI tasks (top), 4 nodes × 16 MPI tasks (bottom-left) and 4                                      1134
+1077
+       portion of the communication, with notable differences between              nodes × 8 MPI tasks (bottom right). The communications are                                       1135
+                                           No blis
+
+
+
+
+1078
+       the two communication transports: in the dc_mlx5 transport, short           filtered for MPI_Alltoall and MPI_Sendrecv. The communi-                                         1136
+1079
+       operations comprise about 40% of communication volume, while                cation graphs of MPI_Alltoall and MPI_Sendrecv for the top                                       1137
+1080
+       in the sysv transport, they account for less than 1%.                       figure are further isolated on the right.                                                        1138
+                                   pu
+
+
+
+
+1081
+          For intra-node communications, UCX uses the sysv transport.                                                                                                               1139
+1082
+       In the 64-task setup with 4 nodes, intra-node communications are                                                                                                             1140
+       more frequent, with sysv comprising 72% of the total communica-
+                          Un
+
+
+
+
+1083                                                                                                                                                                                1141
+1084
+       tion volume, compared to 53% in the 8-node setup. For inter-node                                                                                                             1142
+1085
+       communications, UCX uses the dc_mlx5 transport in the 64-task                                                                                                                1143
+1086
+       experiments. This transport leverages Dynamically Connected (DC)                                                                                                             1144
+1087
+       Queue Pairs (QPs) in the MLX5 driver for scalable, reliable commu-                                                                                                           1145
+1088
+       nications. In contrast, the 4-node × 8 MPI task experiment uses the                                                                                                          1146
+       rc_mlx5 transport. UCX selects the appropriate inter-node commu-
+1089                                                                               negligible 0.33% overhead. With the full ucTrace functionality en-                               1147
+       nication transport based on system topology and communication
+1090                                                                               abled, we record a 156× increase; without NVIDIA support, a 154×                                 1148
+       characteristics: RC (Reliable Connection) is preferred for fewer
+1091                                                                               increase; and without UCP support, a 22× increase in overhead.                                   1149
+       tasks due to its lower overhead, while DC is used for better scala-
+1092                                                                                  During the development of ucTrace, functionality was our pri-                                 1150
+       bility with more tasks [46]. By visualizing such behavior, ucTrace
+1093                                                                               mary concern, with performance considerations being secondary.                                   1151
+       helps communication library developers and system administrators
+1094                                                                               Currently, most of the overhead originates from UCP tracking. In                                 1152
+       optimize their systems and libraries.
+1095                                                                               particular, all active UCP communications are checked for comple-                                1153
+1096                                                                               tion when ucp_worker_update is called, which is the main cause of                                1154
+1097   4.7    Overhead                                                             the overhead. The performance of UCP tracing can be improved by                                  1155
+1098   The overhead of the ucTrace was evaluated on CG for 100 itera-              replacing callback functions in ucp_request_param_t during UCP                                   1156
+1099   tions on 4 nodes, each equipped with 4 GPUs, on MareNostrum. We             communications—similar to the method used in UCT completion                                      1157
+1100   use the pre-built UCX library, without ucTrace, as a baseline. With-        tracking, as discussed in Section 3.3. We believe these improve-                                 1158
+1101   out ucTrace and using only the modified UCX library, we record a            ments, along with others, will reduce the tool’s overhead.                                       1159
+1102                                                                          10                                                             2025-08-15 18:47. Page 10 of 1–12.     1160
+       ucTrace: Monitoring MPI Communication with UCX Tracing
+
+
+1161   5    CONCLUSION                                                                                   10.1002/cpe.1556 arXiv:https://onlinelibrary.wiley.com/doi/pdf/10.1002/cpe.1556        1219
+1162                                                                                                [19] M. Arnold J. Perkins X. Lu K. Hamidouche D. Panda H. Subramoni, A. Augustine.          1220
+       We introduced ucTrace, a multi-node profiling and visualization                                   2016. INAM2: InfiniBand Network Analysis and Monitoring with MPI.
+1163                                                                                                                                                                                            1221
+       tool for analyzing UCX communication patterns in distributed sys-                            [20] Marc-André Hermanns, Nathan T. Hjelm, Michael Knobloch, Kathryn Mohror,
+1164                                                                                                     and Martin Schulz. 2019. The MPI_T events interface: An early evaluation               1222
+       tems. ucTrace provides a multi-layer view of communication, en-                                   and overview of the interface. Parallel Comput. 85 (2019), 119–130. https:
+1165                                                                                                                                                                                            1223
+       abling targeted analysis for system administrators, library devel-                                //doi.org/10.1016/j.parco.2018.12.006
+1166                                                                                                                                                                                            1224
+       opers, and application developers. Through detailed case studies,                            [21] Mohammad Kefah Taha Issa, Muhammad Aditya Sasongko, Ilyas Turimbetov,
+1167                                                                                                     Javid Baydamirli, Doğan Sağbili, and Didem Unat. 2024. Snoopie: A Multi-GPU            1225
+       we demonstrated its utility in identifying performance bottlenecks,                               Communication Profiler and Visualizer. In Proceedings of the 38th International
+1168                                                                                                                                                                                            1226
+       validating system configurations, and optimizing communication                                    Conference on Supercomputing (ICS ’24). https://doi.org/10.1145/3650200.3656597
+1169                                                                                                [22] George Karypis and Vipin Kumar. 1998. A Fast and High Quality Multilevel               1227
+       in both CPU- and GPU-based MPI applications. Our tool offers
+1170                                                                                                     Scheme for Partitioning Irregular Graphs. SIAM Journal on Scientific Computing         1228
+       an effective solution for improving communication efficiency in                                   20, 1 (1998), 359–392. https://doi.org/10.1137/S1064827595287997
+1171                                                                                                                                                                                            1229
+       modern HPC environments. Future work will extend ucTrace’s ca-                               [23] Rainer Keller, George Bosilca, Graham Fagg, Michael Resch, and Jack J. Dongarra.
+1172                                                                                                     2006. Implementation and Usage of the PERUSE-Interface in Open MPI. In Recent          1230
+       pabilities to support additional communication libraries to further                               Advances in Parallel Virtual Machine and Message Passing Interface, Bernd Mohr,
+1173                                                                                                                                                                                            1231
+       broaden its applicability.                                                                        Jesper Larsson Träff, Joachim Worringen, and Jack Dongarra (Eds.). Springer
+1174                                                                                                     Berlin Heidelberg, Berlin, Heidelberg, 347–355.                                        1232
+1175                                                                                                [24] Andreas Knüpfer, Holger Brunst, Jens Doleschal, Matthias Jurenz, Matthias              1233
+
+
+
+
+                                                                          .
+       REFERENCES                                                                                        Lieber, Holger Mickler, Matthias S. Müller, and Wolfgang E. Nagel. 2008. The
+
+
+
+
+                                                                     n. ft
+1176                                                                                                                                                                                            1234
+        [1] Palwisha Akhtar, Erhan Tezcan, Fareed Mohammad Qararyah, and Didem Unat.                     Vampir Performance Analysis Tool-Set. In Tools for High Performance Computing,
+1177        2021. ComScribe: Identifying Intra-node GPU Communication. In Benchmark-                     Michael Resch, Rainer Keller, Valentin Himmler, Bettina Krammer, and Alexander         1235
+
+
+
+
+                                                                   io ra
+1178        ing, Measuring, and Optimizing, Felix Wolf and Wanling Gao (Eds.). Springer                  Schulz (Eds.). Springer Berlin Heidelberg, Berlin, Heidelberg, 139–155.                1236
+            International Publishing, Cham, 157–174.                                                [25] Andreas Knüpfer, Christian Rössel, Dieter an Mey, Scott Biersdorff, Kai Diethelm,
+1179                                                                                                                                                                                            1237
+        [2] S. Browne, J. Dongarra, N. Garner, G. Ho, and P. Mucci. 2000. A Portable                     Dominic Eschweiler, Markus Geimer, Michael Gerndt, Daniel Lorenz, Allen Mal-
+
+
+
+
+                                                                 ut d
+1180        Programming Interface for Performance Evaluation on Modern Proces-                           ony, Wolfgang E. Nagel, Yury Oleynik, Peter Philippen, Pavel Saviankou, Dirk           1238
+1181        sors. The International Journal of High Performance Computing Applica-                       Schmidl, Sameer Shende, Ronny Tschüter, Michael Wagner, Bert Wesarg, and
+
+
+
+
+                                                               ib ing
+                                                                                                                                                                                                1239
+            tions 14, 3 (2000), 189–204.         https://doi.org/10.1177/109434200001400303              Felix Wolf. 2012. Score-P: A Joint Performance Measurement Run-Time Infras-
+1182        arXiv:https://doi.org/10.1177/109434200001400303                                             tructure for Periscope,Scalasca, TAU, and Vampir. In Tools for High Performance        1240
+1183    [3] Manfred Calvo, Diego Jiménez, and Esteban Meneses. 2019. Analyzing Com-                      Computing 2011, Holger Brunst, Matthias S. Müller, Wolfgang E. Nagel, and              1241
+            munication Features and Community Structure of HPC Applications. In High                     Michael M. Resch (Eds.). Springer Berlin Heidelberg, Berlin, Heidelberg, 79–91.
+1184                                                                                                                                                                                            1242
+                                                            str rk
+            Performance Computing, Esteban Meneses, Harold Castro, Carlos Jaime Bar-                [26] Pouya Kousha, Kamal Raj Sankarapandian Dayala Ganesh Ram, Mansa Kedia,
+1185        rios Hernández, and Raul Ramos-Pollan (Eds.). Springer International Publishing,             Hari Subramoni, Arpan Jain, Aamir Shafi, Dhabaleswar Panda, Trey Dockendorf,           1243
+1186        Cham, 239–254.                                                                               Heechang Na, and Karen Tomko. 2021. INAM: Cross-stack Profiling and Analysis           1244
+                                                          di o
+        [4] Erin Carson and James Demmel. 2014. A residual replacement strategy for                      of Communication in MPI-based Applications. In Practice and Experience in
+1187                                                                                                                                                                                            1245
+            improving the maximum attainable accuracy of s-step Krylov subspace methods.                 Advanced Research Computing 2021: Evolution Across All Dimensions (Boston,
+                                                        or d w
+
+1188        SIAM J. Matrix Anal. Appl. 35, 1 (2014), 22–43.                                              MA, USA) (PEARC ’21). Association for Computing Machinery, New York, NY,               1246
+1189    [5] Erin Claire Carson. 2015. Communication-avoiding Krylov subspace methods in                  USA, Article 14, 11 pages. https://doi.org/10.1145/3437359.3465582                     1247
+            theory and practice. University of California, Berkeley.                                [27] Lawrence Livermore National Laboratory. [n. d.]. A light-weight MPI profiler.
+1190    [6] Erin C Carson. 2018. The adaptive s-step conjugate gradient method. SIAM J.                  https://github.com/LLNL/mpiP. Accessed: 2025-04-07.                                    1248
+                                                     t f he
+
+
+
+1191        Matrix Anal. Appl. 39, 3 (2018), 1318–1338.                                             [28] G. Llort Sánchez. 2015. Intelligent instrumentation techniques to improve the traces   1249
+        [7] Erin C Carson, Miroslav Rozloznik, Zdenek Strakos, Petr Tichy, and Miroslav Tma.             information-volume ratio. PhD thesis. Universitat Politècnica de Catalunya, De-
+1192                                                                                                                                                                                            1250
+            2018. The numerical stability analysis of pipelined conjugate gradient methods:              partament d’Arquitectura de Computadors. https://doi.org/10.5821/dissertation-
+1193        Historical context and methodology. SIAM Journal on Scientific Computing 40, 5                                                                                                      1251
+                                                   No blis
+
+
+
+
+                                                                                                         2117-95972
+1194        (2018), A3549–A3580.                                                                    [29] MPI Forum. [n. d.]. MPI: A Message-Passing Interface Standard. https://www.            1252
+        [8] Barcelona Supercomputing Center. [n. d.]. BSC-Performance-Tools: Extrae. https:              mpi-forum.org/docs/mpi-4.1/mpi41-report.pdf. Accessed: 2025-04-12.
+1195                                                                                                                                                                                            1253
+            //tools.bsc.es/extrae. Accessed: 2025-04-14.                                            [30] MPI Forum. 2002. MPI PERUSE: An MPI Extension for Revealing Unexposed
+1196    [9] Tyler Chen and Erin Carson. 2020. Predict-and-recompute conjugate gradient                   Implementation Information. MPI Forum. https://mpi--peruse.org/current_                1254
+                                            pu
+
+
+
+
+1197        variants. SIAM Journal on Scientific Computing 42, 5 (2020), A3084–A3108.                    peruse_spec.pdf Contributors include Terry Jones, Brian Barrett, Dan Bennett,          1255
+       [10] Anthony T. Chronopoulos and C. William Gear. 1989. On the efficient implemen-                David Bernholdt, Ron Brightwell, Lars Ailo Bongo, George Bosilca, Ana Cortes,
+1198        tation of preconditioned s-step conjugate gradient methods on multiprocessors                Toni Cortes, Jim Coyle, Bronis R. de Supinski, Rossen Dimitrov, Sevki Erdogon,         1256
+                               Un
+
+
+
+
+1199        with memory hierarchy. Parallel computing 11, 1 (1989), 37–53.                               Hans-Christian Hoppe, Graham Fagg, Ferdinand Geier, Judit Gimenez, Rich                1257
+       [11] Departament Computadors, Vincent Pillet, Jesús Labarta, Toni Cortes, and Sergi               Graham, William Gropp, David Gunter, Steve Healey, Curtis Janssen, Karen
+1200                                                                                                                                                                                            1258
+            Girona. 1995. PARAVER: A tool to visualize and analyze parallel code. WoTUG-18               Karavanic, Rainer Keller, Bernie King-Smith, Darren Kerbyson, Jesus Labarta,
+1201        44 (03 1995).                                                                                Brian LePore, Andrew Lumsdaine, Chee Wai Lee, Rusty Lusk, Dave Merril, Bernd           1259
+1202   [12] Radeon Open Compute. [n. d.]. ROCprofiler-SDK. https://github.com/                           Mohr, Kathryn Mohror, Matthis Mueller, Beth Noble, Bob Numrich, Patrick                1260
+            RadeonOpenCompute/rocprofiler-sdk. Accessed: 2025-04-15.                                     Ohly, Dhabaleswar Panda, Kurt Pinnow, Kumaran Rajaram, Hubert Ritzdorf,
+1203                                                                                                                                                                                            1261
+       [13] Siegfried Cools, Emrullah Fatih Yetkin, Emmanuel Agullo, Luc Giraud, and Wim                 Phillip Roth, Martin Schulz, Miquel Senar, Tony Skjellum, Jeff Squyres, Richard
+1204        Vanroose. 2018. Analyzing the effect of local rounding error propagation on the              Treumann, Tim Woodall.                                                                 1262
+1205        maximal attainable accuracy of the pipelined conjugate gradient method. SIAM            [31] MPICH. [n. d.]. MPICH: High-Performance Portable MPI. https://www.mpich.org.           1263
+            J. Matrix Anal. Appl. 39, 1 (2018), 426–450.                                                 Accessed: 2025-04-14.
+1206   [14] Intel Corporation. [n. d.]. Intel® Trace Analyzer and Collector. https:                 [32] J. Vienne K. Kandalla S. Sur D. Panda R. Brightwell N. Dandapanthula, H. Subra-        1264
+1207        //www.intel.com/content/www/us/en/docs/trace-analyzer-collector/user-                        moni. 2011. INAM - A Scalable InfiniBand Network Analysis and Monitoring               1265
+            guide-reference/2021-10. Accessed: 2025-04-07.                                               Tool.
+1208                                                                                                                                                                                            1266
+       [15] NVIDIA Corporation. [n. d.]. Nsight Systems. https://developer.nvidia.com/              [33] NVIDIA. [n. d.]. NVIDIA GPUDirect: Optimizing GPU Communication. https:
+1209        nsight-systems. Accessed: 2025-04-12.                                                        //developer.nvidia.com/gpudirect. Accessed: 2025-04-14.                                1267
+1210   [16] T.v. Eicken, D.E. Culler, S.C. Goldstein, and K.E. Schauser. 1992. Active Mes-          [34] NVIDIA Corporation. n.d.. CUDA Profiling Tools Interface (CUPTI). https:               1268
+            sages: A Mechanism for Integrated Communication and Computation. In [1992]                   //docs.nvidia.com/cupti/index.html. Accessed: 2025-04-14.
+1211                                                                                                                                                                                            1269
+            Proceedings the 19th Annual International Symposium on Computer Architecture.           [35] OpenFabrics Interfaces Working Group (OFIWG). 2024. libfabric. https://github.
+1212        256–266. https://doi.org/10.1109/ISCA.1992.753322                                            com/ofiwg/libfabric. Accessed: 2025-04-15.                                             1270
+1213   [17] Karl Furlinger, Nicholas J. Wright, and David Skinner. 2011. Comprehensive              [36] Open MPI. [n. d.]. Open MPI: Open Source High Performance Computing.                   1271
+            Performance Monitoring for GPU Cluster Systems. In 2011 IEEE International                   https://www.open-mpi.org. Accessed: 2025-04-14.
+1214        Symposium on Parallel and Distributed Processing Workshops and Phd Forum.               [37] OpenSHMEM. [n. d.]. OpenSHMEM: Partitioned Global Address Space (PGAS)                 1272
+1215        1377–1386. https://doi.org/10.1109/IPDPS.2011.289                                            Library. http://www.openshmem.org. Accessed: 2025-04-14.                               1273
+1216
+       [18] Markus Geimer, Felix Wolf, Brian J. N. Wylie, Erika Ábrahám, Daniel Becker, and         [38] H. Subramoni D. Panda H. Na T. Dockendorf K. Tomko P. Kousha, S. D. Kamal Raj.         1274
+            Bernd Mohr. 2010. The Scalasca performance toolset architecture. Concurrency                 2020. Accelerated Real-time Network Monitoring and Profiling at Scale using
+1217        and Computation: Practice and Experience 22, 6 (2010), 702–719. https://doi.org/             OSU INAM.                                                                              1275
+1218   2025-08-15 18:47. Page 11 of 1–12.                                                      11                                                                                               1276
+                                                                                          Emir Gencer, Mohammad Kefah Taha Issa, Ilyas Turimbetov, James D. Trotter, and Didem Unat
+
+
+1277   [39] K. Suresh C. Chu A. Jain N. Sarkauskas H. Subramoni D. Panda P. Kousha,                                                                                                     1335
+1278        B. Ramesh. 2019. Designing a Profiling and Visualization Tool for Scalable and                                                                                              1336
+            In-Depth Analysis of High-Performance GPU Clusters.
+1279                                                                                                                                                                                    1337
+       [40] Szilárd Páll, Mark James Abraham, Carsten Kutzner, Berk Hess, and Erik Lindahl.
+1280        2015. Tackling Exascale Software Challenges in Molecular Dynamics Simulations                                                                                               1338
+1281        with GROMACS. In Solving Software Challenges for Exascale, Stefano Markidis                                                                                                 1339
+            and Erwin Laure (Eds.). Springer International Publishing, Cham, 3–27.
+1282   [41] Stephen W. Poole, Oscar Hernandez, Jeffery A. Kuehn, Galen M. Shipman, An-                                                                                                  1340
+1283        thony Curtis, and Karl Feind. 2011. OpenSHMEM - Toward a Unified RMA Model.                                                                                                 1341
+1284
+            Springer US, Boston, MA, 1379–1391. https://doi.org/10.1007/978-0-387-09766-                                                                                                1342
+            4_490
+1285   [42] Sreeram Potluri, Khaled Hamidouche, Akshay Venkatesh, Devendar Bureddy,                                                                                                     1343
+1286        and Dhabaleswar K. Panda. 2013. Efficient Inter-node MPI Communication Using                                                                                                1344
+            GPUDirect RDMA for InfiniBand Clusters with NVIDIA GPUs. In 2013 42nd
+1287                                                                                                                                                                                    1345
+            International Conference on Parallel Processing. 80–89. https://doi.org/10.1109/
+1288        ICPP.2013.17                                                                                                                                                                1346
+1289   [43] Kawthar Shafie Khorassani, Jahanzeb Hashmi, Ching-Hsiang Chu, Chen-Chun                                                                                                     1347
+            Chen, Hari Subramoni, and Dhabaleswar K. Panda. 2021. Designing a ROCm-
+1290        Aware MPI Library for AMD GPUs: Early Experiences. In High Performance                                                                                                      1348
+1291        Computing: 36th International Conference, ISC High Performance 2021, Virtual                                                                                                1349
+
+
+
+
+                                                                           .
+            Event, June 24 – July 2, 2021, Proceedings. Springer-Verlag, Berlin, Heidelberg,
+
+
+
+
+                                                                      n. ft
+1292                                                                                                                                                                                    1350
+            118–136. https://doi.org/10.1007/978-3-030-78713-4_7
+1293   [44] Pavel Shamis, Manjunath Gorentla Venkata, M. Graham Lopez, Matthew B.                                                                                                       1351
+
+
+
+
+                                                                    io ra
+1294        Baker, Oscar Hernandez, Yossi Itigin, Mike Dubman, Gilad Shainer, Richard L.                                                                                                1352
+            Graham, Liran Liss, Yiftah Shahar, Sreeram Potluri, Davide Rossetti, Donald
+1295                                                                                                                                                                                    1353
+            Becker, Duncan Poole, Christopher Lamb, Sameer Kumar, Craig Stunkel, George
+
+
+
+
+                                                                  ut d
+1296        Bosilca, and Aurelien Bouteiller. 2015. UCX: An Open Source Framework for                                                                                                   1354
+1297        HPC Network APIs and Beyond. In 2015 IEEE 23rd Annual Symposium on High-
+
+
+
+
+                                                                ib ing
+                                                                                                                                                                                        1355
+            Performance Interconnects. 40–43. https://doi.org/10.1109/HOTI.2015.13
+1298   [45] Rong Shi, Sreeram Potluri, Khaled Hamidouche, Jonathan Perkins, Mingzhe                                                                                                     1356
+1299        Li, Davide Rossetti, and Dhabaleswar K. D K Panda. 2014. Designing efficient                                                                                                1357
+1300
+            small message transfer mechanism for inter-node MPI communication on Infini-                                                                                                1358
+                                                             str rk
+            Band GPU clusters. In 2014 21st International Conference on High Performance
+1301        Computing (HiPC). 1–10. https://doi.org/10.1109/HiPC.2014.7116873                                                                                                           1359
+1302   [46] Masamichi Takagi, Norio Yamaguchi, Balazs Gerofi, Atsushi Hori, and Yutaka                                                                                                  1360
+                                                           di o
+            Ishikawa. 2015. Adaptive transport service selection for MPI with InfiniBand
+1303                                                                                                                                                                                    1361
+            network. In Proceedings of the 3rd Workshop on Exascale MPI (Austin, Texas)
+                                                         or d w
+
+1304        (ExaMPI ’15). Association for Computing Machinery, New York, NY, USA, Article                                                                                               1362
+1305        3, 10 pages. https://doi.org/10.1145/2831129.2831132                                                                                                                        1363
+       [47] François Trahay, François Rue, Mathieu Faverge, Yutaka Ishikawa, Raymond
+1306        Namyst, and Jack Dongarra. 2011. EZTrace: A Generic Framework for Perfor-                                                                                                   1364
+                                                      t f he
+
+
+
+1307        mance Analysis. In 2011 11th IEEE/ACM International Symposium on Cluster,                                                                                                   1365
+1308
+            Cloud and Grid Computing. 618–619. https://doi.org/10.1109/CCGrid.2011.83                                                                                                   1366
+       [48] UCF Consortium. [n. d.]. UCX: Unified Communication X. https://www.openucx.
+1309                                                                                                                                                                                    1367
+                                                    No blis
+
+
+
+
+            org. Accessed: 2025-04-14.
+1310   [49] Didem Unat, Ilyas Turimbetov, Mohammed Kefah Taha Issa, Doğan Sağbili,                                                                                                      1368
+            Flavio Vella, Daniele De Sensi, and Ismayil Ismayilov. 2024. The Landscape of
+1311                                                                                                                                                                                    1369
+            GPU-Centric Communication. arXiv:2409.09874 [cs.DC] https://arxiv.org/abs/
+1312        2409.09874                                                                                                                                                                  1370
+                                           pu
+
+
+
+
+1313   [50] Oreste Villa, Mark Stephenson, David Nellans, and Stephen W. Keckler. 2019.                                                                                                 1371
+            NVBit: A Dynamic Binary Instrumentation Framework for NVIDIA GPUs. In
+1314        Proceedings of the 52nd Annual IEEE/ACM International Symposium on Microarchi-                                                                                              1372
+                                Un
+
+
+
+
+1315        tecture (Columbus, OH, USA) (MICRO ’52). Association for Computing Machinery,                                                                                               1373
+1316
+            New York, NY, USA, 372–383. https://doi.org/10.1145/3352460.3358307                                                                                                         1374
+       [51] H. Jin Q. Gao D. Panda W. Huang, G. Santhanaraman. 2007. Design and Imple-
+1317        mentation of High Performance MVAPICH2: MPI2 over InfiniBand.                                                                                                               1375
+1318   [52] Brian J.N. Wylie, Judit Giménez, Christian Feld, Markus Geimer, Germán Llort,                                                                                               1376
+            Sandra Mendez, Estanislao Mercadal, Anke Visser, and Marta García-Gasulla.
+1319                                                                                                                                                                                    1377
+            2025. 15+ years of joint parallel application performance analysis/tools training
+1320        with Scalasca/Score-P and Paraver/Extrae toolsets. Future Generation Computer                                                                                               1378
+1321        Systems 162 (2025), 107472. https://doi.org/10.1016/j.future.2024.07.050                                                                                                    1379
+       [53] Junchao Zhang, Jed Brown, Satish Balay, Jacob Faibussowitsch, Matthew Knepley,
+1322        Oana Marin, Richard Tran Mills, Todd Munson, Barry F Smith, and Stefano                                                                                                     1380
+1323        Zampini. 2021. The PetscSF scalable communication layer. IEEE Transactions on                                                                                               1381
+1324
+            Parallel and Distributed Systems 33, 4 (2021), 842–853.                                                                                                                     1382
+       [54] Ilya Zhukov, Christian Feld, Markus Geimer, Michael Knobloch, Bernd Mohr,
+1325        and Pavel Saviankou. 2015. Scalasca v2: Back to the Future. In Tools for High Per-                                                                                          1383
+1326        formance Computing 2014, Christoph Niethammer, José Gracia, Andreas Knüpfer,                                                                                                1384
+            Michael M. Resch, and Wolfgang E. Nagel (Eds.). Springer International Publish-
+1327                                                                                                                                                                                    1385
+            ing, Cham, 1–24.
+1328                                                                                                                                                                                    1386
+1329                                                                                                                                                                                    1387
+1330                                                                                                                                                                                    1388
+1331                                                                                                                                                                                    1389
+1332                                                                                                                                                                                    1390
+1333                                                                                                                                                                                    1391
+1334                                                                                             12                                                2025-08-15 18:47. Page 12 of 1–12.   1392
+

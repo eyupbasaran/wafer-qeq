@@ -1,0 +1,1234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waferqeq.invalid/schemas/qeq-operator-frame-v2.schema.json",
+  "title": "WaferQEq QEq operator frame manifest v2",
+  "description": "Closed manifest schema for the development-only WQEQOP2 sparse QEq operator envelope. Physical binary64 values are lowercase big-endian bit strings; JSON floating-point numbers are not part of this contract.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "status",
+    "evidence_eligible",
+    "identity",
+    "source",
+    "units",
+    "counts",
+    "cell",
+    "operator",
+    "dual_rhs",
+    "source_solver",
+    "payload",
+    "claim_boundary"
+  ],
+  "properties": {
+    "schema": {
+      "const": "waferqeq.qeq-operator-frame"
+    },
+    "version": {
+      "const": 2
+    },
+    "status": {
+      "const": "development-candidate-unactivated"
+    },
+    "evidence_eligible": {
+      "const": false
+    },
+    "identity": {
+      "$ref": "#/$defs/identity"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "units": {
+      "$ref": "#/$defs/units"
+    },
+    "counts": {
+      "$ref": "#/$defs/counts"
+    },
+    "cell": {
+      "$ref": "#/$defs/cell"
+    },
+    "operator": {
+      "$ref": "#/$defs/operator"
+    },
+    "dual_rhs": {
+      "$ref": "#/$defs/dual_rhs"
+    },
+    "source_solver": {
+      "$ref": "#/$defs/source_solver"
+    },
+    "payload": {
+      "$ref": "#/$defs/payload"
+    },
+    "claim_boundary": {
+      "$ref": "#/$defs/claim_boundary"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source": {
+            "properties": {
+              "image_authority": {
+                "const": "displacement-derived-v1-diagnostic"
+              }
+            },
+            "required": [
+              "image_authority"
+            ]
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
+      "then": {
+        "properties": {
+          "claim_boundary": {
+            "properties": {
+              "source_exact_representation_candidate": {
+                "const": false
+              }
+            },
+            "required": [
+              "source_exact_representation_candidate"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "claim_boundary": {
+            "properties": {
+              "source_exact_representation_candidate": {
+                "const": true
+              }
+            },
+            "required": [
+              "source_exact_representation_candidate"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "sha1": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "nonzero_sha256": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/sha256"
+        },
+        {
+          "not": {
+            "const": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        }
+      ]
+    },
+    "nonzero_sha1": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/sha1"
+        },
+        {
+          "not": {
+            "const": "0000000000000000000000000000000000000000"
+          }
+        }
+      ]
+    },
+    "f64be": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "u64": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "positive_u64": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 18446744073709551615
+    },
+    "positive_u32": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "source_timestep": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group_id",
+        "frame_id",
+        "frame_index",
+        "source_timestep",
+        "case_partition",
+        "previous_frame_manifest_sha256"
+      ],
+      "properties": {
+        "group_id": {
+          "$ref": "#/$defs/id"
+        },
+        "frame_id": {
+          "$ref": "#/$defs/id"
+        },
+        "frame_index": {
+          "$ref": "#/$defs/u64"
+        },
+        "source_timestep": {
+          "$ref": "#/$defs/source_timestep"
+        },
+        "case_partition": {
+          "const": "unassigned-development"
+        },
+        "previous_frame_manifest_sha256": {
+          "oneOf": [
+            {
+              "const": ""
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine",
+        "engine_commit_sha1",
+        "source_format",
+        "source_format_version",
+        "raw_frame_sha256",
+        "producer_source_closure_sha256",
+        "upstream_input_manifest_sha256",
+        "acquisition_protocol_sha256",
+        "qeq_style",
+        "qeq_group",
+        "mpi_ranks",
+        "image_authority"
+      ],
+      "properties": {
+        "engine": {
+          "enum": [
+            "SYNTHETIC",
+            "LAMMPS"
+          ]
+        },
+        "engine_commit_sha1": {
+          "$ref": "#/$defs/sha1"
+        },
+        "source_format": {
+          "enum": [
+            "WAFERQEQ_SYNTHETIC_QEQ_SYSTEM",
+            "WAFERQEQ_QEQ_SYSTEM"
+          ]
+        },
+        "source_format_version": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "raw_frame_sha256": {
+          "$ref": "#/$defs/nonzero_sha256"
+        },
+        "producer_source_closure_sha256": {
+          "$ref": "#/$defs/nonzero_sha256"
+        },
+        "upstream_input_manifest_sha256": {
+          "$ref": "#/$defs/nonzero_sha256"
+        },
+        "acquisition_protocol_sha256": {
+          "$ref": "#/$defs/nonzero_sha256"
+        },
+        "qeq_style": {
+          "enum": [
+            "synthetic-qeq/reaxff-contract",
+            "qeq/reaxff"
+          ]
+        },
+        "qeq_group": {
+          "const": "all-atoms"
+        },
+        "mpi_ranks": {
+          "const": 1
+        },
+        "image_authority": {
+          "enum": [
+            "synthetic-explicit-integer-v2",
+            "exporter-explicit-integer-v2",
+            "displacement-derived-v1-diagnostic"
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "engine": {
+              "const": "SYNTHETIC"
+            },
+            "engine_commit_sha1": {
+              "const": "0000000000000000000000000000000000000000"
+            },
+            "source_format": {
+              "const": "WAFERQEQ_SYNTHETIC_QEQ_SYSTEM"
+            },
+            "source_format_version": {
+              "const": 2
+            },
+            "qeq_style": {
+              "const": "synthetic-qeq/reaxff-contract"
+            },
+            "image_authority": {
+              "const": "synthetic-explicit-integer-v2"
+            }
+          }
+        },
+        {
+          "properties": {
+            "engine": {
+              "const": "LAMMPS"
+            },
+            "engine_commit_sha1": {
+              "$ref": "#/$defs/nonzero_sha1"
+            },
+            "source_format": {
+              "const": "WAFERQEQ_QEQ_SYSTEM"
+            },
+            "source_format_version": {
+              "const": 2
+            },
+            "qeq_style": {
+              "const": "qeq/reaxff"
+            },
+            "image_authority": {
+              "const": "exporter-explicit-integer-v2"
+            }
+          }
+        },
+        {
+          "properties": {
+            "engine": {
+              "const": "LAMMPS"
+            },
+            "engine_commit_sha1": {
+              "$ref": "#/$defs/nonzero_sha1"
+            },
+            "source_format": {
+              "const": "WAFERQEQ_QEQ_SYSTEM"
+            },
+            "source_format_version": {
+              "const": 1
+            },
+            "qeq_style": {
+              "const": "qeq/reaxff"
+            },
+            "image_authority": {
+              "const": "displacement-derived-v1-diagnostic"
+            }
+          }
+        }
+      ]
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "length",
+        "energy",
+        "charge"
+      ],
+      "properties": {
+        "length": {
+          "const": "angstrom"
+        },
+        "energy": {
+          "const": "electron_volt"
+        },
+        "charge": {
+          "const": "elementary_charge"
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "atoms",
+        "operator_entries",
+        "logical_pairs"
+      ],
+      "properties": {
+        "atoms": {
+          "$ref": "#/$defs/positive_u64"
+        },
+        "operator_entries": {
+          "$ref": "#/$defs/u64"
+        },
+        "logical_pairs": {
+          "$ref": "#/$defs/u64"
+        }
+      }
+    },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "representation",
+        "origin_array",
+        "matrix_array",
+        "periodic_array",
+        "cutoff_safety"
+      ],
+      "properties": {
+        "representation": {
+          "const": "lammps-restricted-triclinic-row-vectors"
+        },
+        "origin_array": {
+          "const": "cell_origin"
+        },
+        "matrix_array": {
+          "const": "cell_matrix"
+        },
+        "periodic_array": {
+          "const": "periodic"
+        },
+        "cutoff_safety": {
+          "const": "exact-periodic-face-height-gt-cutoff-upper-v1"
+        }
+      }
+    },
+    "operator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "representation",
+        "diagonal_array",
+        "edge_weight_array",
+        "cutoff_lower_f64be",
+        "cutoff_upper_f64be",
+        "multiple_image_policy",
+        "self_image_policy",
+        "edge_order",
+        "edge_displacement_check",
+        "arithmetic_claim"
+      ],
+      "properties": {
+        "representation": {
+          "const": "symmetric-half-edge-explicit-image-v2"
+        },
+        "diagonal_array": {
+          "const": "eta"
+        },
+        "edge_weight_array": {
+          "const": "edge_weight"
+        },
+        "cutoff_lower_f64be": {
+          "$ref": "#/$defs/f64be"
+        },
+        "cutoff_upper_f64be": {
+          "$ref": "#/$defs/f64be"
+        },
+        "multiple_image_policy": {
+          "const": "preserve-separate"
+        },
+        "self_image_policy": {
+          "const": "reject"
+        },
+        "edge_order": {
+          "const": "lo-id-hi-id-image-lexicographic"
+        },
+        "edge_displacement_check": {
+          "const": "componentwise-exact-rational-32u-cell-relative-l1-capped-v3"
+        },
+        "arithmetic_claim": {
+          "const": "real-linear-operator-values-bit-exact-evaluation-order-not-claimed"
+        }
+      }
+    },
+    "dual_rhs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_s",
+        "source_t",
+        "wafer_s",
+        "wafer_t",
+        "wafer_t_transform",
+        "total_charge_f64be",
+        "source_u_f64be",
+        "source_u_rule",
+        "charge_rule",
+        "lambda_rule"
+      ],
+      "properties": {
+        "source_s": {
+          "const": "negative-chi"
+        },
+        "source_t": {
+          "const": "negative-one"
+        },
+        "wafer_s": {
+          "const": "negative-chi"
+        },
+        "wafer_t": {
+          "const": "positive-one"
+        },
+        "wafer_t_transform": {
+          "const": "binary64-sign-bit-xor"
+        },
+        "total_charge_f64be": {
+          "const": "0000000000000000"
+        },
+        "source_u_f64be": {
+          "$ref": "#/$defs/f64be"
+        },
+        "source_u_rule": {
+          "const": "source-u=(sum(s)-Q)/sum(t-raw)"
+        },
+        "charge_rule": {
+          "const": "q=s-source_u*t_raw=s-wafer_lambda*t_wafer"
+        },
+        "lambda_rule": {
+          "const": "wafer_lambda=-source_u"
+        }
+      }
+    },
+    "source_solver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tolerance_f64be",
+        "max_iterations",
+        "history_depth",
+        "matvecs_s",
+        "matvecs_t",
+        "exit_rule"
+      ],
+      "properties": {
+        "tolerance_f64be": {
+          "$ref": "#/$defs/f64be"
+        },
+        "max_iterations": {
+          "$ref": "#/$defs/positive_u32"
+        },
+        "history_depth": {
+          "$ref": "#/$defs/positive_u32"
+        },
+        "matvecs_s": {
+          "$ref": "#/$defs/positive_u64"
+        },
+        "matvecs_t": {
+          "$ref": "#/$defs/positive_u64"
+        },
+        "exit_rule": {
+          "const": "matvecs-strictly-less-than-max-iterations"
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "bytes",
+        "sha256",
+        "layout",
+        "arrays"
+      ],
+      "properties": {
+        "path": {
+          "const": "payload.bin"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 131,
+          "maximum": 18446744073709551615
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layout": {
+          "const": "waferqeq.qeq-operator-frame-payload-v2"
+        },
+        "arrays": {
+          "type": "array",
+          "minItems": 22,
+          "maxItems": 22,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/array_cell_origin"
+            },
+            {
+              "$ref": "#/$defs/array_cell_matrix"
+            },
+            {
+              "$ref": "#/$defs/array_periodic"
+            },
+            {
+              "$ref": "#/$defs/array_atom_id"
+            },
+            {
+              "$ref": "#/$defs/array_atom_type"
+            },
+            {
+              "$ref": "#/$defs/array_atomic_number"
+            },
+            {
+              "$ref": "#/$defs/array_position_wrapped"
+            },
+            {
+              "$ref": "#/$defs/array_chi"
+            },
+            {
+              "$ref": "#/$defs/array_eta"
+            },
+            {
+              "$ref": "#/$defs/array_gamma"
+            },
+            {
+              "$ref": "#/$defs/array_source_b_s"
+            },
+            {
+              "$ref": "#/$defs/array_source_b_t_raw"
+            },
+            {
+              "$ref": "#/$defs/array_source_s_start"
+            },
+            {
+              "$ref": "#/$defs/array_source_t_start_raw"
+            },
+            {
+              "$ref": "#/$defs/array_source_s_final"
+            },
+            {
+              "$ref": "#/$defs/array_source_t_final_raw"
+            },
+            {
+              "$ref": "#/$defs/array_source_charge"
+            },
+            {
+              "$ref": "#/$defs/array_edge_lo_id"
+            },
+            {
+              "$ref": "#/$defs/array_edge_hi_id"
+            },
+            {
+              "$ref": "#/$defs/array_edge_image"
+            },
+            {
+              "$ref": "#/$defs/array_edge_displacement_source"
+            },
+            {
+              "$ref": "#/$defs/array_edge_weight"
+            }
+          ],
+          "items": false
+        }
+      }
+    },
+    "claim_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_exact_representation_candidate",
+        "source_reconstruction_verified",
+        "chemistry_accuracy_claimed",
+        "workload_partitioned",
+        "simulator_used",
+        "device_used"
+      ],
+      "properties": {
+        "source_exact_representation_candidate": {
+          "type": "boolean"
+        },
+        "source_reconstruction_verified": {
+          "const": false
+        },
+        "chemistry_accuracy_claimed": {
+          "const": false
+        },
+        "workload_partitioned": {
+          "const": false
+        },
+        "simulator_used": {
+          "const": false
+        },
+        "device_used": {
+          "const": false
+        }
+      }
+    },
+    "array_descriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "dtype",
+        "shape",
+        "offset",
+        "nbytes",
+        "sha256"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dtype": {
+          "enum": [
+            "f64be",
+            "u8",
+            "u64be",
+            "u32be",
+            "u16be",
+            "i32be"
+          ]
+        },
+        "shape": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "oneOf": [
+              {
+                "enum": [
+                  "N",
+                  "M"
+                ]
+              },
+              {
+                "type": "integer",
+                "minimum": 1
+              }
+            ]
+          }
+        },
+        "offset": {
+          "$ref": "#/$defs/u64"
+        },
+        "nbytes": {
+          "$ref": "#/$defs/u64"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "array_cell_origin": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "cell_origin"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                3
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_cell_matrix": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "cell_matrix"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                3,
+                3
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_periodic": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "periodic"
+            },
+            "dtype": {
+              "const": "u8"
+            },
+            "shape": {
+              "const": [
+                3
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_atom_id": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "atom_id"
+            },
+            "dtype": {
+              "const": "u64be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_atom_type": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "atom_type"
+            },
+            "dtype": {
+              "const": "u32be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_atomic_number": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "atomic_number"
+            },
+            "dtype": {
+              "const": "u16be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_position_wrapped": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "position_wrapped"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "N",
+                3
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_chi": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "chi"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_eta": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "eta"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_gamma": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "gamma"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_source_b_s": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "source_b_s"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_source_b_t_raw": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "source_b_t_raw"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_source_s_start": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "source_s_start"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_source_t_start_raw": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "source_t_start_raw"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_source_s_final": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "source_s_final"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_source_t_final_raw": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "source_t_final_raw"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_source_charge": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "source_charge"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "N"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_edge_lo_id": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "edge_lo_id"
+            },
+            "dtype": {
+              "const": "u64be"
+            },
+            "shape": {
+              "const": [
+                "M"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_edge_hi_id": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "edge_hi_id"
+            },
+            "dtype": {
+              "const": "u64be"
+            },
+            "shape": {
+              "const": [
+                "M"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_edge_image": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "edge_image"
+            },
+            "dtype": {
+              "const": "i32be"
+            },
+            "shape": {
+              "const": [
+                "M",
+                3
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_edge_displacement_source": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "edge_displacement_source"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "M",
+                3
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "array_edge_weight": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/array_descriptor"
+        },
+        {
+          "properties": {
+            "name": {
+              "const": "edge_weight"
+            },
+            "dtype": {
+              "const": "f64be"
+            },
+            "shape": {
+              "const": [
+                "M"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

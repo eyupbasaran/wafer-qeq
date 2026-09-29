@@ -1,0 +1,26 @@
+test_actual_driver_preflight_and_exact_metadata_faults (__main__.Tests.test_actual_driver_preflight_and_exact_metadata_faults) ... ok
+test_full_actual_preparation_same_depth (__main__.Tests.test_full_actual_preparation_same_depth) ... ERROR
+test_source_changes_are_narrow (__main__.Tests.test_source_changes_are_narrow) ... ok
+
+======================================================================
+ERROR: test_full_actual_preparation_same_depth (__main__.Tests.test_full_actual_preparation_same_depth)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_auxiliary_source_v1\runtime_v2\test_integration.py", line 31, in test_full_actual_preparation_same_depth
+    report=p.prepare(RECEIPT,1200,FIXTURE)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_auxiliary_source_v1\runtime_v2\prepare_outer.py", line 112, in prepare
+    need(elf.inspect_build(COMPILED/'build',c.PARAMS,fabric_width=14,offset_x=4,offset_y=1)==memory,'Complete35-ELF memory replay')
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_auxiliary_source_v1\compile_control_v1\attempt-v1\retrieved\elf_gate.py", line 76, in inspect_build
+    check_params(echo.get('params'), expected_params)
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_auxiliary_source_v1\compile_control_v1\attempt-v1\retrieved\elf_gate.py", line 20, in check_params
+    require(set(actual) == set(expected), 'Exact parameter key set')
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_auxiliary_source_v1\compile_control_v1\attempt-v1\retrieved\elf_gate.py", line 120, in require
+    raise ValueError(message)
+ValueError: Exact parameter key set
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.654s
+
+FAILED (errors=1)

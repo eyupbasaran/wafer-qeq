@@ -1,0 +1,504 @@
+WaferQEq on Cerebras
+WSE-3
+WSE-specific QEq integration and communication characterization
+
+
+
+Numerical validation, matched simulator measurements, and resource-aware
+communication variants
+Cerebras SDK 2.10 · WSE-3 target · f32 · Fabric Simulator device cycles
+
+
+
+
+                                                                           1
+QEq workload
+Changing atomic environments require a repeated constrained sparse solve
+
+      H atom
+       local                                                      q₁
+    environment
+      C atom
+       local
+    environment                           Q                       q₂
+
+
+
+                                          Eq
+      O atom
+       local                                                      q₃
+    environment
+     geometry
+                                                               Σ qᵢ = Q
+   + parameters
+
+
+
+
+Atomic geometry → QEq → environment-dependent charges under a
+                   global charge constraint
+PARCORELAB · WAFERQEQ / WSE-3 CHEMISTRY                                    02
+Two right-hand sides share one operator
+Standard QEq algebra; fused traversal with independent PCG state
+
+  min χᵀq + ½ qᵀHq             s.t.       1 ᵀq =   constrained quadratic
+  Q                                                energy                    Fused two-RHS
+                                                                                  PCG
+  Hs = −χ                                          electronegativity
+                                                   response                   Operator shared
+
+  Ht = 1                                           charge-constraint
+                                                                              RHS stateindepe
+                                                   response
+                                                                                        ndent
+  q = s + αt                                       charge reconstruction      Stop mask    ind
+                                                                                          epe
+                                                                                          nde
+                                                                               not block-CG
+  α = (Q − 1ᵀs) / (1ᵀt)                            one scalar correction
+                                                                                            nt
+
+                Fresh residuals verify b − Hx before either right-hand side is accepted.
+
+PARCORELAB · WAFERQEQ / WSE-3 CHEMISTRY                                                          03
+WSE-3 execution model
+A 2D mesh of processing elements with local compute, memory, and routing
+
+
+  PE      PE      PE     PE      PE       PE   PE
+                                                                  One PE
+  PE      PE      PE     PE      PE       PE   PE
+                                                            local           local
+  PE      PE      PE     PE      PE       PE   PE
+                                                          compute          memory
+
+
+  PE      PE      PE     PE      PE       PE   PE               programmabl
+                                                                      e
+                                                                   router
+  PE      PE      PE     PE      PE       PE   PE
+
+
+        Programmable 2D PE mesh                       Placement and communication are
+                                                     explicit: each PE owns local state and
+                                                     exchanges data through mesh routes.
+
+
+PARCORELAB · WAFERQEQ / WSE-3 CHEMISTRY                                                       04
+Program structure and communication
+resources
+Host orchestration, layout-time placement, and PE-local kernel logic have separate roles
+
+             Program layers                              Communication resources
+      Host    inputs · H2D/D2H ·                             Color       compile-time fabric
+     runner   launch · validation ·                                      channel identifier
+              corrected cycles                              Route        local RAMP ↔
+   layout.csl rectangle · tile code ·                                    cardinal-link mapping
+              colors/routes · SDK                                        stream endpoint
+              module wiring                                 Queue
+                                                                         bound to a color
+  PE program local sparse row · PCG
+              state · tasks ·                                Task        local callback that
+              timestamps                                                 advances a phase
+
+
+Responsib            HOST: prepare · launch ·
+                                                      WSE: place · compute · communicate
+ility                       validate
+    The kernel-role file is pe_m3_pcg_full_solve.csl; the actual source is not named kernel.csl.
+
+PARCORELAB · WAFERQEQ / WSE-3 CHEMISTRY                                                            05
+Application mapping
+CHO105: H60/C25/O20 · 105 atoms → 105 PEs · 15×7 baseline · maximum union degree 66
+
+     H          H           C           H        O        C
+   atom /     atom /      atom /      atom /   atom /   atom /       Ownership
+    row        row         row         row      row      row      one atom + sparse
+     H          H           C           H        O        C            row / PE
+   atom /     atom /      atom /      atom /   atom /   atom /
+    row        row         row         row      row      row
+     H          H           C           H        O        C
+                                                                   Persistent state
+   atom /     atom /      atom /      atom /   atom /   atom /     two RHS + PCG
+    row        row         row         row      row      row           scalars
+     H          H           C           H        O        C
+   atom /     atom /      atom /      atom /   atom /   atom /
+    row        row         row         row      row      row          Communication
+                                                                    scalar reductions +
+                                                                      vector gathers
+
+
+  The 24 visible tiles are a schematic subset of the
+  105-PE mapping.
+PARCORELAB · WAFERQEQ / WSE-3 CHEMISTRY                                                   06
+Implemented components and reused
+foundations
+The contribution is WSE-specific integration, validation, and performance characterization
+
+   Implemented in WaferQEq                                      Reused foundations
+
+             FP64 KKT oracle ·                             Algorithms     established QEq +
+   Numerics
+             fresh residual · fail-                                       PCG mathematics
+             closed f32 checks                              Chemistry     LAMMPS / ReaxFF-
+     WSE     one-PE + 105-PE CSL ·                                        derived inputs
+   mapping   atom/row ownership ·
+                                                               SDK        CSL compiler · Fabric
+             host harness                                                 Simulator ·
+  Experiment owner-word routes ·
+      s                                                                   memcpy/time
+                                                                          existing optimized
+             snake ablation ·                                Control
+             batching · geometry                                          SDK allreduce
+             campaign
+
+Contributi              IMPLEMENTED: WSE
+                                                        REUSED: algorithms + SDK primitives
+on                    integration + validation
+          Implemented and evaluated a WSE-specific integration using existing primitives.
+
+PARCORELAB · WAFERQEQ / WSE-3 CHEMISTRY                                                           07
+Numerical validation
+Independent FP64 reference, fresh-residual checks, and chemistry-level acceptance gates
+
+
+   Evidence              Scope              Updates       Device cycles   Numerical gate     Record
+
+                      16 frames                             single-PE        max |Δq|
+     C5H12                                 all passed                                       retained
+                      48 solves                             campaign        5.888e−5 e
+
+
+                        frame 0             43 sync                          max |Δq|
+  CHO105 M1                                                 1,185,126                       replicated
+                        105 PEs           41 / 43 stops                     7.674e−5 e
+
+
+                      16 frames             331 sync                       all trajectory
+  CHO105 M2                                                 9,548,166                       replicated
+                       105 PEs            330 / 313 RHS                    gates passed
+
+
+
+ The FP64 KKT oracle defines numerical reference behavior—not chemical ground truth.
+
+
+PARCORELAB · WAFERQEQ / WSE-3 CHEMISTRY                                                                08
+Matched cycle measurements
+Gate C: the same numerical solve with 43 gather_p substitutions
+
+
+ Fixed across both arms                                  Changed communication
+                                                         path
+      CHO105 frame 0 · 15×7 ·                                43 active gather_p calls
+        one compiled
+          same         image
+                H and PCG                                                       owner-
+             arithmetic                                              SDK
+                                                                                 word
+          same stopping +                                         allreduce
+                                                                              allgather /
+                                                                   control
+             validation                                                          store
+         9 gather_x + scalar
+                                                              measure full solve · gather
+       reductions unchanged
+                                                              envelopes · modeled word-
+                                                                        hops
+            matched numerical                                       one controlled
+                  state                                              substitution
+
+ Two fresh invocations per arm; each reproduced the same timestamp and
+                                final state.
+PARCORELAB · WAFERQEQ / WSE-3 CHEMISTRY                                                     09
+Whole-solve cycles and modeled word-
+hops
+CHO105 frame 0 · 15×7 · matched Gate C · WSE-3 Fabric Simulator
+
+
+                                                  Normalized to SDK control = 100
+                                                                                                                         Measured result
+120             120
+
+
+
+100             100
+                         100.00 100.00                                               100.00
+                                                                                       100.00
+                                                                                                             103.44
+                                                                                                              103.44
+                                                                                                                       Control   1,196,30 cycles
+                                                                                                                                        1
+  80             80
+                                                                                                                       Exact     1,237,49 +41,19
+                                                                                                                       2D                      4
+                                                                                                                                        5
+device cycles
+
+
+
+
+  60             60
+
+                                                                                                                       Word-      −71.056 −9.48
+                                                                                                                       hops                    M
+                                                                                                                                        %
+  40             40
+                                               28.9428.94
+
+  20             20                                                                                                    Gather     +40,721 cycles
+       0          0
+                                   Modeled
+                               Modeled     word-hops
+                                       word-hops                                            Whole-solve
+                                                                                           Whole-solve   cycles
+                                                                                                       cycles
+
+                                                            SDK control   Exact 2D                                     Less modeled payload did
+                                                                                                                        not reduce whole-solve
+                                                                                                                                cycles
+                      Whole-solve device cycles; not communication latency, host wall time, or physical-WSE timing.
+
+PARCORELAB · WAFERQEQ / WSE-3 CHEMISTRY                                                                                                       10
+Communication-only routing comparison
+Implemented exchange paths on the same 15×7 rectangle and the same 210-slot vector
+
+1 SDK control                    2 Exact 2D            3 Equal-payload         4 Measurement
+                                                           snake                   scope
+
+
+                                                   ↓                       ↑
+
+
+242,340 word-hops               21,840 word-hops        21,840 word-hops       implemented exchange
+   5,894 cycles                   6,888 cycles            25,455 cycles                  path
+                                                                                  not pure network
+                                                                                       latency
+Matched                         Exact 2D and snake: 21,840 word-hops · 20 vs 104
+payload                                        dependent stages
+  The ablation changes schedule depth, message granularity, task activations, and owner-index
+                                        work together.
+PARCORELAB · WAFERQEQ / WSE-3 CHEMISTRY                                                         11
+Dual-RHS transfer batching
+Split and batched exact paths retain the same placement, routes, word order, stages, and word-hops
+
+
+                                               Normalized cycles (split exact = 100)
+                                                                                                                             Gate D result
+                                                                                                                         Gather     −16.318 −51,64
+                      100.00 100.00                                                    100.00
+                                                                                     100.00
+100             100                                                                                              95.71
+                                                                                                                95.71
+                                                                                                                                                 3
+  80             80
+                                               83.6883.68
+                                                                                                                                          %
+                                                                                                                         Whole     −4.286% −53,92
+                                                                                                                         solve                    2
+device cycles
+
+
+
+
+  60             60
+
+
+
+  40             40
+                                                                                                                         vs          +7,869   cycles
+                                                                                                                         control
+  20             20
+                                                                                                                         Geome        batch     6/6
+                                                                                                                         try
+       0          0
+                                                                                                                                       wins
+                                   Gather
+                              Gather      envelope
+                                     envelope                                                    Whole
+                                                                                                Whole   solve
+                                                                                                      solve
+
+                                                       Split exact   Batched exact                                        Co-packing improves the
+                                                                                                                         exact path without beating
+                                                                                                                              the SDK control
+                             Gate D: fixed 15×7, 43 gathers, three Latin-order blocks, nine fresh invocations.
+
+PARCORELAB · WAFERQEQ / WSE-3 CHEMISTRY                                                                                                          12
+Results and measurement scope
+What was validated, what was measured, and which measurements should follow
+
+
+
+
+        VALIDATED                             MEASURED                           ADDITIONAL
+                                                                               repeated  physical
+    f32 numerical                          whole-solve device                      WSE runs
+     safeguards                                  cycles                             isolated
+       C5H12 +                             gather / exchange                   microbenchmarks
+    CHO105 gates                                regions                            larger N +
+                                            modeled payload                        chemistry
+    control / exact                           word-hops                           alternative
+     state parity                                                                  mappings
+
+
+                                 SDK 2.10 · WSE-3 target · f32 · Fabric Simulator · no CPU/GPU or
+     Scope
+                                                 physical-WSE speedup claim
+                                   Next measurements: physical WSE-3,
+                                   repeated runs, scale, chemistry, and
+                                           resource mappings
+PARCORELAB · WAFERQEQ / WSE-3 CHEMISTRY                                                             13
+Appendix: numerical safeguards
+Fail-closed convergence: recursive f32 residuals alone do not authorize charge reconstruction
+
+
+
+
+              Accepted solve                                  Retained safeguards
+    ✓      Fresh b −requires
+                     Hx residual meets                    !   Recursive-residual drift is not
+           tolerance                                          trusted
+    ✓      Both RHS terminal states are finite            !   Residual replacement after refresh
+
+    ✓      Independent masks and stopping                 !   Failed solve withholds charge
+           updates                                            reconstruction
+    ✓      Total-charge neutrality gate passes            !   κ≈10,000 reaches the 1,024-
+                                                              update cap
+    ✓      Scaled KKT backward error passes               !   Retained stress outputs remain
+                                                              finite
+
+
+             κ≈100 converged; κ≈10,000 reached the declared 1,024-update
+                                     boundary
+APPENDIX                                                                                           14
+Appendix: one-PE f32 convergence cases
+WSE-3 Fabric Simulator device cycles; the final row is expected stagnation, not convergence
+
+
+           Case        N        κ(H)     RHS updates            Status            Device cycles
+
+  Diatomic exact       2        1.51          2/2             converged               4,888
+  Diagonal exact       4        5.00          1/1             converged               7,078
+Independent mask       8        2.50          0/1             converged               14,485
+    Fixed chain        8        1.23          3/3             converged               27,087
+    Fixed chain        16       1.24          4/4             converged              116,091
+    Fixed chain        32       1.24          4/4             converged              373,167
+  Spectral stress      16     100.00         48 / 55          converged             1,016,399
+  Spectral stress      16    10,000.12    1,024 / 1,024     max-iteration           18,730,142
+
+Successful rows passed finite, charge, and KKT gates · κ≈10,000 charge reconstruction
+                                       withheld
+
+APPENDIX                                                                                          15
+Appendix: CHO105 validation milestones
+H60/C25/O20 · 105 atoms on 105 PEs · 15×7 baseline · fixed-union maximum degree 66
+
+
+   Milestone        Scope          Updates       Device cycles     Primary gate         Evidence
+
+
+M0 dual SpMV       frame 0            —              9,864       ordered-f32 error 0    replicated
+
+
+
+                                   43 sync                       max |Δq| 7.674e−5
+ M1 full solve     frame 0                         1,185,126                            replicated
+                                 41 / 43 stops                           e
+
+
+                                  331 sync
+   M2 replay      16 frames                        9,548,166     all trajectory gates   replicated
+                                330 / 313 RHS
+
+
+
+  M1 neutrality 1.419e−6 e · scaled KKT 3.873e−6 · M0 timestamp also includes packed
+                                  allreduce + checksum
+
+APPENDIX                                                                                         16
+Appendix: complete measurement ledger
+Matched simulator comparisons; word-hops are source-counted modeled payload, not latency
+
+                                                                Payload
+     Test       Baseline   Alternative         Difference                       Observation
+                                                               condition
+  Exchange                                                   exact −90.99%      less payload;
+                  5,894       6,888              +994
+    cycles                                                        hops             slower
+Exchange hops   242,340      21,840            −220,500      control → exact   modeled payload
+Equal-payload 6,888 exact
+                          25,455 snake           3.696×     same 21,840 hops   schedule differs
+    snake          2D
+                                                             exact −43.035%
+ One update      46,632      47,617              +985                            exact slower
+                                                                   hops
+                                                             exact −71.056%
+  Whole solve     1,196,301      1,237,495      +41,194                          exact slower
+                                                                   hops
+   Full gather     255,162        295,883       +40,721        43 gather_p       gap localized
+                   316,480        264,837
+  Batch gather                                  −51,643     same exact hops      batch faster
+                     split         batch
+                                                                                batch faster vs
+  Batch solve     1,258,006      1,204,084      −53,922     same exact hops
+                                                                                     split
+    Less modeled payload did not lower cycles in these cases; fixed-traffic co-packing
+                               improved the exact path.
+
+APPENDIX                                                                                          17
+Appendix: six-geometry campaign
+All rectangles use 105 PEs; orientation effects are descriptive, not a universal law
+
+
+PE rectangle      Gather B−S        Solve B−S         Solve B−C       Exact hop cut      Outcome
+                                                                                       batch < split; C
+     3×35         −37.231%          −16.374%          +125,766           74.813%
+                                                                                            wins
+                                                                                       batch < split; C
+     35×3          −3.205%           −0.947%            +2,550           74.813%
+                                                                                            wins
+                                                                                       batch < split; C
+     5×21         −34.813%          −12.597%           +66,351           72.912%
+                                                                                            wins
+                                                                                       batch < split; C
+     21×5          −9.379%           −2.528%            +1,326           72.912%
+                                                                                            wins
+                                                                                       batch < split; C
+     7×15         −31.778%           −9.968%           +38,097           71.817%
+                                                                                            wins
+                                                                                       batch < split; C
+     15×7         −16.318%           −4.359%            +9,150           72.757%
+                                                                                            wins
+
+
+
+
+     Batching wins 6 / 6 · SDK control wins 6 / 6 · 18 qualification + 54 retained timed
+                                        invocations
+
+APPENDIX                                                                                              18
+Appendix: source anatomy and resource
+assignments
+The concrete M3 full-solve files and the communication resources they configure
+
+              Program files                                    Resource assignments
+      Host   run_m3_pcg_full_solve.                          Colors 0–7     explicit cardinal
+     runner  py · inputs · launch ·                                         route streams
+             validation                                        Color 8      SDK scalar allreduce
+    Layout   layout_m3_pcg_full_sol
+             ve.csl · 15×7 · tile                                           memcpy · scalar ·
+             code · routes                                   Queues 0–6
+                                                                            cardinal endpoints
+  PE program pe_m3_pcg_full_solve.
+             csl · sparse row · PCG                         Tasks 14–20     exact exchange +
+             · tasks                                                        allreduce phases
+
+
+Naming            layout.csl role: placement +
+                                                                pe_*.csl role: kernel logic
+                           resources
+           The actual kernel-role file is pe_m3_pcg_full_solve.csl; it is not named kernel.csl.
+
+APPENDIX                                                                                           19
+

@@ -1,0 +1,26 @@
+{
+  "adapter_sha256": "4eee834725a5e1802448d81e51160f14e781ed04c85b4a9db83596ede641dab4",
+  "analysis_sha256": "60e2149a4f8b7b35825a471f1fc94b0edd4bbced334690e8b11cb321f1d3a854",
+  "diagnosis": "Four derived FP64 rounded-KKT error summaries differ across local/remote host reports. All four new remote reports exactly match the complete frozen remote parent report; local reports exactly match the complete recomputed local parent report.",
+  "executed_analyzer_source_sha256": "ae6bf1ca13bf1857a8cb7a90893e407abd1b52a43134739d7a53c75612918644",
+  "floating_tolerance_introduced": false,
+  "frozen_analyzer_sha256": "66aefb79352965ebae6dbbca38a840596f3245d358c78bfd3689f1aaf244fc7e",
+  "original_analyzer_package_evidence_edited": false,
+  "original_failure": "The preserved packaged analyzer stopped at assert science == result['science_validation']; no analysis-v1 output was created.",
+  "raw_22_field_bitwise_parity_retained": true,
+  "replacements": [
+    {
+      "new": "    anchor, anchor_record = driver.qualify_anchor(frozen, layout, oracle)",
+      "old": "    anchor, _ = driver.qualify_anchor(frozen, layout, oracle)"
+    },
+    {
+      "new": "        assert science == anchor_record['science_validation']\n        assert result['science_validation'] == read_json(ROOT / 'parent_evidence/captures/full/1-r3/result.json')['science_validation']",
+      "old": "        assert science == result['science_validation']"
+    }
+  ],
+  "schema": "qeq-unroll2-local-analysis-report-correction-v2",
+  "scientific_thresholds_changed": false,
+  "scope": "Local analysis/report compatibility only. No additional device run or claimed performance outcome is manufactured by this correction.",
+  "sdk_or_remote_operation_performed": false,
+  "status": "original-scientific-and-timing-gates-passed-with-exact-same-host-report-anchors"
+}

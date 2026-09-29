@@ -1,0 +1,1304 @@
+{
+  "status": "ONLINE_CANDIDATE_RETURNED",
+  "step": 1001,
+  "case_id": "R1_1001",
+  "arm": "kahan_hq",
+  "seed_sha256": "ff82ecebe90833a9b752560d1ee9133109b0ee7d5d75826c351a9f3951dc3ffa",
+  "initial_charge_sha256": "4466678cf048d480a693c0aed67ef083a0a6754087eb1ae836a5693acbaad3f6",
+  "stop": {
+    "status": "ONLINE_CANDIDATE_RETURNED",
+    "reason": "FP32_ONLINE_GATE"
+  },
+  "vectors_sha256": "6fff03f10f3a50b19e44703542a9ca954624528b0840b5addf6fccffc7562e21",
+  "array_inventory": {
+    "initial_q_input": {
+      "shape": [
+        1,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "initial_projected_rhs": {
+      "shape": [
+        1,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "checkpoint_q_before": {
+      "shape": [
+        4,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "checkpoint_r_before": {
+      "shape": [
+        4,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "checkpoint_q_after": {
+      "shape": [
+        4,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "checkpoint_Hq32": {
+      "shape": [
+        4,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "checkpoint_g32": {
+      "shape": [
+        4,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "checkpoint_r_fresh32": {
+      "shape": [
+        4,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "checkpoint_eta32": {
+      "shape": [
+        4
+      ],
+      "dtype": "float32"
+    },
+    "checkpoint_charge_sum32": {
+      "shape": [
+        4
+      ],
+      "dtype": "float32"
+    },
+    "checkpoint_charge_l1_32": {
+      "shape": [
+        4
+      ],
+      "dtype": "float32"
+    },
+    "checkpoint_xi32": {
+      "shape": [
+        4
+      ],
+      "dtype": "float32"
+    },
+    "initial_r": {
+      "shape": [
+        1,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "prec_r": {
+      "shape": [
+        17,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "prec_y": {
+      "shape": [
+        17,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "prec_z": {
+      "shape": [
+        17,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "prec_rho": {
+      "shape": [
+        17
+      ],
+      "dtype": "float32"
+    },
+    "step_q_before": {
+      "shape": [
+        17,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "step_r_before": {
+      "shape": [
+        17,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "step_p_candidate": {
+      "shape": [
+        17,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "step_rho": {
+      "shape": [
+        17
+      ],
+      "dtype": "float32"
+    },
+    "step_p": {
+      "shape": [
+        17,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "step_Hp": {
+      "shape": [
+        17,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "step_pHp": {
+      "shape": [
+        17
+      ],
+      "dtype": "float32"
+    },
+    "step_PHp": {
+      "shape": [
+        17,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "step_pPHp": {
+      "shape": [
+        17
+      ],
+      "dtype": "float32"
+    },
+    "step_alpha": {
+      "shape": [
+        17
+      ],
+      "dtype": "float32"
+    },
+    "step_q_after": {
+      "shape": [
+        17,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "step_r_after": {
+      "shape": [
+        17,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "step_recursive_eta": {
+      "shape": [
+        17
+      ],
+      "dtype": "float32"
+    },
+    "ordinary_rho_next": {
+      "shape": [
+        14
+      ],
+      "dtype": "float32"
+    },
+    "ordinary_beta": {
+      "shape": [
+        14
+      ],
+      "dtype": "float32"
+    },
+    "ordinary_beta_step": {
+      "shape": [
+        14
+      ],
+      "dtype": "int64"
+    },
+    "replacement_r32": {
+      "shape": [
+        2,
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "last_q": {
+      "shape": [
+        3000
+      ],
+      "dtype": "float32"
+    },
+    "denominator": {
+      "shape": [],
+      "dtype": "float32"
+    },
+    "d": {
+      "shape": [],
+      "dtype": "float32"
+    }
+  },
+  "counts": {
+    "projection32_initial": 2,
+    "sum32_projection_initial": 2,
+    "global_scalar_reductions_fp32": 202,
+    "division32_projection_initial": 2,
+    "vector32_subtract_projection_initial": 2,
+    "vector32_negate_initial": 1,
+    "dot32_recursive_denominator": 1,
+    "vector32_multiply_dot_products": 73,
+    "sum32_recursive_denominator": 1,
+    "sqrt32_recursive_denominator": 1,
+    "sum32_constraint_setup": 1,
+    "initial_paid_checkpoints": 1,
+    "projection32_charge_checkpoint": 8,
+    "sum32_projection_charge_checkpoint": 8,
+    "division32_projection_charge_checkpoint": 8,
+    "vector32_subtract_projection_charge_checkpoint": 8,
+    "H32_checkpoint": 4,
+    "coefficient_multiplications_checkpoint": 5038528,
+    "kahan_products_checkpoint": 4,
+    "kahan_add_sub_operations_checkpoint": 20154112,
+    "vector32_add_checkpoint_gradient": 4,
+    "projection32_replacement": 8,
+    "sum32_projection_replacement": 8,
+    "division32_projection_replacement": 8,
+    "vector32_subtract_projection_replacement": 8,
+    "vector32_negate_replacement": 4,
+    "dot32_online_norm": 4,
+    "sum32_online_norm": 4,
+    "sqrt32_online_norm": 4,
+    "division32_online_ratio": 4,
+    "vector32_abs_online_charge": 4,
+    "sum32_online_charge": 4,
+    "sum32_online_abs_charge": 4,
+    "scalar32_abs_online_charge": 4,
+    "division32_online_neutrality": 4,
+    "base_inverse_actions": 17,
+    "base_inverse_vector32_multiplications": 17,
+    "sum32_constraint": 17,
+    "division32_constraint": 17,
+    "vector32_multiply_constraint": 17,
+    "vector32_subtract_constraint": 17,
+    "dot32_rho": 17,
+    "sum32_rho": 17,
+    "constrained_inverse_actions": 17,
+    "projection32_search": 34,
+    "sum32_projection_search": 34,
+    "division32_projection_search": 34,
+    "vector32_subtract_projection_search": 34,
+    "H32_krylov": 17,
+    "coefficient_multiplications_krylov": 21413744,
+    "csr_products_krylov": 17,
+    "csr_logical_accumulated_entries_krylov": 21413744,
+    "dot32_pHp": 17,
+    "sum32_pHp": 17,
+    "projection32_operator": 17,
+    "sum32_projection_operator": 17,
+    "division32_projection_operator": 17,
+    "vector32_subtract_projection_operator": 17,
+    "dot32_pPHp": 17,
+    "sum32_pPHp": 17,
+    "division32_alpha": 17,
+    "vector32_multiply_q_update": 17,
+    "vector32_add_q_update": 17,
+    "vector32_multiply_r_update": 17,
+    "vector32_subtract_r_update": 17,
+    "projection32_residual": 34,
+    "sum32_projection_residual": 34,
+    "division32_projection_residual": 34,
+    "vector32_subtract_projection_residual": 34,
+    "completed_updates": 17,
+    "dot32_recursive_norm": 17,
+    "sum32_recursive_norm": 17,
+    "sqrt32_recursive_norm": 17,
+    "division32_recursive_ratio": 17,
+    "division32_beta": 14,
+    "vector32_multiply_p_update": 14,
+    "vector32_add_p_update": 14,
+    "residual_replacements": 2,
+    "restarts": 2
+  },
+  "initialization_counts": {
+    "global_scalar_reductions_fp32": 7,
+    "vector32_multiply_dot_products": 1,
+    "projection32_charge_checkpoint": 2,
+    "sum32_projection_charge_checkpoint": 2,
+    "division32_projection_charge_checkpoint": 2,
+    "vector32_subtract_projection_charge_checkpoint": 2,
+    "H32_checkpoint": 1,
+    "coefficient_multiplications_checkpoint": 1259632,
+    "kahan_products_checkpoint": 1,
+    "kahan_add_sub_operations_checkpoint": 5038528,
+    "vector32_add_checkpoint_gradient": 1,
+    "projection32_replacement": 2,
+    "sum32_projection_replacement": 2,
+    "division32_projection_replacement": 2,
+    "vector32_subtract_projection_replacement": 2,
+    "vector32_negate_replacement": 1,
+    "dot32_online_norm": 1,
+    "sum32_online_norm": 1,
+    "sqrt32_online_norm": 1,
+    "division32_online_ratio": 1,
+    "vector32_abs_online_charge": 1,
+    "sum32_online_charge": 1,
+    "sum32_online_abs_charge": 1,
+    "scalar32_abs_online_charge": 1,
+    "division32_online_neutrality": 1
+  },
+  "initialization_counts_scope": "Initial checkpoint primitive delta only; excludes earlier denominator/d setup and the initial_paid_checkpoints marker, all of which remain included in counts.",
+  "steps": [
+    {
+      "step": 1,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 2,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 3,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 4,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 5,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 6,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 7,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 8,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 9,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 10,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 11,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 12,
+      "completed": true,
+      "transition": "RESTART"
+    },
+    {
+      "step": 13,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 14,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 15,
+      "completed": true,
+      "transition": "BETA"
+    },
+    {
+      "step": 16,
+      "completed": true,
+      "transition": "RESTART"
+    },
+    {
+      "step": 17,
+      "completed": true,
+      "transition": "RETURN_ONLINE_CANDIDATE"
+    }
+  ],
+  "checkpoints": [
+    {
+      "step": 0,
+      "reasons": [
+        "INITIAL_PAID_CHECKPOINT"
+      ],
+      "recursive_eta": null,
+      "eta_online": 1.1389325663913041e-05,
+      "charge_sum_online": -2.1457672119140625e-06,
+      "charge_l1_online": 1467.92529296875,
+      "xi_online": 1.4617687060791695e-09,
+      "online_candidate": false,
+      "counts_before": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 4,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 1,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "initial_paid_checkpoints": 1
+      },
+      "counts_after_online": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 11,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 2,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "initial_paid_checkpoints": 1,
+        "projection32_charge_checkpoint": 2,
+        "sum32_projection_charge_checkpoint": 2,
+        "division32_projection_charge_checkpoint": 2,
+        "vector32_subtract_projection_charge_checkpoint": 2,
+        "H32_checkpoint": 1,
+        "coefficient_multiplications_checkpoint": 1259632,
+        "kahan_products_checkpoint": 1,
+        "kahan_add_sub_operations_checkpoint": 5038528,
+        "vector32_add_checkpoint_gradient": 1,
+        "projection32_replacement": 2,
+        "sum32_projection_replacement": 2,
+        "division32_projection_replacement": 2,
+        "vector32_subtract_projection_replacement": 2,
+        "vector32_negate_replacement": 1,
+        "dot32_online_norm": 1,
+        "sum32_online_norm": 1,
+        "sqrt32_online_norm": 1,
+        "division32_online_ratio": 1,
+        "vector32_abs_online_charge": 1,
+        "sum32_online_charge": 1,
+        "sum32_online_abs_charge": 1,
+        "scalar32_abs_online_charge": 1,
+        "division32_online_neutrality": 1
+      },
+      "restart": false,
+      "initial_r_before_semantics": "negative two-pass projected chi, used only for denominator setup"
+    },
+    {
+      "step": 12,
+      "reasons": [
+        "RECURSIVE_CANDIDATE"
+      ],
+      "recursive_eta": 4.488960598791891e-07,
+      "eta_online": 8.601767262916837e-07,
+      "charge_sum_online": -3.6954879760742188e-06,
+      "charge_l1_online": 1467.925537109375,
+      "xi_online": 2.5174899942470574e-09,
+      "online_candidate": false,
+      "counts_before": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 131,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 50,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "initial_paid_checkpoints": 1,
+        "projection32_charge_checkpoint": 2,
+        "sum32_projection_charge_checkpoint": 2,
+        "division32_projection_charge_checkpoint": 2,
+        "vector32_subtract_projection_charge_checkpoint": 2,
+        "H32_checkpoint": 1,
+        "coefficient_multiplications_checkpoint": 1259632,
+        "kahan_products_checkpoint": 1,
+        "kahan_add_sub_operations_checkpoint": 5038528,
+        "vector32_add_checkpoint_gradient": 1,
+        "projection32_replacement": 2,
+        "sum32_projection_replacement": 2,
+        "division32_projection_replacement": 2,
+        "vector32_subtract_projection_replacement": 2,
+        "vector32_negate_replacement": 1,
+        "dot32_online_norm": 1,
+        "sum32_online_norm": 1,
+        "sqrt32_online_norm": 1,
+        "division32_online_ratio": 1,
+        "vector32_abs_online_charge": 1,
+        "sum32_online_charge": 1,
+        "sum32_online_abs_charge": 1,
+        "scalar32_abs_online_charge": 1,
+        "division32_online_neutrality": 1,
+        "base_inverse_actions": 12,
+        "base_inverse_vector32_multiplications": 12,
+        "sum32_constraint": 12,
+        "division32_constraint": 12,
+        "vector32_multiply_constraint": 12,
+        "vector32_subtract_constraint": 12,
+        "dot32_rho": 12,
+        "sum32_rho": 12,
+        "constrained_inverse_actions": 12,
+        "projection32_search": 24,
+        "sum32_projection_search": 24,
+        "division32_projection_search": 24,
+        "vector32_subtract_projection_search": 24,
+        "H32_krylov": 12,
+        "coefficient_multiplications_krylov": 15115584,
+        "csr_products_krylov": 12,
+        "csr_logical_accumulated_entries_krylov": 15115584,
+        "dot32_pHp": 12,
+        "sum32_pHp": 12,
+        "projection32_operator": 12,
+        "sum32_projection_operator": 12,
+        "division32_projection_operator": 12,
+        "vector32_subtract_projection_operator": 12,
+        "dot32_pPHp": 12,
+        "sum32_pPHp": 12,
+        "division32_alpha": 12,
+        "vector32_multiply_q_update": 12,
+        "vector32_add_q_update": 12,
+        "vector32_multiply_r_update": 12,
+        "vector32_subtract_r_update": 12,
+        "projection32_residual": 24,
+        "sum32_projection_residual": 24,
+        "division32_projection_residual": 24,
+        "vector32_subtract_projection_residual": 24,
+        "completed_updates": 12,
+        "dot32_recursive_norm": 12,
+        "sum32_recursive_norm": 12,
+        "sqrt32_recursive_norm": 12,
+        "division32_recursive_ratio": 12,
+        "division32_beta": 11,
+        "vector32_multiply_p_update": 11,
+        "vector32_add_p_update": 11
+      },
+      "counts_after_online": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 138,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 51,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "initial_paid_checkpoints": 1,
+        "projection32_charge_checkpoint": 4,
+        "sum32_projection_charge_checkpoint": 4,
+        "division32_projection_charge_checkpoint": 4,
+        "vector32_subtract_projection_charge_checkpoint": 4,
+        "H32_checkpoint": 2,
+        "coefficient_multiplications_checkpoint": 2519264,
+        "kahan_products_checkpoint": 2,
+        "kahan_add_sub_operations_checkpoint": 10077056,
+        "vector32_add_checkpoint_gradient": 2,
+        "projection32_replacement": 4,
+        "sum32_projection_replacement": 4,
+        "division32_projection_replacement": 4,
+        "vector32_subtract_projection_replacement": 4,
+        "vector32_negate_replacement": 2,
+        "dot32_online_norm": 2,
+        "sum32_online_norm": 2,
+        "sqrt32_online_norm": 2,
+        "division32_online_ratio": 2,
+        "vector32_abs_online_charge": 2,
+        "sum32_online_charge": 2,
+        "sum32_online_abs_charge": 2,
+        "scalar32_abs_online_charge": 2,
+        "division32_online_neutrality": 2,
+        "base_inverse_actions": 12,
+        "base_inverse_vector32_multiplications": 12,
+        "sum32_constraint": 12,
+        "division32_constraint": 12,
+        "vector32_multiply_constraint": 12,
+        "vector32_subtract_constraint": 12,
+        "dot32_rho": 12,
+        "sum32_rho": 12,
+        "constrained_inverse_actions": 12,
+        "projection32_search": 24,
+        "sum32_projection_search": 24,
+        "division32_projection_search": 24,
+        "vector32_subtract_projection_search": 24,
+        "H32_krylov": 12,
+        "coefficient_multiplications_krylov": 15115584,
+        "csr_products_krylov": 12,
+        "csr_logical_accumulated_entries_krylov": 15115584,
+        "dot32_pHp": 12,
+        "sum32_pHp": 12,
+        "projection32_operator": 12,
+        "sum32_projection_operator": 12,
+        "division32_projection_operator": 12,
+        "vector32_subtract_projection_operator": 12,
+        "dot32_pPHp": 12,
+        "sum32_pPHp": 12,
+        "division32_alpha": 12,
+        "vector32_multiply_q_update": 12,
+        "vector32_add_q_update": 12,
+        "vector32_multiply_r_update": 12,
+        "vector32_subtract_r_update": 12,
+        "projection32_residual": 24,
+        "sum32_projection_residual": 24,
+        "division32_projection_residual": 24,
+        "vector32_subtract_projection_residual": 24,
+        "completed_updates": 12,
+        "dot32_recursive_norm": 12,
+        "sum32_recursive_norm": 12,
+        "sqrt32_recursive_norm": 12,
+        "division32_recursive_ratio": 12,
+        "division32_beta": 11,
+        "vector32_multiply_p_update": 11,
+        "vector32_add_p_update": 11
+      },
+      "restart": true,
+      "counts_after_restart": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 140,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 52,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "initial_paid_checkpoints": 1,
+        "projection32_charge_checkpoint": 4,
+        "sum32_projection_charge_checkpoint": 4,
+        "division32_projection_charge_checkpoint": 4,
+        "vector32_subtract_projection_charge_checkpoint": 4,
+        "H32_checkpoint": 2,
+        "coefficient_multiplications_checkpoint": 2519264,
+        "kahan_products_checkpoint": 2,
+        "kahan_add_sub_operations_checkpoint": 10077056,
+        "vector32_add_checkpoint_gradient": 2,
+        "projection32_replacement": 4,
+        "sum32_projection_replacement": 4,
+        "division32_projection_replacement": 4,
+        "vector32_subtract_projection_replacement": 4,
+        "vector32_negate_replacement": 2,
+        "dot32_online_norm": 2,
+        "sum32_online_norm": 2,
+        "sqrt32_online_norm": 2,
+        "division32_online_ratio": 2,
+        "vector32_abs_online_charge": 2,
+        "sum32_online_charge": 2,
+        "sum32_online_abs_charge": 2,
+        "scalar32_abs_online_charge": 2,
+        "division32_online_neutrality": 2,
+        "base_inverse_actions": 13,
+        "base_inverse_vector32_multiplications": 13,
+        "sum32_constraint": 13,
+        "division32_constraint": 13,
+        "vector32_multiply_constraint": 13,
+        "vector32_subtract_constraint": 13,
+        "dot32_rho": 13,
+        "sum32_rho": 13,
+        "constrained_inverse_actions": 13,
+        "projection32_search": 24,
+        "sum32_projection_search": 24,
+        "division32_projection_search": 24,
+        "vector32_subtract_projection_search": 24,
+        "H32_krylov": 12,
+        "coefficient_multiplications_krylov": 15115584,
+        "csr_products_krylov": 12,
+        "csr_logical_accumulated_entries_krylov": 15115584,
+        "dot32_pHp": 12,
+        "sum32_pHp": 12,
+        "projection32_operator": 12,
+        "sum32_projection_operator": 12,
+        "division32_projection_operator": 12,
+        "vector32_subtract_projection_operator": 12,
+        "dot32_pPHp": 12,
+        "sum32_pPHp": 12,
+        "division32_alpha": 12,
+        "vector32_multiply_q_update": 12,
+        "vector32_add_q_update": 12,
+        "vector32_multiply_r_update": 12,
+        "vector32_subtract_r_update": 12,
+        "projection32_residual": 24,
+        "sum32_projection_residual": 24,
+        "division32_projection_residual": 24,
+        "vector32_subtract_projection_residual": 24,
+        "completed_updates": 12,
+        "dot32_recursive_norm": 12,
+        "sum32_recursive_norm": 12,
+        "sqrt32_recursive_norm": 12,
+        "division32_recursive_ratio": 12,
+        "division32_beta": 11,
+        "vector32_multiply_p_update": 11,
+        "vector32_add_p_update": 11,
+        "residual_replacements": 1,
+        "restarts": 1
+      }
+    },
+    {
+      "step": 16,
+      "reasons": [
+        "PERIOD16",
+        "RECURSIVE_CANDIDATE"
+      ],
+      "recursive_eta": 3.8486192011077947e-07,
+      "eta_online": 5.81193319248996e-07,
+      "charge_sum_online": -3.933906555175781e-06,
+      "charge_l1_online": 1467.925537109375,
+      "xi_online": 2.679908739366965e-09,
+      "online_candidate": false,
+      "counts_before": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 178,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 67,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "initial_paid_checkpoints": 1,
+        "projection32_charge_checkpoint": 4,
+        "sum32_projection_charge_checkpoint": 4,
+        "division32_projection_charge_checkpoint": 4,
+        "vector32_subtract_projection_charge_checkpoint": 4,
+        "H32_checkpoint": 2,
+        "coefficient_multiplications_checkpoint": 2519264,
+        "kahan_products_checkpoint": 2,
+        "kahan_add_sub_operations_checkpoint": 10077056,
+        "vector32_add_checkpoint_gradient": 2,
+        "projection32_replacement": 4,
+        "sum32_projection_replacement": 4,
+        "division32_projection_replacement": 4,
+        "vector32_subtract_projection_replacement": 4,
+        "vector32_negate_replacement": 2,
+        "dot32_online_norm": 2,
+        "sum32_online_norm": 2,
+        "sqrt32_online_norm": 2,
+        "division32_online_ratio": 2,
+        "vector32_abs_online_charge": 2,
+        "sum32_online_charge": 2,
+        "sum32_online_abs_charge": 2,
+        "scalar32_abs_online_charge": 2,
+        "division32_online_neutrality": 2,
+        "base_inverse_actions": 16,
+        "base_inverse_vector32_multiplications": 16,
+        "sum32_constraint": 16,
+        "division32_constraint": 16,
+        "vector32_multiply_constraint": 16,
+        "vector32_subtract_constraint": 16,
+        "dot32_rho": 16,
+        "sum32_rho": 16,
+        "constrained_inverse_actions": 16,
+        "projection32_search": 32,
+        "sum32_projection_search": 32,
+        "division32_projection_search": 32,
+        "vector32_subtract_projection_search": 32,
+        "H32_krylov": 16,
+        "coefficient_multiplications_krylov": 20154112,
+        "csr_products_krylov": 16,
+        "csr_logical_accumulated_entries_krylov": 20154112,
+        "dot32_pHp": 16,
+        "sum32_pHp": 16,
+        "projection32_operator": 16,
+        "sum32_projection_operator": 16,
+        "division32_projection_operator": 16,
+        "vector32_subtract_projection_operator": 16,
+        "dot32_pPHp": 16,
+        "sum32_pPHp": 16,
+        "division32_alpha": 16,
+        "vector32_multiply_q_update": 16,
+        "vector32_add_q_update": 16,
+        "vector32_multiply_r_update": 16,
+        "vector32_subtract_r_update": 16,
+        "projection32_residual": 32,
+        "sum32_projection_residual": 32,
+        "division32_projection_residual": 32,
+        "vector32_subtract_projection_residual": 32,
+        "completed_updates": 16,
+        "dot32_recursive_norm": 16,
+        "sum32_recursive_norm": 16,
+        "sqrt32_recursive_norm": 16,
+        "division32_recursive_ratio": 16,
+        "division32_beta": 14,
+        "vector32_multiply_p_update": 14,
+        "vector32_add_p_update": 14,
+        "residual_replacements": 1,
+        "restarts": 1
+      },
+      "counts_after_online": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 185,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 68,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "initial_paid_checkpoints": 1,
+        "projection32_charge_checkpoint": 6,
+        "sum32_projection_charge_checkpoint": 6,
+        "division32_projection_charge_checkpoint": 6,
+        "vector32_subtract_projection_charge_checkpoint": 6,
+        "H32_checkpoint": 3,
+        "coefficient_multiplications_checkpoint": 3778896,
+        "kahan_products_checkpoint": 3,
+        "kahan_add_sub_operations_checkpoint": 15115584,
+        "vector32_add_checkpoint_gradient": 3,
+        "projection32_replacement": 6,
+        "sum32_projection_replacement": 6,
+        "division32_projection_replacement": 6,
+        "vector32_subtract_projection_replacement": 6,
+        "vector32_negate_replacement": 3,
+        "dot32_online_norm": 3,
+        "sum32_online_norm": 3,
+        "sqrt32_online_norm": 3,
+        "division32_online_ratio": 3,
+        "vector32_abs_online_charge": 3,
+        "sum32_online_charge": 3,
+        "sum32_online_abs_charge": 3,
+        "scalar32_abs_online_charge": 3,
+        "division32_online_neutrality": 3,
+        "base_inverse_actions": 16,
+        "base_inverse_vector32_multiplications": 16,
+        "sum32_constraint": 16,
+        "division32_constraint": 16,
+        "vector32_multiply_constraint": 16,
+        "vector32_subtract_constraint": 16,
+        "dot32_rho": 16,
+        "sum32_rho": 16,
+        "constrained_inverse_actions": 16,
+        "projection32_search": 32,
+        "sum32_projection_search": 32,
+        "division32_projection_search": 32,
+        "vector32_subtract_projection_search": 32,
+        "H32_krylov": 16,
+        "coefficient_multiplications_krylov": 20154112,
+        "csr_products_krylov": 16,
+        "csr_logical_accumulated_entries_krylov": 20154112,
+        "dot32_pHp": 16,
+        "sum32_pHp": 16,
+        "projection32_operator": 16,
+        "sum32_projection_operator": 16,
+        "division32_projection_operator": 16,
+        "vector32_subtract_projection_operator": 16,
+        "dot32_pPHp": 16,
+        "sum32_pPHp": 16,
+        "division32_alpha": 16,
+        "vector32_multiply_q_update": 16,
+        "vector32_add_q_update": 16,
+        "vector32_multiply_r_update": 16,
+        "vector32_subtract_r_update": 16,
+        "projection32_residual": 32,
+        "sum32_projection_residual": 32,
+        "division32_projection_residual": 32,
+        "vector32_subtract_projection_residual": 32,
+        "completed_updates": 16,
+        "dot32_recursive_norm": 16,
+        "sum32_recursive_norm": 16,
+        "sqrt32_recursive_norm": 16,
+        "division32_recursive_ratio": 16,
+        "division32_beta": 14,
+        "vector32_multiply_p_update": 14,
+        "vector32_add_p_update": 14,
+        "residual_replacements": 1,
+        "restarts": 1
+      },
+      "restart": true,
+      "counts_after_restart": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 187,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 69,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "initial_paid_checkpoints": 1,
+        "projection32_charge_checkpoint": 6,
+        "sum32_projection_charge_checkpoint": 6,
+        "division32_projection_charge_checkpoint": 6,
+        "vector32_subtract_projection_charge_checkpoint": 6,
+        "H32_checkpoint": 3,
+        "coefficient_multiplications_checkpoint": 3778896,
+        "kahan_products_checkpoint": 3,
+        "kahan_add_sub_operations_checkpoint": 15115584,
+        "vector32_add_checkpoint_gradient": 3,
+        "projection32_replacement": 6,
+        "sum32_projection_replacement": 6,
+        "division32_projection_replacement": 6,
+        "vector32_subtract_projection_replacement": 6,
+        "vector32_negate_replacement": 3,
+        "dot32_online_norm": 3,
+        "sum32_online_norm": 3,
+        "sqrt32_online_norm": 3,
+        "division32_online_ratio": 3,
+        "vector32_abs_online_charge": 3,
+        "sum32_online_charge": 3,
+        "sum32_online_abs_charge": 3,
+        "scalar32_abs_online_charge": 3,
+        "division32_online_neutrality": 3,
+        "base_inverse_actions": 17,
+        "base_inverse_vector32_multiplications": 17,
+        "sum32_constraint": 17,
+        "division32_constraint": 17,
+        "vector32_multiply_constraint": 17,
+        "vector32_subtract_constraint": 17,
+        "dot32_rho": 17,
+        "sum32_rho": 17,
+        "constrained_inverse_actions": 17,
+        "projection32_search": 32,
+        "sum32_projection_search": 32,
+        "division32_projection_search": 32,
+        "vector32_subtract_projection_search": 32,
+        "H32_krylov": 16,
+        "coefficient_multiplications_krylov": 20154112,
+        "csr_products_krylov": 16,
+        "csr_logical_accumulated_entries_krylov": 20154112,
+        "dot32_pHp": 16,
+        "sum32_pHp": 16,
+        "projection32_operator": 16,
+        "sum32_projection_operator": 16,
+        "division32_projection_operator": 16,
+        "vector32_subtract_projection_operator": 16,
+        "dot32_pPHp": 16,
+        "sum32_pPHp": 16,
+        "division32_alpha": 16,
+        "vector32_multiply_q_update": 16,
+        "vector32_add_q_update": 16,
+        "vector32_multiply_r_update": 16,
+        "vector32_subtract_r_update": 16,
+        "projection32_residual": 32,
+        "sum32_projection_residual": 32,
+        "division32_projection_residual": 32,
+        "vector32_subtract_projection_residual": 32,
+        "completed_updates": 16,
+        "dot32_recursive_norm": 16,
+        "sum32_recursive_norm": 16,
+        "sqrt32_recursive_norm": 16,
+        "division32_recursive_ratio": 16,
+        "division32_beta": 14,
+        "vector32_multiply_p_update": 14,
+        "vector32_add_p_update": 14,
+        "residual_replacements": 2,
+        "restarts": 2
+      }
+    },
+    {
+      "step": 17,
+      "reasons": [
+        "RECURSIVE_CANDIDATE"
+      ],
+      "recursive_eta": 4.978863898941199e-07,
+      "eta_online": 4.5442851615007385e-07,
+      "charge_sum_online": -2.86102294921875e-06,
+      "charge_l1_online": 1467.925537109375,
+      "xi_online": 1.949024497349683e-09,
+      "online_candidate": true,
+      "counts_before": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 195,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 72,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "initial_paid_checkpoints": 1,
+        "projection32_charge_checkpoint": 6,
+        "sum32_projection_charge_checkpoint": 6,
+        "division32_projection_charge_checkpoint": 6,
+        "vector32_subtract_projection_charge_checkpoint": 6,
+        "H32_checkpoint": 3,
+        "coefficient_multiplications_checkpoint": 3778896,
+        "kahan_products_checkpoint": 3,
+        "kahan_add_sub_operations_checkpoint": 15115584,
+        "vector32_add_checkpoint_gradient": 3,
+        "projection32_replacement": 6,
+        "sum32_projection_replacement": 6,
+        "division32_projection_replacement": 6,
+        "vector32_subtract_projection_replacement": 6,
+        "vector32_negate_replacement": 3,
+        "dot32_online_norm": 3,
+        "sum32_online_norm": 3,
+        "sqrt32_online_norm": 3,
+        "division32_online_ratio": 3,
+        "vector32_abs_online_charge": 3,
+        "sum32_online_charge": 3,
+        "sum32_online_abs_charge": 3,
+        "scalar32_abs_online_charge": 3,
+        "division32_online_neutrality": 3,
+        "base_inverse_actions": 17,
+        "base_inverse_vector32_multiplications": 17,
+        "sum32_constraint": 17,
+        "division32_constraint": 17,
+        "vector32_multiply_constraint": 17,
+        "vector32_subtract_constraint": 17,
+        "dot32_rho": 17,
+        "sum32_rho": 17,
+        "constrained_inverse_actions": 17,
+        "projection32_search": 34,
+        "sum32_projection_search": 34,
+        "division32_projection_search": 34,
+        "vector32_subtract_projection_search": 34,
+        "H32_krylov": 17,
+        "coefficient_multiplications_krylov": 21413744,
+        "csr_products_krylov": 17,
+        "csr_logical_accumulated_entries_krylov": 21413744,
+        "dot32_pHp": 17,
+        "sum32_pHp": 17,
+        "projection32_operator": 17,
+        "sum32_projection_operator": 17,
+        "division32_projection_operator": 17,
+        "vector32_subtract_projection_operator": 17,
+        "dot32_pPHp": 17,
+        "sum32_pPHp": 17,
+        "division32_alpha": 17,
+        "vector32_multiply_q_update": 17,
+        "vector32_add_q_update": 17,
+        "vector32_multiply_r_update": 17,
+        "vector32_subtract_r_update": 17,
+        "projection32_residual": 34,
+        "sum32_projection_residual": 34,
+        "division32_projection_residual": 34,
+        "vector32_subtract_projection_residual": 34,
+        "completed_updates": 17,
+        "dot32_recursive_norm": 17,
+        "sum32_recursive_norm": 17,
+        "sqrt32_recursive_norm": 17,
+        "division32_recursive_ratio": 17,
+        "division32_beta": 14,
+        "vector32_multiply_p_update": 14,
+        "vector32_add_p_update": 14,
+        "residual_replacements": 2,
+        "restarts": 2
+      },
+      "counts_after_online": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 202,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 73,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "initial_paid_checkpoints": 1,
+        "projection32_charge_checkpoint": 8,
+        "sum32_projection_charge_checkpoint": 8,
+        "division32_projection_charge_checkpoint": 8,
+        "vector32_subtract_projection_charge_checkpoint": 8,
+        "H32_checkpoint": 4,
+        "coefficient_multiplications_checkpoint": 5038528,
+        "kahan_products_checkpoint": 4,
+        "kahan_add_sub_operations_checkpoint": 20154112,
+        "vector32_add_checkpoint_gradient": 4,
+        "projection32_replacement": 8,
+        "sum32_projection_replacement": 8,
+        "division32_projection_replacement": 8,
+        "vector32_subtract_projection_replacement": 8,
+        "vector32_negate_replacement": 4,
+        "dot32_online_norm": 4,
+        "sum32_online_norm": 4,
+        "sqrt32_online_norm": 4,
+        "division32_online_ratio": 4,
+        "vector32_abs_online_charge": 4,
+        "sum32_online_charge": 4,
+        "sum32_online_abs_charge": 4,
+        "scalar32_abs_online_charge": 4,
+        "division32_online_neutrality": 4,
+        "base_inverse_actions": 17,
+        "base_inverse_vector32_multiplications": 17,
+        "sum32_constraint": 17,
+        "division32_constraint": 17,
+        "vector32_multiply_constraint": 17,
+        "vector32_subtract_constraint": 17,
+        "dot32_rho": 17,
+        "sum32_rho": 17,
+        "constrained_inverse_actions": 17,
+        "projection32_search": 34,
+        "sum32_projection_search": 34,
+        "division32_projection_search": 34,
+        "vector32_subtract_projection_search": 34,
+        "H32_krylov": 17,
+        "coefficient_multiplications_krylov": 21413744,
+        "csr_products_krylov": 17,
+        "csr_logical_accumulated_entries_krylov": 21413744,
+        "dot32_pHp": 17,
+        "sum32_pHp": 17,
+        "projection32_operator": 17,
+        "sum32_projection_operator": 17,
+        "division32_projection_operator": 17,
+        "vector32_subtract_projection_operator": 17,
+        "dot32_pPHp": 17,
+        "sum32_pPHp": 17,
+        "division32_alpha": 17,
+        "vector32_multiply_q_update": 17,
+        "vector32_add_q_update": 17,
+        "vector32_multiply_r_update": 17,
+        "vector32_subtract_r_update": 17,
+        "projection32_residual": 34,
+        "sum32_projection_residual": 34,
+        "division32_projection_residual": 34,
+        "vector32_subtract_projection_residual": 34,
+        "completed_updates": 17,
+        "dot32_recursive_norm": 17,
+        "sum32_recursive_norm": 17,
+        "sqrt32_recursive_norm": 17,
+        "division32_recursive_ratio": 17,
+        "division32_beta": 14,
+        "vector32_multiply_p_update": 14,
+        "vector32_add_p_update": 14,
+        "residual_replacements": 2,
+        "restarts": 2
+      },
+      "restart": false
+    }
+  ],
+  "preconditioner_events": [
+    {
+      "origin": "INITIAL",
+      "step": 0,
+      "trace_index": 0
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 1,
+      "trace_index": 1
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 2,
+      "trace_index": 2
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 3,
+      "trace_index": 3
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 4,
+      "trace_index": 4
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 5,
+      "trace_index": 5
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 6,
+      "trace_index": 6
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 7,
+      "trace_index": 7
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 8,
+      "trace_index": 8
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 9,
+      "trace_index": 9
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 10,
+      "trace_index": 10
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 11,
+      "trace_index": 11
+    },
+    {
+      "origin": "RESTART",
+      "step": 12,
+      "trace_index": 12
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 13,
+      "trace_index": 13
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 14,
+      "trace_index": 14
+    },
+    {
+      "origin": "RECURRENCE",
+      "step": 15,
+      "trace_index": 15
+    },
+    {
+      "origin": "RESTART",
+      "step": 16,
+      "trace_index": 16
+    }
+  ],
+  "endpoint_online": {
+    "eta_online": 4.5442851615007385e-07,
+    "charge_sum_online": -2.86102294921875e-06,
+    "charge_l1_online": 1467.925537109375,
+    "xi_online": 1.949024497349683e-09
+  },
+  "checkpoint_model_setup": {
+    "coefficient_products_per_call": 1259632,
+    "add_sub_operations_per_call": 5038528,
+    "accumulation_order": "canonical CSR row order; zero initial sum and correction",
+    "persistent_numpy_bytes": 20154112,
+    "accumulator_bytes_per_call": 24000,
+    "maximum_active_rows": 3000,
+    "maximum_row_entries": 449,
+    "memory_note": "CPU model only; array bytes exclude Python objects and transient gather/ufunc arrays; not a per-PE footprint"
+  }
+}

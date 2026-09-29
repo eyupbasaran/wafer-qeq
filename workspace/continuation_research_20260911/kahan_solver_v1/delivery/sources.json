@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "kahan-full-solver",
+      "title": "Kahan kontrolü daha az iterasyon kullandı; hızlanma henüz gösterilmedi",
+      "queries": [
+        {
+          "id": "solver-comparison",
+          "source": {
+            "label": "R1_1000 tam çözücü kontrolleri",
+            "files": [
+              "Kahan: evidence-v1/result.json",
+              "Kahan: review/actual-v1/result.json",
+              "Pairwise and blocked: r1_1000_policy_v1/RESULT.md"
+            ],
+            "filters": [
+              "Sistem: 3.000 atomlu su, R1_1000",
+              "Başlangıç: sıfır yük",
+              "Aritmetik: FP32",
+              "Değişen işlem: doğrulama Hq toplamı"
+            ],
+            "caveats": [
+              "Tek geometrideki CPU sayısal deneyi Cerebras hızlanması göstermez.",
+              "Kahan daha az matris çarpımı kullanırken doğrulama toplama/çıkarma sayısını artırıyor.",
+              "Üç yöntem güncel yük ve artık hata sınırlarını karşılıyor; eski mutlak nötrlük sınırını karşılamıyor."
+            ],
+            "evidenceFlow": [
+              {
+                "kind": "validation",
+                "title": "Bağımsız kontrol",
+                "detail": "Kahan'ın55 güncellemesi,6 doğrulaması, ilk durma kararı, sayaçları ve önceki çözümle16 güncellemeye kadar ortak kısmı doğrulandı."
+              }
+            ]
+          },
+          "columns": [
+            {
+              "field": "method",
+              "label": "Yöntem"
+            },
+            {
+              "field": "updates",
+              "label": "İterasyon"
+            },
+            {
+              "field": "checks",
+              "label": "Doğrulama"
+            },
+            {
+              "field": "h_products",
+              "label": "Toplam H çarpımı"
+            },
+            {
+              "field": "reductions",
+              "label": "FP32 skaler toplama"
+            },
+            {
+              "field": "checkpoint_adds",
+              "label": "Doğrulama toplama/çıkarma"
+            }
+          ],
+          "rows": [
+            {
+              "method": "Pairwise",
+              "updates": 59,
+              "checks": 7,
+              "h_products": 66,
+              "reductions": 643,
+              "checkpoint_adds": 10731000
+            },
+            {
+              "method": "Blocked pairwise",
+              "updates": 58,
+              "checks": 7,
+              "h_products": 65,
+              "reductions": 633,
+              "checkpoint_adds": 12698938
+            },
+            {
+              "method": "Kahan",
+              "updates": 55,
+              "checks": 6,
+              "h_products": 61,
+              "reductions": 596,
+              "checkpoint_adds": 30230448
+            }
+          ],
+          "preview": {
+            "kind": "aggregate",
+            "note": "Aynı geometride başarıyla tamamlanan üç çözümün iş sayımları.",
+            "totalRows": 3
+          }
+        }
+      ]
+    }
+  ]
+}

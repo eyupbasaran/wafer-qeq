@@ -1,0 +1,82 @@
+{
+  "experiment": "006_cho105_sparse_wse_m3_frozen_m1_allreduce_control",
+  "target": "wse3-fabric-simulator",
+  "status": "passed",
+  "date_utc": "2026-07-19",
+  "dataset_id": "lammps-reaxff-cho105-exact-v1",
+  "source_timestep": 0,
+  "chemistry_payload_sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83",
+  "source_evidence_sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74",
+  "sdk_image_sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a",
+  "sources": {
+    "layout_sha256": "caab751fa91a50c8e7a6ff366a288b75b61a5787e825e5c44e3d2f69b5fa7fb0",
+    "pe_sha256": "9f3d8e377258eef1adc6a447a42d00c730ae745d89a8a5a362f3b35855db10f2",
+    "runner_sha256": "309e71daf1ab797b5858a61b29fb8c8ef03d27a957b7f72e5a4a16c6187bd51b",
+    "commands_sha256": "ad13e17d1aeddbb8352cf0d2c5e6e24c89fad0802a791682e76e6b06ebfd497d",
+    "vendored_allreduce_layout_sha256": "c8cfc8e1ac6dbdffd35fb59d8b615f007ba7988a8e8958bb9dbe44957a0af6d3",
+    "vendored_allreduce_pe_sha256": "6263e528ce2ad37e39b116d6ea348f9852cf45d19401b59602a631431c61c8fb"
+  },
+  "compiled_tree_sha256": "9a975c6652a02bc0ccd86ccc1b9b952a2c139123260526334b78cef558ec69cc",
+  "compiled_tree_hash_method": "from compiled output root: find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum",
+  "rectangle": [15, 7],
+  "n_atoms": 105,
+  "words_per_owner": 2,
+  "global_vector_slots_per_pe": 210,
+  "exchange": {
+    "implementation": "vendored SDK 2.10 frozen-M1 allreduce",
+    "binary_operator": "f32-add",
+    "payload_lanes": 210,
+    "link_traversals_per_lane": 1154,
+    "payload_word_hops": 242340,
+    "pre_timing_sync": true,
+    "completion": "vendored collective callback followed by blocking portal completion"
+  },
+  "validation": {
+    "method": "uint32 bitwise equality for every returned f32 slot",
+    "verified_pe_vectors": 105,
+    "verified_f32_slots": 22050,
+    "local_pair_sha256": "420143da4762f69c5cdf4677c843a850cf0b87f373c96f6dab843d6815a424d4",
+    "expected_global_vector_sha256": "a5c95e3397cda88a657dce1b2afce0abaa4a33b8c5d50b7aa9e626f7ba8b232a",
+    "final_phase": 4,
+    "callback_caveat": "status proves callback delivery; the full bitwise payload gate, rather than status alone, excludes an incomplete or corrupt result"
+  },
+  "semantic_difference": {
+    "store_only": false,
+    "reason": "the frozen route performs f32 additions against zero and is not a general arbitrary-bit allgather",
+    "acceptance": "bitwise equality for the finite nonzero CHO105 p0 payload"
+  },
+  "measurement": {
+    "timestamped_simulator_cycles": 5894,
+    "simfab_instruction_trace_suppressed": true,
+    "isolated_working_directory": true
+  },
+  "matched_exact_allgather_comparison": {
+    "exact_allgather_timestamped_cycles": 6888,
+    "allreduce_control_timestamped_cycles": 5894,
+    "exact_minus_control_cycles": 994,
+    "exact_over_control_cycle_ratio": 1.1686460807600949,
+    "exact_more_cycles_percent_control_denominator": 16.8646080760095,
+    "exact_allgather_payload_word_hops": 21840,
+    "allreduce_control_payload_word_hops": 242340,
+    "payload_word_hop_ratio": 11.096153846153847,
+    "payload_word_hop_reduction_percent": 90.9878682842288,
+    "interpretation": "the exact store schedule reduces modeled payload traffic but does not reduce implemented-path Fabric Simulator cycles in this fixed 15x7 gate",
+    "speedup_for_exact_allgather": false,
+    "payload_only_latency_claimed": false
+  },
+  "replications": {
+    "description": "two separate deterministic Fabric Simulator replications of the same compiled tree, input, configuration, and no-trace setting",
+    "result_json_sha256": "1bb81ecc2f808f23d5f28bacb85ca34363963c30f2512db14abd9ffea44d98c5",
+    "result_json_byte_identical": true,
+    "timestamped_cycles_identical": true,
+    "raw_total_simulator_cycles": [140973, 140966],
+    "simconfig_sha256": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+    "run_a_sim_log_sha256": "3a94a5a0cba5bd47cf4527914cf94188f64aad7ffafacb3ff12a5643e725cf8a",
+    "run_b_sim_log_sha256": "e33ae3704abc921cc60a973f4d342ca78b5486acd57de23c1c28a3510ea6be2f",
+    "run_a_sim_stats_sha256": "45dd2038223d78ab47eb659f45f241edc7c9905667c54c8e303910844b524c5c",
+    "run_b_sim_stats_sha256": "246e4e05c54ff98b870f32de1a49c2047ef2bb94db4535f1002ada3cbc50d59e",
+    "raw_difference_scope": "host wall-rate and seven idle-shutdown cycles only; explicit timestamp cycles, statuses, configuration, and all scientific fields are identical"
+  },
+  "timing_caveat": "the frozen allreduce path includes its vendor completion bookkeeping before the control callback; the comparison is implemented exchange-path simulator latency, not payload-only latency",
+  "claim_boundary": "communication-only, frame-zero, fixed 15x7 Fabric Simulator comparison; not physical WSE-3 performance, not yet integrated into PCG, and not evidence that reduced modeled traffic alone reduces latency"
+}

@@ -1,0 +1,281 @@
+{
+  "schema": "waferqeq.a2-packing-capacity-transduction-protocol",
+  "schema_version": 1,
+  "protocol_id": "waferqeq-a2-packing-capacity-transduction-v1",
+  "document_status": "prefreeze-not-activated",
+  "date_utc": "2026-07-27",
+  "purpose": "Test whether the exact capacity-induced batch-packing complementarity of the Experiment017 strict pair is reproduced by a homologous Fabric Simulator activity endpoint, and separately whether it changes cycles.",
+  "applicability": {
+    "design_id": "A2-CP-DEV-v3",
+    "primary_motif": "packing-shared-detour",
+    "outcome_visibility": "No Fabric Simulator outcome may be opened under this protocol before every activation blocker is resolved and the selected mechanism endpoint is externally frozen.",
+    "generic_epoch_protocol_path": "docs/paper/a2-objective-transduction-protocol-v1-freeze-candidate.json",
+    "generic_epoch_protocol_sha256": "d4025e7c46efacc870fe31093a26aa88c59f51ad640fd3d661365c8b6cf31527",
+    "generic_epoch_protocol_relation": "historical generic audit candidate; its unconditional epoch-cycle sign gate is inapplicable to this zero-delta-epoch batch-primary construction"
+  },
+  "source_bindings": {
+    "motif_contract_path": "experiments/017_a2_critical_pair_development/motif_contract_v1.py",
+    "motif_contract_source_sha256": "5c86b0edacec55033f36f72665e4d2be3b9d534fa0cbc6408c4bc0f0f76619ee",
+    "primary_template_sha256": "9fe10baa9773e30abfb9a2e64fcc642e8c271dc7bff9f5ede05f98e9d4287443",
+    "taxonomy_contract_path": "experiments/017_a2_critical_pair_development/motif_taxonomy_contract_v1.py",
+    "taxonomy_contract_source_sha256": "d293cf84f0301669ed8e2b7942e08a5bba0495ce7126d64f61bad7dad0cba2bb",
+    "canonical_taxonomy_sha256": "dec455e901a90f6492ac27f233f0f0e4248ba1e24d7d694085be395954507e6e",
+    "optimizer_regression_path": "tests/test_experiment017_v3_strict_pair_optimizer.py",
+    "optimizer_regression_source_sha256": "c3b88114baae06818552ed525e139f7167bd430493e760dacec1c25276d9d8d3",
+    "structural_control_contract_path": "experiments/017_a2_critical_pair_development/packing_matched_control_contract_v1.py",
+    "structural_control_contract_source_sha256": "7847bac3b3a3109431bd2a76aaa7cf61ae44a7d779eb7f6f302ec8204d91c791",
+    "structural_control_record_sha256": "adada9f2894ffa1261ab719a5f4152706b8bd051eb72cd1d5215d85ad099c1d9"
+  },
+  "primary_construction": {
+    "mesh_width": 3,
+    "mesh_height": 3,
+    "pe_serialization": "row-major rank=3*y+x",
+    "consumer_rank": 0,
+    "source_ranks": [
+      4,
+      5
+    ],
+    "incumbent_family_id": "pruned-yx",
+    "alternative_family_id": "pruned-xy",
+    "incumbent_paths": [
+      [
+        4,
+        1,
+        0
+      ],
+      [
+        5,
+        2,
+        1,
+        0
+      ]
+    ],
+    "alternative_paths": [
+      [
+        4,
+        3,
+        0
+      ],
+      [
+        5,
+        4,
+        3,
+        0
+      ]
+    ],
+    "state_order": [
+      "II",
+      "AI",
+      "IA",
+      "AA"
+    ],
+    "shared_directed_edge_counts": [
+      1,
+      0,
+      0,
+      2
+    ]
+  },
+  "abstract_prediction_contract": {
+    "objective_field_order": [
+      "occupied_epochs",
+      "launched_batches",
+      "maximum_directed_link_batches",
+      "payload_word_hops",
+      "transit_resident_words"
+    ],
+    "payload_symbol": "p is a positive integer",
+    "regression_verified_payload_words": [
+      1,
+      2
+    ],
+    "capacity_2p_expected_tuples": {
+      "II": [
+        "3",
+        "4",
+        "1",
+        "5*p",
+        "3*p"
+      ],
+      "AI": [
+        "3",
+        "5",
+        "1",
+        "5*p",
+        "3*p"
+      ],
+      "IA": [
+        "3",
+        "5",
+        "1",
+        "5*p",
+        "3*p"
+      ],
+      "AA": [
+        "3",
+        "3",
+        "1",
+        "5*p",
+        "3*p"
+      ]
+    },
+    "capacity_p_expected_tuples": {
+      "II": [
+        "3",
+        "5",
+        "2",
+        "5*p",
+        "3*p"
+      ],
+      "AI": [
+        "3",
+        "5",
+        "1",
+        "5*p",
+        "3*p"
+      ],
+      "IA": [
+        "3",
+        "5",
+        "1",
+        "5*p",
+        "3*p"
+      ],
+      "AA": [
+        "3",
+        "5",
+        "2",
+        "5*p",
+        "3*p"
+      ]
+    },
+    "capacity_2p_ordering": "O(AA)<O(II)<O(AI)=O(IA)",
+    "capacity_2p_a1_expected_state": "II",
+    "capacity_2p_a2_expected_state": "AA",
+    "capacity_p_a1_expected_state": "IA",
+    "capacity_p_a2_expected_state": "IA",
+    "claim_status": "development-verified-not-frozen-and-not-simulator-evidence"
+  },
+  "epoch_cycle_gate": {
+    "applicability": "delta_epochs_nonzero",
+    "zero_delta_policy": "non-informative-excluded-from-concordance",
+    "required_relation_when_applicable": "identical-sign",
+    "delta_orientation": "A2-minus-A1",
+    "cycles_cannot_substitute_for_activity": true
+  },
+  "simulator_mechanism_contract": {
+    "allowed_endpoint_ids": [
+      "routed-batch-events",
+      "packets",
+      "flits",
+      "directed-link-activity"
+    ],
+    "preferred_endpoint_id": "routed-batch-events",
+    "selected_endpoint_id": null,
+    "selection_state": "unselected-blocks-activation",
+    "selection_deadline": "before any main, capacity-control, or structural-control simulator outcome is opened",
+    "forbidden_endpoint_ids": [
+      "cycles"
+    ],
+    "missing_endpoint_action": "abort-simulator-mechanism-claim",
+    "delta_definition": "Delta_M(C)=M(A2,C)-M(A1,C)",
+    "capacity_interaction_definition": "I_M=Delta_M(2p)-Delta_M(p)",
+    "favorable_direction": "I_M<0",
+    "per_parent_paired_estimation_required": true,
+    "cycle_tie_interpretation": "may preserve an abstract or homologous-activity result but establishes no simulator-performance improvement"
+  },
+  "capacity_p_control_contract": {
+    "capacity": "max_batch_words=p",
+    "expected_a1_state": "IA",
+    "expected_a2_state": "IA",
+    "identical_canonical_semantic_path_bytes_required": true,
+    "ai_ia_objective_tie_does_not_waive_identity": true,
+    "mismatch_action": "abort-control-cluster",
+    "post_hoc_exclusion_forbidden": true
+  },
+  "structural_control_contract": {
+    "artifact_scope": "4x5 source-only structural interaction control",
+    "essential_pair_claimed": false,
+    "a2_over_a1_advantage_claimed": false,
+    "optimizer_critical_pair_status": "unresolved",
+    "production_generator_presence_proved": false,
+    "simulator_eligible": false,
+    "interaction_null_hypothesis": "I_M=0 for an independently frozen executable overlap-broken control",
+    "equivalence_margin": null,
+    "equivalence_margin_freeze_rule": "Freeze an endpoint-native margin before outcomes and only after a homologous endpoint plus executable matched control exist.",
+    "activation_status": "blocked-until-executable-matched-control-and-margin"
+  },
+  "simulator_performance_contract": {
+    "endpoint": "complete generic-engine cycles",
+    "delta_definition": "Delta_C(C)=cycles(A2,C)-cycles(A1,C)",
+    "capacity_interaction_definition": "I_C=Delta_C(2p)-Delta_C(p)",
+    "favorable_direction": "I_C<0",
+    "abstract_or_mechanism_success_implies_performance": false,
+    "cycle_tie_action": "retain-lower-claim-levels-only",
+    "cycle_regression_action": "reject-simulator-performance-claim",
+    "physical_wse3_claimed": false
+  },
+  "execution_contract": {
+    "same_engine_rule": "A1 and A2 use the same compiled generic interpreter, placement, resources, compiler and simulator environment; only independently verified route/program inputs may differ.",
+    "isolation_rule": "Use an exclusive Fabric Simulator lock with no concurrent simulator experiment, a cold reset between repetitions, and retained process/environment evidence.",
+    "repeat_rule": "Every registered arm receives the same frozen repeat count and run-order rule; divergent outputs, traces, or repeat cycles are infrastructure failures.",
+    "no_remote_fallback_rule": "A failed remote, compile, audit, or simulator run is retained; it is never replaced by host replay or another machine without a prospective protocol amendment.",
+    "outcome_read_barrier": "Endpoint choice, executable controls, source closure, parent table, run order, analysis code, and activation receipt are frozen before any simulator result is read."
+  },
+  "claim_ladder": [
+    {
+      "level": 1,
+      "claim_id": "abstract-strict-pair-theorem",
+      "required_evidence": "formal proof plus independent exact four-state oracle replay",
+      "current_state": "development-verified-not-frozen",
+      "implies_next_level": false
+    },
+    {
+      "level": 2,
+      "claim_id": "exact-optimizer-compiler-implementation",
+      "required_evidence": "production candidate generation and certified A1/A2 replay over frozen registered constructions",
+      "current_state": "single-core-development-verified",
+      "implies_next_level": false
+    },
+    {
+      "level": 3,
+      "claim_id": "fabric-simulator-mechanism",
+      "required_evidence": "preselected homologous activity endpoint, negative capacity interaction, exact route readback, and valid controls",
+      "current_state": "not-run-blocked",
+      "implies_next_level": false
+    },
+    {
+      "level": 4,
+      "claim_id": "fabric-simulator-performance",
+      "required_evidence": "negative preregistered cycle capacity interaction with complete isolated repeats",
+      "current_state": "not-run-blocked",
+      "implies_next_level": false
+    },
+    {
+      "level": 5,
+      "claim_id": "chemistry-occurrence-and-end-to-end-qeq-relevance",
+      "required_evidence": "frozen chemistry-derived demand graphs, occurrence or embedding analysis, and an end-to-end QEq endpoint",
+      "current_state": "not-established",
+      "implies_next_level": false
+    },
+    {
+      "level": 6,
+      "claim_id": "physical-wse3-hardware-result",
+      "required_evidence": "independently verified execution on physical WSE-3 hardware",
+      "current_state": "not-established-no-hardware-access",
+      "implies_next_level": false
+    }
+  ],
+  "activation_blockers": [
+    "G0 immutable repository, license, remote, and source closure",
+    "externally reviewed exact protocol bytes and activation receipt",
+    "selected homologous activity endpoint supported by retained simulator counters",
+    "frozen complete parent table with no outcome-based selection",
+    "executable production-generator-bound overlap-broken control or prospective removal of that claim",
+    "endpoint-native structural-control equivalence margin",
+    "generic CSL Linux compile, audit, launcher, and simulator environment closure",
+    "exclusive remote execution environment and run-order receipt",
+    "canonical analysis implementation and mutation-tested result schema"
+  ],
+  "claim_boundary": "This protocol can establish an exact abstract strict pair, a compiler mechanism, or a Fabric Simulator activity/performance interaction only at their separately passed levels. It cannot turn a batch-count result into a cycle result, infer chemistry prevalence, claim end-to-end QEq acceleration, or claim physical WSE-3 performance."
+}

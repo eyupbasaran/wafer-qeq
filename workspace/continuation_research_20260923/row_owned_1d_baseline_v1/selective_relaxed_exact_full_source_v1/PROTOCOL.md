@@ -1,0 +1,13 @@
+# Matched Neumaier stopping-policy preview
+
+This additive source preview starts from frozen selective/exact full-solver candidate `72ead088882f2602e2f4789c180e7e223da579d4639140004ad10a080d616a34`. Exactly one statement changes: `PILOT_ONLINE_TOL` becomes `1.0e-6` instead of `5.0e-7`. The old source and active strict run remain untouched.
+
+The tolerance participates in checkpoint triggering and online acceptance. This is a distinct prospective stopping policy, not a reinterpretation of an earlier strict run. The full P2 recurrence, naive forward Hp, Neumaier Hq, period16,200-update/400-H limits, cold input path, exact-copy gather, checks, counters, timestamps and exported ABI remain byte-identical. Independent residual1e-6, maximum charge error1e-6 and scaled neutrality2^-24 remain the later qualification gates.
+
+The source is compared with `pairwise_exact_full_source_v1/review-v1`, manifest `2b4315a876c61632ec2136fded588a2bd27fe4b8cf59a6d66b32d24fd1aec48b`. Both use online1e-6. A full-kernel normalization requires their only differences to be the Hq arithmetic function, the pairwise512-float scratch buffer, the Hq dispatch target, and two descriptive comments. The other1003 source files have identical recorded identities. Exact gather, Hp arithmetic, P2 recurrence, gates and solver accounting therefore match at source level. No native arithmetic, trajectory, convergence or speed equality follows from this source comparison.
+
+The actual strict selective/exact parent compile, receipt `cb0fff9fce80b401f74d92648bb45ad4ed36f2422b9fbad91708b48efbbd40f1`, reported maximum low-memory end45,360 bytes. The48,128-byte ceiling already preserves1024 bytes of reserve and leaves2768 bytes of headroom. This tolerance-only Neumaier preview adds no arrays or declared payload. Pairwise adds2048 payload bytes, leaving720 bytes in a hypothetical unchanged-code/alignment/stack calculation. Neither new preview has been compiled; those arithmetic headroom figures do not establish emitted layout or fit.
+
+The future scientific comparison should run both variants under the same online1e-6 policy and unchanged independent endpoint gates. A current strict5e-7 native result is useful evidence but is not the matched control. Product counts alone cannot establish runtime superiority because Neumaier and pairwise checkpoints have different arithmetic costs. Both successful and capped/error outcomes must remain visible.
+
+Preparation is source/tests/review only. It generates no complete candidate, operational controls, compiler invocation, SDK session, numerical solve or network connection. Later freezing, compilation and native experiments require a separate parent decision.

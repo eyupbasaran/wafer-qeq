@@ -1,0 +1,342 @@
+{
+  "status": "PASS_SAVED_INFRASTRUCTURE_INTEGRITY_WITH_FAILED_NATIVE_RUNTIME",
+  "network_actions": 0,
+  "compiler_invocations": 0,
+  "simulator_sessions": 0,
+  "numerical_array_loads": 0,
+  "actual_operation": {
+    "status": "FAIL_RUNTIME",
+    "compile_invocations": 1,
+    "runtime_sessions_requested": 1,
+    "primitive_only": true,
+    "independent_saved_replay_required": true,
+    "retry": false
+  },
+  "launcher_result": {
+    "status": "FAIL_NATIVE_OPERATION_OR_TRANSPORT",
+    "retry": false,
+    "remote_namespace": "/home/ubuntu/qeq-kahan-hq-20260911-v1",
+    "transport": {
+      "timeout": false,
+      "known_terminated": true,
+      "returncode": 0,
+      "errors": []
+    },
+    "transport_pass": true,
+    "bootstrap_pass": false,
+    "actual_operation_status": "FAIL_RUNTIME",
+    "operation": {
+      "status": "FAIL_RUNTIME",
+      "compile_invocations": 1,
+      "runtime_sessions_requested": 1,
+      "primitive_only": true,
+      "independent_saved_replay_required": true,
+      "retry": false
+    },
+    "independent_saved_replay_required": true,
+    "primitive_only": true,
+    "wall_seconds": 287.5470000000205
+  },
+  "frozen_package": {
+    "bytes": 93434,
+    "sha256": "d7438c4e40634a656b0fa71ebbc38275d854cfbf0025b410fff9f53b3c90524a"
+  },
+  "retrieval": {
+    "files": 132,
+    "indexed_files": 131,
+    "inventory_returned_bytes": 6557790,
+    "excluded_files": {},
+    "excluded_reason_counts": {},
+    "archive_identity": {
+      "bytes": 2389062,
+      "sha256": "356c1471a194d2f41c586d454dbb990e5c6f7f71890f0c85c5fb556fd7ac6c30"
+    }
+  },
+  "resources": {
+    "memory_bytes": {
+      "MemTotal": 16464302080,
+      "MemAvailable": 15540748288
+    },
+    "disk_free_bytes": 6225694720,
+    "minimum_available_memory_bytes": 2147483648,
+    "minimum_disk_free_bytes": 1073741824,
+    "scope": "Fresh launch headroom; not peak-usage proof"
+  },
+  "sdk": {
+    "image_sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a",
+    "helper_sha256": "62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6",
+    "image_path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif",
+    "helper_path": "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+    "frontend": "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc"
+  },
+  "trace_state": {
+    "files": [],
+    "total_bytes": 0
+  },
+  "process_records": {
+    "compile": {
+      "status": "PASS_COMMAND",
+      "args": [
+        "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+        "-B",
+        "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc",
+        "--arch=wse3",
+        "./layout.csl",
+        "--params=nrows:192,ncols:192,pcols:8,prows:8,max_local_nnz:200,max_local_nnz_cols:24,max_local_nnz_rows:24,local_vec_sz:3,local_out_vec_sz:3,y_pad_start_row_idx:24",
+        "--fabric-dims=15,10",
+        "--fabric-offsets=4,1",
+        "-o",
+        "/home/ubuntu/qeq-kahan-hq-20260911-v1/build",
+        "--memcpy",
+        "--channels",
+        "1",
+        "--width-west-buf=0",
+        "--width-east-buf=0"
+      ],
+      "returncode": 0,
+      "timeout": false,
+      "trace_limit_exceeded": false,
+      "simlog_limit_exceeded": false,
+      "monitor_error": null,
+      "termination": null,
+      "spawn_error": null,
+      "descendants_after_leader_exit": [],
+      "known_terminated": true,
+      "wall_seconds": 32.232123394991504,
+      "scope": "Orchestration duration, not device performance; sampled trace cutoff may overshoot during shutdown"
+    },
+    "runtime": {
+      "status": "FAIL_COMMAND",
+      "args": [
+        "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+        "-B",
+        "/home/ubuntu/qeq-kahan-hq-20260911-v1/simulator_driver.py",
+        "--name",
+        "/home/ubuntu/qeq-kahan-hq-20260911-v1/build",
+        "--fixture",
+        "/home/ubuntu/qeq-kahan-hq-20260911-v1/host/evidence-v1",
+        "--output",
+        "/home/ubuntu/qeq-kahan-hq-20260911-v1/runtime-output"
+      ],
+      "returncode": -9,
+      "timeout": true,
+      "trace_limit_exceeded": false,
+      "simlog_limit_exceeded": false,
+      "monitor_error": null,
+      "termination": {
+        "pgid": 39496,
+        "known_terminated": true,
+        "errors": [],
+        "signals": [
+          15,
+          9
+        ]
+      },
+      "spawn_error": null,
+      "descendants_after_leader_exit": [],
+      "known_terminated": true,
+      "wall_seconds": 250.12685165001312,
+      "scope": "Orchestration duration, not device performance; sampled trace cutoff may overshoot during shutdown"
+    },
+    "bootstrap": {
+      "outer_timeout": false,
+      "returncode": 2,
+      "known_terminated": true,
+      "errors": [],
+      "owned_group_cleanup": []
+    },
+    "transport": {
+      "timeout": false,
+      "known_terminated": true,
+      "returncode": 0,
+      "errors": []
+    }
+  },
+  "process_owners": {
+    "compile": {
+      "pid": 39374,
+      "pgid": 39374,
+      "start_ticks": 25706680,
+      "role": "compile"
+    },
+    "runtime": {
+      "pid": 39496,
+      "pgid": 39496,
+      "start_ticks": 25709906,
+      "role": "runtime"
+    }
+  },
+  "static_elf": {
+    "status": "PASS_UNCHANGED_PRERUNTIME_ELFS_AND_GENERATED_INVENTORY",
+    "stored_compute_images": 64,
+    "stored_all_images": 78,
+    "total_postruntime_elf_files": 81,
+    "max_low_memory_end": 35952,
+    "static_headroom_bytes": 13200,
+    "generated_auxiliaries": [
+      {
+        "file": "generated/MEMCPY_XY_ROUTES.elf",
+        "bytes": 824,
+        "sha256": "433b0907e7d809212fcf5196a64cabbae9b80f95e9ac023c302a530b7c209d89",
+        "allocated_section_bytes": 0,
+        "load_file_bytes": 14,
+        "load_memory_bytes": 10,
+        "filesz_gt_memsz_program_headers": [
+          {
+            "index": 3,
+            "type": 1,
+            "flags": 6,
+            "offset": 70,
+            "virtual_address": 63488,
+            "physical_address": 131941396381699,
+            "file_bytes": 6,
+            "memory_bytes": 2,
+            "alignment": 2
+          }
+        ],
+        "loader_semantics_validated": false,
+        "sram_fit_claim": false
+      },
+      {
+        "file": "generated/coord.elf",
+        "bytes": 1984,
+        "sha256": "4c438368c489700be9499d3ff92ed66a337cfba3b6a39402d8aa1d842bb68498",
+        "allocated_section_bytes": 0,
+        "load_file_bytes": 50,
+        "load_memory_bytes": 50,
+        "filesz_gt_memsz_program_headers": [],
+        "loader_semantics_validated": false,
+        "sram_fit_claim": false
+      },
+      {
+        "file": "generated/default.elf",
+        "bytes": 52720,
+        "sha256": "3ac83e67e4cc3af62b76d1080fc013d22f5549f7b227c95e86501f6ba5346bf3",
+        "allocated_section_bytes": 0,
+        "load_file_bytes": 50786,
+        "load_memory_bytes": 50786,
+        "filesz_gt_memsz_program_headers": [],
+        "loader_semantics_validated": false,
+        "sram_fit_claim": false
+      }
+    ]
+  },
+  "host_stage_counts": {
+    "constructor_begin": 1,
+    "constructor_end": 1,
+    "load_begin": 1,
+    "load_end": 1,
+    "run_begin": 1,
+    "run_end": 1,
+    "h2d_begin": 41,
+    "h2d_end": 41,
+    "d2h_begin": 111,
+    "d2h_end": 110,
+    "entrypoint_begin": 4,
+    "entrypoint_end": 4
+  },
+  "last_host_stage": {
+    "host_stage": "d2h_begin",
+    "field": "run_config",
+    "utc": "2026-09-11T17:04:26.671410+00:00",
+    "scope": "Host orchestration only, not device timing"
+  },
+  "completed_call_validation_files": {
+    "epoch-01-validation.json": "PASS_KAHAN_HQ_PROTOCOL_CALL",
+    "epoch-02-validation.json": "PASS_KAHAN_HQ_PROTOCOL_CALL",
+    "epoch-03-validation.json": "PASS_KAHAN_HQ_PROTOCOL_CALL"
+  },
+  "raw_capture_files": [
+    "epoch-01-before.npz",
+    "epoch-01.npz",
+    "epoch-02-before.npz",
+    "epoch-02.npz",
+    "epoch-03-before.npz",
+    "epoch-03.npz",
+    "epoch-04-before.npz",
+    "matrix-before.npz"
+  ],
+  "absent_final_files": [
+    "result.json",
+    "captures.json",
+    "operations.json",
+    "stages.json"
+  ],
+  "pins": {
+    "launch_tiny.py": {
+      "bytes": 19183,
+      "sha256": "0b8d0e9fbab66265ba5a9cb072cf324334c0624212163d0816960982ce453885"
+    },
+    "remote_runner.py": {
+      "bytes": 18391,
+      "sha256": "8a7147ccff03f66c9ca5a60e5db5130cd3db808309c19feac5d189daae391b32"
+    },
+    "elf_gate.py": {
+      "bytes": 15129,
+      "sha256": "49df3b3eaf1e47b7933bd6ad32165ce3614421e932f6b7c0f27b308e6accfa21"
+    },
+    "simulator_driver.py": {
+      "bytes": 14383,
+      "sha256": "9a7324cebc98c8f10d0cc63c342ce7df176448856fc941bd44ca202d83af0203"
+    },
+    "review/inspect_infrastructure.py": {
+      "bytes": 9950,
+      "sha256": "05bba56d0a6e95cd1d4e47996443043c8747c739be7bc6f6cc1716acd9b0a66f"
+    },
+    "package-v1/manifest.json": {
+      "bytes": 2644,
+      "sha256": "3f795e9c55b9f27199f1d7dec79456e42d71e076df01553ec1d2bb87a9eafa9a"
+    },
+    "launch-v1/status.json": {
+      "bytes": 688,
+      "sha256": "9d541098e6bcebbe51b8cc945ba59556cb207bf47c380813bddecf3d59773b7f"
+    },
+    "launch-v1/transport-status.json": {
+      "bytes": 90,
+      "sha256": "5b11d69f79f9ab8ada4de23fb5fff051d0f2b6d7c282cc5591611707073fa2fa"
+    },
+    "device-evidence-v1/retrieval_manifest.json": {
+      "bytes": 18220,
+      "sha256": "0d801c0c7df74ce0a7a65e860c1e8ab18d3ca2b50055ea501659f09c1996763a"
+    },
+    "device-evidence-v1/preserved_inventory.json": {
+      "bytes": 26470,
+      "sha256": "1e5488ac8813e35f596acbad07319be415da4538eaa77143dc446a93fe1f1aa0"
+    },
+    "device-evidence-v1/operation.json": {
+      "bytes": 182,
+      "sha256": "b832902bcd4f1647cef47d53813616cbac772118096cf8fc3b6fded8e2ee3122"
+    },
+    "device-evidence-v1/memory.json": {
+      "bytes": 248273,
+      "sha256": "494429af84bc5dcc5634e5e7df923fcc526ca3344e750fb0db12ca10207adb9a"
+    },
+    "device-evidence-v1/logs/runtime.stderr": {
+      "bytes": 48243,
+      "sha256": "ada41ddb5d2e4daa399e062140c4993647fd06455d8a440499d5c09e9c47ab78"
+    },
+    "device-evidence-v1/logs/runtime.status.json": {
+      "bytes": 904,
+      "sha256": "429cc03ec8750b90c7eca5a49a1e84711bec40bc4cd4bb3c5f7b99fb4f71aa46"
+    },
+    "device-evidence-v1/bootstrap-runner-status.json": {
+      "bytes": 120,
+      "sha256": "33534f71f57349bf340bd5e746ae95e3a30fdf59db1de6bb109c3fba83dba331"
+    },
+    "device-evidence-v1/trace-state.json": {
+      "bytes": 37,
+      "sha256": "7b4e0a2ec1ababccf4e9d5bbf9988bdd44d104442333f7a5f8fbbcd0c3e5a042"
+    },
+    "device-evidence-v1/sim.log": {
+      "bytes": 7747,
+      "sha256": "129e5a2e118755a5250b23569d7323da9267c61b1d9df67743186132012ad41e"
+    }
+  },
+  "limitations": [
+    "A passing infrastructure-integrity audit does not change FAIL_RUNTIME or qualify six native calls.",
+    "Process termination is the saved post-cleanup non-zombie process-group census, not a new remote census or global VM process proof.",
+    "Static fit is for the 78 original ELF files; generated auxiliary loader/SRAM semantics remain unverified.",
+    "No numerical raw arrays were loaded; per-call protocol labels are reported, not independently numerically validated.",
+    "First failure observed is the configured runtime watchdog while the fourth post-launch read was outstanding; no kernel deadlock or arithmetic cause is established."
+  ]
+}

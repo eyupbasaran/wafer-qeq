@@ -1,0 +1,59 @@
+uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu),4(adm),24(cdrom),27(sudo),30(dip),105(lxd)
+ip-172-31-47-234
+ubuntu 755 413 /home/ubuntu/software/cerebras/sdk/cs_sdk/cslc
+ubuntu 755 881 /home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python
+ubuntu 755 3456897024 /home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif
+e49dca08a7a77f86269128a44fe7689cae223946c62dbd678e375037517610f3  /home/ubuntu/software/cerebras/sdk/cs_sdk/cslc
+62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6  /home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python
+4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a  /home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif
+#!/usr/bin/env bash
+
+# host wrapper for a container-hosted CSL compiler
+
+
+# locate our own directory
+MY_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
+
+printf "\033[34m[INFO]\033[0m === Beginning compilation ===\n"
+"${MY_DIR}/sdk_debug_shell" compile "$@"
+RET=$?
+
+if [ ${RET} -eq 0 ] && [[ "$@" != *"--help"* ]]; then
+  printf "\033[34m[INFO]\033[0m Compilation successful\n"
+fi
+
+exit ${RET}
+#!/usr/bin/env bash
+
+# host wrapper for a container-hosted python
+
+# locate our own directory
+MY_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
+
+printf "\033[34m[INFO]\033[0m === Calling container-hosted python ===\n" >&2
+
+# the SIF should be adjacent to us
+shopt -s nullglob
+SIFS=("$MY_DIR"/*.sif)
+shopt -u nullglob
+
+if (( ${#SIFS[@]} <= 0)); then
+  printf "\033[31m[ERROR]\033[0m SIF not found\n" >&2
+  exit 1
+fi
+if (( ${#SIFS[@]} > 1)); then
+  printf "\033[33m[WARNING]\033[0m Multiple SIFs found: %s\n" "${SIFS[*]}" >&2
+fi
+printf "\033[34m[INFO]\033[0m Using SIF: %s\n" "${SIFS[0]}" >&2
+
+if ! command -v singularity &>/dev/null; then
+  printf "\033[31m[ERROR]\033[0m singularity not in \$PATH\n" >&2
+  exit 1
+fi
+
+PWD=$(realpath $(pwd))
+exec singularity exec "--bind=${PWD}" "--pwd=${PWD}" -C \
+  --bind=${TMPDIR:-/tmp}:/tmp -- "${SIFS[0]}" \
+  python "$@"
+/usr/bin/apptainer
+/usr/bin/singularity

@@ -1,0 +1,112 @@
+{
+  "status": "STOPPED_CASE_FAILURE_OR_BOUND",
+  "cases": [
+    {
+      "case_id": "jacobi",
+      "allowance_seconds": 120.0,
+      "status": "FAIL_CASE_EXECUTION_OR_EVIDENCE",
+      "result_accepted": false,
+      "returncode": 0,
+      "result_sha256": "6cfe03d6476d364eaa10e36efd90769fba9ffea954ccca690253bf8585e0994d",
+      "reported_status": "BREAKDOWN_OR_ERROR",
+      "error": "ValueError('Accepted completed case status required')",
+      "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\saved_control_accuracy_screen_v1\\screen.py\", line 182, in run_batch\n    core.require(value.get('status') in ('PASS_TIGHT_JOINT_GATE','CAP_WITHOUT_TIGHT_GATE'),'Accepted completed case status required')\n  File \"C:\\Users\\eyupa\\Documents\\Cerebras 2\\overnight_research_20260910\\saved_control_accuracy_screen_v1\\solver_core.py\", line 14, in require\n    if not bool(ok):raise ValueError(message)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: Accepted completed case status required\n",
+      "subprocess_wall_seconds": 1
+    }
+  ],
+  "shared_budget": {
+    "partition_source_case_wall_seconds": 126.38024930197571,
+    "local_solver_case_wall_seconds": 1.0,
+    "shared_limit_seconds": 900,
+    "remaining_seconds": 772.6197506980243,
+    "completed_case_ids": [
+      "jacobi"
+    ]
+  },
+  "unrun_case_ids": [
+    "identity_r3",
+    "atom_morton_r3",
+    "strength_greedy_r3"
+  ],
+  "performance_result": null,
+  "maximum_saved_solver_seconds": 480,
+  "partition_cases": [
+    {
+      "case_id": "unweighted_cut_seed0",
+      "outcome": "CARDINALITY_INELIGIBLE",
+      "eligible_for_saved_control_screen": false,
+      "source_process": {
+        "wall_seconds": 3.0,
+        "limit_seconds": 120,
+        "memory_limit": false,
+        "output_limit": false,
+        "monitor_error": null,
+        "termination_error": null,
+        "owned_descendants_after_exit": [],
+        "status": "PASS_PROCESS",
+        "returncode": 0,
+        "timeout": false
+      },
+      "solver_status": "NO_METIS_GROUP_SOLVE"
+    },
+    {
+      "case_id": "unweighted_cut_seed1",
+      "outcome": "CARDINALITY_INELIGIBLE",
+      "eligible_for_saved_control_screen": false,
+      "source_process": {
+        "wall_seconds": 3.0,
+        "limit_seconds": 120,
+        "memory_limit": false,
+        "output_limit": false,
+        "monitor_error": null,
+        "termination_error": null,
+        "owned_descendants_after_exit": [],
+        "status": "PASS_PROCESS",
+        "returncode": 0,
+        "timeout": false
+      },
+      "solver_status": "NO_METIS_GROUP_SOLVE"
+    },
+    {
+      "case_id": "unweighted_vol_seed0",
+      "outcome": "TIMEOUT_NO_RETURNED_MEMBERSHIP",
+      "eligible_for_saved_control_screen": false,
+      "source_process": {
+        "wall_seconds": 120.38024930197571,
+        "limit_seconds": 120,
+        "memory_limit": false,
+        "output_limit": false,
+        "monitor_error": null,
+        "termination_error": null,
+        "owned_descendants_after_exit": [],
+        "status": "FAIL_PROCESS",
+        "returncode": 143,
+        "timeout": true
+      },
+      "solver_status": "NO_METIS_GROUP_SOLVE"
+    },
+    {
+      "case_id": "unweighted_vol_seed1",
+      "outcome": "UNRUN_AFTER_TIMEOUT",
+      "eligible_for_saved_control_screen": false,
+      "source_process": null,
+      "solver_status": "NO_METIS_GROUP_SOLVE"
+    },
+    {
+      "case_id": "strength_cut_seed0",
+      "outcome": "UNRUN_AFTER_TIMEOUT",
+      "eligible_for_saved_control_screen": false,
+      "source_process": null,
+      "solver_status": "NO_METIS_GROUP_SOLVE"
+    },
+    {
+      "case_id": "strength_cut_seed1",
+      "outcome": "UNRUN_AFTER_TIMEOUT",
+      "eligible_for_saved_control_screen": false,
+      "source_process": null,
+      "solver_status": "NO_METIS_GROUP_SOLVE"
+    }
+  ],
+  "standard_partition_comparison_complete": false,
+  "scope": "Saved controls only; no METIS-group solve and no completed standard-partition comparison"
+}

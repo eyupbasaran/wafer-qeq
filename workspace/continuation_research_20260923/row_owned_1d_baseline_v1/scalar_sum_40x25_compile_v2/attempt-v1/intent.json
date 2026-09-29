@@ -1,0 +1,137 @@
+{
+  "manifest": {
+    "schema": "scalar-sum40x25-compile-v2",
+    "remote_namespace": "/home/ubuntu/qeq-scalar-sum40x25-20260923-compile-v2",
+    "deadline_epoch": 1790190000,
+    "bounds": {
+      "compile_seconds": 600,
+      "runner_seconds": 780,
+      "outer_seconds": 840,
+      "transport_seconds": 1200,
+      "deadline_seconds": 1500,
+      "trace_limit_bytes": 1048576,
+      "hostlog_limit_bytes": 16777216
+    },
+    "params": {
+      "pcols": 40,
+      "prows": 25
+    },
+    "compile_invocations": 1,
+    "runtime_sessions": 0,
+    "automatic_retry": false,
+    "candidate_manifest_sha256": "5b26e9ede402833e7be498579cb81a3d38cca5afe7f293da0f47d6dbfdabed59",
+    "predecessor": {
+      "receipt_sha256": "8e3f1f884a9b1644536dda239902c0963c430566fcdbd9e2963745e38de046b1",
+      "job": "qeq-row-owned1d-strict-full-progress-runtime-v1-20260923",
+      "namespace": "/home/ubuntu/qeq-row-owned1d-strict-full-progress-20260923-runtime-v1",
+      "operation_status": "FAIL_RUNTIME",
+      "operation_returncode": 2,
+      "files": {
+        "result": {
+          "bytes": 1082,
+          "sha256": "949c222c4dcb66733bf5d1ed26664395fe1ed465953c77d627979ddb8749de08"
+        },
+        "ack": {
+          "bytes": 1050,
+          "sha256": "46244468cdf3a8f63ccfe64d8f20d038154c4e68db2c4b5e55d28015273cb729"
+        },
+        "intent": {
+          "bytes": 166297,
+          "sha256": "b72dd2d0364e5b390888c4888f2fe15b90f9f4bb62131a02153ee5585ddb190c"
+        },
+        "receipt": {
+          "bytes": 155318,
+          "sha256": "8e3f1f884a9b1644536dda239902c0963c430566fcdbd9e2963745e38de046b1"
+        }
+      },
+      "scientific_success_required": false
+    },
+    "transport_contract": {
+      "schema": "disconnect-safe-namespace-transport-v1",
+      "kind": "compile",
+      "deadline_iso": "2026-09-23T22:00:00+03:00",
+      "deadline_utc": "2026-09-23T19:00:00+00:00",
+      "deadline_epoch": 1790190000,
+      "outer_seconds": 840,
+      "publication_margin_seconds": 180,
+      "publication_absolute_alarm": true,
+      "original_bootstrap_sha256": "1db4d10d760407176cf1be00e3b8e6676014da89d0fb04c933f88799373453d8",
+      "initial_transport_files": [
+        ".transport/launch-intent.json",
+        ".transport/bootstrap-owner.json",
+        ".transport/bootstrap.stdout",
+        ".transport/bootstrap.stderr"
+      ],
+      "transport_log_limit_bytes": 8388608,
+      "automatic_retry": false,
+      "acknowledge_guard": false,
+      "arm_shutdown": false
+    },
+    "files": {
+      "source/kernel.csl": {
+        "bytes": 7534,
+        "sha256": "dbac31d18ca35f85ae99f21c4cc48db84e087a8a44d26e8158d34a3ea596809e"
+      },
+      "source/layout.csl": {
+        "bytes": 1321,
+        "sha256": "0be1bb077e7bf302e91f85b034b92443f99e81927c52b9b9e82bb42b6572b2b7"
+      },
+      "source/third_party/cerebras_allreduce/layout.csl": {
+        "bytes": 2059,
+        "sha256": "c8cfc8e1ac6dbdffd35fb59d8b615f007ba7988a8e8958bb9dbe44957a0af6d3"
+      },
+      "source/third_party/cerebras_allreduce/pe.csl": {
+        "bytes": 39984,
+        "sha256": "9d1d28edb72e757ecfe07d5bd18514bf729186bf5faac994b391d6c5346b8fa3"
+      },
+      "candidate-manifest.json": {
+        "bytes": 4667,
+        "sha256": "5b26e9ede402833e7be498579cb81a3d38cca5afe7f293da0f47d6dbfdabed59"
+      },
+      "remote.py": {
+        "bytes": 10898,
+        "sha256": "00c4f9b780d0f099375ab1599c4f7e42e5befefb45c04c81268607a3796b9570"
+      },
+      "process_support.py": {
+        "bytes": 7295,
+        "sha256": "944baa8444c9720a812b8f2f4e4d5f02342df889650df2c22db27e3e2071712d"
+      },
+      "elf_gate.py": {
+        "bytes": 15129,
+        "sha256": "49df3b3eaf1e47b7933bd6ad32165ce3614421e932f6b7c0f27b308e6accfa21"
+      }
+    }
+  },
+  "command": [
+    "C:/Windows/System32/OpenSSH/ssh.exe",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "HostKeyAlias=13.48.56.68",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=15",
+    "-o",
+    "ServerAliveCountMax=2",
+    "ubuntu@13.60.34.91",
+    "/usr/bin/python3 -B -"
+  ],
+  "ssh_processes_requested": 1,
+  "automatic_retry": false,
+  "package": {
+    "bytes": 25550,
+    "sha256": "520910d575b3aca228520a04cb4095318ac3f46a144e7fa7125db8c09ba980a2"
+  },
+  "bootstrap": {
+    "bytes": 45882,
+    "sha256": "93d7fda91ea35ea97e148687fc18825021fee4925e44366df0d3f4565bb858ba"
+  },
+  "deadline_epoch": 1790190000
+}

@@ -1,0 +1,107 @@
+test_bad_archives_rejected_before_write (__main__.RecoveryTests.test_bad_archives_rejected_before_write) ... ok
+test_budget_and_unknown_scope_rejected (__main__.RecoveryTests.test_budget_and_unknown_scope_rejected) ... ok
+test_fifo_socket_and_symlink_never_read (__main__.RecoveryTests.test_fifo_socket_and_symlink_never_read) ... ok
+test_manual_tar_verified_hash_and_stability (__main__.RecoveryTests.test_manual_tar_verified_hash_and_stability) ... ok
+test_no_follow_and_nonblock_flags (__main__.RecoveryTests.test_no_follow_and_nonblock_flags) ... ok
+test_one_ssh_failure_preserves_capture (__main__.RecoveryTests.test_one_ssh_failure_preserves_capture) ... ERROR
+test_one_ssh_timeout_has_no_retry (__main__.RecoveryTests.test_one_ssh_timeout_has_no_retry) ... ERROR
+test_original_selection (__main__.RecoveryTests.test_original_selection) ... ok
+test_path_rejections (__main__.RecoveryTests.test_path_rejections) ... ok
+test_remote_source_is_standalone_read_only (__main__.RecoveryTests.test_remote_source_is_standalone_read_only) ... ERROR
+test_safe_extraction_and_no_clobber (__main__.RecoveryTests.test_safe_extraction_and_no_clobber) ... ok
+
+======================================================================
+ERROR: test_one_ssh_failure_preserves_capture (__main__.RecoveryTests.test_one_ssh_failure_preserves_capture)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\water_spmv_v1\review\test_recover_binary_evidence.py", line 183, in test_one_ssh_failure_preserves_capture
+    r.launch(capture)
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\water_spmv_v1\review\recover_binary_evidence.py", line 318, in launch
+    source = remote_source()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\water_spmv_v1\review\recover_binary_evidence.py", line 252, in remote_source
+    return imports + constants + '\n'.join(inspect.getsource(f) for f in functions) + '\nremote_main()\n'
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\water_spmv_v1\review\recover_binary_evidence.py", line 252, in <genexpr>
+    return imports + constants + '\n'.join(inspect.getsource(f) for f in functions) + '\nremote_main()\n'
+                                           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 1262, in getsource
+    lines, lnum = getsourcelines(object)
+                  ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 1244, in getsourcelines
+    lines, lnum = findsource(object)
+                  ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 1063, in findsource
+    file = getsourcefile(object)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 940, in getsourcefile
+    filename = getfile(object)
+               ^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 909, in getfile
+    raise TypeError('{!r} is a built-in class'.format(object))
+TypeError: <class 'recovery_under_test.HashingReader'> is a built-in class
+
+======================================================================
+ERROR: test_one_ssh_timeout_has_no_retry (__main__.RecoveryTests.test_one_ssh_timeout_has_no_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\water_spmv_v1\review\test_recover_binary_evidence.py", line 212, in test_one_ssh_timeout_has_no_retry
+    r.launch(capture)
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\water_spmv_v1\review\recover_binary_evidence.py", line 318, in launch
+    source = remote_source()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\water_spmv_v1\review\recover_binary_evidence.py", line 252, in remote_source
+    return imports + constants + '\n'.join(inspect.getsource(f) for f in functions) + '\nremote_main()\n'
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\water_spmv_v1\review\recover_binary_evidence.py", line 252, in <genexpr>
+    return imports + constants + '\n'.join(inspect.getsource(f) for f in functions) + '\nremote_main()\n'
+                                           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 1262, in getsource
+    lines, lnum = getsourcelines(object)
+                  ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 1244, in getsourcelines
+    lines, lnum = findsource(object)
+                  ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 1063, in findsource
+    file = getsourcefile(object)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 940, in getsourcefile
+    filename = getfile(object)
+               ^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 909, in getfile
+    raise TypeError('{!r} is a built-in class'.format(object))
+TypeError: <class 'recovery_under_test.HashingReader'> is a built-in class
+
+======================================================================
+ERROR: test_remote_source_is_standalone_read_only (__main__.RecoveryTests.test_remote_source_is_standalone_read_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\water_spmv_v1\review\test_recover_binary_evidence.py", line 164, in test_remote_source_is_standalone_read_only
+    source = r.remote_source()
+             ^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\water_spmv_v1\review\recover_binary_evidence.py", line 252, in remote_source
+    return imports + constants + '\n'.join(inspect.getsource(f) for f in functions) + '\nremote_main()\n'
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\water_spmv_v1\review\recover_binary_evidence.py", line 252, in <genexpr>
+    return imports + constants + '\n'.join(inspect.getsource(f) for f in functions) + '\nremote_main()\n'
+                                           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 1262, in getsource
+    lines, lnum = getsourcelines(object)
+                  ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 1244, in getsourcelines
+    lines, lnum = findsource(object)
+                  ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 1063, in findsource
+    file = getsourcefile(object)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 940, in getsourcefile
+    filename = getfile(object)
+               ^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\inspect.py", line 909, in getfile
+    raise TypeError('{!r} is a built-in class'.format(object))
+TypeError: <class 'recovery_under_test.HashingReader'> is a built-in class
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.046s
+
+FAILED (errors=3)

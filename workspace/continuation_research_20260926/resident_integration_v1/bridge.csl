@@ -1,0 +1,96 @@
+// Fresh resident bridge. Setup once; each dynamic H has a distinct epoch.
+// time_words: setup t0,t1,t2; LAST H t3,t4,t5,t6; t7..t9 unused.
+// root_time includes cold setup and the full solver through terminal consensus.
+fn before_root_broadcast() void {
+    if (!IS_ROOT) { error(); return; }
+    if (pilot_armed) {
+        if (pilot_phase == 101) {
+            timestamp.get_timestamp(&clock);
+            for (@range(u16, 3)) |j| { root_time[3 + j] = clock[j]; }
+        }
+        return;
+    }
+    if (!active) { error(); return; }
+    if (phase == BOOT) {
+        timestamp.get_timestamp(&clock);
+        for (@range(u16, 3)) |j| { root_time[j] = clock[j]; }
+    }
+}
+fn external_completion() bool { return false; }
+fn census_ok() bool {
+    return collective[0] == 1000.0 and
+        collective[1] == 1000.0 * @as(f32, epoch + 1) and
+        collective[2] == 1000.0 * @as(f32, run_config[1]) and collective[3] == 0.0;
+}
+fn agreement() void {
+    collective[0] = 1.0; collective[1] = @as(f32, epoch + 1);
+    collective[2] = @as(f32, run_config[1]);
+    collective[3] = if (status[2] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    status[39] += 1;
+    reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+fn begin_epoch() void {
+    stamp(3);
+    for (@range(u16, 3)) |r| { if (!regular(@bitcast(f32, input_bits[r]))) { error(); } }
+    transport_reset(); phase = READY; status[3] = phase; agreement();
+}
+fn begin_done() void { phase = DONE; status[3] = phase; agreement(); }
+fn barrier_done() void {
+    if (pilot_barrier_done()) { return; }
+    if (!active) { error(); return; }
+    if (!census_ok()) { error(); }
+    if (phase == BOOT) {
+        stamp(0); validate_matrix(); transport_setup(); stamp(1);
+        phase = SETUP; status[3] = phase; agreement(); return;
+    }
+    if (phase == SETUP) {
+        status[6] += 1;
+        for (@range(u16, 4)) |j| { precheck_result[j] = collective[j]; }
+        stamp(2); active = false; phase = IDLE; status[3] = phase;
+        pilot_start(); return;
+    }
+    if (phase == READY) {
+        status[7] += 1;
+        for (@range(u16, 4)) |j| { ready_result[j] = collective[j]; }
+        if (status[2] != 0) { begin_done(); return; }
+        phase = GATHER; status[3] = phase; transport_begin(); return;
+    }
+    if (phase == DONE) {
+        status[11] += 1;
+        for (@range(u16, 4)) |j| { done_result[j] = collective[j]; }
+        if (!transport_idle()) { error(); }
+        if (status[2] == 0) { lifecycle[1] += 1; lifecycle[2] = @as(u32, epoch + 1); }
+        stamp(6); status[1] = 1; active = false; phase = IDLE; status[3] = phase;
+        status[4] = @as(u32, epoch + 1); status[5] = run_config[1];
+        status[38] = if (transport_idle()) @as(u32, 1) else @as(u32, 0);
+        pilot_h_done(); return;
+    }
+    error();
+}
+fn start_operator() void {
+    if (active or pilot_armed or !transport_idle() or status[6] != 1 or
+        run_config[0] == 0 or run_config[0] > 400 or
+        run_config[0] != lifecycle[1] + 1 or run_config[1] > 1) {
+        pilot_error(); pilot_finish(3); return;
+    }
+    epoch = @as(u16, run_config[0] - 1);
+    // Persistent error/setup/cold-start/collective counters are never cleared.
+    status[1] = 0; status[4] = 0; status[5] = 0;
+    var field: u16 = 7;
+    while (field < 15) : (field += 1) { status[field] = 0; }
+    field = 16;
+    while (field < 39) : (field += 1) { status[field] = 0; }
+    field = 9;
+    while (field < 21) : (field += 1) { time_words[field] = 0; }
+    for (@range(u16, 3)) |j| { output_bits[j] = POISON; }
+    active = true; begin_epoch();
+}
+fn start() void {
+    if (active or pilot_armed or lifecycle[0] != 0 or pilot_status[0] != 0) {
+        error(); return;
+    }
+    timestamp.enable_tsc(); lifecycle[0] = 1; active = true;
+    status[0] = 1; status[15] = 27; run_config[0] = 1; run_config[1] = 0;
+    for (@range(u16, 3)) |j| { output_bits[j] = POISON; }
+    phase = BOOT; status[3] = phase; agreement();
+}

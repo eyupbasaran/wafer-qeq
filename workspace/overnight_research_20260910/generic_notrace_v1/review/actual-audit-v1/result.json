@@ -1,0 +1,205 @@
+{
+  "status": "PASS_INDEPENDENT_ACTUAL_NOTRACE_AUDIT",
+  "scope": "Independent local audit of preserved retrieved evidence; no SSH, SDK, compiler or simulator call.",
+  "package": {
+    "bytes": 1886092,
+    "sha256": "03b6644c4fdf63173d925cbf15ee23ec6e8bb569357e205986e0a472b65efa3c",
+    "payload_files": 94
+  },
+  "retrieval": {
+    "files": 110,
+    "inventoried_files": 108,
+    "excluded_files": 0,
+    "returned_payload_bytes": 6339225,
+    "caveat": "Inventory excludes tmp; generated inventory/retrieval metadata is additional to selected payload budget."
+  },
+  "unchanged_baseline_files": 91,
+  "raw_comparison": {
+    "combined_history": {
+      "shape": [
+        64,
+        6
+      ],
+      "dtype": "float32",
+      "words": 384,
+      "differing_words": 0
+    },
+    "config_result": {
+      "shape": [
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "words": 192,
+      "differing_words": 0
+    },
+    "csr_order_history": {
+      "shape": [
+        64,
+        6
+      ],
+      "dtype": "float32",
+      "words": 384,
+      "differing_words": 0
+    },
+    "error_history": {
+      "shape": [
+        64,
+        8
+      ],
+      "dtype": "uint32",
+      "words": 512,
+      "differing_words": 0
+    },
+    "final_collective": {
+      "shape": [
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "words": 192,
+      "differing_words": 0
+    },
+    "halo_seen": {
+      "shape": [
+        64,
+        4
+      ],
+      "dtype": "uint32",
+      "words": 256,
+      "differing_words": 0
+    },
+    "local_history": {
+      "shape": [
+        64,
+        6
+      ],
+      "dtype": "float32",
+      "words": 384,
+      "differing_words": 0
+    },
+    "phase_counters": {
+      "shape": [
+        64,
+        48
+      ],
+      "dtype": "uint32",
+      "words": 3072,
+      "differing_words": 0
+    },
+    "recv_group_seen": {
+      "shape": [
+        64,
+        2
+      ],
+      "dtype": "uint32",
+      "words": 128,
+      "differing_words": 0
+    },
+    "remote_history": {
+      "shape": [
+        64,
+        6
+      ],
+      "dtype": "float32",
+      "words": 384,
+      "differing_words": 0
+    },
+    "spmv_counts": {
+      "shape": [
+        64,
+        3
+      ],
+      "dtype": "uint32",
+      "words": 192,
+      "differing_words": 0
+    },
+    "staged_bits": {
+      "shape": [
+        64,
+        210
+      ],
+      "dtype": "uint32",
+      "words": 13440,
+      "differing_words": 0
+    },
+    "status": {
+      "shape": [
+        64,
+        8
+      ],
+      "dtype": "uint32",
+      "words": 512,
+      "differing_words": 0
+    }
+  },
+  "total_raw_words": 20032,
+  "total_bit_differing_words": 0,
+  "validation": {
+    "status": "PASS_GENERIC_PAIRED_SPMV",
+    "checks": {
+      "direct_global_gather_all_bits": true,
+      "complete_halo_bitmap": true,
+      "complete_receive_group_bitmap": true,
+      "all_errors_zero": true,
+      "status_exact": true,
+      "phase_roles_and_completion": true,
+      "config_collective": true,
+      "final_collective": true,
+      "actual_halo_feeds_host_original_order_spmv": true,
+      "local_history_matching_fp32_bits": true,
+      "local_history_finite_fp64_bound": true,
+      "remote_history_matching_fp32_bits": true,
+      "remote_history_finite_fp64_bound": true,
+      "combined_history_matching_fp32_bits": true,
+      "combined_history_finite_fp64_bound": true,
+      "csr_order_history_matching_fp32_bits": true,
+      "csr_order_history_finite_fp64_bound": true,
+      "spmv_entry_visit_counts": true
+    },
+    "device_spmv_checks": [
+      {
+        "field": "local_history",
+        "scalars": 384,
+        "fp32_bit_mismatches": 0,
+        "bound_violations": 0
+      },
+      {
+        "field": "remote_history",
+        "scalars": 384,
+        "fp32_bit_mismatches": 0,
+        "bound_violations": 0
+      },
+      {
+        "field": "combined_history",
+        "scalars": 384,
+        "fp32_bit_mismatches": 0,
+        "bound_violations": 0
+      },
+      {
+        "field": "csr_order_history",
+        "scalars": 384,
+        "fp32_bit_mismatches": 0,
+        "bound_violations": 0
+      }
+    ],
+    "combined_vs_original_order_differing_words": 253,
+    "scope": "One paired SpMV ofFP32 representation of192-row exact-source principal slice on64simulatedPEs. No fullQEq, PCG, performance or physicalhardware claim."
+  },
+  "operation": {
+    "status": "PASS_NOTRACE_GENERIC_PAIRED_SPMV",
+    "compile_invocations": 0,
+    "runtime_sessions_requested": 1
+  },
+  "trace_state": {
+    "directory_exists": false,
+    "files": [],
+    "total_bytes": 0
+  },
+  "static_memory": {
+    "elfs": 64,
+    "min_end_bytes": 20512,
+    "max_end_bytes": 20944,
+    "caveat": "Static low-address sections only, no stack or larger-case fit guarantee."
+  }
+}

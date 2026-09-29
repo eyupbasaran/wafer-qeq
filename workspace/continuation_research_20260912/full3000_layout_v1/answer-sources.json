@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "full-water-layout",
+      "title": "3.000 atomlu sistemin yerleşim ve bellek kontrolü",
+      "queries": [
+        {
+          "id": "structural-census",
+          "source": {
+            "label": "Frame-997 yapısal sayımı",
+            "files": [
+              {"label": "full3000_layout_v1/evidence-v1/result.json"},
+              {"label": "full3000_layout_v1/review/evidence-v1/result.json"}
+            ],
+            "metricDefinitions": [
+              {"label": "En büyük PE yükü", "definition": "40×25 yerleşimde bir PE'ye düşen en büyük matris elemanı sayısı 2.165."},
+              {"label": "SpMV veri belleği", "definition": "Ortak en büyük kapasitelerle ayrılan SpMV dizileri, sayaçlar ve satır aktarım tamponları PE başına 17.132 bayt tutuyor."}
+            ],
+            "filters": ["Sistem: water3000", "Frame: 997", "Yerleşim: 40×25 PE", "Matris: sabit FP32 CSR"],
+            "caveats": ["Sayım tek bir frame için geçerli; gelecekteki framelerin kapasitesini doğrulamıyor.", "Pozitif kalan bellek bütçesi, derlenmiş uygulamanın belleğe sığdığını veya hızlandığını göstermiyor."],
+            "evidenceFlow": [
+              {"kind": "source", "title": "Girdi", "detail": "Sabit SHA-256 kimliğiyle doğrulanan matris 3.000 satır ve 1.259.670 saklanan eleman içeriyor."},
+              {"kind": "validation", "title": "Bağımsız sayım", "detail": "Ayrı satır-temelli uygulama tüm PE, satır ve sütun sayaçlarını; en büyük kapasiteleri; veri sahipliği eşlemesini ve üç fazın uç noktalarının çakışmadığını doğruladı. İki yerel işlem de normal tamamlandı."}
+            ]
+          }
+        },
+        {
+          "id": "proposed-solver-memory",
+          "source": {
+            "label": "Tam çözücü bellek taslağı",
+            "files": [
+              {"label": "full3000_layout_v1/memory-v1/memory.json"},
+              {"label": "full3000_layout_v1/review/MEMORY_INTEGRATION_REVIEW.md"}
+            ],
+            "metricDefinitions": [
+              {"label": "Önerilen veri bütçesi", "definition": "Yeni çözücünün listelenen dizileri ve sınırlı doğrulama kayıtları için taslak bütçe PE başına 24.000 bayt, yani 23,4375 KiB."}
+            ],
+            "caveats": ["24.000 bayt uygulanmış veya derlenmiş bellek kullanımı değil, dizi bazında hesaplanan bir tasarım bütçesi.", "Kod, eksik skaler ve tanımlayıcı durumları, SDK iç belleği ve yığın gibi ek kullanımlar derleme sonrasında incelenmeli."],
+            "evidenceFlow": [
+              {"kind": "calculation", "title": "Hesap", "detail": "19.048 bayt listelenen temel diziler + 4.952 bayt doğrulama kayıtları = 24.000 bayt/PE. Her dizi için dört bayt hizalama varsayıldı."},
+              {"kind": "validation", "title": "Kayıt sınırı", "detail": "Ayrı inceleme bellek toplamını ve en fazla 804 olayın 1.000 PE üzerindeki kayıt kapasitesine sığdığını kontrol etti; eşzamanlı kontrol nedenlerinin birleştirilmesi ve ortak hata bitişi uygulama koşulları olarak korundu."}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rectangular-transport-code",
+      "title": "Dikdörtgen yerleşim için aktarım kodu hazırlığı",
+      "queries": [
+        {
+          "id": "transport-codegen",
+          "source": {
+            "label": "Yerel kod üretimi ve testler",
+            "files": [
+              {"label": "transport_codegen/generated-v1/result.json"},
+              {"label": "transport_codegen/TEST_RESULT.json"}
+            ],
+            "caveats": ["Üretilen CSL henüz derlenmedi; yerel testler gerçek SDK iletişiminin kilitlenmeden tamamlanacağını kanıtlamıyor."],
+            "evidenceFlow": [
+              {"kind": "validation", "title": "Kontroller", "detail": "14 sentetik test grubu geçti. Üretilen CSL karar ağacı geri okunarak 1.000 PE, 3.000 faz rolü ve 3.000 vektör elemanı eşlemesi kontrol edildi. Eski etikette y=16 çakışması için regresyon testi de geçti."},
+              {"kind": "validation", "title": "Çıktı kimliği", "detail": "Üretilen üç dosyanın boyut ve SHA-256 değerleri üretim kaydıyla eşleşiyor. Bu turda VM, derleyici veya simülatör kullanılmadı."}
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

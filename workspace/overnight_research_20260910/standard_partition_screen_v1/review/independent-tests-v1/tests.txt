@@ -1,0 +1,47 @@
+test_deadline_starts_nothing (test_orchestration_independent.CommandTests.test_deadline_starts_nothing) ... ok
+test_leader_exit_with_descendant_cannot_pass (test_orchestration_independent.CommandTests.test_leader_exit_with_descendant_cannot_pass) ... FAIL
+test_memory_limit_kills_owned_group (test_orchestration_independent.CommandTests.test_memory_limit_kills_owned_group) ... FAIL
+test_monitor_error_after_leader_exit_still_terminates_group (test_orchestration_independent.CommandTests.test_monitor_error_after_leader_exit_still_terminates_group) ... FAIL
+test_normal_no_retry (test_orchestration_independent.CommandTests.test_normal_no_retry) ... ok
+test_output_limit_kills_owned_group (test_orchestration_independent.CommandTests.test_output_limit_kills_owned_group) ... FAIL
+test_linux_stat_field_mapping_with_spaces_and_parentheses (test_orchestration_independent.RssTests.test_linux_stat_field_mapping_with_spaces_and_parentheses) ... ok
+test_exact_dependency_archive_without_import (test_orchestration_independent.StaticAndWheelTests.test_exact_dependency_archive_without_import) ... ok
+test_launcher_single_transport_and_safe_return_inventory (test_orchestration_independent.StaticAndWheelTests.test_launcher_single_transport_and_safe_return_inventory) ... ok
+test_source_scope_and_declared_call_ledger (test_orchestration_independent.StaticAndWheelTests.test_source_scope_and_declared_call_ledger) ... ok
+
+======================================================================
+FAIL: test_leader_exit_with_descendant_cannot_pass (test_orchestration_independent.CommandTests.test_leader_exit_with_descendant_cannot_pass)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_screen_v1\review\test_orchestration_independent.py", line 98, in test_leader_exit_with_descendant_cannot_pass
+    self.assertTrue(killed, "A live owned group after leader completion needs cleanup")
+AssertionError: [] is not true : A live owned group after leader completion needs cleanup
+
+======================================================================
+FAIL: test_memory_limit_kills_owned_group (test_orchestration_independent.CommandTests.test_memory_limit_kills_owned_group)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_screen_v1\review\test_orchestration_independent.py", line 82, in test_memory_limit_kills_owned_group
+    self.assertTrue(killed)
+AssertionError: [] is not true
+
+======================================================================
+FAIL: test_monitor_error_after_leader_exit_still_terminates_group (test_orchestration_independent.CommandTests.test_monitor_error_after_leader_exit_still_terminates_group)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_screen_v1\review\test_orchestration_independent.py", line 93, in test_monitor_error_after_leader_exit_still_terminates_group
+    self.assertTrue(killed, "A failed monitor must not trust leader exit to imply group exit")
+AssertionError: [] is not true : A failed monitor must not trust leader exit to imply group exit
+
+======================================================================
+FAIL: test_output_limit_kills_owned_group (test_orchestration_independent.CommandTests.test_output_limit_kills_owned_group)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\standard_partition_screen_v1\review\test_orchestration_independent.py", line 88, in test_output_limit_kills_owned_group
+    self.assertTrue(killed)
+AssertionError: [] is not true
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.029s
+
+FAILED (failures=4)

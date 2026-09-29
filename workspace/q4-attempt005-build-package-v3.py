@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Build the frozen deterministic eight-member attempt-005 package tar."""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import os
+import stat
+import tarfile
+from dataclasses import dataclass
+from pathlib import Path
+
+
+OUTPUT = Path("wafer-qeq-m4-q4-package-75a03b23-attempt-005.tar")
+
+
+@dataclass(frozen=True)
+class Member:
+    source: Path
+    archive_name: str
+    size: int
+    sha256: str
+
+
+MEMBERS = (
+    Member(
+        Path("m4-run002-q4-qualify-75a03b23-attempt-005.sh"),
+        "m4-run002-q4-qualify-75a03b23-attempt-005.sh",
+        89_186,
+        "bde74d9ceb3333283eba165f6971273f7631b9ab5d882b3d442757e0085907d3",
+    ),
+    Member(
+        Path("m4-run002-q4-build-75a03b23-v6.py"),
+        "m4-run002-q4-build-75a03b23-v6.py",
+        90_827,
+        "144783fa9ce4e5a3685c47aa8f707e247879667538bdcfdccd91d25cfd5add46",
+    ),
+    Member(
+        Path(
+            "wafer-qeq-m4/provenance/m4/"
+            "m4_run002_q4_attempt002_mount_probe_failure_closure_v1.json"
+        ),
+        "m4_run002_q4_attempt002_mount_probe_failure_closure_v1.json",
+        26_816,
+        "133b79012db7a67cc9118337514c05444961d5c63a802bc6c1077d0502e7df48",
+    ),
+    Member(
+        Path(
+            "wafer-qeq-m4/tools/"
+            "verify_m4_run002_q4_attempt002_mount_probe_failure_closure_v2.py"
+        ),
+        "verify_m4_run002_q4_attempt002_mount_probe_failure_closure_v2.py",
+        6_400,
+        "086d88fb328075555ad6a1d5d74eae32b52eac00ab41838e6ec574e4c172862e",
+    ),
+    Member(
+        Path(
+            "wafer-qeq-m4/provenance/m4/"
+            "m4_run002_q4_attempt003_attempt002_replay_failure_closure_v1.json"
+        ),
+        "m4_run002_q4_attempt003_attempt002_replay_failure_closure_v1.json",
+        17_802,
+        "68a662e76457df255cc0ebf2f5f761c27dbf304711c2cb37f62a0f09b97384c1",
+    ),
+    Member(
+        Path(
+            "wafer-qeq-m4/tools/"
+            "verify_m4_run002_q4_attempt003_attempt002_replay_failure_closure.py"
+        ),
+        "verify_m4_run002_q4_attempt003_attempt002_replay_failure_closure.py",
+        16_408,
+        "095b3accb0349af21a92e7c1886809eee9ce433cf777656499727e37246c0cc0",
+    ),
+    Member(
+        Path(
+            "wafer-qeq-m4/provenance/m4/"
+            "m4_run002_q4_attempt004_contained_home_mount_failure_closure_v1.json"
+        ),
+        "m4_run002_q4_attempt004_contained_home_mount_failure_closure_v1.json",
+        18_933,
+        "53f01c0565a31714b21fa8fae3fd415a4940901dd62b46fe85f0e5d7e1e00e6b",
+    ),
+    Member(
+        Path(
+            "wafer-qeq-m4/tools/"
+            "verify_m4_run002_q4_attempt004_contained_home_mount_failure_closure.py"
+        ),
+        "verify_m4_run002_q4_attempt004_contained_home_mount_failure_closure.py",
+        21_189,
+        "8ebd64521cf12f3a93af8d06e1a691b1ad81453013109d17d83ab01bab0f92c9",
+    ),
+)
+
+
+def fail(message: str) -> None:
+    raise SystemExit(f"ATTEMPT005_PACKAGE_ERROR: {message}")
+
+
+def authenticate(member: Member) -> bytes:
+    try:
+        metadata = member.source.lstat()
+    except OSError as exc:
+        fail(f"could not stat {member.source}: {exc}")
+    if stat.S_ISLNK(metadata.st_mode) or not stat.S_ISREG(metadata.st_mode):
+        fail(f"source is not a regular non-symlink file: {member.source}")
+    if member.size <= 0 or len(member.sha256) != 64:
+        fail(f"member identity remains fail-closed: {member.archive_name}")
+    try:
+        payload = member.source.read_bytes()
+    except OSError as exc:
+        fail(f"could not read {member.source}: {exc}")
+    if len(payload) != member.size:
+        fail(f"source size differs: {member.archive_name}")
+    if hashlib.sha256(payload).hexdigest() != member.sha256:
+        fail(f"source SHA-256 differs: {member.archive_name}")
+    return payload
+
+
+def main() -> None:
+    archive_names = [member.archive_name for member in MEMBERS]
+    if len(archive_names) != 8 or len(set(archive_names)) != 8:
+        fail("package inventory is not exactly eight unique members")
+    payloads = [(member, authenticate(member)) for member in MEMBERS]
+
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    if hasattr(os, "O_BINARY"):
+        flags |= os.O_BINARY
+    try:
+        descriptor = os.open(OUTPUT, flags, 0o400)
+    except OSError as exc:
+        fail(f"could not create no-clobber output {OUTPUT}: {exc}")
+
+    with os.fdopen(descriptor, "wb", closefd=True) as output:
+        with tarfile.open(
+            fileobj=output,
+            mode="w:",
+            format=tarfile.USTAR_FORMAT,
+        ) as archive:
+            for member, payload in payloads:
+                header = tarfile.TarInfo(member.archive_name)
+                header.size = member.size
+                header.mode = 0o400
+                header.uid = 0
+                header.gid = 0
+                header.uname = ""
+                header.gname = ""
+                header.mtime = 0
+                header.type = tarfile.REGTYPE
+                archive.addfile(header, io.BytesIO(payload))
+
+    output_payload = OUTPUT.read_bytes()
+    print(
+        "ATTEMPT005_PACKAGE_CREATED "
+        f"path={OUTPUT} members=8 bytes={len(output_payload)} "
+        f"sha256={hashlib.sha256(output_payload).hexdigest()}"
+    )
+
+
+if __name__ == "__main__":
+    main()

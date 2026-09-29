@@ -1,0 +1,90 @@
+........................................................................ [ 15%]
+........................................................................ [ 30%]
+........................................................................ [ 46%]
+...............................................................F.F...... [ 61%]
+........................................................................ [ 77%]
+........................................................................ [ 92%]
+..................................                                       [100%]
+=================================== FAILURES ===================================
+_____________ test_descendant_holding_pipes_cannot_extend_deadline _____________
+
+tmp_path = PosixPath('/home/runner/work/_temp/exp016-g1-source-yovvq1hz/pytest-basetemp/test_descendant_holding_pipes_0')
+
+    @pytest.mark.skipif(os.name != "posix", reason="POSIX process groups required")
+    def test_descendant_holding_pipes_cannot_extend_deadline(tmp_path: Path) -> None:
+        executable = os.path.normpath(str(Path(sys.executable).resolve()))
+        pid_path = tmp_path / "leader.pid"
+        code = (
+            "import os,subprocess,sys;"
+            f"open({str(pid_path)!r},'w').write(str(os.getpid()));"
+            "subprocess.Popen([sys.executable,'-c',"
+            "'import signal,time;"
+            "signal.signal(signal.SIGTERM,signal.SIG_IGN);time.sleep(30)'])"
+        )
+        started = time.monotonic()
+>       with pytest.raises(SUPERVISOR.ChildTimeoutError):
+E       Failed: DID NOT RAISE ChildTimeoutError
+
+tests/test_experiment016_observation_supervisor.py:642: Failed
+________ test_git_preflight_accepts_exact_seal_then_rejects_dirty_tree _________
+
+tmp_path = PosixPath('/home/runner/work/_temp/exp016-g1-source-yovvq1hz/pytest-basetemp/test_git_preflight_accepts_exa0')
+
+    @pytest.mark.skipif(os.name != "posix", reason="POSIX Git custody required")
+    def test_git_preflight_accepts_exact_seal_then_rejects_dirty_tree(
+        tmp_path: Path,
+    ) -> None:
+        repo, git, commit = _initialized_git_repo(tmp_path)
+        identity = SUPERVISOR._identity_for_inert_test(git)
+>       result = SUPERVISOR._verify_clean_git_repository(
+            repo_root=repo,
+            git=identity,
+            expected_commit=commit,
+            expected_tag="g0-v1",
+            expected_origin_url="ssh://example.invalid/wafer-qeq.git",
+        )
+
+tests/test_experiment016_observation_supervisor.py:686: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/016_generic_csl_backend/observation_supervisor.py:1378: in _verify_clean_git_repository
+    _git_output(git, repo, ("fsck", "--full", "--no-dangling"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+git = RegularFileIdentity(path='/usr/bin/git', size_bytes=4472888, sha256='f54a87f6253aab09ed7b522bd78ddeab509105b1043076209d89127e55877a48')
+repo_root = PosixPath('/home/runner/work/_temp/exp016-g1-source-yovvq1hz/pytest-basetemp/test_git_preflight_accepts_exa0/source')
+arguments = ('fsck', '--full', '--no-dangling')
+
+    def _git_output(
+        git: RegularFileIdentity,
+        repo_root: Path,
+        arguments: tuple[str, ...],
+    ) -> bytes:
+        vector = (git.path, "-C", str(repo_root), *arguments)
+        limits = ResourceLimits(
+            timeout_seconds=_GIT_TIMEOUT_SECONDS,
+            max_stream_bytes=_GIT_STREAM_LIMIT,
+            max_address_space_bytes=1024 * 1024**2,
+            max_file_bytes=16 * 1024**2,
+            max_processes=32,
+            max_open_files=128,
+        )
+        result = _run_supervised(
+            vector,
+            cwd=repo_root,
+            environment=os.environ,
+            limits=limits,
+        )
+        if result.returncode != 0 or result.stderr:
+            detail = result.stderr.decode("utf-8", errors="backslashreplace").strip()
+>           raise GitStateError(
+                f"Git preflight command failed closed: {arguments[0]}: {detail}"
+            )
+E           waferqeq_experiment016_observation_supervisor_tests.observation_supervisor.GitStateError: Git preflight command failed closed: fsck: error: cannot fork() for refs: Resource temporarily unavailable
+E           error: cannot fork() for commit-graph: Resource temporarily unavailable
+E           error: cannot fork() for multi-pack-index: Resource temporarily unavailable
+
+experiments/016_generic_csl_backend/observation_supervisor.py:1316: GitStateError
+=========================== short test summary info ============================
+FAILED tests/test_experiment016_observation_supervisor.py::test_descendant_holding_pipes_cannot_extend_deadline
+FAILED tests/test_experiment016_observation_supervisor.py::test_git_preflight_accepts_exact_seal_then_rejects_dirty_tree
+2 failed, 464 passed, 3 deselected in 19.74s

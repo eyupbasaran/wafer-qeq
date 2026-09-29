@@ -1,0 +1,33 @@
+% Independently validated spmv_profile_v3, first ON capture in each geometry.
+% Primary SHA256: 36f7994db2b9f7d2daf817fc3dbde694d17f9f750ec6c127e42d350409a71b00
+% Independent SHA256: 4aacfe45e550aa4e498a7cbf58ad144a3dc0fae123a4165ddade061fcd0eaefa
+% Region order: SpMV envelope, P gather, Other. All values share one capture.
+% R1 sums: 8392800 + 28501830 + 49763759 = 86658389 PE-cycles, 105 PEs.
+% R3 sums: 9398983 + 5412820 + 19315915 = 34127718 PE-cycles, 35 PEs.
+% Bar widths are percentages of these exact summed local durations.
+\begin{tikzpicture}[x=0.12cm,y=0.75cm,font=\footnotesize]
+  \node[anchor=west,text=blueink] at (0,3.15) {\rule{7pt}{7pt}\ Local SpMV envelope};
+  \node[anchor=west,text=remote] at (35,3.15) {\rule{7pt}{7pt}\ P-vector gather};
+  \node[anchor=west] at (66,3.15) {{\color{rulegray}\rule{7pt}{7pt}}\ Other work / waiting};
+  \node[anchor=east,align=right] at (-1.5,2.2) {R1\\105 PEs};
+  \node[anchor=east,align=right] at (-1.5,1.0) {R3\\35 PEs};
+  \fill[blueink] (0,1.94) rectangle (9.684925022,2.46);
+  \fill[remote] (9.684925022,1.94) rectangle (42.574793307,2.46);
+  \fill[rulegray] (42.574793307,1.94) rectangle (100,2.46);
+  \fill[blueink] (0,0.74) rectangle (27.540613762,1.26);
+  \fill[remote] (27.540613762,0.74) rectangle (43.401094090,1.26);
+  \fill[rulegray] (43.401094090,0.74) rectangle (100,1.26);
+  \node[text=white] at (4.842462511,2.2) {9.7\%};
+  \node at (26.129859165,2.2) {32.9\%};
+  \node at (71.287396654,2.2) {57.4\%};
+  \node[text=white] at (13.770306881,1.0) {27.5\%};
+  \node at (35.470853926,1.0) {15.9\%};
+  \node at (71.700547045,1.0) {56.6\%};
+  \node[anchor=west,align=left] at (103,2.2) {825,318\\mean cycles/PE};
+  \node[anchor=west,align=left] at (103,1.0) {975,078\\mean cycles/PE};
+  \draw[rulegray] (0,0.47)--(100,0.47);
+  \foreach \x in {0,25,50,75,100}{
+    \draw[rulegray] (\x,0.47)--(\x,0.37);
+    \node[anchor=north,text=muted] at (\x,0.30) {\x\%};
+  }
+\end{tikzpicture}

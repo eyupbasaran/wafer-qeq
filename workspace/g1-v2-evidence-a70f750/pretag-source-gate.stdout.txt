@@ -1,0 +1,160 @@
+........................................................................ [ 15%]
+...................FF........F.......................................... [ 30%]
+........................................................................ [ 46%]
+........................................................................ [ 61%]
+........................................................................ [ 77%]
+........................................................................ [ 92%]
+..................................                                       [100%]
+=================================== FAILURES ===================================
+_____ test_executable_disappearance_is_retained_as_identity_failure[probe] _____
+
+tmp_path = PosixPath('/home/ubuntu/wafer-qeq/g1-v2-evidence-a70f750/exp016-g1-source-q3v02tdu/pytest-basetemp/test_executable_disappearance_0')
+stage = 'probe'
+
+    @pytest.mark.parametrize("stage", ["probe", "compile"])
+    def test_executable_disappearance_is_retained_as_identity_failure(
+        tmp_path: Path,
+        stage: str,
+    ) -> None:
+        compiler_path = _executable_copy(tmp_path, f"self-delete-{stage}")
+        probe_path = _executable_copy(tmp_path, f"probe-self-delete-{stage}")
+    
+        def version_action(_cwd: Path, executable: Path) -> None:
+            if stage == "probe":
+                executable.unlink()
+    
+        def compile_action(cwd: Path) -> None:
+            _valid_output(cwd)
+            if stage == "compile":
+                compiler_path.unlink()
+    
+        compiler = FakeCompiler(
+            compile_action,
+            version_action=version_action,
+        )
+>       result = COMPILE.run_development_compile(
+            workspace=tmp_path,
+            run_name=f"self-delete-{stage}",
+            cslc_path=compiler_path,
+            cslc_version_probe_path=probe_path,
+            _process_runner=compiler,
+        )
+
+tests/test_experiment016_compile_development.py:508: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/016_generic_csl_backend/compile_development.py:1170: in run_development_compile
+    _, run_root = _safe_workspace(Path(workspace), run_name)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = PosixPath('/home/ubuntu/wafer-qeq/g1-v2-evidence-a70f750/exp016-g1-source-q3v02tdu/pytest-basetemp/test_executable_disappearance_0')
+run_name = 'self-delete-probe'
+
+    def _safe_workspace(workspace: Path, run_name: str) -> tuple[Path, Path]:
+        if RUN_NAME_PATTERN.fullmatch(run_name) is None:
+            raise WorkspaceError("run_name must be a safe 1-128 character identifier")
+        try:
+            workspace_info = workspace.lstat()
+        except FileNotFoundError as error:
+            raise WorkspaceError("workspace does not exist") from error
+        if (
+            stat.S_ISLNK(workspace_info.st_mode)
+            or _is_reparse(workspace)
+            or not stat.S_ISDIR(workspace_info.st_mode)
+        ):
+            raise WorkspaceError("workspace must be a non-symlink directory")
+        resolved_workspace = workspace.resolve(strict=True)
+        run_root = resolved_workspace / run_name
+        if run_root.exists() or run_root.is_symlink():
+>           raise WorkspaceError("development run directory must be fresh")
+E           waferqeq_experiment016_compile_receipt_tests.compile_development.WorkspaceError: development run directory must be fresh
+
+experiments/016_generic_csl_backend/compile_development.py:639: WorkspaceError
+____ test_executable_disappearance_is_retained_as_identity_failure[compile] ____
+
+tmp_path = PosixPath('/home/ubuntu/wafer-qeq/g1-v2-evidence-a70f750/exp016-g1-source-q3v02tdu/pytest-basetemp/test_executable_disappearance_1')
+stage = 'compile'
+
+    @pytest.mark.parametrize("stage", ["probe", "compile"])
+    def test_executable_disappearance_is_retained_as_identity_failure(
+        tmp_path: Path,
+        stage: str,
+    ) -> None:
+        compiler_path = _executable_copy(tmp_path, f"self-delete-{stage}")
+        probe_path = _executable_copy(tmp_path, f"probe-self-delete-{stage}")
+    
+        def version_action(_cwd: Path, executable: Path) -> None:
+            if stage == "probe":
+                executable.unlink()
+    
+        def compile_action(cwd: Path) -> None:
+            _valid_output(cwd)
+            if stage == "compile":
+                compiler_path.unlink()
+    
+        compiler = FakeCompiler(
+            compile_action,
+            version_action=version_action,
+        )
+>       result = COMPILE.run_development_compile(
+            workspace=tmp_path,
+            run_name=f"self-delete-{stage}",
+            cslc_path=compiler_path,
+            cslc_version_probe_path=probe_path,
+            _process_runner=compiler,
+        )
+
+tests/test_experiment016_compile_development.py:508: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/016_generic_csl_backend/compile_development.py:1170: in run_development_compile
+    _, run_root = _safe_workspace(Path(workspace), run_name)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = PosixPath('/home/ubuntu/wafer-qeq/g1-v2-evidence-a70f750/exp016-g1-source-q3v02tdu/pytest-basetemp/test_executable_disappearance_1')
+run_name = 'self-delete-compile'
+
+    def _safe_workspace(workspace: Path, run_name: str) -> tuple[Path, Path]:
+        if RUN_NAME_PATTERN.fullmatch(run_name) is None:
+            raise WorkspaceError("run_name must be a safe 1-128 character identifier")
+        try:
+            workspace_info = workspace.lstat()
+        except FileNotFoundError as error:
+            raise WorkspaceError("workspace does not exist") from error
+        if (
+            stat.S_ISLNK(workspace_info.st_mode)
+            or _is_reparse(workspace)
+            or not stat.S_ISDIR(workspace_info.st_mode)
+        ):
+            raise WorkspaceError("workspace must be a non-symlink directory")
+        resolved_workspace = workspace.resolve(strict=True)
+        run_root = resolved_workspace / run_name
+        if run_root.exists() or run_root.is_symlink():
+>           raise WorkspaceError("development run directory must be fresh")
+E           waferqeq_experiment016_compile_receipt_tests.compile_development.WorkspaceError: development run directory must be fresh
+
+experiments/016_generic_csl_backend/compile_development.py:639: WorkspaceError
+_______________________ test_output_tree_rejects_symlink _______________________
+
+tmp_path = PosixPath('/home/ubuntu/wafer-qeq/g1-v2-evidence-a70f750/exp016-g1-source-q3v02tdu/pytest-basetemp/test_output_tree_rejects_symli0')
+
+    def test_output_tree_rejects_symlink(tmp_path: Path) -> None:
+        root = tmp_path / "tree"
+        root.mkdir()
+        outside = tmp_path / "outside.bin"
+        outside.write_bytes(b"outside")
+        try:
+            (root / "escape.bin").symlink_to(outside)
+        except OSError:
+            pytest.skip("host cannot create a test symlink")
+>       with pytest.raises(COMPILE.TreeInventoryError, match="forbidden"):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'forbidden'
+E         Actual message: 'unsafe file entry in tree: /home/ubuntu/wafer-qeq/g1-v2-evidence-a70f750/exp016-g1-source-q3v02tdu/pytest-basetemp/test_output_tree_rejects_symli0/tree/escape.bin'
+
+tests/test_experiment016_compile_development.py:739: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_experiment016_compile_development.py::test_executable_disappearance_is_retained_as_identity_failure[probe]
+FAILED tests/test_experiment016_compile_development.py::test_executable_disappearance_is_retained_as_identity_failure[compile]
+FAILED tests/test_experiment016_compile_development.py::test_output_tree_rejects_symlink
+3 failed, 463 passed, 3 deselected in 16.34s

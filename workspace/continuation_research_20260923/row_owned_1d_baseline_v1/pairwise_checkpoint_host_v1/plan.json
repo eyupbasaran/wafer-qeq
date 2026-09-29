@@ -1,0 +1,227 @@
+{
+  "all_product_grouping": {
+    "column_band": 3000,
+    "local_reverse": false,
+    "owner_merge": false,
+    "width": 1
+  },
+  "arithmetic_assumption": "Every modeled FP32 intermediate finite normal or zero; no fallback; separately rounded products",
+  "automatic_retry": false,
+  "baseline_rerun": false,
+  "cases": [
+    {
+      "accumulation_order": "purpose_specific",
+      "arm": "naive_hp_pairwise_hq",
+      "case_id": "fullrow-P2-naive-Hp-pairwise-Hq",
+      "checkpoint_arm": "pairwise",
+      "krylov_arm": "naive",
+      "mode": "all_products",
+      "owner_merge": false
+    }
+  ],
+  "checkpoint_charge_passes": 2,
+  "checkpoint_gradient_passes": 2,
+  "cold_start": true,
+  "comparison": "Reuse the existing naive-all and naive-Hp/Neumaier-Hq outcomes without rerunning either.",
+  "comparison_bindings": {
+    "audit": {
+      "bytes": 49524,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\audit-result-v1.json",
+      "sha256": "de0909246a96555a9f70dc86c3864563ab2604506cde6cae8a2668cd7d649d2b"
+    },
+    "audit_capture": {
+      "bytes": 700,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\audit-capture-v1\\result.json",
+      "sha256": "6ab495e0bd90e6853602c54a80a5f567559ff63e4f309eddc3d56c5a0deea401"
+    },
+    "fullrow-P2-naive-Hp-neumaier-Hq/capture": {
+      "bytes": 620,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\capture-fullrow-P2-naive-Hp-neumaier-Hq-v1\\result.json",
+      "sha256": "371100d4f1c73490ab325faaa85e7bfd74a9d215f7fdc647ac1e702b7ffc44a1"
+    },
+    "fullrow-P2-naive-Hp-neumaier-Hq/result.json": {
+      "bytes": 85188,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\cases\\fullrow-P2-naive-Hp-neumaier-Hq\\result.json",
+      "sha256": "8f6ae9f8115586eca717be946ed00423aedf7a14424260b593ac015b145450f0"
+    },
+    "fullrow-P2-naive-Hp-neumaier-Hq/vectors.npz": {
+      "bytes": 6240812,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\cases\\fullrow-P2-naive-Hp-neumaier-Hq\\vectors.npz",
+      "sha256": "94e1214980dddf51563735a9ab41d889ee5e3d723d67a03abaf50b7e707eacf4"
+    },
+    "fullrow-P2-naive-all/capture": {
+      "bytes": 611,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\capture-fullrow-P2-naive-all-v1\\result.json",
+      "sha256": "a64c8f231cfc02733c887dca36f12eec408a22d42b9394301b6ad112c82922ba"
+    },
+    "fullrow-P2-naive-all/result.json": {
+      "bytes": 470621,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\cases\\fullrow-P2-naive-all\\result.json",
+      "sha256": "d0dae9a4aa0820da5dce7b506a8ace148991dfc3e0d55ef40b3441c98c847eb4"
+    },
+    "fullrow-P2-naive-all/vectors.npz": {
+      "bytes": 23407315,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\cases\\fullrow-P2-naive-all\\vectors.npz",
+      "sha256": "53db51e2cbcfead66cca3d7040be5f2696111c4d212921b8561bbd09616a74cd"
+    },
+    "plan": {
+      "bytes": 8865,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\plan.json",
+      "sha256": "482d41b6df00525e0ba12714aa7bfe0d794c9dde42d7a476cb2a28a9638cc4a5"
+    }
+  },
+  "cooperative_seconds": 110,
+  "coordinate_order": "seed0 H[p,:][:,p] sorted CSR; chi/B/w[p]",
+  "core_modules": {
+    "blocked_model.py": {
+      "bytes": 6248,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\code\\blocked_model.py",
+      "sha256": "743b7ceb692ad9705dd3108a663a3f3125a1bf845e6707bade36eb6b9ce25144"
+    },
+    "core.py": {
+      "bytes": 14979,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\code\\core.py",
+      "sha256": "b809648c7b8f53dd1e1be172478243d6e296e0b236bbb5768046212932c37e6f"
+    },
+    "kahan_model.py": {
+      "bytes": 2119,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\code\\kahan_model.py",
+      "sha256": "a6d7c36e15cd46718dd8100aee9f692f97d032c291bc9bfe7e9859fdac90b0bc"
+    }
+  },
+  "dependencies": {
+    "forward_fullrow_model": {
+      "bytes": 1262,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\fullrow_solver_screen_v1\\model.py",
+      "sha256": "9d7afb5a1767edc926b191d091df96dffde499dc7475bb201db6313e55ef179b"
+    },
+    "fp32_primitives": {
+      "bytes": 10156,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\parallel_checkpoint_screen_v1\\compensation_local_v1\\model.py",
+      "sha256": "a9b31fa9d2e4d6a6b78ec3c7f3da6e6f5bc9ffb1845e2a10a64616be01322612"
+    },
+    "fullrow_model": {
+      "bytes": 2157,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\pairwise_checkpoint_host_v1\\model.py",
+      "sha256": "a7a0205fcd0038b7826d13fd8b9789684f7126a7d8e54cd7cbdf66e87cf50c08"
+    },
+    "outer_watchdog": {
+      "bytes": 3592,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\local_once.py",
+      "sha256": "ba3bacba7da9ca563376d4fa24f4d67fb0782a1f9932c20e55198ba32f2734a4"
+    }
+  },
+  "frame": 997,
+  "geometry": {
+    "chunk": 3,
+    "column_band": 75,
+    "height": 25,
+    "row_band": 120,
+    "width": 40
+  },
+  "independent_saved_output_audit_required": true,
+  "initial_passes": 2,
+  "inner_residual_passes": 2,
+  "inner_search_passes": 2,
+  "inputs": {
+    "h32_csr.npz": {
+      "bytes": 5605107,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\inputs\\h32_csr.npz",
+      "sha256": "762d698c587afed8fa16e09a7946b3fee3e844ec3c4d4936ba6bf52305bb7421"
+    },
+    "permutation.npz": {
+      "bytes": 14538,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\inputs\\permutation.npz",
+      "sha256": "0589af575fe66a19fe30980607c9f0657cf54e952f8699d7b6a38f4e3a11c182"
+    },
+    "solver-inputs.npz": {
+      "bytes": 744,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\inputs\\solver-inputs.npz",
+      "sha256": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+    }
+  },
+  "local_files": {
+    "PROTOCOL.md": {
+      "bytes": 3124,
+      "sha256": "03cdec5c16ae1ae12a399f290d322a1177729c4b61df41de16c24b154e64747d"
+    },
+    "adapter.py": {
+      "bytes": 2694,
+      "sha256": "fd0b8daf44bb42f34b00a6f494d5f6bd6ca695c99992f8c2f69f0063b301f39a"
+    },
+    "audit_saved.py": {
+      "bytes": 9555,
+      "sha256": "fc75af574a264247db4669df02f9b7c44a5431512d2c24ccb7738034ed5d65cf"
+    },
+    "derive.py": {
+      "bytes": 1412,
+      "sha256": "f1c0493e347811d36e699765e2f1e4d5ac24902576495797b137fd07f91af69f"
+    },
+    "model.py": {
+      "bytes": 2157,
+      "sha256": "a7a0205fcd0038b7826d13fd8b9789684f7126a7d8e54cd7cbdf66e87cf50c08"
+    },
+    "prepare.py": {
+      "bytes": 5717,
+      "sha256": "28b3e2b1d620bdb521b57aec68bbd1229e18514f5f34d5b141ad7474e07f55d2"
+    },
+    "run_case.py": {
+      "bytes": 7594,
+      "sha256": "3da8ba497112e868692eb3ea5e97610ba95ef59cadacf6917ec7c204a3394326"
+    },
+    "test_control.py": {
+      "bytes": 9499,
+      "sha256": "d3ea0a793cbd50000e2a33ce2e4949968bd084c3a970125d2b391528bba1caa8"
+    },
+    "tests-v1/result.json": {
+      "bytes": 470,
+      "sha256": "abcfba81702f8ef09dac3b01df1f512654a38523ee638098cc07d8b5162c4a4c"
+    }
+  },
+  "maxiter": 200,
+  "model_scope": "Host arithmetic falsification baseline. Adjacent balanced FP32 pair trees with per-row power-of-two zero padding. No native mapping, timing or reduction-order prediction.",
+  "n": 3000,
+  "native_execution": false,
+  "native_prediction": false,
+  "native_source_correspondence": {
+    "candidate_arithmetic_is_counterfactual": true,
+    "native_reduction_order_reproduced": false,
+    "projection_policy_only": true
+  },
+  "neutrality": 5.960464477539063e-08,
+  "nnz": 1259670,
+  "offline_charge_max": 1e-06,
+  "offline_eta": 1e-06,
+  "online_eta": 5e-07,
+  "outer_seconds": 120,
+  "output_root": "cases",
+  "pairwise_checkpoint_tree": {
+    "arithmetic": "separately_rounded_FP32_products_and_sums",
+    "combination": "adjacent_pairs_each_level",
+    "empty_row_padded_leaves": 1,
+    "leaf_padding": "positive_zero_to_next_power_of_two_per_row",
+    "owner_merge": false,
+    "product_order": "increasing_column"
+  },
+  "parent_plan_sha256": "4e009d3a5d6fbd3b02db618e6da73e628f63f69a336455e0cd08625cf6a43f84",
+  "parent_runner_sha256": "74dc9887c93f9828baee4da8ad14a85035f7b04042f5d1252635a927645dc036",
+  "period": 16,
+  "recurrence_policy": "Original P2 core unchanged. Forward naive full-row Hp and fixed pairwise full-row Hq only.",
+  "reference_read_by_candidate": false,
+  "schema": "frame997-fullrow-P2-pairwise-checkpoint-v1",
+  "scientific_attempts_per_case": 1,
+  "scientific_attempts_total": 1,
+  "source_cases_run_during_preparation": 0,
+  "source_proof": {
+    "kernel": {
+      "bytes": 30312,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_source_v1\\candidate-v1\\source\\kernel.csl",
+      "sha256": "27a2293de455b5f502927634ae516ecf531663f13f7d119caa3d2c1b717d4734"
+    },
+    "manifest": {
+      "bytes": 291456,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_source_v1\\candidate-v1\\manifest.json",
+      "sha256": "e2c84f93a717e5cc4bc9387668dee0431119504046d317900c2f2aa10947bdca"
+    }
+  }
+}

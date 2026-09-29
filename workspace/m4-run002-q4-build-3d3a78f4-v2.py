@@ -1,0 +1,1515 @@
+#!/usr/bin/env python3
+"""One-shot compiler-free Q4 mount probe and qualification record builder.
+
+This program is intentionally stdlib-only.  It never invokes a subprocess,
+opens a network connection, deletes an object, retries an operation, compiles
+CSL, constructs a Cerebras runtime, or launches the Fabric Simulator.
+"""
+
+from __future__ import annotations
+
+import argparse
+import errno
+import hashlib
+import json
+import os
+import re
+import stat
+import sys
+import types
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterable, Mapping, NoReturn, Sequence
+
+
+GOVERNANCE_COMMIT = "3d3a78f4c6442e4e9c3479360d0d942b81941041"
+G4_COMMIT = "508d5e5b5cc7264e90717f93d4123779162a56e9"
+G3_COMMIT = "33deff448d313e99e7e443aa8ea8cdb60d823c2a"
+GATE_RELATIVE = Path("experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py")
+OUTPUT_RELATIVE = Path(
+    "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json"
+)
+GATE_BYTES = 60390
+GATE_SHA256 = "55581d712353d0d5a6aaa74ede940bac6e375faef595c26901816aebbd723818"
+WRAPPER_BYTES = 69614
+WRAPPER_SHA256 = "72081f73f48717a996ffbc6237e6c085f9081731d9398f77cbfadd66c43c9b0f"
+BUILDER_NAME = "m4-run002-q4-build-3d3a78f4-v2.py"
+EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
+READ_CHUNK = 1024 * 1024
+LAUNCHER_PREFIX = (
+    b"\x1b[34m[INFO]\x1b[0m === Calling container-hosted python ===\n"
+    b"\x1b[34m[INFO]\x1b[0m Using SIF: /home/ubuntu/software/cerebras/sdk/cs_sdk/"
+    b"sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif\n"
+)
+LAUNCHER_PREFIX_SHA256 = (
+    "e0700e9cd69b2f3069cec7ca0f686233777c03cc5ce8ecbdf9c66c346b3a248e"
+)
+
+
+class Q4Error(RuntimeError):
+    """A fail-closed Q4 precondition was not satisfied."""
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    path: Path
+    data: bytes
+    sha256: str
+    size: int
+    mode: int
+    device: int
+    inode: int
+    mtime_ns: int
+    ctime_ns: int
+
+
+def fail(message: str) -> NoReturn:
+    raise Q4Error(message)
+
+
+def require_isolated_python() -> None:
+    if (
+        sys.flags.isolated != 1
+        or sys.flags.ignore_environment != 1
+        or sys.flags.no_user_site != 1
+        or not sys.dont_write_bytecode
+    ):
+        fail("this program requires the exact Python -I -B contract")
+
+
+def metadata_key(value: os.stat_result) -> tuple[int, ...]:
+    return (
+        value.st_dev,
+        value.st_ino,
+        value.st_mode,
+        value.st_nlink,
+        value.st_uid,
+        value.st_gid,
+        value.st_size,
+        value.st_mtime_ns,
+        value.st_ctime_ns,
+    )
+
+
+def real_directory(path: Path, label: str) -> Path:
+    absolute = path.expanduser().absolute()
+    try:
+        meta = os.lstat(absolute)
+    except OSError as exc:
+        fail(f"{label} is unavailable: {absolute}: {exc}")
+    if stat.S_ISLNK(meta.st_mode) or not stat.S_ISDIR(meta.st_mode):
+        fail(f"{label} must be a real directory: {absolute}")
+    resolved = absolute.resolve(strict=True)
+    if resolved != absolute:
+        fail(f"{label} must already be canonical: {absolute} != {resolved}")
+    return resolved
+
+
+def assert_real_parents(path: Path, stop: Path, label: str) -> None:
+    current = path.parent
+    while True:
+        try:
+            meta = os.lstat(current)
+        except OSError as exc:
+            fail(f"{label} parent is unavailable: {current}: {exc}")
+        if stat.S_ISLNK(meta.st_mode) or not stat.S_ISDIR(meta.st_mode):
+            fail(f"{label} parent must be a real directory: {current}")
+        if current == stop:
+            return
+        if stop not in current.parents:
+            fail(f"{label} escapes its root: {path}")
+        current = current.parent
+
+
+def open_readonly_nofollow(path: Path) -> int:
+    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
+    flags |= getattr(os, "O_NOFOLLOW", 0)
+    return os.open(path, flags)
+
+
+def snapshot(path: Path, *, allow_empty: bool = False) -> Snapshot:
+    before_lstat = os.lstat(path)
+    if stat.S_ISLNK(before_lstat.st_mode) or not stat.S_ISREG(before_lstat.st_mode):
+        fail(f"input is not a regular non-symlink file: {path}")
+    descriptor = open_readonly_nofollow(path)
+    try:
+        before = os.fstat(descriptor)
+        if metadata_key(before_lstat) != metadata_key(before):
+            fail(f"input changed while opening: {path}")
+        chunks: list[bytes] = []
+        while True:
+            block = os.read(descriptor, READ_CHUNK)
+            if not block:
+                break
+            chunks.append(block)
+        after = os.fstat(descriptor)
+    finally:
+        os.close(descriptor)
+    after_lstat = os.lstat(path)
+    if metadata_key(before) != metadata_key(after):
+        fail(f"input changed while reading: {path}")
+    if metadata_key(after) != metadata_key(after_lstat):
+        fail(f"input path changed after reading: {path}")
+    data = b"".join(chunks)
+    if len(data) != after.st_size:
+        fail(f"short or inconsistent input read: {path}")
+    if not allow_empty and not data:
+        fail(f"input must not be empty: {path}")
+    return Snapshot(
+        path=path,
+        data=data,
+        sha256=hashlib.sha256(data).hexdigest(),
+        size=len(data),
+        mode=stat.S_IMODE(after.st_mode),
+        device=after.st_dev,
+        inode=after.st_ino,
+        mtime_ns=after.st_mtime_ns,
+        ctime_ns=after.st_ctime_ns,
+    )
+
+
+def digest_large(path: Path) -> tuple[str, int, int]:
+    before_lstat = os.lstat(path)
+    if stat.S_ISLNK(before_lstat.st_mode) or not stat.S_ISREG(before_lstat.st_mode):
+        fail(f"large input is not a regular non-symlink file: {path}")
+    digest = hashlib.sha256()
+    size = 0
+    descriptor = open_readonly_nofollow(path)
+    try:
+        before = os.fstat(descriptor)
+        if metadata_key(before_lstat) != metadata_key(before):
+            fail(f"large input changed while opening: {path}")
+        while True:
+            block = os.read(descriptor, READ_CHUNK)
+            if not block:
+                break
+            digest.update(block)
+            size += len(block)
+        after = os.fstat(descriptor)
+    finally:
+        os.close(descriptor)
+    after_lstat = os.lstat(path)
+    if metadata_key(before) != metadata_key(after):
+        fail(f"large input changed while reading: {path}")
+    if metadata_key(after) != metadata_key(after_lstat) or size != after.st_size:
+        fail(f"large input path changed or was read inconsistently: {path}")
+    return digest.hexdigest(), size, stat.S_IMODE(after.st_mode)
+
+
+def same_snapshot(left: Snapshot, right: Snapshot) -> bool:
+    return (
+        left.sha256,
+        left.size,
+        left.mode,
+        left.device,
+        left.inode,
+        left.mtime_ns,
+        left.ctime_ns,
+    ) == (
+        right.sha256,
+        right.size,
+        right.mode,
+        right.device,
+        right.inode,
+        right.mtime_ns,
+        right.ctime_ns,
+    )
+
+
+def ensure_unchanged(values: Iterable[Snapshot]) -> None:
+    for before in values:
+        after = snapshot(before.path, allow_empty=before.size == 0)
+        if not same_snapshot(before, after):
+            fail(f"input changed after snapshot: {before.path}")
+
+
+def canonical(value: Mapping[str, Any]) -> bytes:
+    try:
+        rendered = json.dumps(
+            value,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+    except (TypeError, ValueError) as exc:
+        raise Q4Error("value cannot be canonicalized as JSON") from exc
+    return rendered.encode("utf-8") + b"\n"
+
+
+def strict_json_bytes(data: bytes, label: str) -> dict[str, Any]:
+    def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for key, value in items:
+            if key in result:
+                fail(f"{label} has duplicate key: {key}")
+            result[key] = value
+        return result
+
+    def reject(value: str) -> None:
+        fail(f"{label} contains non-finite number: {value}")
+
+    try:
+        value = json.loads(
+            data.decode("utf-8", errors="strict"),
+            object_pairs_hook=pairs,
+            parse_constant=reject,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise Q4Error(f"{label} is not strict UTF-8 JSON") from exc
+    if type(value) is not dict:
+        fail(f"{label} root is not an object")
+    return value
+
+
+def strict_json(snap: Snapshot, label: str) -> dict[str, Any]:
+    return strict_json_bytes(snap.data, label)
+
+
+def write_new(path: Path, data: bytes, label: str) -> Snapshot:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
+    flags |= getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(path, flags, 0o600)
+    try:
+        os.fchmod(descriptor, 0o600)
+        offset = 0
+        while offset < len(data):
+            written = os.write(descriptor, data[offset:])
+            if written <= 0:
+                fail(f"short {label} write")
+            offset += written
+        os.fsync(descriptor)
+        meta = os.fstat(descriptor)
+        if (
+            not stat.S_ISREG(meta.st_mode)
+            or meta.st_nlink != 1
+            or stat.S_IMODE(meta.st_mode) != 0o600
+            or meta.st_size != len(data)
+        ):
+            fail(f"created {label} metadata differs")
+    finally:
+        os.close(descriptor)
+    created = snapshot(path)
+    if created.data != data or created.mode != 0o600:
+        fail(f"created {label} bytes or mode differ")
+    return created
+
+
+def must_be_absent(path: Path, label: str) -> None:
+    try:
+        os.lstat(path)
+    except FileNotFoundError:
+        return
+    fail(f"{label} already exists: {path}")
+
+
+def load_gate(root: Path) -> tuple[types.ModuleType, Snapshot]:
+    gate_snap = snapshot(root / GATE_RELATIVE)
+    if (gate_snap.size, gate_snap.sha256) != (GATE_BYTES, GATE_SHA256):
+        fail("G4R activation-gate identity differs")
+    name = "_waferqeq_frozen_g4r_gate"
+    module = types.ModuleType(name)
+    module.__file__ = str(gate_snap.path)
+    module.__package__ = ""
+    sys.modules[name] = module
+    try:
+        code = compile(gate_snap.data, str(gate_snap.path), "exec", dont_inherit=True)
+        exec(code, module.__dict__, module.__dict__)
+    except Exception as exc:
+        raise Q4Error("cannot load frozen G4R activation gate") from exc
+    finally:
+        sys.modules.pop(name, None)
+    if Path(module.REPOSITORY_ROOT).absolute() != root:
+        fail("activation gate resolved a different repository")
+    if module.EXPECTED_FOCUSED_TEST_COUNT != 277:
+        fail("activation gate focused-test count differs")
+    return module, gate_snap
+
+
+def gate_snapshot(gate: types.ModuleType, snap: Snapshot) -> Any:
+    return gate._Snapshot(
+        path=snap.path, data=snap.data, sha256=snap.sha256, size=snap.size
+    )
+
+
+def mount_options_optional(path: Path) -> set[str] | None:
+    target = os.fspath(path)
+    matches: list[set[str]] = []
+    try:
+        lines = Path("/proc/self/mountinfo").read_text(
+            encoding="utf-8", errors="strict"
+        ).splitlines()
+    except (OSError, UnicodeError) as exc:
+        raise Q4Error("cannot read strict /proc/self/mountinfo") from exc
+    for line in lines:
+        left, separator, _right = line.partition(" - ")
+        if not separator:
+            fail("malformed /proc/self/mountinfo line")
+        fields = left.split()
+        if len(fields) < 6:
+            fail("short /proc/self/mountinfo line")
+        mountpoint = (
+            fields[4]
+            .replace("\\040", " ")
+            .replace("\\011", "\t")
+            .replace("\\012", "\n")
+            .replace("\\134", "\\")
+        )
+        if mountpoint == target:
+            matches.append(set(fields[5].split(",")))
+    if len(matches) > 1:
+        fail(f"path has ambiguous exact mountinfo entries: {path}")
+    return matches[0] if matches else None
+
+
+def require_mount_mode(path: Path, mode: str, label: str) -> None:
+    options = mount_options_optional(path)
+    if options is None:
+        fail(f"{label} lacks an exact mountinfo entry: {path}")
+    opposite = "rw" if mode == "ro" else "ro"
+    if mode not in options or opposite in options:
+        fail(f"{label} mount mode differs: {sorted(options)}")
+
+
+def require_existing_open_erofs(path: Path, label: str) -> None:
+    flags = os.O_WRONLY | getattr(os, "O_CLOEXEC", 0)
+    flags |= getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(path, flags)
+    except OSError as exc:
+        if exc.errno != errno.EROFS:
+            fail(f"{label} write-open failed with errno {exc.errno}, not EROFS")
+        return
+    os.close(descriptor)
+    fail(f"{label} unexpectedly allowed write-open")
+
+
+def timestamp(gate: types.ModuleType) -> str:
+    value = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if not gate._qualification_timestamp(value):
+        fail("actual UTC is outside the frozen qualification window")
+    return value
+
+
+def validate_ro_inputs(
+    gate: types.ModuleType,
+    external: Path,
+    claim: Path,
+    sdk: Path,
+) -> None:
+    external_snap = snapshot(external)
+    if (
+        external_snap.size != gate.EXTERNAL_ARCHIVE_BYTES
+        or external_snap.sha256 != gate.EXTERNAL_ARCHIVE_SHA256
+    ):
+        fail("external run-001 archive identity differs")
+    claim_root = real_directory(claim, "run-001 claim")
+    claim_names = sorted(os.listdir(claim_root))
+    expected_names = [item["name"] for item in gate.EXPECTED_RUN001_CLAIM["members"]]
+    if claim_names != expected_names:
+        fail("run-001 claim inventory differs")
+    for expected in gate.EXPECTED_RUN001_CLAIM["members"]:
+        item = snapshot(claim_root / expected["name"])
+        if (
+            item.size != expected["bytes"]
+            or item.sha256 != expected["sha256"]
+            or f"{item.mode:04o}" != expected["mode"]
+        ):
+            fail(f"run-001 claim member differs: {expected['name']}")
+    if f"{stat.S_IMODE(os.lstat(claim_root).st_mode):04o}" != "0500":
+        fail("run-001 claim directory mode differs")
+    sdk_root = real_directory(sdk, "SDK directory")
+    expected = gate.EXPECTED_PREACTIVATION_ENVIRONMENT
+    sif = Path(expected["sdk_artifact_path"])
+    if sif.parent != sdk_root:
+        fail("SDK directory differs from frozen path")
+    digest, size, _mode = digest_large(sif)
+    if digest != expected["sdk_artifact_sha256"] or size <= 0:
+        fail("SDK SIF identity differs")
+    if sorted(path.name for path in sdk_root.iterdir() if path.name.endswith(".sif")) != [
+        sif.name
+    ]:
+        fail("SDK directory does not contain the sole frozen SIF")
+    for name, expected_sha in expected["launcher_sha256"].items():
+        actual_name = "sdk_debug_shell" if name == "sdk_debug_shell" else name
+        item = snapshot(sdk_root / actual_name)
+        if item.sha256 != expected_sha or item.mode & 0o111 == 0:
+            fail(f"SDK launcher identity differs: {name}")
+
+
+def run_probe(args: argparse.Namespace) -> int:
+    require_isolated_python()
+    if args.governance_commit != GOVERNANCE_COMMIT:
+        fail("probe governance commit differs from frozen G4R")
+    root = real_directory(args.repo_root, "repository root")
+    evidence = real_directory(args.evidence_root, "evidence root")
+    if root not in evidence.parents:
+        fail("evidence root must be a strict descendant of repository root")
+    if Path.cwd().resolve(strict=True) != root:
+        fail("probe working directory must be the repository root")
+    records = real_directory(evidence / "records", "evidence records")
+    gate, _gate_snap = load_gate(root)
+    external = args.external_archive.absolute()
+    claim = args.run001_claim.absolute()
+    sdk = args.sdk_directory.absolute()
+    unbound = args.unbound_control.absolute()
+    for value, label in ((external, "external archive"), (claim, "run-001 claim"), (sdk, "SDK directory")):
+        if value.resolve(strict=True) != value:
+            fail(f"{label} path is not canonical")
+    if unbound.exists() or unbound.is_symlink():
+        fail("unbound control is visible inside the container")
+    validate_ro_inputs(gate, external, claim, sdk)
+    require_mount_mode(external, "ro", "external archive")
+    require_mount_mode(claim, "ro", "run-001 claim")
+    require_mount_mode(sdk, "ro", "SDK directory")
+    require_mount_mode(root, "rw", "repository root")
+    require_existing_open_erofs(external, "external archive")
+    require_existing_open_erofs(claim / "claim.txt", "run-001 claim")
+    require_existing_open_erofs(
+        Path(gate.EXPECTED_PREACTIVATION_ENVIRONMENT["sdk_artifact_path"]),
+        "SDK SIF",
+    )
+    home_options = mount_options_optional(Path("/home/ubuntu"))
+    if home_options is not None:
+        fail("broad /home/ubuntu mount is present")
+    qualified_path = records / "qualified-output-probe.json"
+    mount_path = records / "mount-probe.json"
+    must_be_absent(qualified_path, "qualified-output probe")
+    must_be_absent(mount_path, "mount-probe record")
+    observed = timestamp(gate)
+    qualified = {
+        "schema": "waferqeq.m4-run002-q4-qualified-output-probe-v1",
+        "version": 1,
+        "status": "repository-root-write-persisted-inside-container",
+        "recorded_date_utc": observed,
+        "governance_commit": GOVERNANCE_COMMIT,
+        "authority": {
+            "compiler_authorized": False,
+            "simulator_or_runtime_authorized": False,
+            "timing_or_outcome_access_authorized": False,
+            "physical_wse3_authorized": False,
+        },
+        "claim_boundary": "Compiler-free repository-root persistence probe only.",
+    }
+    qualified_snap = write_new(qualified_path, canonical(qualified), "qualified-output probe")
+    fixed = gate.EXPECTED_CONTAINER_BIND_LEDGER_FIXED
+    mount_record = {
+        "schema": "waferqeq.m4-run002-q4-mount-evidence-v1",
+        "version": 1,
+        "status": "container-bind-contract-passed",
+        "recorded_date_utc": observed,
+        "governance_commit": GOVERNANCE_COMMIT,
+        "container_bind_contract_fixed": fixed,
+        "persistence_inside_container": {
+            "qualified_output": {
+                "path": os.fspath(qualified_path.relative_to(root)),
+                "inside_bytes": qualified_snap.size,
+                "inside_sha256": qualified_snap.sha256,
+            },
+        },
+        "unbound_control": {
+            "path": os.fspath(unbound),
+            "visible_inside_container": False,
+        },
+        "authority": gate.EXPECTED_PREACTIVATION_AUTHORITY,
+        "claim_boundary": gate.PREACTIVATION_CLAIM_BOUNDARY,
+    }
+    mount_snap = write_new(mount_path, canonical(mount_record), "mount-probe record")
+    ensure_unchanged((qualified_snap, mount_snap))
+    summary = {
+        "status": "mount-probe-created",
+        "mount_record_bytes": mount_snap.size,
+        "mount_record_sha256": mount_snap.sha256,
+        "qualified_output_bytes": qualified_snap.size,
+        "qualified_output_sha256": qualified_snap.sha256,
+        "governance_commit": GOVERNANCE_COMMIT,
+    }
+    sys.stdout.buffer.write(b"RESULT_JSON=" + canonical(summary))
+    return 0
+
+
+def exit_status(snap: Snapshot, expected: int, label: str) -> None:
+    if snap.data != f"{expected}\n".encode("ascii"):
+        fail(f"{label} exit status differs")
+
+
+def extract_result(snap: Snapshot, label: str) -> dict[str, Any]:
+    try:
+        text = snap.data.decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise Q4Error(f"{label} is not UTF-8") from exc
+    found: list[dict[str, Any]] = []
+    for line in text.splitlines():
+        candidate = line.split("=", 1)[-1].strip()
+        if candidate.startswith("{"):
+            found.append(strict_json_bytes(candidate.encode("utf-8"), label))
+    if len(found) != 1:
+        fail(f"{label} lacks exactly one JSON result")
+    return found[0]
+
+
+def require_exact_result_stdout(
+    snap: Snapshot, result: Mapping[str, Any], label: str
+) -> None:
+    if snap.data != b"RESULT_JSON=" + canonical(result):
+        fail(f"{label} stdout is not exact canonical RESULT_JSON")
+
+
+def junit_totals(snap: Snapshot) -> dict[str, int]:
+    if b"<!DOCTYPE" in snap.data or b"<!ENTITY" in snap.data:
+        fail("JUnit contains a forbidden declaration")
+    try:
+        root = ET.fromstring(snap.data)
+    except ET.ParseError as exc:
+        raise Q4Error("JUnit XML is malformed") from exc
+    cases = list(root.iter("testcase"))
+    totals = {
+        "count": len(cases),
+        "failures": sum(len(item.findall("failure")) for item in cases),
+        "errors": sum(len(item.findall("error")) for item in cases),
+        "skipped": sum(len(item.findall("skipped")) for item in cases),
+    }
+    if totals != {"count": 277, "failures": 0, "errors": 0, "skipped": 0}:
+        fail(f"JUnit totals differ: {totals}")
+    return totals
+
+
+def strict_inventory(directory: Path, names: set[str], label: str) -> None:
+    meta = os.lstat(directory)
+    if stat.S_ISLNK(meta.st_mode) or not stat.S_ISDIR(meta.st_mode):
+        fail(f"{label} is not a real directory")
+    if set(os.listdir(directory)) != names:
+        fail(f"{label} inventory differs")
+
+
+def collect_evidence(root: Path) -> dict[str, Snapshot]:
+    records = root / "records"
+    logs = root / "logs"
+    temporary = root / "tmp"
+    launch = root / "launch"
+    record_names = {
+        "focused-tests.junit.xml",
+        "host-only.json",
+        "process-census-pre.json",
+        "process-census-post.json",
+        "mount-probe.json",
+        "qualified-output-probe.json",
+        "host-parity.json",
+        "one-shot-state-host.json",
+    }
+    bases = {
+        "bash-syntax",
+        "pytest",
+        "junit-verify",
+        "failure-replay",
+        "host-only",
+        "inactive-gate",
+        "mount-probe",
+    }
+    log_names = {
+        f"{base}.{suffix}"
+        for base in bases
+        for suffix in ("stdout", "stderr", "exit-status")
+    }
+    cs_bases = bases - {"bash-syntax"}
+    log_names |= {f"{base}.launcher-stderr" for base in cs_bases}
+    log_names |= {
+        "q4-builder.stdout",
+        "q4-builder.stderr",
+        "q4-builder.launcher-stderr",
+    }
+    tmp_names = {
+        "g4r-changes.actual",
+        "g4r-changes.expected",
+        "g4-changes.actual",
+        "g4-changes.expected",
+        "pe-before.csl",
+        "pe-reverse-normalized.csl",
+        "pre-builder-utc.txt",
+    }
+    strict_inventory(records, record_names, "evidence records")
+    strict_inventory(logs, log_names, "evidence logs")
+    strict_inventory(temporary, tmp_names, "evidence tmp")
+    strict_inventory(launch, {BUILDER_NAME}, "evidence launch")
+    if set(os.listdir(root)) != {"records", "logs", "tmp", "launch"}:
+        fail("evidence root inventory differs")
+    out: dict[str, Snapshot] = {}
+    for name in sorted(record_names):
+        out[f"records/{name}"] = snapshot(records / name)
+    for name in sorted(log_names):
+        allow_empty = name.endswith((".stdout", ".stderr"))
+        out[f"logs/{name}"] = snapshot(logs / name, allow_empty=allow_empty)
+    for name in sorted(tmp_names):
+        out[f"tmp/{name}"] = snapshot(temporary / name)
+    out[f"launch/{BUILDER_NAME}"] = snapshot(launch / BUILDER_NAME)
+    return out
+
+
+def validate_diff_ledgers(ev: Mapping[str, Snapshot]) -> None:
+    g4r_paths = (
+        "experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh",
+        "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py",
+        "tests/test_experiment006_m4_run002_activation_gate.py",
+        "tests/test_experiment006_m4_run002_wrapper.py",
+    )
+    g4_paths = (
+        "experiments/006_cho105_sparse_wse/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_2026-08-17.md",
+        "experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh",
+        "experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py",
+        "provenance/m4/m4_run002_q3_attempt001_failure_closure_v1.json",
+        "tests/test_experiment006_m4_run002_activation_gate.py",
+        "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
+        "tests/test_experiment006_m4_run002_wrapper.py",
+    )
+    g4r = "".join(f"M\t{path}\n" for path in g4r_paths).encode("utf-8")
+    g4_statuses = ("A", "M", "M", "A", "M", "A", "M")
+    g4 = "".join(
+        f"{status}\t{path}\n"
+        for status, path in zip(g4_statuses, g4_paths, strict=True)
+    ).encode("utf-8")
+    if ev["tmp/g4r-changes.actual"].data != g4r or ev["tmp/g4r-changes.expected"].data != g4r:
+        fail("G4R exact four-path change ledger differs")
+    if ev["tmp/g4-changes.actual"].data != g4 or ev["tmp/g4-changes.expected"].data != g4:
+        fail("G4 exact seven-path change ledger differs")
+    before = ev["tmp/pe-before.csl"]
+    reverse = ev["tmp/pe-reverse-normalized.csl"]
+    utc_text = ev["tmp/pre-builder-utc.txt"].data.decode(
+        "ascii", errors="strict"
+    ).strip()
+    if re.fullmatch(
+        r"2026-08-(?:1[7-9]|2[0-9]|3[01])T(?:[01][0-9]|2[0-3]):"
+        r"[0-5][0-9]:[0-5][0-9]Z",
+        utc_text,
+    ) is None:
+        fail("pre-builder UTC evidence is outside the frozen window")
+    if (
+        before.size != 30728
+        or before.sha256 != "5d862603da42841788520a76c34a5efc0755e6fdbff846ef5acb9c6feb2c2012"
+        or reverse.data != before.data
+    ):
+        fail("repaired-PE reverse-normalization evidence differs")
+
+
+def validate_launch_logs(ev: Mapping[str, Snapshot]) -> None:
+    if len(LAUNCHER_PREFIX) != 175 or hashlib.sha256(LAUNCHER_PREFIX).hexdigest() != LAUNCHER_PREFIX_SHA256:
+        fail("internal launcher prefix identity differs")
+    for base in (
+        "bash-syntax",
+        "pytest",
+        "junit-verify",
+        "failure-replay",
+        "host-only",
+        "mount-probe",
+    ):
+        exit_status(ev[f"logs/{base}.exit-status"], 0, base)
+    exit_status(ev["logs/inactive-gate.exit-status"], 1, "inactive-gate")
+    if ev["logs/bash-syntax.stdout"].data or ev["logs/bash-syntax.stderr"].data:
+        fail("Bash syntax output contract differs")
+    if ev["logs/pytest.stderr"].data:
+        fail("pytest stderr is nonempty")
+    for base in (
+        "junit-verify",
+        "failure-replay",
+        "host-only",
+        "mount-probe",
+    ):
+        if ev[f"logs/{base}.stderr"].data:
+            fail(f"{base} stderr is nonempty")
+    for base in (
+        "pytest",
+        "junit-verify",
+        "failure-replay",
+        "host-only",
+        "inactive-gate",
+        "mount-probe",
+        "q4-builder",
+    ):
+        raw = ev[f"logs/{base}.launcher-stderr"].data
+        program = ev[f"logs/{base}.stderr"].data
+        if raw != LAUNCHER_PREFIX + program:
+            fail(f"{base} authenticated launcher stderr differs")
+    if ev["logs/q4-builder.stdout"].data or ev["logs/q4-builder.stderr"].data:
+        fail("in-progress Q4 builder logs are nonempty")
+
+
+def typed_equal(gate: types.ModuleType, actual: Any, expected: Any, label: str) -> None:
+    if not gate._typed_equal(actual, expected):
+        fail(f"{label} differs")
+
+
+def validate_evidence(
+    gate: types.ModuleType, ev: Mapping[str, Snapshot], root: Path
+) -> dict[str, Any]:
+    validate_diff_ledgers(ev)
+    validate_launch_logs(ev)
+    junit = ev["records/focused-tests.junit.xml"]
+    tests = junit_totals(junit)
+    pytest_text = ev["logs/pytest.stdout"].data.decode("utf-8", errors="strict")
+    if re.search(r"(?:^|\s)277 passed(?:\s|,|$)", pytest_text) is None:
+        fail("pytest stdout lacks exact 277 passed result")
+    junit_result = extract_result(ev["logs/junit-verify.stdout"], "JUnit verifier")
+    typed_equal(
+        gate,
+        junit_result,
+        {"errors": 0, "failures": 0, "skipped": 0, "tests": 277},
+        "JUnit verifier result",
+    )
+    require_exact_result_stdout(ev["logs/junit-verify.stdout"], junit_result, "JUnit verifier")
+    replay_out = ev["logs/failure-replay.stdout"]
+    if replay_out.size != 613 or replay_out.sha256 != gate.EXPECTED_FAILURE_REPLAY_STDOUT_SHA256:
+        fail("failure replay stdout identity differs")
+    replay_result = extract_result(replay_out, "failure replay")
+    typed_equal(gate, replay_result, gate.EXPECTED_RUN001_FAILURE_REPLAY, "failure replay")
+    require_exact_result_stdout(replay_out, replay_result, "failure replay")
+    host_snap = ev["records/host-only.json"]
+    if host_snap.sha256 != gate.EXPECTED_HOST_ONLY_SHA256:
+        fail("host-only record identity differs")
+    host_record = strict_json(host_snap, "host-only record")
+    host_stdout = extract_result(ev["logs/host-only.stdout"], "host-only stdout")
+    typed_equal(gate, host_stdout, host_record, "host-only stdout")
+    require_exact_result_stdout(ev["logs/host-only.stdout"], host_record, "host-only")
+    exact = host_record["arms"]["packed_exact"]["global_audit_sums"]
+    sparse = host_record["arms"]["packed_sparse"]["global_audit_sums"]
+    host_oracle = {
+        "status": host_record["status"],
+        "schedule_fingerprint_sha256": host_record["schedule_fingerprint_sha256"],
+        "expected_ap_sha256": host_record["expected_ap_sha256"],
+        "payload_word_hops": {"P": exact["payload_words"], "S": sparse["payload_words"]},
+        "physical_send_operations": {
+            "P": exact["physical_send_operations"],
+            "S": sparse["physical_send_operations"],
+        },
+    }
+    typed_equal(gate, host_oracle, gate.EXPECTED_HOST_ORACLE, "host oracle")
+    inactive_stdout = ev["logs/inactive-gate.stdout"]
+    inactive_stderr = ev["logs/inactive-gate.stderr"]
+    if inactive_stdout.data:
+        fail("inactive gate stdout is nonempty")
+    try:
+        inactive_text = inactive_stderr.data.decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise Q4Error("inactive gate stderr is not UTF-8") from exc
+    reason = "ValueError: activation receipt is inactive"
+    if reason not in inactive_text:
+        fail("inactive gate lacks the exact semantic rejection reason")
+    mount_record = strict_json(ev["records/mount-probe.json"], "mount-probe record")
+    expected_mount_keys = {
+        "schema",
+        "version",
+        "status",
+        "recorded_date_utc",
+        "governance_commit",
+        "container_bind_contract_fixed",
+        "persistence_inside_container",
+        "unbound_control",
+        "authority",
+        "claim_boundary",
+    }
+    if set(mount_record) != expected_mount_keys:
+        fail("mount-probe record keys differ")
+    if (
+        mount_record["schema"] != "waferqeq.m4-run002-q4-mount-evidence-v1"
+        or type(mount_record["version"]) is not int
+        or mount_record["version"] != 1
+        or mount_record["status"] != "container-bind-contract-passed"
+        or not gate._qualification_timestamp(mount_record["recorded_date_utc"])
+        or mount_record["governance_commit"] != GOVERNANCE_COMMIT
+    ):
+        fail("mount-probe schema or custody differs")
+    typed_equal(
+        gate,
+        mount_record["container_bind_contract_fixed"],
+        gate.EXPECTED_CONTAINER_BIND_LEDGER_FIXED,
+        "mount-probe fixed contract",
+    )
+    typed_equal(gate, mount_record["authority"], gate.EXPECTED_PREACTIVATION_AUTHORITY, "mount-probe authority")
+    if mount_record["claim_boundary"] != gate.PREACTIVATION_CLAIM_BOUNDARY:
+        fail("mount-probe claim boundary differs")
+    unbound = mount_record["unbound_control"]
+    if type(unbound) is not dict or set(unbound) != {"path", "visible_inside_container"} or unbound["visible_inside_container"] is not False:
+        fail("mount-probe unbound-control evidence differs")
+    qualified_record = strict_json(
+        ev["records/qualified-output-probe.json"], "qualified-output probe"
+    )
+    if set(qualified_record) != {
+        "schema",
+        "version",
+        "status",
+        "recorded_date_utc",
+        "governance_commit",
+        "authority",
+        "claim_boundary",
+    }:
+        fail("qualified-output probe keys differ")
+    if (
+        qualified_record["schema"]
+        != "waferqeq.m4-run002-q4-qualified-output-probe-v1"
+        or type(qualified_record["version"]) is not int
+        or qualified_record["version"] != 1
+        or qualified_record["status"]
+        != "repository-root-write-persisted-inside-container"
+        or not gate._qualification_timestamp(
+            qualified_record["recorded_date_utc"]
+        )
+        or qualified_record["recorded_date_utc"]
+        != mount_record["recorded_date_utc"]
+        or qualified_record["governance_commit"] != GOVERNANCE_COMMIT
+        or qualified_record["authority"] != {
+            "compiler_authorized": False,
+            "simulator_or_runtime_authorized": False,
+            "timing_or_outcome_access_authorized": False,
+            "physical_wse3_authorized": False,
+        }
+        or qualified_record["claim_boundary"]
+        != "Compiler-free repository-root persistence probe only."
+    ):
+        fail("qualified-output probe contract differs")
+    parity = strict_json(ev["records/host-parity.json"], "host parity")
+    if set(parity) != {
+        "schema",
+        "version",
+        "status",
+        "governance_commit",
+        "artifacts",
+        "both_persisted_and_host_rehashed",
+        "authority",
+        "claim_boundary",
+    }:
+        fail("host parity keys differ")
+    if (
+        parity["schema"] != "waferqeq.m4-run002-q4-host-parity-v1"
+        or type(parity["version"]) is not int
+        or parity["version"] != 1
+        or parity["status"] != "repository-root-host-rehash-passed"
+        or parity["governance_commit"] != GOVERNANCE_COMMIT
+        or parity["both_persisted_and_host_rehashed"] is not True
+    ):
+        fail("host parity schema or status differs")
+    typed_equal(gate, parity["authority"], gate.EXPECTED_PREACTIVATION_AUTHORITY, "host parity authority")
+    if parity["claim_boundary"] != gate.PREACTIVATION_CLAIM_BOUNDARY:
+        fail("host parity claim boundary differs")
+    inside = mount_record["persistence_inside_container"]
+    artifacts = parity["artifacts"]
+    if type(inside) is not dict or set(inside) != {"qualified_output"}:
+        fail("mount persistence-inside ledger differs")
+    if type(artifacts) is not dict or set(artifacts) != {
+        "qualified_output",
+        "focused_tests_junit",
+    }:
+        fail("host parity artifact ledger differs")
+    current = {
+        "qualified_output": ev["records/qualified-output-probe.json"],
+        "focused_tests_junit": junit,
+    }
+    path_roles = {
+        "qualified_output": "qualified-output-probe",
+        "focused_tests_junit": "focused-tests-junit",
+    }
+    persistence: dict[str, Any] = {}
+    for name in ("qualified_output", "focused_tests_junit"):
+        outer = artifacts[name]
+        snap = current[name]
+        expected_path = os.fspath(snap.path.relative_to(root))
+        if name == "qualified_output":
+            inner = inside[name]
+            if type(inner) is not dict or set(inner) != {
+                "path",
+                "inside_bytes",
+                "inside_sha256",
+            }:
+                fail("inside persistence shape differs: qualified_output")
+            if inner != {
+                "path": expected_path,
+                "inside_bytes": snap.size,
+                "inside_sha256": snap.sha256,
+            }:
+                fail("inside persistence evidence differs: qualified_output")
+        if type(outer) is not dict or set(outer) != {
+            "path",
+            "inside_bytes",
+            "inside_sha256",
+            "host_bytes",
+            "host_sha256",
+            "persisted",
+            "host_rehashed",
+        }:
+            fail(f"host parity artifact shape differs: {name}")
+        if outer != {
+            "path": expected_path,
+            "inside_bytes": snap.size,
+            "inside_sha256": snap.sha256,
+            "host_bytes": snap.size,
+            "host_sha256": snap.sha256,
+            "persisted": True,
+            "host_rehashed": True,
+        }:
+            fail(f"host parity artifact differs: {name}")
+        persistence[name] = {
+            "path_role": path_roles[name],
+            "inside_bytes": snap.size,
+            "inside_sha256": snap.sha256,
+            "host_bytes": snap.size,
+            "host_sha256": snap.sha256,
+            "persisted": True,
+            "host_rehashed": True,
+        }
+    mount_stdout = extract_result(ev["logs/mount-probe.stdout"], "mount-probe stdout")
+    require_exact_result_stdout(ev["logs/mount-probe.stdout"], mount_stdout, "mount-probe")
+    if (
+        mount_stdout.get("status") != "mount-probe-created"
+        or mount_stdout.get("mount_record_bytes") != ev["records/mount-probe.json"].size
+        or mount_stdout.get("mount_record_sha256") != ev["records/mount-probe.json"].sha256
+        or mount_stdout.get("qualified_output_bytes") != current["qualified_output"].size
+        or mount_stdout.get("qualified_output_sha256") != current["qualified_output"].sha256
+        or "junit_bytes" in mount_stdout
+        or "junit_sha256" in mount_stdout
+        or mount_stdout.get("governance_commit") != GOVERNANCE_COMMIT
+    ):
+        fail("mount-probe stdout binding differs")
+    census: dict[str, Any] = {}
+    for phase in ("pre", "post"):
+        record = strict_json(ev[f"records/process-census-{phase}.json"], f"{phase} census")
+        if set(record) != {
+            "observed_date_utc",
+            "observation_scope",
+            "command",
+            "relevant_process_count",
+            "relevant_processes",
+        }:
+            fail(f"{phase} census shape differs")
+        if (
+            not gate._qualification_timestamp(record["observed_date_utc"])
+            or record["observation_scope"] != gate.POINT_IN_TIME_PROCESS_SCOPE
+            or record["command"] != "ps -ww -eo pid=,ppid=,args="
+            or type(record["relevant_process_count"]) is not int
+            or record["relevant_process_count"] != 0
+            or record["relevant_processes"] != []
+        ):
+            fail(f"{phase} census is not exact zero-relevant-process evidence")
+        census[phase] = record
+    host_state_record = strict_json(
+        ev["records/one-shot-state-host.json"], "host one-shot state"
+    )
+    if set(host_state_record) != {
+        "schema",
+        "version",
+        "status",
+        "governance_commit",
+        "simulator_lock",
+        "observations",
+        "authority",
+        "claim_boundary",
+    }:
+        fail("host one-shot state keys differ")
+    if (
+        host_state_record["schema"]
+        != "waferqeq.m4-run002-q4-host-one-shot-state-v1"
+        or type(host_state_record["version"]) is not int
+        or host_state_record["version"] != 1
+        or host_state_record["status"] != "host-one-shot-state-passed"
+        or host_state_record["governance_commit"] != GOVERNANCE_COMMIT
+        or host_state_record["simulator_lock"] != {
+            "path": "/tmp/waferqeq-wse3-fabric-simulator.lock",
+            "held_exclusively": True,
+        }
+    ):
+        fail("host one-shot state custody or lock differs")
+    typed_equal(
+        gate,
+        host_state_record["authority"],
+        gate.EXPECTED_PREACTIVATION_AUTHORITY,
+        "host one-shot authority",
+    )
+    if host_state_record["claim_boundary"] != gate.PREACTIVATION_CLAIM_BOUNDARY:
+        fail("host one-shot claim boundary differs")
+    observations = host_state_record["observations"]
+    if type(observations) is not dict or set(observations) != {"pre", "post"}:
+        fail("host one-shot observation phases differ")
+    for phase in ("pre", "post"):
+        state = observations[phase]
+        if type(state) is not dict or set(state) != {
+            "observed_date_utc",
+            "observation_scope",
+            "run001_claim",
+            "run002_claim",
+            "run002_results_root",
+        }:
+            fail(f"host one-shot {phase} shape differs")
+        if (
+            not gate._qualification_timestamp(state["observed_date_utc"])
+            or state["observation_scope"] != gate.POINT_IN_TIME_FILESYSTEM_SCOPE
+        ):
+            fail(f"host one-shot {phase} timestamp or scope differs")
+        typed_equal(
+            gate, state["run001_claim"], gate.EXPECTED_RUN001_CLAIM,
+            f"host one-shot {phase} run-001 claim",
+        )
+        typed_equal(
+            gate, state["run002_claim"], gate.EXPECTED_RUN002_CLAIM_ABSENCE,
+            f"host one-shot {phase} run-002 claim",
+        )
+        typed_equal(
+            gate,
+            state["run002_results_root"],
+            gate.EXPECTED_RUN002_RESULTS_ABSENCE,
+            f"host one-shot {phase} results root",
+        )
+    if observations["pre"]["observed_date_utc"] > observations["post"]["observed_date_utc"]:
+        fail("host one-shot observations are temporally reversed")
+    return {
+        "tests": tests,
+        "junit_sha256": junit.sha256,
+        "failure_replay": {
+            "passed": True,
+            "exit_status": 0,
+            "stdout_bytes": replay_out.size,
+            "stdout_sha256": replay_out.sha256,
+            "stderr_sha256": ev["logs/failure-replay.stderr"].sha256,
+            "result": replay_result,
+        },
+        "host_oracle": host_oracle,
+        "host_sha256": host_snap.sha256,
+        "inactive": {
+            "rejected": True,
+            "exit_status": 1,
+            "error_contains": reason,
+            "stdout_sha256": inactive_stdout.sha256,
+            "stderr_sha256": inactive_stderr.sha256,
+            "exit_status_sha256": ev["logs/inactive-gate.exit-status"].sha256,
+        },
+        "census": census,
+        "one_shot_state": observations["post"],
+        "container_bind_contract": {
+            **gate.EXPECTED_CONTAINER_BIND_LEDGER_FIXED,
+            "repository_root_persistence": {
+                **persistence,
+                "both_persisted_and_host_rehashed": True,
+            },
+        },
+    }
+
+
+def git_identity(root: Path) -> list[Snapshot]:
+    git = real_directory(root / ".git", "Git metadata")
+    head = snapshot(git / "HEAD")
+    text = head.data.decode("ascii", errors="strict").strip()
+    snaps = [head]
+    if text == GOVERNANCE_COMMIT:
+        fail("detached HEAD is forbidden for Q4 custody")
+    elif text == "ref: refs/heads/agent/m4-sparse-multicast-v2":
+        ref_name = text[5:]
+        ref_path = git / ref_name
+        try:
+            ref = snapshot(ref_path)
+            snaps.append(ref)
+            actual = ref.data.decode("ascii", errors="strict").strip()
+        except FileNotFoundError:
+            packed = snapshot(git / "packed-refs")
+            snaps.append(packed)
+            values = [
+                line.split(" ", 1)[0]
+                for line in packed.data.decode("ascii", errors="strict").splitlines()
+                if line.endswith(f" {ref_name}")
+            ]
+            if len(values) != 1:
+                fail("packed G4R branch reference differs")
+            actual = values[0]
+    else:
+        fail("repository HEAD is neither detached G4R nor a branch reference")
+    if actual != GOVERNANCE_COMMIT:
+        fail("repository HEAD differs from frozen G4R")
+    config = snapshot(git / "config")
+    snaps.append(config)
+    section = ""
+    origins: list[str] = []
+    for raw in config.data.decode("utf-8", errors="strict").splitlines():
+        line = raw.strip()
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+        elif section == 'remote "origin"' and "=" in line:
+            key, value = (item.strip() for item in line.split("=", 1))
+            if key == "url":
+                origins.append(value)
+    if origins != ["https://github.com/eyupbasaran/wafer-qeq.git"]:
+        fail("origin remote differs from frozen Git/bundle custody")
+    return snaps
+
+
+def observe_claim(gate: types.ModuleType) -> tuple[dict[str, Any], list[Snapshot]]:
+    path = Path(gate.EXPECTED_RUN001_CLAIM["path"])
+    before = os.lstat(path)
+    if stat.S_ISLNK(before.st_mode) or not stat.S_ISDIR(before.st_mode):
+        fail("run-001 claim is not a real directory")
+    names = sorted(os.listdir(path))
+    expected_names = [item["name"] for item in gate.EXPECTED_RUN001_CLAIM["members"]]
+    if names != expected_names:
+        fail("run-001 claim members differ")
+    members: list[dict[str, Any]] = []
+    snaps: list[Snapshot] = []
+    for name in names:
+        item = snapshot(path / name)
+        snaps.append(item)
+        members.append(
+            {
+                "name": name,
+                "type": "regular",
+                "symlink": False,
+                "mode": f"{item.mode:04o}",
+                "bytes": item.size,
+                "sha256": item.sha256,
+            }
+        )
+    after = os.lstat(path)
+    if metadata_key(before) != metadata_key(after) or names != sorted(os.listdir(path)):
+        fail("run-001 claim changed while observed")
+    result = {
+        "path": str(path),
+        "present": True,
+        "symlink": False,
+        "mode": f"{stat.S_IMODE(after.st_mode):04o}",
+        "members": members,
+    }
+    typed_equal(gate, result, gate.EXPECTED_RUN001_CLAIM, "run-001 claim")
+    return result, snaps
+
+
+def one_shot(gate: types.ModuleType, root: Path, observed: str) -> tuple[dict[str, Any], list[Snapshot]]:
+    claim, snaps = observe_claim(gate)
+    must_be_absent(Path(gate.EXPECTED_RUN002_CLAIM_ABSENCE["path"]), "run-002 claim")
+    must_be_absent(root / gate.EXPECTED_RUN002_RESULTS_ABSENCE["path"], "run-002 results root")
+    return (
+        {
+            "observed_date_utc": observed,
+            "observation_scope": gate.POINT_IN_TIME_FILESYSTEM_SCOPE,
+            "run001_claim": claim,
+            "run002_claim": gate.EXPECTED_RUN002_CLAIM_ABSENCE,
+            "run002_results_root": gate.EXPECTED_RUN002_RESULTS_ABSENCE,
+        },
+        snaps,
+    )
+
+
+def environment(gate: types.ModuleType) -> list[Snapshot]:
+    expected = gate.EXPECTED_PREACTIVATION_ENVIRONMENT
+    if os.uname().nodename != expected["hostname"]:
+        fail("authorized hostname differs")
+    machine = snapshot(Path("/etc/machine-id"))
+    if machine.sha256 != expected["machine_id_sha256"]:
+        fail("machine-id digest differs")
+    for name in ("PYTHONOPTIMIZE", "PYTEST_ADDOPTS", "PYTEST_PLUGINS"):
+        if name in os.environ:
+            fail(f"Python/pytest injection variable is set: {name}")
+    if os.environ.get("PYTEST_DISABLE_PLUGIN_AUTOLOAD") != "1":
+        fail("pytest plugin autoload is not disabled")
+    if os.environ.get("PYTHONNOUSERSITE") != "1":
+        fail("Python user site is not disabled")
+    if os.environ.get("PYTHONDONTWRITEBYTECODE") != "1":
+        fail("Python bytecode writes are not disabled")
+    sdk = Path(expected["sdk_artifact_path"])
+    digest, size, _mode = digest_large(sdk)
+    if digest != expected["sdk_artifact_sha256"] or size <= 0:
+        fail("SDK artifact identity differs")
+    snaps = [machine]
+    for name, digest_expected in expected["launcher_sha256"].items():
+        actual_name = "sdk_debug_shell" if name == "sdk_debug_shell" else name
+        item = snapshot(sdk.parent / actual_name)
+        if item.sha256 != digest_expected or item.mode & 0o111 == 0:
+            fail(f"SDK launcher differs: {name}")
+        snaps.append(item)
+    return snaps
+
+
+def source_inputs(
+    root: Path, gate: types.ModuleType, gate_snap: Snapshot
+) -> tuple[dict[str, Any], dict[str, Snapshot]]:
+    relatives = {
+        "a3": gate.AMENDMENT_3_RELATIVE,
+        "inactive": gate.RECEIPT_RELATIVE,
+        "a2": gate.AMENDMENT_2_RECEIPT_RELATIVE,
+        "closure": gate.FAILURE_CLOSURE_RELATIVE,
+        "manifest": gate.ARCHIVE_MANIFEST_RELATIVE,
+        "verifier": gate.FAILURE_VERIFIER_RELATIVE,
+        "pe": gate.REPAIRED_PE_RELATIVE,
+        "wrapper": gate.WRAPPER_RELATIVE,
+        "addendum": gate.CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE,
+        "q3closure": gate.Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE,
+    }
+    snaps = {name: snapshot(root / relative) for name, relative in relatives.items()}
+    snaps["gate"] = gate_snap
+    fixed = {
+        "a3": gate.KNOWN_AMENDMENT_3_BINDING,
+        "inactive": gate.INACTIVE_RECEIPT_BINDING,
+        "a2": gate.KNOWN_AMENDMENT_2_RECEIPT_BINDING,
+        "closure": gate.KNOWN_FAILURE_CLOSURE_BINDING,
+        "manifest": gate.KNOWN_ARCHIVE_MANIFEST_BINDING,
+        "verifier": gate.KNOWN_FAILURE_VERIFIER_BINDING,
+        "addendum": {
+            "path": gate.CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE,
+            "bytes": gate.CONTAINER_BIND_REPAIR_ADDENDUM_BYTES,
+            "sha256": gate.CONTAINER_BIND_REPAIR_ADDENDUM_SHA256,
+        },
+        "q3closure": {
+            "path": gate.Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE,
+            "bytes": gate.Q3_ATTEMPT001_FAILURE_CLOSURE_BYTES,
+            "sha256": gate.Q3_ATTEMPT001_FAILURE_CLOSURE_SHA256,
+        },
+    }
+    for name, expected in fixed.items():
+        item = snaps[name]
+        if item.size != expected["bytes"] or item.sha256 != expected["sha256"]:
+            fail(f"source identity differs: {name}")
+    if (snaps["wrapper"].size, snaps["wrapper"].sha256) != (WRAPPER_BYTES, WRAPPER_SHA256):
+        fail("G4R wrapper identity differs")
+    receipt = strict_json(snaps["inactive"], "inactive receipt")
+    try:
+        gate._validate_receipt_shape(receipt)
+        gate._validate_receipt(receipt)
+    except ValueError as exc:
+        if str(exc) != "activation receipt is inactive":
+            raise Q4Error("inactive receipt did not reach semantic rejection") from exc
+    else:
+        fail("inactive receipt unexpectedly activated")
+    gate._validate_repaired_pe(gate_snapshot(gate, snaps["pe"]))
+    external = snapshot(root.parent / gate.EXTERNAL_ARCHIVE_NAME)
+    if external.size != gate.EXTERNAL_ARCHIVE_BYTES or external.sha256 != gate.EXTERNAL_ARCHIVE_SHA256:
+        fail("external archive identity differs")
+    gate_e = snapshot(root / gate.GATE_E_ARCHIVE_RELATIVE)
+    if gate_e.size != gate.GATE_E_ARCHIVE_BYTES or gate_e.sha256 != gate.GATE_E_ARCHIVE_SHA256:
+        fail("Gate-E archive identity differs")
+    snaps["external"] = external
+    snaps["gate_e"] = gate_e
+    governance_test_expected = (
+        (12790, "e701b52b175532885b5285bc27369ec63faf6103be0c7a44ed4188fcff59ac5e"),
+        (29697, "2ebc98162f25abd7ba2b575c8a6a8067d02dbb05a15eac9e31adc72fdd3d79ac"),
+        (10295, "80855e1bedc37e97638636b16da9a0bfbb9d19c07991b8d06db55845b20efab6"),
+        (22562, "23ab73231f6492b1c3f1d9fb1d6a0f10ebeeb6461c130c4b32b54ab6ac4b1803"),
+    )
+    tests: list[Snapshot] = []
+    for index, (relative, expected) in enumerate(zip(gate.GOVERNANCE_TEST_RELATIVES, governance_test_expected, strict=True)):
+        item = snapshot(root / relative)
+        if (item.size, item.sha256) != expected:
+            fail(f"G4R governance-test identity differs: {relative}")
+        tests.append(item)
+        snaps[f"governance_test_{index}"] = item
+    for index, relative in enumerate(gate.EXPECTED_FOCUSED_MODULES):
+        snaps[f"focused_{index}"] = snapshot(root / relative)
+    for key, relative in {
+        "manifest_sha256": "data/generated/lammps-reaxff-cho105-exact-v1/manifest.json",
+        "arrays_sha256": "data/generated/lammps-reaxff-cho105-exact-v1/arrays.npz",
+        "source_evidence_sha256": "data/generated/lammps-reaxff-cho105-exact-v1/source-evidence.npz",
+    }.items():
+        item = snapshot(root / relative)
+        if item.sha256 != gate.EXPECTED_DATASET_INPUTS[key]:
+            fail(f"dataset identity differs: {key}")
+        snaps[f"dataset_{key}"] = item
+    def binding(item: Snapshot, relative: str) -> dict[str, Any]:
+        return {"path": relative, "sha256": item.sha256, "bytes": item.size}
+    inputs = {
+        "amendment_3": binding(snaps["a3"], gate.AMENDMENT_3_RELATIVE),
+        "inactive_amendment_3_receipt": gate.INACTIVE_RECEIPT_BINDING,
+        "amendment_2_receipt": binding(snaps["a2"], gate.AMENDMENT_2_RECEIPT_RELATIVE),
+        "run001_failure_closure": binding(snaps["closure"], gate.FAILURE_CLOSURE_RELATIVE),
+        "run001_archive_manifest": binding(snaps["manifest"], gate.ARCHIVE_MANIFEST_RELATIVE),
+        "external_run001_archive": gate.KNOWN_EXTERNAL_ARCHIVE_BINDING,
+        "gate_e_archive": gate.KNOWN_GATE_E_ARCHIVE_BINDING,
+        "run001_failure_verifier": binding(snaps["verifier"], gate.FAILURE_VERIFIER_RELATIVE),
+        "governance_tests": [binding(item, relative) for item, relative in zip(tests, gate.GOVERNANCE_TEST_RELATIVES, strict=True)],
+        "repaired_pe": gate.KNOWN_REPAIRED_PE_BINDING,
+        "activation_gate": binding(gate_snap, gate.GATE_RELATIVE),
+        "wrapper": binding(snaps["wrapper"], gate.WRAPPER_RELATIVE),
+        "container_bind_repair_addendum": binding(snaps["addendum"], gate.CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE),
+        "q3_attempt001_failure_closure": binding(snaps["q3closure"], gate.Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE),
+        "dataset": gate.EXPECTED_DATASET_INPUTS,
+    }
+    return inputs, snaps
+
+
+def record_value(
+    gate: types.ModuleType,
+    observed: str,
+    inputs: dict[str, Any],
+    ledger: dict[str, Any],
+    state: dict[str, Any],
+) -> dict[str, Any]:
+    return {
+        "schema": "waferqeq.m4-sparse-multicast-run002-preactivation-qualification",
+        "version": 2,
+        "recorded_date_utc": observed,
+        "status": "compiler-free-run002-preactivation-passed",
+        "source": {
+            "branch": "agent/m4-sparse-multicast-v2",
+            "remote": "https://github.com/eyupbasaran/wafer-qeq.git",
+            "private": True,
+            "failure_closure_commit": gate.FAILURE_CLOSURE_COMMIT,
+            "source_repair_commit": gate.SOURCE_REPAIR_COMMIT,
+            "governance_commit": GOVERNANCE_COMMIT,
+        },
+        "execution_environment": gate.EXPECTED_PREACTIVATION_ENVIRONMENT,
+        "inputs": inputs,
+        "qualification": {
+            "bash_syntax_passed": True,
+            "focused_test_modules": gate.EXPECTED_FOCUSED_MODULES,
+            "tests": ledger["tests"],
+            "junit_sha256": ledger["junit_sha256"],
+            "source_bindings_verified": True,
+            "git_custody_verified": True,
+            "authorized_host_verified": True,
+            "sdk_artifact_verified": True,
+            "launcher_hashes_verified": True,
+            "run001_failure_closure_replay": ledger["failure_replay"],
+            "external_run001_archive_verified": True,
+            "gate_e_archive_verified": True,
+            "repaired_pe_proof": gate.REPAIRED_PE_PROOF,
+            "inactive_activation_gate": ledger["inactive"],
+            "host_oracle": ledger["host_oracle"],
+            "host_only_sha256": ledger["host_sha256"],
+            "one_shot_state": state,
+            "live_process_census": {
+                "pattern_classes": gate.EXPECTED_PROCESS_PATTERN_CLASSES,
+                "pre": ledger["census"]["pre"],
+                "post": ledger["census"]["post"],
+                "both_zero_relevant_processes": True,
+            },
+            "container_bind_contract": ledger["container_bind_contract"],
+        },
+        "authority": gate.EXPECTED_PREACTIVATION_AUTHORITY,
+        "pre_activation_observations": gate.EXPECTED_PRE_ACTIVATION_OBSERVATIONS,
+        "claim_boundary": gate.PREACTIVATION_CLAIM_BOUNDARY,
+    }
+
+
+def validate_candidate(
+    gate: types.ModuleType,
+    record: dict[str, Any],
+    rendered: bytes,
+    output: Path,
+    src: Mapping[str, Snapshot],
+) -> None:
+    memory = gate._Snapshot(
+        path=output,
+        data=rendered,
+        sha256=hashlib.sha256(rendered).hexdigest(),
+        size=len(rendered),
+    )
+    parsed = gate._strict_json(memory, "Q4 candidate")
+    if not gate._typed_equal(parsed, record) or canonical(parsed) != rendered:
+        fail("Q4 candidate is not canonical and round-trip exact")
+    try:
+        actual = gate._validate_preactivation(
+            parsed,
+            amendment_snapshot=gate_snapshot(gate, src["a3"]),
+            amendment_2_snapshot=gate_snapshot(gate, src["a2"]),
+            closure_snapshot=gate_snapshot(gate, src["closure"]),
+            archive_manifest_snapshot=gate_snapshot(gate, src["manifest"]),
+            external_archive_snapshot=gate_snapshot(gate, src["external"]),
+            gate_e_archive_snapshot=gate_snapshot(gate, src["gate_e"]),
+            failure_verifier_snapshot=gate_snapshot(gate, src["verifier"]),
+            governance_test_snapshots=[gate_snapshot(gate, src[f"governance_test_{index}"]) for index in range(len(gate.GOVERNANCE_TEST_RELATIVES))],
+            repaired_pe_snapshot=gate_snapshot(gate, src["pe"]),
+            gate_snapshot=gate_snapshot(gate, src["gate"]),
+            wrapper_snapshot=gate_snapshot(gate, src["wrapper"]),
+            container_bind_repair_addendum_snapshot=gate_snapshot(gate, src["addendum"]),
+            q3_attempt001_failure_closure_snapshot=gate_snapshot(gate, src["q3closure"]),
+        )
+    except Exception as exc:
+        raise Q4Error("activation gate rejected Q4 candidate") from exc
+    if actual != GOVERNANCE_COMMIT:
+        fail("activation gate returned a different governance commit")
+
+
+def run_build(args: argparse.Namespace) -> int:
+    require_isolated_python()
+    if args.governance_commit != GOVERNANCE_COMMIT:
+        fail("build governance commit differs from frozen G4R")
+    root = real_directory(args.repo_root, "repository root")
+    evidence_root = real_directory(args.evidence_root, "evidence root")
+    if root not in evidence_root.parents:
+        fail("evidence root must be a strict descendant of repository root")
+    if Path.cwd().resolve(strict=True) != root:
+        fail("build working directory must be the repository root")
+    raw_output = args.output if args.output.is_absolute() else root / args.output
+    output = Path(os.path.abspath(os.fspath(raw_output)))
+    if output != root / OUTPUT_RELATIVE:
+        fail("output path differs from frozen Q4 v2 path")
+    assert_real_parents(output, root, "Q4 output")
+    must_be_absent(output, "Q4 output")
+    gate, gate_snap = load_gate(root)
+    observed = timestamp(gate)
+    git_snaps = git_identity(root)
+    environment_snaps = environment(gate)
+    ev = collect_evidence(evidence_root)
+    if Path(__file__).resolve(strict=True) != ev[f"launch/{BUILDER_NAME}"].path.resolve(strict=True):
+        fail("builder is not executing from the authenticated evidence launch path")
+    ledger = validate_evidence(gate, ev, root)
+    inputs, src = source_inputs(root, gate, gate_snap)
+    state = ledger["one_shot_state"]
+    _inside_claim, claim_snaps = observe_claim(gate)
+    record = record_value(gate, observed, inputs, ledger, state)
+    rendered = canonical(record)
+    validate_candidate(gate, record, rendered, output, src)
+    tracked = [*git_snaps, *environment_snaps, *claim_snaps, *ev.values(), *src.values()]
+    ensure_unchanged(tracked)
+    environment(gate)
+    _inside_claim_before, _ = observe_claim(gate)
+    must_be_absent(output, "Q4 output")
+    created = write_new(output, rendered, "Q4 record")
+    parsed = strict_json(created, "created Q4")
+    if not gate._typed_equal(parsed, record) or canonical(parsed) != rendered:
+        fail("created Q4 canonical round trip differs")
+    validate_candidate(gate, parsed, rendered, output, src)
+    ensure_unchanged(tracked)
+    environment(gate)
+    _inside_claim_after, _ = observe_claim(gate)
+    summary = {
+        "status": "created",
+        "path": os.fspath(OUTPUT_RELATIVE),
+        "bytes": created.size,
+        "sha256": created.sha256,
+        "governance_commit": GOVERNANCE_COMMIT,
+        "tests": 277,
+        "compiler_invoked": False,
+        "simulator_or_runtime_invoked": False,
+        "physical_wse3_invoked": False,
+    }
+    sys.stdout.buffer.write(b"RESULT_JSON=" + canonical(summary))
+    return 0
+
+
+def parse_args(argv: Sequence[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="mode", required=True)
+    probe = sub.add_parser("probe", help="create compiler-free mount evidence")
+    probe.add_argument("--repo-root", required=True, type=Path)
+    probe.add_argument("--evidence-root", required=True, type=Path)
+    probe.add_argument("--external-archive", required=True, type=Path)
+    probe.add_argument("--run001-claim", required=True, type=Path)
+    probe.add_argument("--sdk-directory", required=True, type=Path)
+    probe.add_argument("--unbound-control", required=True, type=Path)
+    probe.add_argument("--governance-commit", required=True)
+    build = sub.add_parser("build", help="strictly verify evidence and create Q4")
+    build.add_argument("--repo-root", required=True, type=Path)
+    build.add_argument("--evidence-root", required=True, type=Path)
+    build.add_argument("--output", required=True, type=Path)
+    build.add_argument("--governance-commit", required=True)
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+    if args.mode == "probe":
+        return run_probe(args)
+    if args.mode == "build":
+        return run_build(args)
+    fail("unknown builder mode")
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (Q4Error, OSError, KeyError, TypeError, ValueError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise SystemExit(1)
+
+

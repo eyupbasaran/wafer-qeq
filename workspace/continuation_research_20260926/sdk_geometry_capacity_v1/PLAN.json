@@ -1,0 +1,22 @@
+{
+  "schema": "sdk-geometry-static-capacity-plan-v1",
+  "purpose": "Future static-capacity feasibility only; no compiler, runtime or speed model",
+  "matrix_shape": [3000, 3000],
+  "PE_count": 1000,
+  "geometry_convention": "[width, height] = [PE columns, PE rows]",
+  "geometries_in_frozen_order": [[100, 10], [50, 20], [40, 25], [25, 40], [20, 50], [10, 100]],
+  "orderings_in_frozen_order": ["geometric", "seed0"],
+  "ordering_policy": "Reuse the two exact existing permutations unchanged. The geometric ordering was originally constructed for 40x25; do not optimize or reconstruct it for another geometry.",
+  "block_dimensions": "matrix_rows_per_block = 3000/height; matrix_columns_per_block = 3000/width",
+  "storage_formula": "6*max_nnz + 6*max_active_columns + 2*max_active_rows + 6",
+  "uniform_capacities": true,
+  "preserve_all_coefficient_bits": true,
+  "baseline_40x25_result_sha256": "c77c6cebc3c6666917b93b1cd65241cfa00f688b1c1b9bc8a42697c14a624489",
+  "counting_method_sha256": "71cfca3061000c45de84630e4da8cc177551b8f02c8df6cb79486824f0675be2",
+  "candidate_search_or_reordering": false,
+  "SpMV_or_solver_execution": false,
+  "compiler_or_simulator_execution": false,
+  "compiled_fit_prediction": false,
+  "network_benefit_or_speed_proxy": false,
+  "current_experiment_modified": false
+}

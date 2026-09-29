@@ -1,0 +1,26 @@
+{
+  "command": [
+    "ssh",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=15",
+    "-o",
+    "ServerAliveInterval=10",
+    "-o",
+    "ServerAliveCountMax=2",
+    "ubuntu@13.48.56.68",
+    "python3 -B -u -c '\nimport hashlib,io,json,os,signal,socket,stat,subprocess,sys,tarfile,time\nfrom pathlib import Path,PurePosixPath\nraw=sys.stdin.buffer.read()\nassert len(raw)==12006 and hashlib.sha256(raw).hexdigest()=='\"'\"'51378a2806eacd13d3ff9274fce7442baf6fd37645f62e3336cb92aac75a4fde'\"'\"'\nroot=Path('\"'\"'/home/ubuntu/qeq-horizontal-framing-replay-20260910-v1'\"'\"');assert os.getuid()==1000 and not root.exists()\nassert socket.gethostname()=='\"'\"'ip-172-31-47-234'\"'\"'\nassert time.time()+570<1789016400.0,'\"'\"'Insufficient remote deadline margin'\"'\"'\nprint('\"'\"'Authenticated package received; beginning two-control framing isolation.'\"'\"',file=sys.stderr,flush=True)\nt=tarfile.open(fileobj=io.BytesIO(raw),mode='\"'\"'r:gz'\"'\"');members=t.getmembers();seen=set()\nfor m in members:\n p=PurePosixPath(m.name)\n assert m.isfile() and not p.is_absolute() and '\"'\"'..'\"'\"' not in p.parts and m.name not in seen\n seen.add(m.name)\nos.umask(0o077);root.mkdir(mode=0o700)\nfor m in members:\n p=root/m.name;p.parent.mkdir(parents=True,exist_ok=True)\n with p.open('\"'\"'xb'\"'\"') as f:f.write(t.extractfile(m).read())\nwith (root/'\"'\"'bootstrap.stdout'\"'\"').open('\"'\"'xb'\"'\"') as out,(root/'\"'\"'bootstrap.stderr'\"'\"').open('\"'\"'xb'\"'\"') as err:\n result=subprocess.run(['\"'\"'python3'\"'\"','\"'\"'-B'\"'\"',str(root/'\"'\"'remote_runner.py'\"'\"')],cwd=root,stdout=out,stderr=err,timeout=420)\nassert result.returncode==0\nprint('\"'\"'Bounded runner returned; beginning evidence inventory.'\"'\"',file=sys.stderr,flush=True)\nsignal.alarm(90)\ndef sha_file(path):\n h=hashlib.sha256()\n with path.open('\"'\"'rb'\"'\"') as handle:\n  for block in iter(lambda:handle.read(4*1024*1024),b'\"'\"''\"'\"'):h.update(block)\n return h.hexdigest()\nall_files=sorted(p for p in root.rglob('\"'\"'*'\"'\"') if p.is_file() and '\"'\"'tmp'\"'\"' not in p.relative_to(root).parts)\ninventory={};files=[];total=0\nfor path in all_files:\n assert not path.is_symlink() and stat.S_ISREG(path.lstat().st_mode),'\"'\"'Nonregular retrieval path'\"'\"'\n name=str(path.relative_to(root));size=path.stat().st_size\n reason='\"'\"'trace_preserved_remote'\"'\"' if '\"'\"'simfab_traces'\"'\"' in path.relative_to(root).parts else '\"'\"'file_size_limit'\"'\"' if size>32*1024*1024 else '\"'\"'total_size_limit'\"'\"' if total+size>256*1024*1024 else None\n inventory[name]=dict(bytes=size,sha256=sha_file(path),returned=reason is None,exclusion_reason=reason)\n if reason is None:files.append(path);total+=size\nwith (root/'\"'\"'preserved_inventory.json'\"'\"').open('\"'\"'x'\"'\"') as f:json.dump(dict(files=inventory,returned_bytes=total,no_cleanup=True),f,indent=2)\nfiles.append(root/'\"'\"'preserved_inventory.json'\"'\"')\nmanifest={str(p.relative_to(root)):dict(bytes=p.stat().st_size,sha256=sha_file(p)) for p in files}\nwith (root/'\"'\"'retrieval_manifest.json'\"'\"').open('\"'\"'x'\"'\"') as f:json.dump(manifest,f,indent=2)\nwith tarfile.open(fileobj=sys.stdout.buffer,mode='\"'\"'w|gz'\"'\"') as archive:\n for p in sorted(files+[root/'\"'\"'retrieval_manifest.json'\"'\"']):\n  name=str(p.relative_to(root));size=p.stat().st_size\n  m=tarfile.TarInfo(name);m.size=size;m.mode=0o600\n  with p.open('\"'\"'rb'\"'\"') as handle:archive.addfile(m,handle)\nsys.stdout.buffer.flush();signal.alarm(0)\nprint('\"'\"'Evidence stream complete.'\"'\"',file=sys.stderr,flush=True)\n'"
+  ],
+  "package_identity": {
+    "bytes": 12006,
+    "sha256": "51378a2806eacd13d3ff9274fce7442baf6fd37645f62e3336cb92aac75a4fde"
+  },
+  "retry": false
+}

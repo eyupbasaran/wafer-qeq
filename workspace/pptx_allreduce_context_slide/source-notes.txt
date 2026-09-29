@@ -1,0 +1,16 @@
+Slide 5 — Why All-Reduce is needed on WSE-3
+
+Claims:
+- BiCGStab uses globally reduced dot-product scalars in its recurrence.
+- All-Reduce combines local partials and returns the result to all participants.
+- MPI_Allreduce and NCCL AllReduce provide conventional CPU-cluster and multi-GPU interfaces.
+- On WSE-3, the same mathematical operation is mapped to explicit fabric resources.
+
+Sources:
+- https://www.mpi-forum.org/docs/mpi-4.1/mpi41-report/node136.htm
+- https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2171/user-guide/docs/api/colls.html
+- C:/Users/eyupa/Documents/Cerebras 2/sdk-examples-v2.10.0/benchmarks/bicgstab/src/kernel.csl
+- C:/Users/eyupa/Documents/Cerebras 2/cerebras-lab/experiments/010_bicgstab_collectives_2d/DESIGN.md
+- C:/Users/eyupa/Documents/Cerebras 2/cerebras-lab/experiments/010_bicgstab_collectives_2d/RESULTS.md
+
+Speaker-note order is Turkish, then English, then the [Sources] block. Visible slide text remains English.

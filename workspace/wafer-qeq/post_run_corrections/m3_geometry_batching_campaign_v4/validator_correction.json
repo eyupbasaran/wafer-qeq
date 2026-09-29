@@ -1,0 +1,69 @@
+{
+  "additional_provenance_audits": [
+    {
+      "id": "compile-command-terminal-nul-argv-sha256",
+      "requirement": "argv0_sha256 equals SHA-256 of exact UTF-8 argv entries separated by NUL bytes and terminated by NUL"
+    }
+  ],
+  "campaign_root_label": "results/m3-geometry-batching-campaign-v4",
+  "corrected_expectations": [
+    {
+      "corrected_expectation": "exact seven-key map with canonical decimal JSON-string values",
+      "id": "compile-parameter-json-scalar-types",
+      "incorrect_expectation": "exact seven-key map with JSON integer values",
+      "observed_frozen_source": "cslc out.json params as preserved by run_m3_geometry_batching._compile_parameters"
+    },
+    {
+      "corrected_expectation": "./experiments/006_cho105_sparse_wse/layout_m3_geometry_batching.csl",
+      "id": "compile-layout-argv-repository-relative-path",
+      "incorrect_expectation": "./layout_m3_geometry_batching.csl",
+      "observed_frozen_source": "commands_m3_geometry_batching.sh compile_argv and run_m3_geometry_batching._expected_compile_argv"
+    }
+  ],
+  "correction_id": "gate-e-a-campaign-v4-combiner-compile-provenance-20260725",
+  "experiment": "006_cho105_sparse_wse_m3_geometry_batching_campaign",
+  "frozen_original": {
+    "campaign_combiner_sha256": "07163c4a043881aa1f4b95d318de445742488cc826c779591fedfafb9ca2f743",
+    "failed_combine_log_sha256": "232ac5c187291229d59d659614fc5fc6b3e70abc9360f19c6c8615a57fa7df74",
+    "failure_exception": "AssertionError: r1 compile parameters differ",
+    "pre_run_anchor_sha256": "6743367fea44a2d610f9ee93b165e4146a8a825a1fc5b6a1eb99f78af2eb703e",
+    "pre_run_manifest_sha256": "eb0d1ceaffd1e420e674c72075aeddf461f0abc5eb690b0fa1383cbc2cd18b32",
+    "readme_sha256": "3f47f7a051d5d870b98b0d970bfa84bee57caa0e05bf17f37e523a7390614ce3"
+  },
+  "geometry_input_sha256": {
+    "results": {
+      "r1": "aa0142e977525ad2242f7f5f5f7241215a47666efe75799b4c5f83a8a352fcb8",
+      "r2": "941efa9a85d187645e407f5b9475735ad29480d64ede5a9fa6e80641c53038bb",
+      "r3": "1faa566a79d8bcd126d758d1a1ae1925ecbbf88528f0670972ee37a9162d173a",
+      "r4": "a0feb31e6a9c21f033b02e33ffd2586299fbe98477562790ada853c6ad96c852",
+      "r5": "7419c127e2178724737824f576e6bc6498b48dcafcc673f57f7fbe4737b10ab9",
+      "r6": "a398d88c3be7f9a2567f982e8e63be6e5ef58017f8db85ca17b90c0bee58c6c5"
+    },
+    "verifications": {
+      "r1": "300f5dfc3e6128f2e45e65b2eef54e6b0a34266a97a8aba737cc7d4bcf0cc1c3",
+      "r2": "02365d65680e064531b4594b53bddeba524fa4a073197fc08f5e8bba404c7a87",
+      "r3": "a0d6e821c6c0c23976522d141f5e50da83c57ddfb13023fb98f4e46f94a410b2",
+      "r4": "a88d4674ff9ec759ac644d70a9c701b2eec77f83f7f42d07af0e2f889a882223",
+      "r5": "c557c3a34c33dcc25aa14f37e2ee8fc94a097e17dc4b6d792c481570db5ff8e3",
+      "r6": "6a6278ee0dd9c81f290c007fa2f03a97a65cdf703068ccbc87a1eb8c97a478a3"
+    }
+  },
+  "pre_correction_campaign_tree": {
+    "file_count": 1352,
+    "manifest_stream_sha256": "9fbc5cdd0a994ee2174d78ec533010355bd2c41e2afa9c33b52e3160b62ee2f8",
+    "method": "SHA-256 of concatenated GNU sha256sum records for LC_ALL=C sorted ./<relative_path> files; excludes ./result.json, ./ARTIFACTS.sha256, and ./postrun-validator-correction/*"
+  },
+  "recovery_policy": {
+    "analysis_branch_changed": false,
+    "compiler_output_modified": false,
+    "hypothesis_or_support_rule_changed": false,
+    "per_geometry_results_modified": false,
+    "per_geometry_verifications_modified": false,
+    "raw_measurement_evidence_modified": false,
+    "retained_invocations_rerun": false,
+    "validator_expectations_changed": true
+  },
+  "retained_arm_invocation_count": 54,
+  "schema": "waferqeq-post-run-validator-correction-v1",
+  "target": "wse3-fabric-simulator"
+}

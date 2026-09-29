@@ -1,0 +1,38 @@
+test_actual_completed_q55_predecessor_readonly (__main__.Tests.test_actual_completed_q55_predecessor_readonly) ... ok
+test_all_other_literal_local_paths_exist_or_are_exclusive_outputs (__main__.Tests.test_all_other_literal_local_paths_exist_or_are_exclusive_outputs) ... ok
+test_compile_bounds_science_and_reserve_unchanged (__main__.Tests.test_compile_bounds_science_and_reserve_unchanged) ... ok
+test_each_qualification_gate_fails_closed (__main__.Tests.test_each_qualification_gate_fails_closed) ... ok
+test_new_namespace_and_job_everywhere (__main__.Tests.test_new_namespace_and_job_everywhere) ... ok
+test_only_declared_differences_and_helpers_unchanged (__main__.Tests.test_only_declared_differences_and_helpers_unchanged) ... ok
+test_v1_failure_reproduced_v2_all_qualification_lookups_execute (__main__.Tests.test_v1_failure_reproduced_v2_all_qualification_lookups_execute) ... ERROR
+test_all_1000_synthetic_initialized_payloads (full_compile_v2_initializer_tests.Initializers.test_all_1000_synthetic_initialized_payloads) ... ok
+test_header_size_and_progbits_fail_closed (full_compile_v2_initializer_tests.Initializers.test_header_size_and_progbits_fail_closed) ... ok
+test_real_manifest_unique_csr_owners (full_compile_v2_initializer_tests.Initializers.test_real_manifest_unique_csr_owners) ... ok
+test_u32_offsets_are_full_sixteen_bytes (full_compile_v2_initializer_tests.Initializers.test_u32_offsets_are_full_sixteen_bytes) ... ok
+
+======================================================================
+ERROR: test_v1_failure_reproduced_v2_all_qualification_lookups_execute (__main__.Tests.test_v1_failure_reproduced_v2_all_qualification_lookups_execute)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\full_compile_v2\test_derive.py", line 47, in test_v1_failure_reproduced_v2_all_qualification_lookups_execute
+    with self.assertRaises(KeyError):gate_lookup(d.read(d.PARENT/'control.py'))
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\full_compile_v2\test_derive.py", line 42, in gate_lookup
+    scope['prepare'](d.PRIOR_RECEIPT)
+  File "test:prepare-readonly-prefix", line 191, in prepare
+  File "test:prepare-readonly-prefix", line 191, in <dictcomp>
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\full_compile_v2\test_derive.py", line 32, in regular
+    return synthetic[path] if path in synthetic else d.read(path)
+                                                     ^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\full_compile_v2\derive.py", line 29, in read
+    path=Path(path);need(path.is_file() and not path.is_symlink(),'Regular preserved file');return path.read_bytes()
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\full_compile_v2\derive.py", line 24, in need
+    if not bool(ok):raise ValueError(label)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Regular preserved file
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.616s
+
+FAILED (errors=1)

@@ -1,0 +1,128 @@
+*** Begin Patch
+*** Update File: wafer-qeq-m4/tests/test_experiment006_m4_run002_activation_gate.py
+@@
+ def _census_observation(timestamp: str) -> dict[str, object]:
+@@
+     }
++
++
++def _container_bind_contract(junit_sha256: str) -> dict[str, object]:
++    result = copy.deepcopy(GATE.EXPECTED_CONTAINER_BIND_LEDGER_FIXED)
++    result["repository_root_persistence"] = {
++        "qualified_output": {
++            "path_role": "qualified-output-probe",
++            "inside_bytes": 17,
++            "inside_sha256": "e" * 64,
++            "host_bytes": 17,
++            "host_sha256": "e" * 64,
++            "persisted": True,
++            "host_rehashed": True,
++        },
++        "focused_tests_junit": {
++            "path_role": "focused-tests-junit",
++            "inside_bytes": 23,
++            "inside_sha256": junit_sha256,
++            "host_bytes": 23,
++            "host_sha256": junit_sha256,
++            "persisted": True,
++            "host_rehashed": True,
++        },
++        "both_persisted_and_host_rehashed": True,
++    }
++    return result
+@@
+             "live_process_census": {
+@@
+                 "both_zero_relevant_processes": True,
+             },
++            "container_bind_contract": _container_bind_contract("a" * 64),
+         },
+@@
+ def test_q3_timestamp_rejects_hour_29(tmp_path: Path) -> None:
+@@
+     with pytest.raises(ValueError, match="census post timestamp differs"):
+         _validate(paths)
++
++
++@pytest.mark.parametrize(
++    ("components", "value", "message"),
++    [
++        (
++            ("broad_home_bind_present",),
++            True,
++            "container-bind qualification field differs",
++        ),
++        (
++            ("unbound_home_control_visible",),
++            True,
++            "container-bind qualification field differs",
++        ),
++        (
++            ("external_run001_archive", "inside_sha256"),
++            "0" * 64,
++            "container-bind qualification field differs",
++        ),
++        (
++            ("run001_claim", "write_rejected_with_erofs"),
++            False,
++            "container-bind qualification field differs",
++        ),
++        (
++            ("sdk_directory", "mode"),
++            "rw",
++            "container-bind qualification field differs",
++        ),
++        (
++            (
++                "repository_root_persistence",
++                "qualified_output",
++                "host_sha256",
++            ),
++            "0" * 64,
++            "repository-root artifact evidence differs",
++        ),
++        (
++            (
++                "repository_root_persistence",
++                "focused_tests_junit",
++                "host_sha256",
++            ),
++            "0" * 64,
++            "repository-root artifact evidence differs",
++        ),
++        (
++            (
++                "repository_root_persistence",
++                "focused_tests_junit",
++                "inside_sha256",
++            ),
++            "f" * 64,
++            "repository-root artifact evidence differs",
++        ),
++    ],
++)
++def test_q4_container_mount_or_persistence_mutation_fails_closed(
++    tmp_path: Path,
++    components: tuple[str, ...],
++    value: object,
++    message: str,
++) -> None:
++    paths = _fixture(tmp_path)
++    _mutate_q3(
++        paths,
++        ("qualification", "container_bind_contract", *components),
++        value,
++    )
++    with pytest.raises(ValueError, match=message):
++        _validate(paths)
++
++
++def test_q4_container_mount_ledger_is_required(tmp_path: Path) -> None:
++    paths = _fixture(tmp_path)
++    record = _record(paths[5])
++    del record["qualification"]["container_bind_contract"]
++    _write(paths[5], record)
++    _rebind_q3(paths)
++    with pytest.raises(ValueError, match="qualification ledger differs"):
++        _validate(paths)
+*** End Patch

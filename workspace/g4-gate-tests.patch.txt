@@ -1,0 +1,74 @@
+*** Begin Patch
+*** Update File: wafer-qeq-m4/tests/test_experiment006_m4_run002_activation_gate.py
+@@
+ PE = ROOT / "experiments/006_cho105_sparse_wse/pe_m4_sparse_multicast_v2.csl"
++ADDENDUM = ROOT / GATE.CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE
++Q3_ATTEMPT001_FAILURE_CLOSURE = (
++    ROOT / GATE.Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE
++)
+@@
+ def _preactivation(
+@@
+     repaired_pe: Path,
++    addendum: Path,
++    q3_attempt001_failure_closure: Path,
+ ) -> dict[str, object]:
+@@
+-        "version": 1,
++        "version": 2,
+@@
+             "wrapper": _binding(GATE.WRAPPER_PATH, GATE.WRAPPER_RELATIVE),
++            "container_bind_repair_addendum": _binding(
++                addendum, GATE.CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE
++            ),
++            "q3_attempt001_failure_closure": _binding(
++                q3_attempt001_failure_closure,
++                GATE.Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE,
++            ),
+             "dataset": copy.deepcopy(GATE.EXPECTED_DATASET_INPUTS),
+@@
+ def _fixture(
+     tmp_path: Path, *, active: bool = True
+-) -> tuple[Path, Path, Path, Path, Path, Path, Path]:
++) -> tuple[Path, ...]:
+@@
+     repaired_pe = tmp_path / "pe.csl"
++    addendum = tmp_path / "container-bind-repair-addendum.md"
++    q3_attempt001_failure_closure = tmp_path / "q3-attempt001-closure.json"
+@@
+             (PE, repaired_pe),
++            (ADDENDUM, addendum),
++            (Q3_ATTEMPT001_FAILURE_CLOSURE, q3_attempt001_failure_closure),
+@@
+-                amendment, amendment_2, closure, archive_manifest, repaired_pe
++                amendment,
++                amendment_2,
++                closure,
++                archive_manifest,
++                repaired_pe,
++                addendum,
++                q3_attempt001_failure_closure,
+@@
+         repaired_pe,
++        addendum,
++        q3_attempt001_failure_closure,
+     )
+@@
+ def _validate(
+-    paths: tuple[Path, Path, Path, Path, Path, Path, Path],
++    paths: tuple[Path, ...],
+@@
+ def _rebind_q3(
+-    paths: tuple[Path, Path, Path, Path, Path, Path, Path],
++    paths: tuple[Path, ...],
+@@
+ def _mutate_q3(
+-    paths: tuple[Path, Path, Path, Path, Path, Path, Path],
++    paths: tuple[Path, ...],
+@@
+-    assert len(counts) == 15
++    assert len(counts) == 18
+@@
+-        text.replace('"count":256', '"count":NaN', 1), encoding="utf-8"
++        text.replace('"count":263', '"count":NaN', 1), encoding="utf-8"
+*** End Patch

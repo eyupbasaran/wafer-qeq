@@ -1,0 +1,724 @@
+param memcpy_params;
+param N: i16;
+param REPLACE_INTERVAL: i16;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+const timestamp = @import_module("<time>");
+const math_lib = @import_module("<math>");
+
+// Row-major dense Hessian and two contiguous right-hand sides:
+// rhs[0:N] = -chi, rhs[N:2*N] = 1.
+var H = @zeros([N * N]f32);
+var rhs = @zeros([2 * N]f32);
+
+// Two auxiliary solutions use the same contiguous layout as rhs.
+var x = @zeros([2 * N]f32);
+var r = @zeros([2 * N]f32);
+var z = @zeros([2 * N]f32);
+var p = @zeros([2 * N]f32);
+var Ap = @zeros([2 * N]f32);
+var inverse_diagonal = @zeros([N]f32);
+var q = @zeros([N]f32);
+
+// Sequence state used by experiment 004. The ordinary single-frame path is
+// unchanged unless reset_sequence/prepare_initial are explicitly launched.
+// x retains the preceding converged auxiliary solution. Linear extrapolation
+// needs one additional completed frame.
+var older_x = @zeros([2 * N]f32);
+var sequence_frame: u32 = 0;
+
+// metrics:
+//  0 lambda
+//  1,2 recursive residual squared for s,t
+//  3,4 final fresh residual squared for s,t
+//  5 absolute total-charge residual
+//  6 stationarity infinity norm
+//  7 QEq energy
+//  8,9 RHS squared norms
+// 10 constraint denominator 1^T t
+// 11 reconstructed total charge
+// 12,13 convergence thresholds squared
+// 14 sum(abs(t))
+// 15 constraint-denominator guard
+// 16,17 relative final squared-residual gaps for s,t
+var metrics = @zeros([18]f32);
+
+// stats:
+// 0 synchronized loop iterations
+// 1,2 stopping iteration for s,t
+// 3,4 per-RHS status
+// 5 QEq reconstruction status
+// 6,7 residual replacement counts
+var stats = @zeros([8]u32);
+
+var tsc_start = @zeros([timestamp.tsc_size_words]u16);
+var tsc_end = @zeros([timestamp.tsc_size_words]u16);
+var time_words = @zeros([2 * timestamp.tsc_size_words]u16);
+
+var H_ptr: [*]f32 = &H;
+var rhs_ptr: [*]f32 = &rhs;
+var x_ptr: [*]f32 = &x;
+var q_ptr: [*]f32 = &q;
+var metrics_ptr: [*]f32 = &metrics;
+var stats_ptr: [*]u32 = &stats;
+var time_words_ptr: [*]u16 = &time_words;
+
+fn abs_f32(value: f32) f32 {
+  if (value < 0.0) {
+    return -value;
+  }
+  return value;
+}
+
+fn is_finite_f32(value: f32) bool {
+  const bits: u32 = @bitcast(u32, value);
+  return (bits & 0x7F800000) != 0x7F800000;
+}
+
+fn finish_timer() void {
+  timestamp.get_timestamp(&tsc_end);
+  time_words[0] = tsc_start[0];
+  time_words[1] = tsc_start[1];
+  time_words[2] = tsc_start[2];
+  time_words[3] = tsc_end[0];
+  time_words[4] = tsc_end[1];
+  time_words[5] = tsc_end[2];
+  sys_mod.unblock_cmd_stream();
+}
+
+fn enable_timer() void {
+  timestamp.enable_tsc();
+  sys_mod.unblock_cmd_stream();
+}
+
+fn reset_sequence() void {
+  sequence_frame = 0;
+  for (@range(i16, 2 * N)) |i| {
+    x[i] = 0.0;
+    older_x[i] = 0.0;
+  }
+  sys_mod.unblock_cmd_stream();
+}
+
+// predictor_mode: 0=cold, 1=previous frame, 2=linear extrapolation.
+// The timestamp covers the actual on-PE predictor work. The following solve
+// launch overwrites time_words, so the host reads this interval first.
+fn prepare_initial(predictor_mode: i16) void {
+  timestamp.get_timestamp(&tsc_start);
+  if (predictor_mode == 0) {
+    for (@range(i16, 2 * N)) |i| {
+      x[i] = 0.0;
+    }
+  } else if (predictor_mode == 2) {
+    if (sequence_frame == 1) {
+      // Frame 1 falls back to the preceding solution and saves frame 0.
+      for (@range(i16, 2 * N)) |i| {
+        older_x[i] = x[i];
+      }
+    } else if (sequence_frame > 1) {
+      // x contains x[t-1]; older_x contains x[t-2]. Preserve x[t-1]
+      // before replacing x by the f32 predictor 2*x[t-1]-x[t-2].
+      for (@range(i16, 2 * N)) |i| {
+        const preceding: f32 = x[i];
+        x[i] = 2.0 * preceding - older_x[i];
+        older_x[i] = preceding;
+      }
+    }
+  }
+  sequence_frame += 1;
+  finish_timer();
+}
+
+fn solve(max_iterations: i16, rtol: f32, atol: f32, total_charge: f32) void {
+  timestamp.get_timestamp(&tsc_start);
+
+  for (@range(i16, 18)) |i| {
+    metrics[i] = 0.0;
+  }
+  for (@range(i16, 8)) |i| {
+    stats[i] = 0;
+  }
+
+  // Status 6 means invalid input or a non-finite arithmetic state. Reject it
+  // before any convergence comparison, because all ordered comparisons with
+  // NaN are false and could otherwise misclassify NaN as convergence.
+  var invalid_input: bool =
+      (max_iterations <= 0) or
+      (!is_finite_f32(rtol)) or (rtol < 0.0) or
+      (!is_finite_f32(atol)) or (atol < 0.0) or
+      ((rtol == 0.0) and (atol == 0.0)) or
+      (!is_finite_f32(total_charge));
+  for (@range(i16, N * N)) |i| {
+    if (!is_finite_f32(H[i])) {
+      invalid_input = true;
+    }
+  }
+  for (@range(i16, 2 * N)) |i| {
+    if ((!is_finite_f32(rhs[i])) or (!is_finite_f32(x[i]))) {
+      invalid_input = true;
+    }
+  }
+  if (invalid_input) {
+    stats[3] = 6;
+    stats[4] = 6;
+    stats[5] = 2;
+    for (@range(i16, N)) |i| {
+      q[i] = 0.0;
+    }
+    finish_timer();
+    return;
+  }
+
+  var rhs_norm2_s: f32 = 0.0;
+  var rhs_norm2_t: f32 = 0.0;
+  var residual2_s: f32 = 0.0;
+  var residual2_t: f32 = 0.0;
+  var rho_s: f32 = 0.0;
+  var rho_t: f32 = 0.0;
+  var bad_diagonal: bool = false;
+
+  // Construct exact initial residuals and the Jacobi-preconditioned directions.
+  for (@range(i16, N)) |i| {
+    const diagonal: f32 = H[i * N + i];
+    if (diagonal <= 0.0) {
+      inverse_diagonal[i] = 0.0;
+      bad_diagonal = true;
+    } else {
+      inverse_diagonal[i] = 1.0 / diagonal;
+    }
+
+    var Hx_s: f32 = 0.0;
+    var Hx_t: f32 = 0.0;
+    for (@range(i16, N)) |j| {
+      const Hij: f32 = H[i * N + j];
+      Hx_s += Hij * x[j];
+      Hx_t += Hij * x[N + j];
+    }
+
+    r[i] = rhs[i] - Hx_s;
+    r[N + i] = rhs[N + i] - Hx_t;
+    z[i] = inverse_diagonal[i] * r[i];
+    z[N + i] = inverse_diagonal[i] * r[N + i];
+    p[i] = z[i];
+    p[N + i] = z[N + i];
+
+    rhs_norm2_s += rhs[i] * rhs[i];
+    rhs_norm2_t += rhs[N + i] * rhs[N + i];
+    residual2_s += r[i] * r[i];
+    residual2_t += r[N + i] * r[N + i];
+    rho_s += r[i] * z[i];
+    rho_t += r[N + i] * z[N + i];
+  }
+
+  if ((!is_finite_f32(rhs_norm2_s)) or
+      (!is_finite_f32(rhs_norm2_t)) or
+      (!is_finite_f32(residual2_s)) or
+      (!is_finite_f32(residual2_t)) or
+      (!is_finite_f32(rho_s)) or
+      (!is_finite_f32(rho_t))) {
+    stats[3] = 6;
+    stats[4] = 6;
+    stats[5] = 2;
+    for (@range(i16, N)) |i| {
+      q[i] = 0.0;
+    }
+    finish_timer();
+    return;
+  }
+
+  const threshold_s: f32 = atol + rtol * math_lib.sqrt(rhs_norm2_s);
+  const threshold_t: f32 = atol + rtol * math_lib.sqrt(rhs_norm2_t);
+  const threshold2_s: f32 = threshold_s * threshold_s;
+  const threshold2_t: f32 = threshold_t * threshold_t;
+  if ((!is_finite_f32(threshold2_s)) or
+      (!is_finite_f32(threshold2_t)) or
+      (threshold2_s <= 0.0) or (threshold2_t <= 0.0)) {
+    stats[3] = 6;
+    stats[4] = 6;
+    stats[5] = 2;
+    for (@range(i16, N)) |i| {
+      q[i] = 0.0;
+    }
+    finish_timer();
+    return;
+  }
+  metrics[8] = rhs_norm2_s;
+  metrics[9] = rhs_norm2_t;
+  metrics[12] = threshold2_s;
+  metrics[13] = threshold2_t;
+
+  var active_s: bool = residual2_s > threshold2_s;
+  var active_t: bool = residual2_t > threshold2_t;
+  stats[3] = if (active_s) 1 else 0;
+  stats[4] = if (active_t) 1 else 0;
+
+  if (bad_diagonal) {
+    active_s = false;
+    active_t = false;
+    stats[3] = 4;
+    stats[4] = 4;
+  }
+
+  var iteration: i16 = 0;
+  while ((iteration < max_iterations) and (active_s or active_t)) : (iteration += 1) {
+    // One Hessian traversal produces both H*p products.
+    var pHp_s: f32 = 0.0;
+    var pHp_t: f32 = 0.0;
+    var nonfinite_s: bool = false;
+    var nonfinite_t: bool = false;
+    for (@range(i16, N)) |i| {
+      var sum_s: f32 = 0.0;
+      var sum_t: f32 = 0.0;
+      for (@range(i16, N)) |j| {
+        const Hij: f32 = H[i * N + j];
+        sum_s += Hij * p[j];
+        sum_t += Hij * p[N + j];
+      }
+      Ap[i] = sum_s;
+      Ap[N + i] = sum_t;
+      if (active_s) {
+        if (!is_finite_f32(sum_s)) {
+          nonfinite_s = true;
+        }
+        pHp_s += p[i] * sum_s;
+      }
+      if (active_t) {
+        if (!is_finite_f32(sum_t)) {
+          nonfinite_t = true;
+        }
+        pHp_t += p[N + i] * sum_t;
+      }
+    }
+
+    if (active_s and (nonfinite_s or (!is_finite_f32(pHp_s)))) {
+      active_s = false;
+      stats[3] = 6;
+      stats[1] = @as(u32, iteration);
+    }
+    if (active_t and (nonfinite_t or (!is_finite_f32(pHp_t)))) {
+      active_t = false;
+      stats[4] = 6;
+      stats[2] = @as(u32, iteration);
+    }
+
+    var alpha_s: f32 = 0.0;
+    var alpha_t: f32 = 0.0;
+    if (active_s) {
+      if (pHp_s <= 0.0) {
+        active_s = false;
+        stats[3] = 2;
+        stats[1] = @as(u32, iteration);
+      } else {
+        alpha_s = rho_s / pHp_s;
+        if (!is_finite_f32(alpha_s)) {
+          active_s = false;
+          stats[3] = 6;
+          stats[1] = @as(u32, iteration);
+        }
+      }
+    }
+    if (active_t) {
+      if (pHp_t <= 0.0) {
+        active_t = false;
+        stats[4] = 2;
+        stats[2] = @as(u32, iteration);
+      } else {
+        alpha_t = rho_t / pHp_t;
+        if (!is_finite_f32(alpha_t)) {
+          active_t = false;
+          stats[4] = 6;
+          stats[2] = @as(u32, iteration);
+        }
+      }
+    }
+
+    residual2_s = 0.0;
+    residual2_t = 0.0;
+    for (@range(i16, N)) |i| {
+      if (active_s) {
+        x[i] += alpha_s * p[i];
+        r[i] -= alpha_s * Ap[i];
+        if ((!is_finite_f32(x[i])) or (!is_finite_f32(r[i]))) {
+          nonfinite_s = true;
+        }
+      }
+      if (active_t) {
+        x[N + i] += alpha_t * p[N + i];
+        r[N + i] -= alpha_t * Ap[N + i];
+        if ((!is_finite_f32(x[N + i])) or (!is_finite_f32(r[N + i]))) {
+          nonfinite_t = true;
+        }
+      }
+      residual2_s += r[i] * r[i];
+      residual2_t += r[N + i] * r[N + i];
+    }
+
+    if (active_s and (nonfinite_s or (!is_finite_f32(residual2_s)))) {
+      active_s = false;
+      stats[3] = 6;
+      stats[1] = @as(u32, iteration + 1);
+    }
+    if (active_t and (nonfinite_t or (!is_finite_f32(residual2_t)))) {
+      active_t = false;
+      stats[4] = 6;
+      stats[2] = @as(u32, iteration + 1);
+    }
+
+    var refresh_s: bool = active_s and (residual2_s <= threshold2_s);
+    var refresh_t: bool = active_t and (residual2_t <= threshold2_t);
+    if (REPLACE_INTERVAL > 0) {
+      const completed_iterations: i16 = iteration + 1;
+      if ((completed_iterations % REPLACE_INTERVAL) == 0) {
+        refresh_s = refresh_s or active_s;
+        refresh_t = refresh_t or active_t;
+      }
+    }
+
+    // If either active system needs a reliable update, refresh every active
+    // system in the same H traversal. This preserves the fused-work contract
+    // and restarts each refreshed recurrence below.
+    if (refresh_s or refresh_t) {
+      refresh_s = active_s;
+      refresh_t = active_t;
+    }
+
+    // Recompute selected residuals from b-Hx. If the recursive residual was
+    // optimistic, its recurrence is restarted below.
+    if (refresh_s or refresh_t) {
+      if (refresh_s) {
+        residual2_s = 0.0;
+      }
+      if (refresh_t) {
+        residual2_t = 0.0;
+      }
+      for (@range(i16, N)) |i| {
+        var Hx_s: f32 = 0.0;
+        var Hx_t: f32 = 0.0;
+        for (@range(i16, N)) |j| {
+          const Hij: f32 = H[i * N + j];
+          if (refresh_s) {
+            Hx_s += Hij * x[j];
+          }
+          if (refresh_t) {
+            Hx_t += Hij * x[N + j];
+          }
+        }
+        if (refresh_s) {
+          r[i] = rhs[i] - Hx_s;
+          residual2_s += r[i] * r[i];
+          if ((!is_finite_f32(Hx_s)) or (!is_finite_f32(r[i]))) {
+            nonfinite_s = true;
+          }
+        }
+        if (refresh_t) {
+          r[N + i] = rhs[N + i] - Hx_t;
+          residual2_t += r[N + i] * r[N + i];
+          if ((!is_finite_f32(Hx_t)) or (!is_finite_f32(r[N + i]))) {
+            nonfinite_t = true;
+          }
+        }
+      }
+      if (refresh_s) {
+        stats[6] += 1;
+      }
+      if (refresh_t) {
+        stats[7] += 1;
+      }
+      if (active_s and
+          (nonfinite_s or (!is_finite_f32(residual2_s)))) {
+        active_s = false;
+        stats[3] = 6;
+        stats[1] = @as(u32, iteration + 1);
+      }
+      if (active_t and
+          (nonfinite_t or (!is_finite_f32(residual2_t)))) {
+        active_t = false;
+        stats[4] = 6;
+        stats[2] = @as(u32, iteration + 1);
+      }
+    }
+
+    if (active_s and (residual2_s <= threshold2_s)) {
+      active_s = false;
+      stats[3] = 0;
+      stats[1] = @as(u32, iteration + 1);
+    }
+    if (active_t and (residual2_t <= threshold2_t)) {
+      active_t = false;
+      stats[4] = 0;
+      stats[2] = @as(u32, iteration + 1);
+    }
+
+    var rho_new_s: f32 = 0.0;
+    var rho_new_t: f32 = 0.0;
+    for (@range(i16, N)) |i| {
+      if (active_s) {
+        z[i] = inverse_diagonal[i] * r[i];
+        rho_new_s += r[i] * z[i];
+      }
+      if (active_t) {
+        z[N + i] = inverse_diagonal[i] * r[N + i];
+        rho_new_t += r[N + i] * z[N + i];
+      }
+    }
+
+    var beta_s: f32 = 0.0;
+    var beta_t: f32 = 0.0;
+    if (active_s) {
+      if ((!is_finite_f32(rho_s)) or (!is_finite_f32(rho_new_s))) {
+        active_s = false;
+        stats[3] = 6;
+        stats[1] = @as(u32, iteration + 1);
+      } else if ((rho_s <= 0.0) or (rho_new_s <= 0.0)) {
+        active_s = false;
+        stats[3] = 3;
+        stats[1] = @as(u32, iteration + 1);
+      } else {
+        beta_s = rho_new_s / rho_s;
+        if (!is_finite_f32(beta_s)) {
+          active_s = false;
+          stats[3] = 6;
+          stats[1] = @as(u32, iteration + 1);
+        }
+      }
+    }
+    if (active_t) {
+      if ((!is_finite_f32(rho_t)) or (!is_finite_f32(rho_new_t))) {
+        active_t = false;
+        stats[4] = 6;
+        stats[2] = @as(u32, iteration + 1);
+      } else if ((rho_t <= 0.0) or (rho_new_t <= 0.0)) {
+        active_t = false;
+        stats[4] = 3;
+        stats[2] = @as(u32, iteration + 1);
+      } else {
+        beta_t = rho_new_t / rho_t;
+        if (!is_finite_f32(beta_t)) {
+          active_t = false;
+          stats[4] = 6;
+          stats[2] = @as(u32, iteration + 1);
+        }
+      }
+    }
+
+    for (@range(i16, N)) |i| {
+      if (active_s) {
+        if (refresh_s) {
+          p[i] = z[i];
+        } else {
+          p[i] = z[i] + beta_s * p[i];
+        }
+        if (!is_finite_f32(p[i])) {
+          nonfinite_s = true;
+        }
+      } else {
+        p[i] = 0.0;
+      }
+      if (active_t) {
+        if (refresh_t) {
+          p[N + i] = z[N + i];
+        } else {
+          p[N + i] = z[N + i] + beta_t * p[N + i];
+        }
+        if (!is_finite_f32(p[N + i])) {
+          nonfinite_t = true;
+        }
+      } else {
+        p[N + i] = 0.0;
+      }
+    }
+    if (active_s and nonfinite_s) {
+      active_s = false;
+      stats[3] = 6;
+      stats[1] = @as(u32, iteration + 1);
+    }
+    if (active_t and nonfinite_t) {
+      active_t = false;
+      stats[4] = 6;
+      stats[2] = @as(u32, iteration + 1);
+    }
+    rho_s = rho_new_s;
+    rho_t = rho_new_t;
+  }
+
+  stats[0] = @as(u32, iteration);
+  if (active_s) {
+    stats[1] = @as(u32, iteration);
+  }
+  if (active_t) {
+    stats[2] = @as(u32, iteration);
+  }
+  metrics[1] = residual2_s;
+  metrics[2] = residual2_t;
+
+  // Mandatory final fresh residuals for both right-hand sides.
+  var fresh2_s: f32 = 0.0;
+  var fresh2_t: f32 = 0.0;
+  var fresh_nonfinite_s: bool = false;
+  var fresh_nonfinite_t: bool = false;
+  for (@range(i16, N)) |i| {
+    var Hx_s: f32 = 0.0;
+    var Hx_t: f32 = 0.0;
+    for (@range(i16, N)) |j| {
+      const Hij: f32 = H[i * N + j];
+      Hx_s += Hij * x[j];
+      Hx_t += Hij * x[N + j];
+    }
+    const fresh_s: f32 = rhs[i] - Hx_s;
+    const fresh_t: f32 = rhs[N + i] - Hx_t;
+    if ((!is_finite_f32(Hx_s)) or (!is_finite_f32(fresh_s))) {
+      fresh_nonfinite_s = true;
+    }
+    if ((!is_finite_f32(Hx_t)) or (!is_finite_f32(fresh_t))) {
+      fresh_nonfinite_t = true;
+    }
+    fresh2_s += fresh_s * fresh_s;
+    fresh2_t += fresh_t * fresh_t;
+  }
+  metrics[3] = fresh2_s;
+  metrics[4] = fresh2_t;
+  var residual_gap_scale_s: f32 = fresh2_s;
+  var residual_gap_scale_t: f32 = fresh2_t;
+  if (residual2_s > residual_gap_scale_s) {
+    residual_gap_scale_s = residual2_s;
+  }
+  if (residual2_t > residual_gap_scale_t) {
+    residual_gap_scale_t = residual2_t;
+  }
+  if (is_finite_f32(residual_gap_scale_s) and
+      (residual_gap_scale_s > 0.0)) {
+    metrics[16] = abs_f32(fresh2_s - residual2_s) / residual_gap_scale_s;
+  }
+  if (is_finite_f32(residual_gap_scale_t) and
+      (residual_gap_scale_t > 0.0)) {
+    metrics[17] = abs_f32(fresh2_t - residual2_t) / residual_gap_scale_t;
+  }
+  if (fresh_nonfinite_s or (!is_finite_f32(fresh2_s))) {
+    stats[3] = 6;
+  } else if ((stats[3] == 0) and (fresh2_s > threshold2_s)) {
+    stats[3] = 5;
+  } else if ((stats[3] == 1) and (fresh2_s <= threshold2_s)) {
+    // The last allowed update may have converged even though the recursive
+    // residual did not trigger a refresh inside the loop.
+    stats[3] = 0;
+  }
+  if (fresh_nonfinite_t or (!is_finite_f32(fresh2_t))) {
+    stats[4] = 6;
+  } else if ((stats[4] == 0) and (fresh2_t > threshold2_t)) {
+    stats[4] = 5;
+  } else if ((stats[4] == 1) and (fresh2_t <= threshold2_t)) {
+    stats[4] = 0;
+  }
+
+  // Reconstruct the constrained charge solution.
+  var sum_s: f32 = 0.0;
+  var sum_t: f32 = 0.0;
+  var sum_abs_t: f32 = 0.0;
+  for (@range(i16, N)) |i| {
+    sum_s += x[i];
+    sum_t += x[N + i];
+    sum_abs_t += abs_f32(x[N + i]);
+  }
+  metrics[10] = sum_t;
+  metrics[14] = sum_abs_t;
+
+  var lambda: f32 = 0.0;
+  const denominator_guard: f32 = 1.0e-5 * sum_abs_t;
+  metrics[15] = denominator_guard;
+  if ((stats[3] != 0) or (stats[4] != 0)) {
+    // A charge vector is not valid when either dual system failed.
+    stats[5] = 2;
+  } else if ((!is_finite_f32(sum_s)) or
+             (!is_finite_f32(sum_t)) or
+             (!is_finite_f32(sum_abs_t)) or
+             (!is_finite_f32(denominator_guard))) {
+    stats[5] = 3;
+  } else if ((sum_t <= 0.0) or (abs_f32(sum_t) <= denominator_guard)) {
+    stats[5] = 1;
+  } else {
+    lambda = (sum_s - total_charge) / sum_t;
+    if (is_finite_f32(lambda)) {
+      stats[5] = 0;
+    } else {
+      lambda = 0.0;
+      stats[5] = 3;
+    }
+  }
+  metrics[0] = lambda;
+
+  var charge_sum: f32 = 0.0;
+  var charge_nonfinite: bool = false;
+  for (@range(i16, N)) |i| {
+    if (stats[5] == 0) {
+      q[i] = x[i] - lambda * x[N + i];
+      charge_sum += q[i];
+      if (!is_finite_f32(q[i])) {
+        charge_nonfinite = true;
+      }
+    } else {
+      q[i] = 0.0;
+    }
+  }
+  if ((stats[5] == 0) and
+      (charge_nonfinite or (!is_finite_f32(charge_sum)))) {
+    stats[5] = 3;
+    charge_sum = 0.0;
+    for (@range(i16, N)) |i| {
+      q[i] = 0.0;
+    }
+  }
+  metrics[11] = charge_sum;
+  metrics[5] = abs_f32(charge_sum - total_charge);
+
+  var stationarity_inf: f32 = 0.0;
+  var qeq_energy: f32 = 0.0;
+  var audit_nonfinite: bool = false;
+  if (stats[5] == 0) {
+    for (@range(i16, N)) |i| {
+      var Hq: f32 = 0.0;
+      for (@range(i16, N)) |j| {
+        Hq += H[i * N + j] * q[j];
+      }
+      const stationarity: f32 = Hq - rhs[i] + lambda;
+      const stationarity_abs: f32 = abs_f32(stationarity);
+      if ((!is_finite_f32(Hq)) or (!is_finite_f32(stationarity_abs))) {
+        audit_nonfinite = true;
+      }
+      if (stationarity_abs > stationarity_inf) {
+        stationarity_inf = stationarity_abs;
+      }
+      qeq_energy += -rhs[i] * q[i] + 0.5 * q[i] * Hq;
+      if (!is_finite_f32(qeq_energy)) {
+        audit_nonfinite = true;
+      }
+    }
+  }
+  if (audit_nonfinite) {
+    stats[5] = 3;
+    stationarity_inf = 0.0;
+    qeq_energy = 0.0;
+    metrics[11] = 0.0;
+    metrics[5] = abs_f32(total_charge);
+    for (@range(i16, N)) |i| {
+      q[i] = 0.0;
+    }
+  }
+  metrics[6] = stationarity_inf;
+  metrics[7] = qeq_energy;
+
+  finish_timer();
+}
+
+comptime {
+  @export_symbol(H_ptr, "H");
+  @export_symbol(rhs_ptr, "rhs");
+  @export_symbol(x_ptr, "x");
+  @export_symbol(q_ptr, "q");
+  @export_symbol(metrics_ptr, "metrics");
+  @export_symbol(stats_ptr, "stats");
+  @export_symbol(time_words_ptr, "time_words");
+  @export_symbol(enable_timer);
+  @export_symbol(reset_sequence);
+  @export_symbol(prepare_initial);
+  @export_symbol(solve);
+}

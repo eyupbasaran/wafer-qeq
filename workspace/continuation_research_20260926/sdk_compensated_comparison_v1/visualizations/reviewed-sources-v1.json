@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "items": [{
+    "id": "accurate-two-h-result",
+    "title": "Accurate SDK-derived control remains faster in the measured interval",
+    "queries": [{
+      "id": "released-two-h-comparison",
+      "source": {
+        "label": "Released compensated-SDK comparison",
+        "files": [
+          {"label": "sdk_compensated_comparison_v1/comparison-v1.json"},
+          {"label": "sdk_compensated_native_audit_v1/release-v1.json"},
+          {"label": "qeq_operator_quality_v1/sdk-compensated-v1.json"}
+        ],
+        "metricDefinitions": [{
+          "label": "Common-root cycles",
+          "definition": "Common-root cycles measure the instrumented BOOT-to-second-DONE interval for setup and two H applications, including charged vector conversions."
+        }],
+        "filters": ["Matrix: 3,000 rows, frame 997", "Inputs: identical q55 and q48 words", "Geometry: 40 by 25 PEs", "Observations: one per implementation"],
+        "caveats": [
+          "Partitions, arithmetic association and instrumentation differ, so the measured gap cannot be assigned to partitioning alone.",
+          "The interval excludes the initial BOOT reduction, final DONE broadcast tail, final SDK history copy, host prevalidation and transfers, and compilation; the first SDK history copy is included.",
+          "Passing the secondary product screen does not establish device stopping or complete QEq convergence. The q48 checkpoint does not meet the online residual threshold.",
+          "No repetitions, scaling result, physical-wafer run or accepted full solver are established by this comparison."
+        ],
+        "evidenceFlow": [
+          {"kind": "validation", "title": "Terminal evidence", "detail": "The runtime exited with code zero and no timeout or surviving descendants. Exact source and receipt checks passed, and the actual remote receipt acknowledgement completed."},
+          {"kind": "validation", "title": "Numerical acceptance", "detail": "All 6,000 outputs passed the unchanged empirical gamma117 test. The secondary projected-product errors were 2.6518547796e-7 and 2.6362790586e-7, both below the unchanged 5e-7 budget."},
+          {"kind": "validation", "title": "Comparison identity", "detail": "comparison-v1.json SHA-256: 8f23f9648b598bf7ab35f5d3daedd2632a146ee986953b3a8ff2bfe7c16098f1. Final release and the secondary screen were checked independently."}
+        ]
+      },
+      "reportingPeriod": "Experiment launched 26 September 2026; terminal evidence verified 28 September 2026",
+      "columns": [{"field": "implementation", "label": "Implementation"}, {"field": "cycles", "label": "Simulator cycles"}],
+      "rows": [
+        {"implementation": "SDK + Neumaier", "cycles": 715586},
+        {"implementation": "Our dense variant", "cycles": 792997},
+        {"implementation": "Our sparse variant", "cycles": 887739}
+      ],
+      "methods": [{"language": "calculation", "code": "SDK cycle reduction versus dense = 1 - 715586 / 792997 = 9.7618275983%\nSDK cycle reduction versus sparse = 1 - 715586 / 887739 = 19.3922988626%"}]
+    }]
+  }]
+}

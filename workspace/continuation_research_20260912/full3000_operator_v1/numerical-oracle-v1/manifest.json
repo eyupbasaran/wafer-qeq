@@ -1,0 +1,118 @@
+{
+  "status": "PASS_PRELAUNCH_NUMERICAL_ORACLE_ONLY",
+  "scope": "local references only",
+  "simulator_executed": false,
+  "full_solver_executed": false,
+  "performance_result": null,
+  "producer": {
+    "bytes": 19248,
+    "sha256": "b055875145bb18517538140ab56be4765cd6860aed9ce3217fbcf02f67445ecc"
+  },
+  "helper": {
+    "bytes": 19841,
+    "sha256": "a73f9eb244d96bcbf041e691bcadec644aa4c63b8c41df3a08185d3534971ea0"
+  },
+  "source_inputs": {
+    "manifest.json": {
+      "bytes": 380,
+      "sha256": "8a329fb656488e60bde7434143c3ab0021e81db9f12610b58467d303e21dee65"
+    },
+    "h32_csr.npz": {
+      "bytes": 5605107,
+      "sha256": "762d698c587afed8fa16e09a7946b3fee3e844ec3c4d4936ba6bf52305bb7421"
+    },
+    "solver-inputs.npz": {
+      "bytes": 744,
+      "sha256": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+    }
+  },
+  "input_archive": {
+    "bytes": 5405060,
+    "sha256": "3f705d2612c87c0d4aa59f01d7e81a0dcdfdfa6746bda629434d7b3afe28d79b"
+  },
+  "oracle_archive": {
+    "bytes": 423809,
+    "sha256": "7131aba740460e70c63d2ee9c0ed278225a2b63ae2cc5c884f585c929bd3b604"
+  },
+  "native_coordinate_check": {
+    "coefficients": 1259670,
+    "unique_coordinates": true,
+    "exact_coefficient_bits": true,
+    "zero_padding": true
+  },
+  "minimum_input_quantum_exponent": -75,
+  "minimum_product_quantum_exponent": -92,
+  "strict_enlarged_absolute_sum_below_max_finite": true,
+  "independent_exact_superaccumulator_checks": 6000,
+  "canonical_kahan_coefficients_per_vector": 1259670,
+  "sequence": [
+    {
+      "epoch": 1,
+      "mode": 0,
+      "input": "chi"
+    },
+    {
+      "epoch": 2,
+      "mode": 1,
+      "input": "probe"
+    },
+    {
+      "epoch": 3,
+      "mode": 1,
+      "input": "chi"
+    },
+    {
+      "epoch": 4,
+      "mode": 0,
+      "input": "probe"
+    }
+  ],
+  "ordinary_rule": {
+    "depth": 117,
+    "numerator": 117,
+    "denominator": 16777099
+  },
+  "kahan_rule": "CSR ascending global column, separately rounded FP32 temporaries, sign-bit negation, return sum only",
+  "self_checks": [
+    {
+      "accepted": true,
+      "rule": "Exact dyadic error <= 117/(2^24-117) * exact absolute product sum",
+      "mode": 0,
+      "input": "chi",
+      "entries": 3000,
+      "failed_entries": [],
+      "max_absolute_error": 6.098970628085331e-05,
+      "max_error_over_bound": 0.006997368058193394
+    },
+    {
+      "accepted": true,
+      "rule": "Exact canonical CSR-order FP32 Kahan bits",
+      "mode": 1,
+      "input": "chi",
+      "entries": 3000,
+      "failed_entries": [],
+      "first_mismatches": []
+    },
+    {
+      "accepted": true,
+      "rule": "Exact dyadic error <= 117/(2^24-117) * exact absolute product sum",
+      "mode": 0,
+      "input": "probe",
+      "entries": 3000,
+      "failed_entries": [],
+      "max_absolute_error": 3.667721224728271e-06,
+      "max_error_over_bound": 0.002308756215535737
+    },
+    {
+      "accepted": true,
+      "rule": "Exact canonical CSR-order FP32 Kahan bits",
+      "mode": 1,
+      "input": "probe",
+      "entries": 3000,
+      "failed_entries": [],
+      "first_mismatches": []
+    }
+  ],
+  "claims_boundary": "Offline numerical references. Complete native capture, process custody, protocol, compiled identity and numerical outputs remain unqualified.",
+  "wall_seconds": 6.4559365000459366
+}

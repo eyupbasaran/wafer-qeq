@@ -1,0 +1,128 @@
+{
+  "status": "PASS_MATCHED_NATIVE_VECTOR_FILL_PROFILE_COMPARISON",
+  "baseline": {
+    "audit": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\naive-hp-subphase-final-audit-v3\\result.json",
+      "sha256": "9afe1fad7e78c5c223439ed41ee606981631ff994187f1a91c8419281ab1c3d1"
+    },
+    "runtime_receipt_sha256": "f119b7ef3df1bb1bef8f7f862e74d3122fe466065ecd0a4c418d16e1f2528beb",
+    "candidate_manifest_sha256": "f8b1676b7cdabbecae0936ae4f26786a7f35a429f7df3cc4c7518197182caa76",
+    "capture": {
+      "path": "capture.npz",
+      "bytes": 192574,
+      "sha256": "fe72b09a26a0b91cfa241c66dd20d2c6586d135c78790928c698e28118eb07d1"
+    },
+    "numerical_screen_pass": false,
+    "accepted_solver_endpoint": false
+  },
+  "candidate": {
+    "audit": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\vector-fill-profile-final-audit-v2\\result.json",
+      "sha256": "fe91d46d2d01cae126c77bbaa47876a47573e8eceb18913ab960202040efb5af"
+    },
+    "runtime_receipt_sha256": "606797125da13233047bd8bac25f156ee0db6786811bd460784dff47bc99c1f6",
+    "candidate_manifest_sha256": "c5111de19694d375f8fe5c079a6e7875f0bdbac0e29ed627f7fb82a9066e81fd",
+    "capture": {
+      "path": "capture.npz",
+      "bytes": 192567,
+      "sha256": "2ba30df14ea88366e3700e0707fe01613a0a97a1a498a81e7e44c6d86d7fd811"
+    },
+    "numerical_screen_pass": false,
+    "accepted_solver_endpoint": false
+  },
+  "all_3000_input_words_equal": true,
+  "all_3000_output_words_bitwise_equal": true,
+  "full_same_PE_interval": "profile[0] immediately before input/matrix validation through profile[7] at completed DONE callback entry",
+  "root_full_local": {
+    "baseline_cycles": 446440,
+    "candidate_cycles": 357158,
+    "reduction_fraction": 0.19998656034405515,
+    "speedup": 1.2499790008903622,
+    "meets_prespecified_20_percent_reduction": false
+  },
+  "baseline_slowest_local_PE": {
+    "row": 0,
+    "column": 0,
+    "baseline_cycles": 446757,
+    "candidate_cycles": 357475,
+    "reduction_fraction": 0.1998446582817952,
+    "speedup": 1.249757325687111,
+    "meets_prespecified_20_percent_reduction": false
+  },
+  "maximum_local_duration_comparison": {
+    "baseline_cycles": 446757,
+    "candidate_cycles": 357475,
+    "reduction_fraction": 0.1998446582817952,
+    "speedup": 1.249757325687111,
+    "meets_prespecified_20_percent_reduction": false
+  },
+  "all_1000_matched_full_local_reduction_fraction": {
+    "min": 0.1998446582817952,
+    "median": 0.19987955556851766,
+    "max": 0.19998656034405515
+  },
+  "root_READY_to_DONE": {
+    "baseline_cycles": 341317,
+    "candidate_cycles": 252035,
+    "reduction_fraction": 0.26158087642865724,
+    "speedup": 1.3542444501755708,
+    "meets_prespecified_20_percent_reduction": true
+  },
+  "root_READY_to_DONE_scope": "Before READY broadcast through before DONE broadcast; excludes initial validation/PRECHECK",
+  "phase_descriptions": {
+    "matrix_input_validation": {
+      "baseline_root_cycles": 92376,
+      "candidate_root_cycles": 92376,
+      "baseline_median_cycles": 93456.0,
+      "candidate_median_cycles": 93456.0
+    },
+    "precheck_ready_wait": {
+      "baseline_root_cycles": 12905,
+      "candidate_root_cycles": 12905,
+      "baseline_median_cycles": 12070.0,
+      "candidate_median_cycles": 12070.0
+    },
+    "zero_fill_owned_insert": {
+      "baseline_root_cycles": 90054,
+      "candidate_root_cycles": 863,
+      "baseline_median_cycles": 90144.0,
+      "candidate_median_cycles": 863.0
+    },
+    "gather_wait": {
+      "baseline_root_cycles": 31403,
+      "candidate_root_cycles": 31312,
+      "baseline_median_cycles": 31663.0,
+      "candidate_median_cycles": 31662.0
+    },
+    "replica_echo_validation": {
+      "baseline_root_cycles": 93151,
+      "candidate_root_cycles": 93151,
+      "baseline_median_cycles": 93151.0,
+      "candidate_median_cycles": 93151.0
+    },
+    "naive_row_arithmetic": {
+      "baseline_root_cycles": 116041,
+      "candidate_root_cycles": 116041,
+      "baseline_median_cycles": 117436.0,
+      "candidate_median_cycles": 117436.0
+    },
+    "done_collective_wait": {
+      "baseline_root_cycles": 10510,
+      "candidate_root_cycles": 10510,
+      "baseline_median_cycles": 8780.5,
+      "candidate_median_cycles": 8780.5
+    }
+  },
+  "whole_operation_decision_threshold": 0.2,
+  "cross_PE_absolute_alignment_assumed": false,
+  "phase_maxima_summed": false,
+  "maximum_local_duration_is_global_makespan": false,
+  "phase_only_speedup_is_whole_operation": false,
+  "performance_scope": "One instrumented SDK-simulator one-H pair; no variance estimate",
+  "accepted_solver_endpoint": false,
+  "full_solver_speedup_proven": false,
+  "hardware_execution": false,
+  "general_performance_claim": false,
+  "new_scientific_products": 0,
+  "new_runtime_sessions": 0
+}

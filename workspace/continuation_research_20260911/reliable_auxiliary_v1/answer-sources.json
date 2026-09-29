@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "items": [{
+    "id": "qualified-qeq-comparison",
+    "title": "Aynı doğrulukta üç QEq çözümünün karşılaştırması",
+    "queries": [{
+      "id": "three-qualified-sequences",
+      "source": {
+        "label": "Doğrulanmış QEq deney kayıtları",
+        "files": [
+          {"label": "reliable_auxiliary_v1 comparison.json"},
+          {"label": "reliable_auxiliary_v1 independent-audit result.json"},
+          {"label": "aux_seeded_projection_v1 comparison.json"}
+        ],
+        "metricDefinitions": [
+          {"label": "H uygulamaları", "definition": "H uygulamaları, başlangıç işlemleri ve başarısız ara doğruluk kontrolleri dahil matris-vektör çarpımlarını sayar. Normal CSR ve Kahan işlemleri ayrı tutulur."},
+          {"label": "Skaler indirgemeler", "definition": "Skaler indirgemeler, algoritmadaki mantıksal toplamları sayar; paketlenmiş iletişim aşamalarını veya süreyi göstermez."}
+        ],
+        "filters": ["Sistem: water3000", "Adımlar: 997–1016", "Başlangıçtaki dört kare dahil", "Üç yöntem için 20/20 çevrimiçi ve bağımsız çevrimdışı doğruluk geçişi"],
+        "caveats": [
+          "Bu sayımlar simülatör veya fiziksel donanım hızlanması değildir; CSR ve Kahan işlemlerinin maliyetleri farklıdır.",
+          "Tek, daha önce incelenmiş MD veri penceresi kullanıldı. Aday yükler MD yörüngesini etkilemiyor.",
+          "Mevcut cebirsel doğruluk koşulları kuvvet veya enerji doğruluğunu kanıtlamaz. Ayrı tutulan eski mutlak nötrlük eşiği 1e-10, yeni çözümün 20 karesinde de geçilmedi."
+        ],
+        "evidenceFlow": [
+          {"kind": "validation", "title": "Bağımsız kontrol", "detail": "Yeni çözümün 20 karesinde tüm kayıtlı aritmetik, kendi geçmişi, ilk kabul noktası ve maliyet sayımları doğrulandı. En büyük yük hatası 4.5661225e-7 e; sınır 1e-6 e."},
+          {"kind": "calculation", "title": "Maliyetlerin yeniden sayımı", "detail": "Yeni çözüm: 1412 Krylov güncellemesi + 120 başlangıç H = 1532 CSR H; 80 yardımcı artık H + 60 yük kontrolü H = 140 Kahan H. Skaler indirgemeler: 3144 + 480 + 120 = 3744."}
+        ]
+      },
+      "columns": [
+        {"field": "method", "label": "Yöntem"},
+        {"field": "ordinary_h", "label": "CSR H"},
+        {"field": "kahan_h", "label": "Kahan H"},
+        {"field": "reductions", "label": "Skaler indirgeme"}
+      ],
+      "rows": [
+        {"method": "Linear-q", "ordinary_h": 828, "kahan_h": 120, "reductions": 9200},
+        {"method": "Hibrit", "ordinary_h": 1009, "kahan_h": 87, "reductions": 5547},
+        {"method": "Düzeltmeli klasik yardımcı sistem", "ordinary_h": 1532, "kahan_h": 140, "reductions": 3744}
+      ],
+      "preview": {"kind": "aggregate", "note": "Her satır, başlangıç dahil 20 karenin toplamını gösterir."}
+    }]
+  }]
+}

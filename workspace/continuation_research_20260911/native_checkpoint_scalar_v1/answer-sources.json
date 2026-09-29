@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "saved-checkpoint-replay",
+      "title": "267 kayıtlı kontrol noktasında kararlar değişmedi",
+      "queries": [{
+        "id": "host-integer-audit",
+        "source": {
+          "label": "Kayıtlı QEq kontrol noktaları",
+          "files": [{"label": "native_checkpoint_scalar_v1 host result.json"}, {"label": "native_checkpoint_scalar_v1 independent host-audit result.json"}],
+          "metricDefinitions": [{"label": "Karar eşleşmesi", "definition": "Karar eşleşmesi, sabit kayıtlı q ve ona karşılık gelen Hq üzerinde yeni toplama sırasının önceki kabul veya ret kararını korumasıdır."}],
+          "filters": ["Sistem: water3000", "Adımlar: 997–1016", "120 linear-q, 87 hibrit ve 60 yardımcı-sistem kontrol noktası"],
+          "caveats": ["Kayıtların yeniden hesaplanması yeni bir çözücü yörüngesi veya hızlanma ölçümü değildir.", "Ayrı yük projeksiyonu tanılamasında bir kaydın q değerleri değişti. Bu değiştirilmiş q, eski Hq ile eşleştirilmedi."],
+          "evidenceFlow": [{"kind": "validation", "title": "Bağımsız tam sayı aritmetiği", "detail": "267 kaydın bütün model ara sonuçları ve skalerleri bağımsız FP32 yuvarlama modeliyle eşleşti. Önceki 60 kabul ve 207 ret kararı korundu; yeni H uygulaması veya çözüm yapılmadı."}]
+        }
+      }]
+    },
+    {
+      "id": "native-sqrt-mismatch",
+      "title": "Simülatör tamamlandı; kesin aritmetik eşleşmesi geçmedi",
+      "queries": [{
+        "id": "native-independent-audits",
+        "source": {
+          "label": "Yerel simülatör kanıtları",
+          "files": [{"label": "native_checkpoint_scalar_v1 independent device-audit result.json"}, {"label": "native_checkpoint_scalar_v1 DIAGNOSTIC.md"}, {"label": "native_checkpoint_scalar_v1 infrastructure-audit result.json"}],
+          "metricDefinitions": [{"label": "Bit eşleşmesi", "definition": "Bit eşleşmesi, iki seçilmiş giriş ve tekrarlanan ilk giriş için kaydedilmiş bütün PE ara sonuçlarının bağımsız doğru yuvarlanmış FP32 modeline eşitliğidir."}],
+          "filters": ["Geometri: 8×8 PE, 3000 geçerli vektör elemanı", "Çağrılar: A, B, A", "A: reliable-1009-02", "B: hybrid-1010-03"],
+          "caveats": ["B üzerindeki karekök ve hata oranı birer FP32 adımı farklıdır. Kararın değişmemesi, baştan tanımlanan tam eşleşme koşulunu geçerli kılmaz.", "Fark karekök sınırında başlıyor; SDK uygulaması ile derleyici davranışı henüz birbirinden ayrıştırılmadı.", "Bu deney Hq hesabını ve tam çözücüyü içermiyor; uçtan uca hızlanma veya yayımlanabilir üstünlük göstermiyor."],
+          "evidenceFlow": [
+            {"kind": "validation", "title": "Sayısal sonuç", "detail": "A ve tekrarı tamamen eşleşti. B üzerinde vektörler, yerel ve küresel toplamlar ve kararlar eşleşti; yalnızca num ve eta farklıydı. İki skalerin 64 PE üzerinde kopyalanması 128 farklı kelime üretti. Tam eşleşme değerlendirmesi başarısız olarak korundu."},
+            {"kind": "validation", "title": "İşlem ve kanıt bütünlüğü", "detail": "Tek SSH, tek derleme ve tek simülatör oturumu temiz tamamlandı. 129 dönen dosya doğrulandı; dışlanan dosya veya simülatör izi yok. Sayısal değerlendirme de normal tamamlanarak başarısız eşleşmeyi raporladı; deney kesilmedi."}
+          ]
+        }
+      }]
+    }
+  ]
+}

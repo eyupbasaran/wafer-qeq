@@ -1,0 +1,210 @@
+{
+  "status": "PASS_INDEPENDENT_ACTUAL_GENERIC_RECHECK",
+  "scope": "CPU-only independent source/ABI/rational-numerical and actual readback audit; no SDK/SSH/runtime invocation.",
+  "package_sha256": "9a700d750b08561261ad25653593e53238d737f4c59a912044e389409b9da3a8",
+  "package_files_verified": 9,
+  "retrieval_files_verified": 114,
+  "retrieval_total_bytes": 5221178565,
+  "large_files_stream_hashed": [
+    {
+      "file": "simfab_traces/stream0",
+      "bytes": 2523801936,
+      "sha256": "29efd0740a9a98a91e945dea634c43cc9ba75d2a87105f2e27cfef707cc9e4de"
+    },
+    {
+      "file": "simfab_traces/stream1",
+      "bytes": 2691022568,
+      "sha256": "aa2022af1e09b32136fec25e23fe6f265b7bde79a300eb09591c8b70b47761eb"
+    }
+  ],
+  "hash_chunk_bytes": 4194304,
+  "fixture_sha256": "f4f9190ace3a9fc47f34797eb0b522d962a180a96c13d3d36f1407a554861766",
+  "raw_sha256": "a6e4c44fe11705bdb70e6c135f196d094b40eae42fe71d62f3d02ee99f68f56c",
+  "independent_reference_sha256": "c042d8b69cc74cbc956bcc305c81b3028fdc6bd31cb31eb63245d1a2cdf1037c",
+  "review_script_sha256": "c3e403e41f51d047b809298c99a3987d9b7d610749fe72ed13688145fa49b010",
+  "fields": [
+    {
+      "field": "staged_bits",
+      "shape": [
+        64,
+        210
+      ],
+      "words": 13440,
+      "bit_mismatches": 0
+    },
+    {
+      "field": "halo_seen",
+      "shape": [
+        64,
+        4
+      ],
+      "words": 256,
+      "bit_mismatches": 0
+    },
+    {
+      "field": "recv_group_seen",
+      "shape": [
+        64,
+        2
+      ],
+      "words": 128,
+      "bit_mismatches": 0
+    },
+    {
+      "field": "phase_counters",
+      "shape": [
+        64,
+        48
+      ],
+      "words": 3072,
+      "bit_mismatches": 0
+    },
+    {
+      "field": "status",
+      "shape": [
+        64,
+        8
+      ],
+      "words": 512,
+      "bit_mismatches": 0
+    },
+    {
+      "field": "error_history",
+      "shape": [
+        64,
+        8
+      ],
+      "words": 512,
+      "bit_mismatches": 0
+    },
+    {
+      "field": "spmv_counts",
+      "shape": [
+        64,
+        3
+      ],
+      "words": 192,
+      "bit_mismatches": 0
+    },
+    {
+      "field": "local_history",
+      "shape": [
+        64,
+        6
+      ],
+      "words": 384,
+      "bit_mismatches": 0
+    },
+    {
+      "field": "remote_history",
+      "shape": [
+        64,
+        6
+      ],
+      "words": 384,
+      "bit_mismatches": 0
+    },
+    {
+      "field": "combined_history",
+      "shape": [
+        64,
+        6
+      ],
+      "words": 384,
+      "bit_mismatches": 0
+    },
+    {
+      "field": "csr_order_history",
+      "shape": [
+        64,
+        6
+      ],
+      "words": 384,
+      "bit_mismatches": 0
+    },
+    {
+      "field": "config_result",
+      "shape": [
+        64,
+        3
+      ],
+      "words": 192,
+      "bit_mismatches": 0
+    },
+    {
+      "field": "final_collective",
+      "shape": [
+        64,
+        3
+      ],
+      "words": 192,
+      "bit_mismatches": 0
+    }
+  ],
+  "numerical": [
+    {
+      "field": "local_history",
+      "scalars": 384,
+      "bound_violations": 0
+    },
+    {
+      "field": "remote_history",
+      "scalars": 384,
+      "bound_violations": 0
+    },
+    {
+      "field": "combined_history",
+      "scalars": 384,
+      "bound_violations": 0
+    },
+    {
+      "field": "csr_order_history",
+      "scalars": 384,
+      "bound_violations": 0
+    }
+  ],
+  "numerical_scalars": 1536,
+  "arrays": 13,
+  "output_words": 20032,
+  "output_bytes": 80128,
+  "inventory": {
+    "numerical_scalars_checked": 1536,
+    "source_nnz": 7180,
+    "capacities": {
+      "K_MAX": 180,
+      "H_MAX": 102,
+      "SEND_GROUP_MAX": 40,
+      "SEND_ENTRY_MAX": 75,
+      "RECV_GROUP_MAX": 40
+    },
+    "input_array_bytes_per_pe": 1952,
+    "output_array_bytes_per_pe": 1252,
+    "output_words": 20032,
+    "source_sha256": "7b1213b781b8ae0104948ae60b1c346088d5784c0260fbe31eff9a113c945236"
+  },
+  "split_vs_ordered_word_differences": 253,
+  "operation": {
+    "status": "PASS_GENERIC_PAIRED_SPMV",
+    "compile_invocations": 1,
+    "runtime_sessions_requested": 1
+  },
+  "process_statuses": {
+    "compile": {
+      "returncode": 0,
+      "timeout": false
+    },
+    "runtime": {
+      "returncode": 0,
+      "timeout": false
+    }
+  },
+  "elf_count": 64,
+  "min_static_end": 20512,
+  "max_static_end": 20944,
+  "caveats": [
+    "Static ELF low sections are not a stack certificate or full3000 fit.",
+    "One induced192row FP32SpMV is not a physical192atom QEq system or full solve.",
+    "Trace byte volume and orchestration durations are not device speed measurements."
+  ],
+  "driver_validate_called": false
+}

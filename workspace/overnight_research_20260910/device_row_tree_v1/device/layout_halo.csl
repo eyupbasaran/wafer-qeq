@@ -1,0 +1,30 @@
+// Fixed four-row arithmetic replay. No communication beyond host memcpy.
+param width: i16 = 2;
+param height: i16 = 2;
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+  .width = width,
+  .height = height,
+});
+
+layout {
+  @comptime_assert(width == 2 and height == 2);
+  @set_rectangle(width, height);
+  for (@range(i16, height)) |py| {
+    for (@range(i16, width)) |px| {
+      @set_tile_code(px, py, "pe_row_tree.csl", .{
+        .memcpy_params = memcpy.get_params(px),
+        .px = px,
+        .py = py,
+      });
+    }
+  }
+  @export_name("row_config", [*]u32, true);
+  @export_name("coefficient_bits", [*]u32, true);
+  @export_name("q_bits", [*]u32, true);
+  @export_name("products", [*]u32, true);
+  @export_name("tree_nodes", [*]u32, true);
+  @export_name("prefix", [*]u32, true);
+  @export_name("status", [*]u32, true);
+  @export_name("fmain", fn()void);
+}

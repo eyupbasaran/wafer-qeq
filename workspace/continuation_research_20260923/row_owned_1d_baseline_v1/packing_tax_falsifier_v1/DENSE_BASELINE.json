@@ -1,0 +1,29 @@
+{
+  "scope": "Prospective RHS1 same-owner engineering triage only; no speedup or formal lower bound",
+  "final_audit": {
+    "path": "../vector-fill-profile-final-audit-v2/result.json",
+    "sha256": "fe91d46d2d01cae126c77bbaa47876a47573e8eceb18913ab960202040efb5af"
+  },
+  "profile": {
+    "path": "../vector-fill-profile-final-audit-v2/profile.json",
+    "sha256": "9bfaf63602ee95969ce75c35f44eaddfd62998eb3c3326b70b0bb0c2fe1b927f"
+  },
+  "durations": {
+    "path": "../vector-fill-profile-final-audit-v2/local-clock-durations.npz",
+    "sha256": "7ae8276e6a089181445c985540ee2bdb1821dcd753775d5871f88db02436522f",
+    "key": "local_durations",
+    "index": "[owner // 40, owner % 40, 3]"
+  },
+  "source": {
+    "path": "../vector_fill_source_v1/candidate-v1/source/kernel.csl",
+    "sha256": "559c2d3451e41e50a6771756a79d0ee849425886b5d879c2d5ff758326304ca7"
+  },
+  "start": "profile3 immediately after zero-fill/owned insertion, before begin_exact_gather",
+  "end": "profile4 at finish_gather entry, before complete replica scan or arithmetic",
+  "RHS1": "Compare selected owner's local packing segment sum to its same-owner dense-gather interval. Matrix ownership does not change full-replication traffic. Boundary/instrumentation differences remain explicit.",
+  "RHS2": "No matching dense-copy timing baseline; descriptive local cycles only.",
+  "decision": "Packing >= dense interval: stop speed-first scalar-bitset port today. Packing >=0.5*dense interval: defer full port today as engineering triage. Packing below either does not prove benefit.",
+  "network_cycles_invented": false,
+  "whole_halo_speedup_claimed": false,
+  "median_or_sum_of_maxima_used": false
+}

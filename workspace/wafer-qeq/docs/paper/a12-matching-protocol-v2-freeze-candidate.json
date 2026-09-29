@@ -1,0 +1,475 @@
+{
+  "schema": "waferqeq.a12-matching-protocol",
+  "version": 2,
+  "protocol_id": "a12-due-first-stagewise-canonical-maxcardinality-v2",
+  "policy_identity": "due-first-stagewise-canonical-maxcardinality-v2",
+  "engine_identity": "componentwise-capacitated-dinic-canonical-witness-v2",
+  "document_status": "freeze-candidate-requires-review-commit-external-timestamp",
+  "date": "2026-07-26",
+  "purpose": "Prospectively define a coefficient-free, deterministic, exact per-stage maximum-cardinality A1.2 admission policy and a connected matching stress experiment without claiming the A1.1 lexicographic witness rule.",
+  "prospective_only": "This file is a pre-result freeze candidate. It does not amend an effective protocol, implement or authorize the v2 policy, authorize an Experiment 014 or 015 run, or report a v2 result.",
+  "effective_status_rule": "The candidate becomes effective only after independent technical review, a repository commit that binds its byte-exact SHA-256 and reviewed inputs, and an independently verifiable external timestamp receipt obtained before any v2 implementation is started and before any v2 development, pilot, diagnostic, or registered result is generated or inspected. The receipt and activation manifest are separate artifacts and must not modify this file.",
+  "premature_activity_rule": "Any v2 implementation or corresponding evaluation performed before the effective_status_rule is satisfied is exploratory, cannot be used as confirmatory evidence under this protocol, and requires a new prospectively frozen version before confirmatory execution.",
+  "reviewed_inputs": [
+    {
+      "path": "docs/compiler/A12_M1_MATCHING_DECISION_2026-07-26.md",
+      "sha256": "7b2a6f4d12928e86ceffef0ee1ab113aa4c926813d844f0e591957fb40581998"
+    },
+    {
+      "path": "docs/paper/a12-measurement-spec-addendum-v1.json",
+      "sha256": "e87bd2f6e1a940cb1af2809fa851cd121fbd8e5453508b0efeb2be616372752a"
+    },
+    {
+      "path": "docs/paper/a12-e1-preregistration-v1.json",
+      "sha256": "67bb022487be0bf673d74abe7e75a42213d59889e0206d1f4587c9c96da2ccbf"
+    },
+    {
+      "path": "src/waferqeq_compiler/bmatching.py",
+      "sha256": "fb229283a391bafb19d10432c1c9deaafbb17f9caa45c52ba43a9e3d3e8f8d97"
+    },
+    {
+      "path": "src/waferqeq_compiler/frontier_v2.py",
+      "sha256": "d791d553ed9eb1934a4bdadec8fb66ef2208c1eaab4152525174493280d18d1e"
+    }
+  ],
+  "relationship_to_parent_v1": {
+    "parent_protocol_path": "docs/paper/a12-e1-preregistration-v1.json",
+    "parent_protocol_sha256": "67bb022487be0bf673d74abe7e75a42213d59889e0206d1f4587c9c96da2ccbf",
+    "measurement_addendum_path": "docs/paper/a12-measurement-spec-addendum-v1.json",
+    "measurement_addendum_sha256": "e87bd2f6e1a940cb1af2809fa851cd121fbd8e5453508b0efeb2be616372752a",
+    "status": "new prospective policy arm; never a silent rename or reinterpretation of due-first-stagewise-capacity-bmatching-v1",
+    "preserved": [
+      "fixed-tree preparation and backward causal visibility",
+      "bounded exact packing and one pack candidate per active directed link",
+      "due candidates before non-due candidates",
+      "base endpoint and fungible named-resource feasibility",
+      "exact maximum cardinality within each stage",
+      "stagewise canonical named-resource assignment",
+      "independent schedule verification",
+      "all parent Experiment 014 workloads, sizes, horizons, work and structural gates",
+      "the 50-case development epoch gate and frozen M4 quality anchor"
+    ],
+    "changed": [
+      "Among multiple maximum-cardinality selections, v2 uses the frozen deterministic Dinic witness rather than the A1.1 incidence-vector lexicographic optimum.",
+      "v2 has no exponentially weighted candidate cost and exposes no encoded_priority_cost equivalent.",
+      "The connected matching microfamily is an additive v2 stress experiment and does not replace a parent Experiment 014 family."
+    ],
+    "not_equivalent": "v2 is cardinality-equivalent stage by stage but is not selected-candidate-ID equivalent to due-first-stagewise-capacity-bmatching-v1 when a stage has more than one maximum-cardinality witness. A local witness difference may change later frontier states, epochs, batches, and the final schedule.",
+    "exact_equivalence_cases": [
+      "If a stage has a unique maximum-cardinality candidate set, v1 and v2 must select the same candidate IDs.",
+      "For every stage, v1 and v2 must return the same maximum cardinality even when their selected IDs differ.",
+      "If the selected candidate IDs are equal, the frozen resource expansion rule must produce identical named-resource assignments."
+    ]
+  },
+  "v2_execution_arms": {
+    "parent_matrix_policy_order": [
+      "due-first-stagewise-canonical-maxcardinality-v2",
+      "reverse-urgency-greedy-admission-v1"
+    ],
+    "replacement_rule": "For the prospective v2 parent-matrix execution only, v2 occupies the position previously held by due-first-stagewise-capacity-bmatching-v1; the frozen reverse-urgency greedy comparator remains second.",
+    "attempt_plan": "Retain four secondary-slack horizons and the parent's canonical horizon order. Within each horizon execute v2 first and the unchanged greedy comparator second. Freeze the complete attempt-plan digest before any evaluation.",
+    "v1_control_is_outside_portfolio": "The bounded exact v1 control queries are separate differential evidence. Their schedules cannot enter v2 portfolio selection, replace a v2 or greedy failure, or trigger a conditional policy switch.",
+    "family_specific_tuning": false
+  },
+  "admission_contract": {
+    "scope": "one canonical A1.2 epoch-slot frontier containing at most one packed candidate per active directed link",
+    "candidate_fields": [
+      "candidate_id",
+      "sender_pe",
+      "receiver_pe",
+      "matching_priority",
+      "due_operation_count"
+    ],
+    "candidate_id_rule": "candidate_id is a unique checked unsigned 128-bit integer within the request",
+    "priority_rule": "matching_priority has exactly six checked signed 128-bit components. The canonical candidate key is the six components in declared order followed by candidate_id.",
+    "input_permutation_rule": "The engine must normalize by the canonical candidate key. Its result and counted canonical record must not depend on input sequence order, map order, set order, object address, hash seed, or host thread scheduling.",
+    "due_partition": "A candidate is due exactly when due_operation_count is greater than zero. Every other candidate is non-due. Partitioning occurs once before either stage and preserves canonical candidate keys.",
+    "stage_order": [
+      "Stage D: solve the due candidates to exact maximum cardinality using the original base and per-name capacities; assign concrete names canonically.",
+      "Subtract every Stage D endpoint use and concrete per-name use with checked arithmetic.",
+      "Stage N: solve the non-due candidates to exact maximum cardinality using the resulting residual base and per-name capacities; assign residual concrete names canonically.",
+      "Return the union of Stage D and Stage N matches sorted by candidate_id."
+    ],
+    "no_union_substitution": "Solving one maximum matching over due and non-due candidates together is nonconforming even if its total cardinality is larger.",
+    "empty_stage_rule": "An empty stage has cardinality zero, creates no flow graph, performs no matching augmentation, and leaves capacities unchanged.",
+    "output_rule": "Each selected A1.2 candidate has exactly one nonempty sender resource and one nonempty receiver resource. Output candidate IDs are unique and strictly ascending."
+  },
+  "resource_and_cardinality_semantics": {
+    "base_capacity": "For sender PE u use max_outgoing_batches_per_pe_slot; for receiver PE v use max_incoming_batches_per_pe_slot. Residual-stage base capacity is the corresponding base capacity minus prior-stage selected uses.",
+    "named_resource_model": "Named resources are fungible within one PE and side: every candidate incident to that PE can consume any positive-capacity name on that side. There is no candidate-to-name compatibility relation.",
+    "effective_capacity": "For an endpoint with no declared name entries, effective capacity equals its residual base capacity. Otherwise effective capacity is min(residual base capacity, the checked sum of all residual per-name capacities at that endpoint).",
+    "zero_rule": "A candidate whose sender or receiver has zero effective capacity is exactly unusable and may be removed before component discovery. No other candidate may be removed.",
+    "parallel_rule": "Parallel candidates are distinct unit-capacity edges and remain distinct through normalization, component discovery, flow, extraction, and control comparison.",
+    "maximum_cardinality_rule": "Within each stage, select a feasible candidate subset with the greatest possible number of candidates. Cardinality is the exact integral maximum-flow value, not a greedy count, weighted objective, lower bound, or solver incumbent.",
+    "resource_expansion": "After a stage candidate set is fixed, expand each endpoint's residual resource names in ascending NFC Unicode scalar order, repeating a name exactly its residual capacity. Sort selected incident candidates by canonical candidate key and zip them with the first required slots. Perform sender and receiver expansion independently.",
+    "absent_resource_adapter_rule": "The generic static engine may report null for an endpoint with no named entries. The A1.2 injected adapter requires concrete nonempty names, so an A1.2 request lacking a positive sender or receiver named-resource inventory fails preflight before matching.",
+    "residual_rule": "Subtract both base endpoint uses and the exact assigned per-name uses after Stage D. Recompute effective capacities for Stage N from those residual quantities; do not subtract only the effective-capacity total.",
+    "independent_checks": [
+      "selected candidate IDs are members of exactly one declared stage",
+      "selected count equals the reported integral flow value in that stage",
+      "all sender, receiver, sender-name, and receiver-name capacities are respected",
+      "the independent exact v1 control returns the same stage cardinality on every control query",
+      "the independent schedule verifier accepts every emitted schedule"
+    ]
+  },
+  "coefficient_free_batched_flow_algorithm": {
+    "identity": "componentwise-capacitated-dinic-canonical-witness-v2",
+    "objective_coefficients": "No candidate cost, weight, potential, bit vector, symbolic lexicographic label, or min-cost objective is constructed. All candidate arcs have unit capacity.",
+    "component_decomposition": {
+      "graph": "Build the surviving bipartite multigraph with one sender-side vertex per active sender, one receiver-side vertex per active receiver, and one edge per surviving candidate.",
+      "discovery_order": "Seed an undiscovered component with the first surviving candidate in canonical candidate-key order. Visit sender and receiver incidence entries in canonical candidate-key order with a FIFO queue. The seed rule orders components without a component sort.",
+      "correctness": "Endpoint capacities and candidate choices do not cross components. The global stage maximum is the checked sum of component maxima. Component-local witnesses are unioned and then sorted only for canonical output.",
+      "no_semantic_pruning": "Decomposition may remove only zero-effective-capacity candidates. It may not split a connected component by threshold, heuristic, family identity, size, priority, or observed timing."
+    },
+    "component_flow_network": {
+      "nodes": "For one component create source S, one sender node for every component sender in ascending PE order, one receiver node for every component receiver in ascending PE order, and sink T.",
+      "forward_connections": [
+        "S to each sender u with capacity equal to u's effective sender capacity",
+        "sender u to receiver v with capacity one for each distinct candidate in canonical candidate-key order",
+        "each receiver v to T with capacity equal to v's effective receiver capacity"
+      ],
+      "residual_records": "Each forward connection has one forward and one reverse directed residual record. A connection key is source-sender plus sender PE, candidate plus canonical candidate key, or receiver-sink plus receiver PE. Connections are created in that class order and within class by their stated key; each adjacency is therefore already in ascending connection-key order, with the forward direction before reverse only if both directions share one adjacency.",
+      "node_identity": "Node role order is S, sender, receiver, T; PEs are ascending within one role. Node and arc identity is independent of allocation address."
+    },
+    "layered_blocking_flow": {
+      "bfs": "Clear every component node's reached flag and level by a counted full node sweep, label S at level zero, and process a FIFO queue to exhaustion. At each dequeued node scan every directed residual adjacency record in frozen adjacency order, including zero-capacity and already-reached records. For a positive-capacity edge to an unreached node, set level to parent level plus one and enqueue it. Do not stop when T is first reached.",
+      "termination": "If T is unreached after the complete BFS, the current integral flow is maximum and the component terminates.",
+      "blocking_phase": "Reset one next-arc cursor per node by a counted full node sweep. Repeatedly perform depth-first layered path search from S using frozen adjacency order and persistent monotone next-arc cursors. An edge is admissible only if residual capacity is positive and head level equals tail level plus one. Advance a cursor only after its edge is ineligible or its child cannot carry more flow; retain it after a successful path while residual capacity remains.",
+      "path_application": "On reaching T, replay the complete S-to-T predecessor stack in path order, scan every path edge again, compute the checked bottleneck, and apply forward and reverse residual updates. Every path contains exactly one unit-capacity candidate edge, so the bottleneck must equal one. Emit one matching_augmentations event per applied path.",
+      "blocking_completion": "When no layered S-to-T path remains, the phase is a blocking flow. Start the next complete BFS. No K-round shortest-path loop, Dijkstra heap, cost potential, or candidate-by-candidate feasibility solve is permitted.",
+      "extraction": "After termination, scan every component candidate forward record once in canonical candidate-key order. Select the candidate exactly when its original unit capacity is one and its final forward residual capacity is zero.",
+      "correctness_basis": "Integral Dinic maximum flow on the capacitated bipartite network establishes exact maximum cardinality. The frozen traversal establishes one deterministic witness but does not establish the v1 incidence-vector lexicographic optimum."
+    },
+    "witness_rule": {
+      "name": "canonical-dinic-final-flow-witness-v2",
+      "definition": "The witness is exactly the final candidate-edge flow produced by the component order, node order, residual adjacency order, complete BFS, persistent-cursor depth-first blocking paths, and immediate unit-path updates above.",
+      "canonical_not_lexicographic": "Canonical means reproducible under the frozen traversal. It does not mean lexicographically preferred candidate incidence and must never be labeled lexicographic-v1 equivalent.",
+      "concrete_non_equivalence_witness": {
+        "capacities": "unit capacity at u0, u1, v0, and v1",
+        "candidate_order": [
+          "c1=(u1,v0)",
+          "c2=(u0,v0)",
+          "c3=(u1,v1)",
+          "c4=(u0,v1)"
+        ],
+        "v1_selection": [
+          "c1",
+          "c4"
+        ],
+        "v2_selection_under_frozen_sender_order": [
+          "c2",
+          "c3"
+        ],
+        "boundary": "Both selections have exact cardinality two. This is an intended tie-break difference, not evidence of v2 cardinality error."
+      }
+    }
+  },
+  "fixed_width_arithmetic": {
+    "unsigned_fields": "candidate IDs, PE IDs, node and edge indices, capacities, flows, cardinalities, queue indices, component sizes, event ordinals, counters, and structural live counts use checked unsigned 128-bit values",
+    "signed_fields": "each of the six matching-priority components uses checked signed 128-bit values",
+    "level_representation": "BFS uses one reached bit plus a checked unsigned 128-bit level; it does not use a signed minus-one sentinel",
+    "operations": "All addition, subtraction, comparison, bottleneck, indexing, counter accumulation, and aggregate formation is checked. Overflow and underflow never wrap or saturate.",
+    "prohibited": [
+      "powers-of-two candidate weights",
+      "candidate-count-width big integers",
+      "variable-width bitsets used as tie labels",
+      "floating-point costs, distances, priorities, capacities, or counters",
+      "a library whose scalar width or operation count is opaque"
+    ],
+    "overflow_rule": "Stop at the first overflow or underflow, retain the exact canonical ledger prefix, emit counter-overflow or arithmetic-underflow with phase and ordinal, set canonical_measurement_complete=false, and fail the case and every incident growth ratio."
+  },
+  "measurement_contract": {
+    "identity": "a12-work-and-structural-ledger-v1",
+    "sha256": "e87bd2f6e1a940cb1af2809fa851cd121fbd8e5453508b0efeb2be616372752a",
+    "required_counter_order": [
+      "tree_operation_records_built",
+      "dependency_arcs_visited",
+      "ready_queue_pushes",
+      "ready_queue_pops",
+      "frontier_record_visits",
+      "frontier_rebuilds",
+      "deadline_bucket_updates",
+      "index_record_visits",
+      "packing_item_inspections",
+      "packing_dp_transitions",
+      "packing_candidates_materialized",
+      "packing_sort_proxy_units",
+      "matching_nodes_materialized",
+      "matching_node_scans",
+      "matching_edges_materialized",
+      "matching_edge_scans",
+      "matching_edge_relaxations",
+      "matching_augmentations",
+      "greedy_admission_candidate_visits",
+      "verifier_batch_value_checks"
+    ],
+    "counter_event_contract": [
+      {
+        "name": "tree_operation_records_built",
+        "v2_rule": "Unchanged addendum event: count each canonical operation record once in compile preparation; the direct matching microfamily has zero."
+      },
+      {
+        "name": "dependency_arcs_visited",
+        "v2_rule": "Unchanged preparation and attempt-commit CSR read events; expose both required subtotals; the direct matching microfamily has zero."
+      },
+      {
+        "name": "ready_queue_pushes",
+        "v2_rule": "Unchanged absent-to-present ready membership events; the direct matching microfamily has zero."
+      },
+      {
+        "name": "ready_queue_pops",
+        "v2_rule": "Unchanged selected present-to-absent ready membership events; the direct matching microfamily has zero."
+      },
+      {
+        "name": "frontier_record_visits",
+        "v2_rule": "Unchanged one per active directed-link frontier record admitted to slot evaluation; the direct matching microfamily has zero."
+      },
+      {
+        "name": "frontier_rebuilds",
+        "v2_rule": "Unchanged initial or full frontier construction events; the direct matching microfamily has zero."
+      },
+      {
+        "name": "deadline_bucket_updates",
+        "v2_rule": "Unchanged entry insertion, deletion, nonempty transition, and query-cursor events with all four subtotals; the direct matching microfamily has zero."
+      },
+      {
+        "name": "index_record_visits",
+        "v2_rule": "Count every actual component or BFS queue enqueue write and dequeue read; endpoint/incidence map lookup, insertion, deletion, collision probe, rebalancing, move, or rewrite; next-arc worklist or auxiliary-index record access not already represented as a matching node or edge scan; and every matching-related opaque-index internal record event. An instrumented direct array access is one occupied-cell visit."
+      },
+      {
+        "name": "packing_item_inspections",
+        "v2_rule": "Unchanged bounded pack-view item reads before matching; the direct matching microfamily has zero."
+      },
+      {
+        "name": "packing_dp_transitions",
+        "v2_rule": "Unchanged exact-DP item/state considerations before matching; the direct matching microfamily has zero."
+      },
+      {
+        "name": "packing_candidates_materialized",
+        "v2_rule": "Unchanged concrete pack-candidate constructions before matching; the direct matching microfamily has zero."
+      },
+      {
+        "name": "packing_sort_proxy_units",
+        "v2_rule": "Count every explicit v2 sort in candidate normalization, endpoint normalization, selected-output ordering, and resource-name or assignment ordering as n*ceil(log2(max(2,n))). Construction from an already ordered index is not a sort. The legacy name does not exclude matching sorts."
+      },
+      {
+        "name": "matching_nodes_materialized",
+        "v2_rule": "Count each S, T, sender, and receiver flow-node record created per component. If component discovery materializes separate node records, count those too."
+      },
+      {
+        "name": "matching_node_scans",
+        "v2_rule": "Count each component-discovery node inspection, each full reached/level or next-arc node sweep, each BFS dequeue node inspection, each depth-first node or node-label inspection, each extraction endpoint inspection, each resource-assignment endpoint inspection, and every repeated visit separately."
+      },
+      {
+        "name": "matching_edges_materialized",
+        "v2_rule": "Count two directed logical residual records for every S-sender, distinct candidate, and receiver-T connection. Separately materialized component-incidence records count according to their declared directed representation."
+      },
+      {
+        "name": "matching_edge_scans",
+        "v2_rule": "Count every directed candidate incidence inspected in component discovery; every residual adjacency record yielded by BFS or depth-first search including zero-capacity, wrong-level, saturated, rejected, and already-seen records; every predecessor-stack edge replay; every residual-update edge read; every extraction candidate-edge read; and every resource-assignment candidate incidence read. Repeated inspections and failed searches count repeatedly."
+      },
+      {
+        "name": "matching_edge_relaxations",
+        "v2_rule": "Count one accepted distance-label improvement when a positive-capacity BFS edge first labels an unreached node in that BFS. Equal-level rediscovery, failed edge tests, component membership, DFS traversal, and path replay are not relaxations."
+      },
+      {
+        "name": "matching_augmentations",
+        "v2_rule": "Count one for each immediately applied canonical S-to-T layered path. Because every path crosses one unit candidate edge, each applied path has bottleneck one. A BFS or blocking phase is not itself one augmentation."
+      },
+      {
+        "name": "greedy_admission_candidate_visits",
+        "v2_rule": "Unchanged for the separate frozen greedy control arm; always zero for the v2 matching policy and the direct matching microfamily."
+      },
+      {
+        "name": "verifier_batch_value_checks",
+        "v2_rule": "Unchanged full adapter-entry presentation count for every emitted schedule candidate; the direct matching microfamily has zero and uses its independent static capacity verifier instead."
+      }
+    ],
+    "scan_invariants": [
+      "matching_edge_relaxations is less than or equal to matching_edge_scans in every query, stage, attempt, and compile",
+      "every BFS and depth-first failed edge test contributes matching_edge_scans",
+      "every full node reset contributes the exact component node count to matching_node_scans",
+      "every applied path contributes one matching_augmentations and a second edge scan for each replayed path edge",
+      "no library call may replace exact node, edge, or index events with elapsed time or an asymptotic estimate"
+    ],
+    "aggregate_rule": "For parent Experiment 014 cases, use the unchanged checked sum of all 20 counters and the unchanged simultaneous eight-type structural peak. The v2 policy changes event counts, not counter weights or definitions.",
+    "direct_matching_work": "For the additive matching microfamily only, matching_work is the checked sum of matching_nodes_materialized, matching_node_scans, matching_edges_materialized, matching_edge_scans, matching_edge_relaxations, matching_augmentations, matching-phase index_record_visits, and matching-phase packing_sort_proxy_units.",
+    "direct_matching_structural_peak": "For the additive matching microfamily only, take the maximum simultaneous sum of peak_matching_nodes and peak_matching_edges over the same pre/post mutation ledger. Do not sum independent maxima.",
+    "counter_gap_rule": "If an implementation loop grows with nodes, edges, candidates, capacities, queues, or index records and is not injectively charged to the reviewed 20-counter contract, stop before evaluation and prospectively freeze a numbered addendum. Do not map it retrospectively onto a convenient counter."
+  },
+  "connected_matching_stress_family": {
+    "id": "connected-cyclic-three-lane-bmatching-v2",
+    "status": "prospective additive direct-matching microfamily; not a replacement for a parent Experiment 014 scheduler family",
+    "parameters": {
+      "n_values": [
+        64,
+        128,
+        256,
+        512,
+        1024
+      ],
+      "sender_count": "n",
+      "receiver_count": "n",
+      "candidate_count": "3*n",
+      "primary_size": "candidate_count",
+      "base_sender_capacity": 1,
+      "base_receiver_capacity": 1,
+      "sender_resource": "s0 with capacity one at every sender",
+      "receiver_resource": "r0 with capacity one at every receiver"
+    },
+    "generator": [
+      "Create senders u_i and receivers v_i for i in 0 through n-1, with indices interpreted modulo n.",
+      "For every i create lane 0 candidate (u_i,v_i), lane 1 candidate (u_i,v_(i+1)), and lane 2 candidate (u_i,v_(i-1)).",
+      "Set candidate_id=3*i+lane and matching_priority=(lane,i,0,0,0,0).",
+      "Treat every candidate as due and execute exactly one Stage D query; Stage N is empty.",
+      "Present candidates in canonical, reverse, and SHA256-ranked order as three input-permutation replicates; all must canonicalize to one record."
+    ],
+    "connectedness_proof": "Lane 0 supplies every rung and lane 1 alone forms a cyclic chain through alternating sender and receiver vertices. Therefore all 2*n endpoint vertices and all 3*n candidate edges lie in exactly one connected component after zero-capacity filtering. Exact component decomposition returns one growing component and cannot reduce the query to bounded independent pieces.",
+    "known_optimum": "The lane 0 rungs form a matching of cardinality n, and n unit-capacity senders upper-bound every matching by n; therefore K_star=n.",
+    "required_structure_facts": [
+      "component_count equals 1",
+      "maximum_component_sender_count equals n",
+      "maximum_component_receiver_count equals n",
+      "maximum_component_candidate_count equals 3*n",
+      "reported cardinality equals n"
+    ],
+    "growth_gate": {
+      "metric": "direct_matching_work",
+      "formula": "alpha=log(metric_large/metric_small)/log(candidate_count_large/candidate_count_small); implied_doubling=2**alpha",
+      "gate": "implied_doubling must be at most 2.5 for every adjacent pair after the first pair",
+      "structural_gate": "The same at-most-2.5 rule applies to direct_matching_structural_peak.",
+      "redesign_threshold": "Two or more adjacent direct_matching_work ratios above 3.0 prohibit any matching-scalability claim.",
+      "zero_or_incomplete_rule": "A zero denominator, incomplete ledger, timeout, memory kill, or failed correctness prerequisite makes every incident ratio undefined and failed."
+    }
+  },
+  "v1_exact_control": {
+    "identity": "due-first-stagewise-capacity-bmatching-v1 using deterministic-ssap-bipartite-b-matching-v1",
+    "source_path": "src/waferqeq_compiler/bmatching.py",
+    "source_sha256": "fb229283a391bafb19d10432c1c9deaafbb17f9caa45c52ba43a9e3d3e8f8d97",
+    "role": "sealed exact incidence-vector lexicographic control at prospectively bounded sizes; it is not the production v2 fallback and is never invoked conditionally from a v2 query",
+    "control_queries": [
+      "All existing 50 development exact cases at the stage boundary.",
+      "Exhaustive simple bipartite graphs with one through three senders, one through three receivers, every subset of candidate pairs, base capacities zero through two, and no named resources.",
+      "The same exhaustive selected subsets with one-name and two-name fungible resource totals zero through two wherever the base capacity is positive.",
+      "Parallel-candidate and two-stage residual-resource hand cases frozen with the implementation source closure.",
+      "The connected stress generator at n=4,8,16,32 only."
+    ],
+    "required_comparisons": [
+      "Stage D and Stage N cardinalities equal v1 exactly.",
+      "Every v2 result passes an independent endpoint and per-name capacity replay.",
+      "Selected candidate IDs equal v1 whenever exhaustive enumeration proves the maximum candidate set is unique.",
+      "For nonunique maxima, record selected-ID equality or divergence without treating divergence as a failure.",
+      "If candidate IDs agree, every concrete resource assignment agrees.",
+      "No v1 encoded_priority_cost is copied, approximated, or emitted as a v2 field."
+    ],
+    "control_failure_rule": "A cardinality mismatch, unique-optimum ID mismatch, feasibility mismatch, or same-ID resource mismatch stops v2 evaluation and fails the protocol gate. It may not trigger v1 as a runtime fallback."
+  },
+  "correctness_quality_and_determinism_gates": {
+    "parent_experiment014_gates_preserved": {
+      "independent_verifier_success_rate": "1.0",
+      "unexpected_fallback_count": 0,
+      "unexpected_truncation_count": 0,
+      "development_exact_case_epoch_matches": "50/50",
+      "m4_epoch_count_max": 19,
+      "m4_batch_count_max": 1010,
+      "m4_packing_fallback_count_max": 0,
+      "m4_packing_truncation_count_max": 0,
+      "aggregate_work_growth_gate": "implied doubling growth at most 2.5 for every adjacent pair after the first pair",
+      "aggregate_structural_peak_gate": "implied doubling growth at most 2.5 for every adjacent pair after the first pair"
+    },
+    "matching_specific_gates": {
+      "v1_control_stage_cardinality_agreement": "100%",
+      "independent_static_capacity_replay": "100%",
+      "unique_maximum_selected_id_agreement": "100%",
+      "same_selected_ids_resource_assignment_agreement": "100%",
+      "connected_family_known_optimum_agreement": "100%",
+      "connected_family_component_count": 1,
+      "unexpected_matching_fallback_count": 0,
+      "unexpected_matching_truncation_count": 0,
+      "family_or_size_specific_branch_count": 0,
+      "unbounded_component_delegation_to_v1_count": 0
+    },
+    "hash_seed_gate": {
+      "python_hash_seeds": [
+        "0",
+        "1",
+        "777"
+      ],
+      "rule": "After excluding only the parent canonical evidence exclusions and the literal python_hash_seed field, the complete summary, selected matches, resource assignments, structure facts, work-counter totals, structural ledger, and event stream must be byte-identical.",
+      "candidate_input_permutations": [
+        "canonical candidate-key order",
+        "reverse canonical candidate-key order",
+        "ascending SHA256 of protocol_id, case_id, and candidate_id"
+      ],
+      "permutation_rule": "All three input orders must produce byte-identical canonical results and counters after candidate-normalization sort events are normalized to the same declared n-record sort proxy."
+    },
+    "no_timing_switch": "No wall time, memory observation, candidate count, component size, family ID, hash seed, or prior result may select another algorithm, traversal, objective, threshold, fallback, or truncation."
+  },
+  "execution_order_and_stop_rules": {
+    "before_implementation": [
+      "Complete independent technical review of the objective, graph reduction, traversal, arithmetic, counters, stress generator, and non-equivalence boundary.",
+      "Commit the byte-exact JSON, human-readable companion, validators, reviewed inputs, and baseline source state.",
+      "Obtain and retain an independently verifiable external timestamp over the commit and protocol SHA-256.",
+      "Publish an activation manifest without modifying this protocol."
+    ],
+    "before_any_evaluation": [
+      "Freeze the v2 implementation source closure, counter implementation closure, structural registry, direct-stress generator digest, exact-control generator digest, attempt plan, and canonical evidence schema.",
+      "Prove by hand-audited traces that rejected, saturated, zero-capacity, wrong-level, repeated, failed-search, predecessor-replay, and residual-update edge inspections are counted.",
+      "Pass focused tests, exhaustive controls, full tests, Ruff, sealed-evidence replay, three hash seeds, and three candidate input permutations.",
+      "Confirm no Experiment 014 or 015 case and no connected-family size has been run or inspected before these gates."
+    ],
+    "authoritative_order": [
+      "Run exhaustive and fixed small exact controls without changing the frozen implementation.",
+      "Run the connected matching family in ascending n and retain every failure.",
+      "Run the unchanged parent Experiment 014 matrix with the v2 treatment arm under its frozen case order.",
+      "Run M4 only in its frozen parent position and with its unchanged quality limits."
+    ],
+    "algorithmic_failure": "Invalid input, arithmetic failure, incomplete blocking flow, cardinality-control mismatch, verifier rejection, component-structure mismatch, hash-seed divergence, input-permutation divergence, counter invariant failure, fallback, or truncation stops the case, retains its exact evidence prefix, and fails every dependent gate.",
+    "external_failure": "Timeout or memory kill produces a supervisor record binding inputs, caps, source closure, protocol, and any durable ledger prefix. Its metric is null, partial counters are diagnostic only, and every incident ratio fails.",
+    "no_silent_retry": "The first externally timestamped authoritative execution remains registered. A retry after a corresponding result is inspected is diagnostic unless a separately prospectively frozen infrastructure-retry rule applies.",
+    "negative_result_rule": "Retain and report every failed, capped, rejected, divergent, overflowed, timed-out, killed, fallback, and truncated case. Do not omit it or convert it to infeasibility.",
+    "stop_after_gate_failure": "Do not continue to larger connected-family sizes or later authoritative matrix cases after a correctness, determinism, instrumentation, or source-identity gate fails. Preserve the failure as the registered outcome."
+  },
+  "canonical_evidence_requirements": {
+    "bind": [
+      "protocol_id and protocol SHA-256",
+      "parent protocol and measurement-addendum SHA-256 values",
+      "repository commit and external timestamp receipt SHA-256",
+      "implementation, counter, registry, generator, control-generator, attempt-plan, and evidence-schema closure SHA-256 values",
+      "policy and engine identities",
+      "candidate normalization digest, component decomposition facts, stage flow values, selected IDs, and concrete resource assignments",
+      "all 20 counter totals, required phase subtotals, eight structural peaks, simultaneous peak witness, and full event-ledger digest and byte count",
+      "v1 control comparisons, independent static verifier result, schedule verifier result, hash seed, input permutation, failure records, fallback records, and truncation records"
+    ],
+    "encoding": "Canonical JSON and JSONL follow the measurement addendum: UTF-8, NFC strings, object keys sorted lexicographically, arrays in declared semantic order, no insignificant whitespace, no floats, and LF termination.",
+    "first_result_rule": "A manifest is finalized before execution. The first corresponding externally timestamped canonical result is authoritative, including when negative."
+  },
+  "claim_boundary": {
+    "permitted_if_every_gate_passes": "WaferQEq v2 uses deterministic due-first, stagewise exact maximum-cardinality admission with a frozen coefficient-free Dinic witness, including on a growing connected matching family; its end-to-end schedule quality is evaluated against independently frozen gates.",
+    "required_caveat": "The v2 canonical witness is not the A1.1 lexicographic selected-ID optimum, and host scheduler work is neither Fabric Simulator nor physical WSE-3 performance.",
+    "prohibited": [
+      "exact lexicographic matching",
+      "same matching objective as v1",
+      "selected-candidate equivalence to v1 on nonunique maxima",
+      "near-linear matching from component decomposition alone",
+      "asymptotic near-linear Dinic without a separate proof",
+      "WSE-3 performance from host abstract scheduler counters",
+      "a scalability claim if any parent or connected-family gate fails"
+    ]
+  },
+  "unresolved_formal_details": [
+    "The deterministic algorithm has a standard integral maximum-flow correctness basis, but this repository does not yet contain an independently reviewed proof tied to an implementation source closure.",
+    "No specialized subquadratic worst-case edge-scan bound is claimed for arbitrary capacitated connected inputs. Until a stronger proof is frozen, use the conservative standard Dinic worst-case bound and treat the connected-family growth result as empirical evidence for that frozen family only.",
+    "The six-component matching-priority arity is tied to the current A1.2 admission candidate. Any arity or field-semantic change requires a new prospective protocol version.",
+    "The exact number of concrete index-record visits and simultaneous stored records depends on the not-yet-frozen implementation representation; the measurement addendum and future source closure must make those events auditable before evaluation.",
+    "The non-lexicographic witness may change later frontier states. The preserved 50-case and M4 gates test quality but do not prove equality to every v1 schedule."
+  ],
+  "freeze_review_checklist": [
+    "Confirm all reviewed-input hashes.",
+    "Independently reproduce the concrete non-equivalence witness.",
+    "Review the component correctness and known-optimum stress-family proofs.",
+    "Review fixed-width arithmetic and all 20 counter event mappings.",
+    "Review exact-control scope, quality gates, hash-seed gates, stop rules, and claim language.",
+    "Commit and externally timestamp before implementation or evaluation."
+  ]
+}

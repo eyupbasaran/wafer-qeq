@@ -1,0 +1,142 @@
+// Copyright 2025 Cerebras Systems.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Experiment 010 SDK-All-Reduce control.  The original `width` x `height`
+// compute region is unchanged and an east zero-contribution helper column is
+// included so both benchmark arms use the same communication rectangle.
+
+param C0_ID: i16;
+param C1_ID: i16;
+param C2_ID: i16;
+param C3_ID: i16;
+param C4_ID: i16;
+param C5_ID: i16;
+param C6_ID: i16;
+param C7_ID: i16;
+param C8_ID: i16;
+
+param MAX_ZDIM: i16;
+param width: i16;  // compute-region width
+param height: i16; // compute-region height
+param BLOCK_SIZE: i16;
+
+const physical_width: i16 = width + 1;
+
+const C0: color = @get_color(C0_ID);
+const C1: color = @get_color(C1_ID);
+const C2: color = @get_color(C2_ID);
+const C3: color = @get_color(C3_ID);
+const C4: color = @get_color(C4_ID);
+const C5: color = @get_color(C5_ID);
+const C6: color = @get_color(C6_ID);
+const C7: color = @get_color(C7_ID);
+const C8: color = @get_color(C8_ID);
+
+const EN_STENCIL_1: local_task_id = @get_local_task_id(14);
+const EN_STENCIL_2: local_task_id = @get_local_task_id(15);
+const EN_STENCIL_3: local_task_id = @get_local_task_id(16);
+const EN_REDUCE_1: local_task_id = @get_local_task_id(17);
+const EN_REDUCE_2: local_task_id = @get_local_task_id(18);
+const EN_REDUCE_3: local_task_id = @get_local_task_id(19);
+const EN_REDUCE_4: local_task_id = @get_local_task_id(20);
+
+const stencil = @import_module(
+    "../../benchmark-libs/stencil_3d_7pts/layout.csl", .{
+        .colors = [8]color{C0, C1, C2, C3, C4, C5, C6, C7},
+        .entrypoints = [3]local_task_id{
+            EN_STENCIL_1, EN_STENCIL_2, EN_STENCIL_3},
+        .width = width,
+        .height = height,
+        });
+
+const reduce = @import_module("../../benchmark-libs/allreduce/layout.csl", .{
+    .colors = [1]color{C8},
+    .entrypoints = [4]local_task_id{
+        EN_REDUCE_1, EN_REDUCE_2, EN_REDUCE_3, EN_REDUCE_4},
+    .width = physical_width,
+    .height = height,
+    });
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+    .width = physical_width,
+    .height = height,
+    });
+
+layout {
+    @comptime_assert(C0_ID < C1_ID);
+    @comptime_assert(C1_ID < C2_ID);
+    @comptime_assert(C2_ID < C3_ID);
+    @comptime_assert(C3_ID < C4_ID);
+    @comptime_assert(C4_ID < C5_ID);
+    @comptime_assert(C5_ID < C6_ID);
+    @comptime_assert(C6_ID < C7_ID);
+    @comptime_assert(C7_ID < C8_ID);
+
+    @set_rectangle(physical_width, height);
+
+    var py: i16 = 0;
+    while (py < height) : (py += 1) {
+        var px: i16 = 0;
+        while (px < physical_width) : (px += 1) {
+            const memcpyParams = memcpy.get_params(px);
+            const reduceParams = reduce.get_params(px, py);
+            if (px < width) {
+                const stencilParams = stencil.get_params(px, py);
+                @set_tile_code(px, py, "kernel.csl", .{
+                    .memcpyParams = memcpyParams,
+                    .reduceParams = reduceParams,
+                    .MAX_ZDIM = MAX_ZDIM,
+                    .BLOCK_SIZE = BLOCK_SIZE,
+                    .stencilParams = stencilParams,
+                    .PROBE_VALUE = 1 + px + width * py,
+                    });
+            } else {
+                @set_tile_code(px, py, "sdk_helper.csl", .{
+                    .memcpyParams = memcpyParams,
+                    .reduceParams = reduceParams,
+                    .MAX_ZDIM = MAX_ZDIM,
+                    .PROBE_VALUE = 0,
+                    });
+            }
+        }
+    }
+
+    @export_name("b", [*]f32, true);
+    @export_name("x", [*]f32, true);
+    @export_name("stencil_coeff", [*]f32, true);
+    @export_name("time_buf_u16", [*]u16, true);
+    @export_name("time_ref", [*]u16, true);
+    @export_name("rho", [*]f32, true);
+    @export_name("xi", [*]f32, true);
+    @export_name("collective_probe", [*]f32, true);
+
+    @export_name("f_enable_timer", fn()void);
+    @export_name("f_tic", fn()void);
+    @export_name("f_toc", fn()void);
+    @export_name("f_memcpy_timestamps", fn()void);
+    @export_name("f_bicgstab_init", fn(i16)void);
+    @export_name("f_spmv_Ax", fn()void);
+    @export_name("f_residual", fn()void);
+    @export_name("f_init_rho", fn()void);
+    @export_name("f_spmv_Ap", fn()void);
+    @export_name("f_r0_dot_v", fn()void);
+    @export_name("f_update_alpha_s_t", fn()void);
+    @export_name("f_t_dot_s", fn()void);
+    @export_name("f_t_dot_t", fn()void);
+    @export_name("f_update_w_x_r_rho", fn()void);
+    @export_name("f_update_beta_p_xi", fn()void);
+    @export_name("f_sync", fn()void);
+    @export_name("f_reference_timestamps", fn()void);
+    @export_name("f_collective_probe", fn()void);
+}

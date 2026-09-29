@@ -1,0 +1,148 @@
+// Added descriptor transport state. No actual descriptor capacity is selected here.
+param descriptor_capacity: u16;
+var descriptor_words = @zeros([descriptor_capacity * 3]u16);
+var descriptor_offsets = @zeros([54]u16);
+const copy_dst_dsr = @get_dsr(dsr_dest, 2);
+const copy_src_dsr = @get_dsr(dsr_src1, 2);
+
+// Validate the exact ordered pair map, including every entry in every run.
+// This is paid in begin_case's metadata interval; no mask check is discarded.
+fn expect_pair(di: *u16, within: *u16, end: u16, source: u16, destination: u16) void {
+    if (di.* >= end or di.* >= descriptor_capacity) { error(); return; }
+    const n: u16 = descriptor_words[3 * di.* + 2];
+    if (n == 0 or n > ROW or within.* >= n or
+        @as(u32, descriptor_words[3 * di.*]) + @as(u32, within.*) != @as(u32, source) or
+        @as(u32, descriptor_words[3 * di.* + 1]) + @as(u32, within.*) != @as(u32, destination)) { error(); return; }
+    within.* += 1;
+    if (within.* == n) { within.* = 0; di.* += 1; }
+}
+fn validate_descriptors() void {
+    if (descriptor_offsets[0] != 0 or descriptor_offsets[53] > descriptor_capacity) { error(); return; }
+    for (@range(u16, 53)) |group| {
+        if (descriptor_offsets[group] > descriptor_offsets[group + 1]) { error(); return; }
+    }
+    var unused: u16 = descriptor_offsets[53];
+    while (unused < descriptor_capacity) : (unused += 1) {
+        if (descriptor_words[3 * unused] != 0 or descriptor_words[3 * unused + 1] != 0 or
+            descriptor_words[3 * unused + 2] != 0) { error(); }
+    }
+    for (@range(u16, 53)) |group| {
+        var di: u16 = descriptor_offsets[group]; var within: u16 = 0;
+        const end: u16 = descriptor_offsets[group + 1];
+        var at: u16 = 0; var rank: u16 = 0; var out: u16 = 0;
+        if (group == 0) {
+            for (@range(u16, ROW)) |j| {
+                if (has(&local_masks, py, j)) {
+                    expect_pair(&di, &within, end, j, @as(u16, rank_prefix[py]) + rank); rank += 1;
+                }
+            }
+        } else if (group < 3) {
+            const index: u16 = if (group == 1) py else @as(u16, 25);
+            for (@range(u16, ROW)) |j| {
+                if (has(&farther_masks, index, j)) { expect_pair(&di, &within, end, j, out); out += 1; }
+            }
+        } else {
+            const sy: u16 = if (group < 28) group - 3 else group - 28;
+            if (sy != py) {
+                for (@range(u16, ROW)) |j| {
+                    const local_needed: bool = has(&local_masks, sy, j);
+                    const forward_needed: bool = has(&farther_masks, sy, j);
+                    if (local_needed or forward_needed) {
+                        if (group < 28 and local_needed) {
+                            expect_pair(&di, &within, end, at, @as(u16, rank_prefix[sy]) + rank);
+                        } else if (group >= 28 and forward_needed) {
+                            expect_pair(&di, &within, end, at, out); out += 1;
+                        }
+                        at += 1;
+                    }
+                    if (local_needed) { rank += 1; }
+                }
+            }
+        }
+        if (di != end or within != 0) { error(); }
+    }
+}
+
+// Synchronous integer word copy. Source and destination are disjoint arrays.
+// Reload both DSRs on every run. RHS2 coalesces each pair into contiguous words.
+fn copy_run(source: [*]u32, source_at: u16, source_stride: i8,
+            destination: [*]u32, destination_at: u16, destination_stride: i8,
+            entries: u16) void {
+    const words: u16 = if (rhs == 2) 2 * entries else entries;
+    const ss: i8 = if (rhs == 2) @as(i8, 1) else source_stride;
+    const ds: i8 = if (rhs == 2) @as(i8, 1) else destination_stride;
+    const sd = @get_dsd(mem1d_dsd, .{ .base_address = &source[source_at], .extent = words, .stride = ss });
+    const dd = @get_dsd(mem1d_dsd, .{ .base_address = &destination[destination_at], .extent = words, .stride = ds });
+    @load_to_dsr(copy_dst_dsr, dd);
+    @load_to_dsr(copy_src_dsr, sd);
+    @mov32(copy_dst_dsr, copy_src_dsr);
+}
+fn copy_group(group: u16, source: [*]u32, source_words: u16, source_base: u16, source_stride: u16,
+              destination: [*]u32, destination_words: u16, destination_base: u16, destination_stride: u16,
+              is_store: bool) u16 {
+    if (sticky_error or group >= 53) { return 0; }
+    var di: u16 = descriptor_offsets[group]; const end: u16 = descriptor_offsets[group + 1];
+    if (di > end or end > descriptor_capacity) { error(); return 0; }
+    var copied: u16 = 0;
+    while (di < end) : (di += 1) {
+        const src: u16 = descriptor_words[3 * di]; const dst: u16 = descriptor_words[3 * di + 1];
+        const n: u16 = descriptor_words[3 * di + 2];
+        if (n == 0 or n > ROW or copied > ROW - n) { error(); return copied; }
+        // Wide endpoint arithmetic precedes all pointer/address narrowing.
+        const source_last: u32 = @as(u32, source_base) + (@as(u32, src) + @as(u32, n) - 1) * @as(u32, source_stride) + @as(u32, rhs) - 1;
+        const destination_last: u32 = @as(u32, destination_base) + (@as(u32, dst) + @as(u32, n) - 1) * @as(u32, destination_stride) + @as(u32, rhs) - 1;
+        if (source_last >= @as(u32, source_words) or destination_last >= @as(u32, destination_words)) { error(); return copied; }
+        var j: u16 = 0;
+        while (j < n) : (j += 1) {
+            if (is_store) {
+                const slot: u16 = dst + j;
+                if (@as(u32, slot) >= rank_prefix[25] or slot >= capacity) { error(); return copied; }
+                const word: u16 = slot / 32; const flag: u32 = @as(u32, 1) << @as(u32, slot % 32);
+                if ((valid_bits[word] & flag) != 0) { error(); return copied; }
+                for (@range(u16, 2)) |lane| {
+                    if (lane < rhs) {
+                        const v: u32 = source[source_base + (src + j) * source_stride + lane];
+                        if (!regular(v) or v == POISON) { error(); return copied; }
+                    }
+                }
+            }
+        }
+        copy_run(source, source_base + src * source_stride, @as(i8, source_stride),
+                 destination, destination_base + dst * destination_stride, @as(i8, destination_stride), n);
+        if (is_store) {
+            j = 0;
+            while (j < n) : (j += 1) {
+                const slot: u16 = dst + j;
+                valid_bits[slot / 32] |= @as(u32, 1) << @as(u32, slot % 32); status[7] += 1;
+            }
+        }
+        copied += n;
+    }
+    return copied;
+}
+fn scatter_own() void {
+    const copied: u16 = copy_group(0, &row_bits, 240, 0, 2, &compact_bits, capacity * 2, 0, 2, true);
+    if (@as(u32, copied) != rank_prefix[py + 1] - rank_prefix[py]) { error(); }
+}
+fn pack_initial(dst: [*]u32, index: u16) void {
+    const n: u16 = @as(u16, outgoing_counts[index]); if (n == 0) { return; }
+    dst[0] = header(py, n);
+    const group: u16 = if (index == 25) @as(u16, 2) else @as(u16, 1);
+    const copied: u16 = copy_group(group, &row_bits, 240, 0, 2, dst, 241, 1, rhs, false);
+    if (copied != n) { error(); } status[9] += @as(u32, copied);
+}
+fn scatter_packet(sy: u16) void {
+    const n: u16 = @as(u16, incoming_counts[sy]); if (n == 0) { return; }
+    if (rx_bits[0] != header(sy, n)) { error(); return; }
+    const copied: u16 = copy_group(3 + sy, &rx_bits, 1 + n * rhs, 1, rhs, &compact_bits, capacity * 2, 0, 2, true);
+    if (@as(u32, copied) != rank_prefix[sy + 1] - rank_prefix[sy]) { error(); }
+    status[8] += @as(u32, n);
+}
+fn pack_forward(sy: u16) void {
+    const n: u16 = @as(u16, outgoing_counts[sy]); if (n == 0) { return; }
+    const incoming: u16 = @as(u16, incoming_counts[sy]);
+    if (rx_bits[0] != header(sy, incoming)) { error(); return; }
+    tx0[0] = header(sy, n);
+    const copied: u16 = copy_group(28 + sy, &rx_bits, 1 + incoming * rhs, 1, rhs, &tx0, 1 + n * rhs, 1, rhs, false);
+    if (copied != n) { error(); } status[9] += @as(u32, copied);
+}

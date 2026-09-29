@@ -1,0 +1,96 @@
+{
+  "automatic_or_within_sequence_retry": false,
+  "bitwise_repeat_policy": "Reported separately; both repeats must meet identical a-priori numerical bounds.",
+  "compile_parameters_proposed": {
+    "local_out_vec_sz": 1,
+    "local_vec_sz": 1,
+    "max_local_nnz": 105,
+    "max_local_nnz_cols": 7,
+    "max_local_nnz_rows": 15,
+    "ncols": 105,
+    "nrows": 105,
+    "pcols": 15,
+    "prows": 7,
+    "y_pad_start_row_idx": 15
+  },
+  "compiler_executed": false,
+  "device_executed": false,
+  "f_enable_tsc_once": true,
+  "geometry_proposed": {
+    "east_buffer_columns": 0,
+    "fabric_height": 9,
+    "fabric_width": 22,
+    "offset_x": 4,
+    "offset_y": 1,
+    "west_buffer_columns": 0
+  },
+  "matrix_uploads_per_session": 1,
+  "native_correctness_is_pcg_ready_integration": false,
+  "numerical_stop_unit": "Each two-RHS pair; malformed/nonfinite/echo failures stop immediately.",
+  "one_time_y_sentinel_fp32": 123.25,
+  "open_execution_prerequisites": [
+    "Implement reviewed simulator-only SDK adapter, single-session lifecycle, bounded timeout and exclusive raw persistence.",
+    "Qualify exact compiler/architecture settings, derived source, image and complete resource footprint.",
+    "Establish target FP32 arithmetic assumptions and bound-preserving source lowering.",
+    "Perform native transfer/empty-block/repeated-call correctness qualification before any timing experiment."
+  ],
+  "per_call_host_output_clear": false,
+  "performance_result": null,
+  "runtime_sessions_proposed": 1,
+  "scalar_calls": [
+    {
+      "active": true,
+      "event": "event_001",
+      "index": 0,
+      "rhs": 0
+    },
+    {
+      "active": true,
+      "event": "event_001",
+      "index": 1,
+      "rhs": 1
+    },
+    {
+      "active": true,
+      "event": "event_023",
+      "index": 2,
+      "rhs": 0
+    },
+    {
+      "active": true,
+      "event": "event_023",
+      "index": 3,
+      "rhs": 1
+    },
+    {
+      "active": false,
+      "event": "event_046",
+      "index": 4,
+      "rhs": 0
+    },
+    {
+      "active": true,
+      "event": "event_046",
+      "index": 5,
+      "rhs": 1
+    },
+    {
+      "active": true,
+      "event": "event_001",
+      "index": 6,
+      "rhs": 0
+    },
+    {
+      "active": true,
+      "event": "event_001",
+      "index": 7,
+      "rhs": 1
+    }
+  ],
+  "schema": "qeq-sdk-native-correctness-preparation-v1",
+  "source_identity": "SDK-derived one-past-count bounds-fix candidate; not unmodified official SDK",
+  "stage_a_report_sha256": "ba7e046000b83a5794f32d99542d599fde8cb7b78db45a5cd478fa0e07ea20b0",
+  "status": "local-preparation-only-no-runtime-adapter-or-qualified-image",
+  "timing_exports_read": false,
+  "timing_rpc_calls": false
+}

@@ -1,0 +1,54 @@
+{
+  "schema": "cho105-abi30-paired-source-freeze-v1",
+  "status": "PASS_LOCAL_SOURCE_STATE_ARITHMETIC_TESTS_PENDING_INDEPENDENT_REVIEW",
+  "abi": 30,
+  "source_files_per_policy": 44,
+  "source_file_bytes_identical_between_policies": true,
+  "policy_selected_only_by_compiler_parameter": true,
+  "policies": {
+    "0": {
+      "name": "all-compensated",
+      "candidate": "candidate-allcomp-v1",
+      "manifest_bytes": 62560,
+      "manifest_sha256": "41a74ad6e31f2936263ad69838aec0be3c266dbb1afa3f095031bc374c3d1f33"
+    },
+    "1": {
+      "name": "ordinary-Hp-accurate-Hq",
+      "candidate": "candidate-selective-v1",
+      "manifest_bytes": 62568,
+      "manifest_sha256": "fbdc3a3cccf67fbbc19196d3992386eb51b8fbad73efb9591d2f80133da93d18"
+    }
+  },
+  "shared_changed_source_sha256": {
+    "kernel.csl": "7f8ba52706b16634df6ffb1e86b8ad35df7bbf5212ad69696443b99f85caa730",
+    "hypersparse_spmv/pe.csl": "b3b7118dc0ea2881b327cff3c500dc634a2886a562af37c19ff56e0fa67a8471",
+    "layout.csl": "17afe0f0cb829eaf483be7044d5bcce53f9a5098c5f607cfa06e303bb93b8462"
+  },
+  "evidence_sha256": {
+    "derive.py": "bceb23549262e96e1ab86881beb1e648e0cff76138484e091002c781d2be5130",
+    "test_sources.py": "cdbd996b6475cdad5a1b4d991001bc9fd442c4ec69ecc3a0bff0c351fe6e5663",
+    "generation-v1.json": "7244a71f6caa985105cdd5764987efd53f763eea97803557d44fcda2875b1883",
+    "source-tests-capture-v1/stdout.txt": "ec410287ebab34bdf625a199203c8a1d942f7e41d4d25dd3a95f3e16838028e2",
+    "source-tests-capture-v1/result.json": "16b4ff332762e12b351e6545f8ba1fe3f16398ecc568ea040443df70924f42f5",
+    "candidate-allcomp-v1/common-changes.diff": "c396b101b39bcaec35b484cd0efb814fb318ad58d836dabc09ee06207a958adb"
+  },
+  "new_export": {
+    "name": "arith_status",
+    "kind": "u4",
+    "extent": 8,
+    "initial": "all zeros",
+    "fields": ["policy", "latched_epoch", "logical_purpose", "actual_selector", "ordinary_native_entries", "accurate_native_entries", "first_H_selector", "errors"],
+    "ordinary_selector": 0,
+    "compensated_selector": 1,
+    "successful_nonzero_final_policy0": "[0,H,1,1,0,H,1,0]",
+    "successful_nonzero_final_policy1": "[1,H,1,1,K,C,0,0]"
+  },
+  "tests_passed": 24,
+  "cold_inputs_and_matrix_unchanged": true,
+  "correction_reset_unchanged": true,
+  "thresholds_checkpoint_caps_and_timing_boundaries_unchanged": true,
+  "compiler_or_solver_or_runtime_executed": false,
+  "compiled_fit_proven": false,
+  "runtime_admitted": false,
+  "performance_or_publication_gain_claimed": false
+}

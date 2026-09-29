@@ -1,0 +1,40 @@
+*** Begin Patch
+*** Update File: wafer-qeq-m4/experiments/006_cho105_sparse_wse/M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_2026-08-17.md
+@@
+   "required_sequence": {
+@@
+     "q3_attempt001_reuse_authorized": false
+   },
++  "prospective_q4_identity": {
++    "path": "provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json",
++    "schema": "waferqeq.m4-sparse-multicast-run002-preactivation-qualification",
++    "version": 2,
++    "required_status": "compiler-free-run002-preactivation-passed",
++    "sha256": null,
++    "bytes": null,
++    "authority_granted_by_identity": false
++  },
+   "scientific_contract_changed": false,
+*** Update File: wafer-qeq-m4/tests/test_experiment006_m4_run002_container_bind_repair_addendum.py
+@@
+     assert contract["required_sequence"] == {
+@@
+         "q3_attempt001_reuse_authorized": False,
+     }
++    assert contract["prospective_q4_identity"] == {
++        "path": (
++            "provenance/qualifications/"
++            "m4_sparse_multicast_run002_preactivation_v2.json"
++        ),
++        "schema": (
++            "waferqeq.m4-sparse-multicast-"
++            "run002-preactivation-qualification"
++        ),
++        "version": 2,
++        "required_status": "compiler-free-run002-preactivation-passed",
++        "sha256": None,
++        "bytes": None,
++        "authority_granted_by_identity": False,
++    }
+     assert "grants no compile or execution authority" in text
+*** End Patch

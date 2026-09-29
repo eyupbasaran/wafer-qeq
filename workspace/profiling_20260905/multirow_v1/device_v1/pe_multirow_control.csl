@@ -1,0 +1,1425 @@
+// Control-only multirow port of the qualified allbuffers M3 implementation.
+// Frozen N=105; R=1 (15x7) or R=3 (7x5). See SOURCE_PORT_LEDGER.md.
+param memcpy_params;
+param reduce_params;
+param px: i16;
+param py: i16;
+param width: i16;
+param height: i16;
+param N: i16;
+param ROWS_PER_PE: i16;
+const R: i16 = ROWS_PER_PE;
+param MAX_DEGREE: i16;
+param REPLACE_INTERVAL: i16;
+param MAX_GATHER_RECORDS: i16;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+const timestamp = @import_module("<time>");
+const math_lib = @import_module("<math>");
+
+// All PEs execute the same asynchronous collective state machine. Local
+// failure flags are reduced before they can affect an active mask, so no PE
+// can branch around a collective that another PE enters.
+const PHASE_IDLE: i16 = 0;
+const PHASE_SYNC: i16 = 1;
+const PHASE_VALIDATE: i16 = 2;
+const PHASE_INITIAL_X: i16 = 3;
+const PHASE_INITIAL_SCALARS: i16 = 4;
+const PHASE_P_VECTOR: i16 = 5;
+const PHASE_PHP_SCALARS: i16 = 6;
+const PHASE_RESIDUAL_SCALARS: i16 = 7;
+const PHASE_REFRESH_X: i16 = 8;
+const PHASE_REFRESH_SCALARS: i16 = 9;
+const PHASE_RHO_SCALARS: i16 = 10;
+const PHASE_DIRECTION_FLAGS: i16 = 11;
+const PHASE_FINAL_X: i16 = 12;
+const PHASE_FINAL_SCALARS: i16 = 13;
+const PHASE_CHARGE_SCALARS: i16 = 14;
+const PHASE_DONE: i16 = 15;
+
+const RHS_CONVERGED: u32 = 0;
+const RHS_MAX_ITERATIONS: u32 = 1;
+const RHS_NONPOSITIVE_CURVATURE: u32 = 2;
+const RHS_NONPOSITIVE_RHO: u32 = 3;
+const RHS_BAD_DIAGONAL: u32 = 4;
+const RHS_FALSE_CONVERGENCE: u32 = 5;
+const RHS_NONFINITE: u32 = 6;
+const RHS_DIAGNOSTIC: u32 = 7;
+
+const Q_VALID: u32 = 0;
+const Q_BAD_DENOMINATOR: u32 = 1;
+const Q_SOLVE_FAILED: u32 = 2;
+const Q_NONFINITE: u32 = 3;
+const Q_NOT_ATTEMPTED: u32 = 5;
+
+const rank: i16 = py * width + px;
+
+var phase: i16 = PHASE_IDLE;
+var sync_value = @zeros([1]f32);
+
+// Host-visible per-row input and output.
+var diag = @zeros([R]f32);
+var row_length = @zeros([R]u32);
+var columns = @zeros([R * MAX_DEGREE]u32);
+var values = @zeros([R * MAX_DEGREE]f32);
+var rhs_local = @zeros([2 * R]f32);
+var x_local = @zeros([2 * R]f32);
+var q_local = @zeros([R]f32);
+
+// Local row arrays are [row0_s,row0_t,row1_s,row1_t,...].
+// ELL storage is row-major; each ordered row traversal computes both RHS.
+var r_local = @zeros([2 * R]f32);
+var z_local = @zeros([2 * R]f32);
+var p_local = @zeros([2 * R]f32);
+var ap_local = @zeros([2 * R]f32);
+var inverse_diagonal = @zeros([R]f32);
+var row_ids = @zeros([R]u32);
+var probe_dot = @zeros([2]f32);
+var probe_bad_input: bool = false;
+const PHASE_PROBE_VECTOR: i16 = 98;
+const PHASE_PROBE_DOT: i16 = 99;
+const PHASE_PROBE_DONE: i16 = 100;
+
+// A zero-filled vector allreduce replicates two N-vectors on every PE. Packed
+// scalar allreduces use collective[0:k].
+var global_vector = @zeros([2 * N]f32);
+var collective = @zeros([16]f32);
+
+// Synchronous local +0.0 fill; owner insertion follows at the original sites.
+const global_vector_zero_dsd = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{2 * N} -> global_vector[i],
+});
+
+const collective_zero_dsd = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{16} -> collective[i],
+});
+
+// diagnostics one-update audit ABI:
+//  0,1 initial rho(s,t)
+//  2,3 latest pHp(s,t)
+//  4,5 latest alpha(s,t)
+//  6,7 recursive r2 after the latest update
+//  8,9 latest rho_new(s,t)
+// 10,11 latest beta(s,t)
+var diagnostics = @zeros([12]f32);
+
+// metrics ABI:
+//  0 lambda
+//  1,2 recursive residual squared for s,t
+//  3,4 mandatory final fresh residual squared for s,t
+//  5,6 RHS squared norms for s,t
+//  7,8 convergence thresholds squared for s,t
+//  9 sum(s), 10 sum(t), 11 sum(abs(t))
+// 12 reconstructed charge sum
+// 13 denominator guard
+// 14 absolute charge residual
+// 15 reserved
+var metrics = @zeros([16]f32);
+
+// stats has exactly the experiment-001 meanings:
+// 0 synchronized updates, 1,2 stopping update, 3,4 RHS status,
+// 5 q status, 6,7 residual replacement counts.
+var stats = @zeros([8]u32);
+
+// status: completion marker, PE rank, sum of owned ELL row slots, final phase.
+var status = @zeros([4]u32);
+
+var tsc_start = @zeros([timestamp.tsc_size_words]u16);
+var tsc_end = @zeros([timestamp.tsc_size_words]u16);
+var time_words = @zeros([2 * timestamp.tsc_size_words]u16);
+var time_ref = @zeros([timestamp.tsc_size_words]u16);
+var gather_tsc_start = @zeros([timestamp.tsc_size_words]u16);
+var gather_tsc_end = @zeros([timestamp.tsc_size_words]u16);
+var gather_time_words = @zeros([2 * timestamp.tsc_size_words]u16);
+
+// Gate-C full-solve audit state.  Each executed gather_p records its local
+// owner direction, resulting local SpMV product, active mask, and timestamp
+// interval.  path_audit is [mode, started, control_done, exact_done, overflow].
+var fresh_r_local = @zeros([2 * R]f32);
+var path_audit = @zeros([5]u32);
+var gather_trace_words = @zeros([6 * MAX_GATHER_RECORDS]u16);
+var p_trace = @zeros([2 * R * MAX_GATHER_RECORDS]f32);
+var ap_trace = @zeros([2 * R * MAX_GATHER_RECORDS]f32);
+var active_trace = @zeros([MAX_GATHER_RECORDS]u32);
+var gather_trace_count: i16 = 0;
+
+var max_iterations_state: i16 = 0;
+var completed_iterations: i16 = 0;
+var rtol_state: f32 = 0.0;
+var atol_state: f32 = 0.0;
+var total_charge_state: f32 = 0.0;
+var threshold2_s: f32 = 0.0;
+var threshold2_t: f32 = 0.0;
+var residual2_s: f32 = 0.0;
+var residual2_t: f32 = 0.0;
+var rho_s: f32 = 0.0;
+var rho_t: f32 = 0.0;
+var alpha_s: f32 = 0.0;
+var alpha_t: f32 = 0.0;
+var beta_s: f32 = 0.0;
+var beta_t: f32 = 0.0;
+var active_s: bool = false;
+var active_t: bool = false;
+var restart_direction: bool = false;
+var convergence_candidate_s: bool = false;
+var convergence_candidate_t: bool = false;
+var diagnostic_one_update: bool = false;
+
+var diag_ptr: [*]f32 = &diag;
+var row_length_ptr: [*]u32 = &row_length;
+var columns_ptr: [*]u32 = &columns;
+var values_ptr: [*]f32 = &values;
+var rhs_local_ptr: [*]f32 = &rhs_local;
+var x_local_ptr: [*]f32 = &x_local;
+var q_local_ptr: [*]f32 = &q_local;
+var r_local_ptr: [*]f32 = &r_local;
+var z_local_ptr: [*]f32 = &z_local;
+var p_local_ptr: [*]f32 = &p_local;
+var ap_local_ptr: [*]f32 = &ap_local;
+// This aliases global_vector.  The diagnostic path does not overwrite it
+// after probe_spmv, so D2H observes precisely the RHS-major SpMV input.
+var gathered_p_ptr: [*]f32 = &global_vector;
+var global_vector_ptr: [*]f32 = &global_vector;
+var diagnostics_ptr: [*]f32 = &diagnostics;
+var metrics_ptr: [*]f32 = &metrics;
+var stats_ptr: [*]u32 = &stats;
+var status_ptr: [*]u32 = &status;
+var time_words_ptr: [*]u16 = &time_words;
+var time_ref_ptr: [*]u16 = &time_ref;
+var gather_time_words_ptr: [*]u16 = &gather_time_words;
+var fresh_r_local_ptr: [*]f32 = &fresh_r_local;
+var path_audit_ptr: [*]u32 = &path_audit;
+var gather_trace_words_ptr: [*]u16 = &gather_trace_words;
+var p_trace_ptr: [*]f32 = &p_trace;
+var ap_trace_ptr: [*]f32 = &ap_trace;
+var active_trace_ptr: [*]u32 = &active_trace;
+
+var row_ids_ptr: [*]u32 = &row_ids;
+var probe_dot_ptr: [*]f32 = &probe_dot;
+
+fn abs_f32(value: f32) f32 {
+  if (value < 0.0) {
+    return -value;
+  }
+  return value;
+}
+
+fn is_finite_f32(value: f32) bool {
+  const bits: u32 = @bitcast(u32, value);
+  return (bits & 0x7F800000) != 0x7F800000;
+}
+
+fn zero_collective() void {
+  @fmovs(collective_zero_dsd, @as(f32, 0.0));
+}
+
+// Each PE owns contiguous rows. Input arrays remain unchanged by the probe.
+fn init_row_ids() void {
+  for (@range(i16, R)) |l| {
+    row_ids[l] = @as(u32, R * rank + l);
+  }
+}
+
+fn owned_row_slots() u32 {
+  var slots: u32 = 0;
+  for (@range(i16, R)) |l| {
+    slots += row_length[l];
+  }
+  return slots;
+}
+
+fn zero_q() void {
+  for (@range(i16, R)) |l| { q_local[l] = 0.0; }
+}
+
+fn zero_p_rhs(rhs: i16) void {
+  for (@range(i16, R)) |l| { p_local[2 * l + rhs] = 0.0; }
+}
+
+// First row seeds the fold directly; R=1 has no additional +0.0 operation.
+// A local sum overflow is reduced as a failure flag with its RHS.
+fn accumulate_local(lane: i16, term: f32, local_row: i16) bool {
+  if (local_row == 0) {
+    collective[lane] = term;
+  } else {
+    collective[lane] += term;
+  }
+  if (!is_finite_f32(collective[lane])) {
+    collective[lane] = 0.0;
+    return true;
+  }
+  return false;
+}
+
+fn fused_spmv(vector: [*]f32) void {
+  for (@range(i16, R)) |l| {
+    const owner: i16 = R * rank + l;
+    const b: i16 = 2 * l;
+    const ell_base: i16 = l * MAX_DEGREE;
+    var product_s: f32 = diag[l] * vector[owner];
+    var product_t: f32 = diag[l] * vector[N + owner];
+    const local_length: i16 = @as(i16, row_length[l]);
+    var slot: i16 = 0;
+    while (slot < local_length) : (slot += 1) {
+      const column: i16 = @as(i16, columns[ell_base + slot]);
+      const value: f32 = values[ell_base + slot];
+      product_s += value * vector[column];
+      product_t += value * vector[N + column];
+    }
+    ap_local[b] = product_s;
+    ap_local[b + 1] = product_t;
+  }
+}
+
+// Global gather ABI is RHS-major: [s_0..s_104,t_0..t_104].
+fn prepare_gather(vector: [*]f32, mask_inactive: bool) void {
+  @fmovs(global_vector_zero_dsd, @as(f32, 0.0));
+  for (@range(i16, R)) |l| {
+    const owner: i16 = R * rank + l;
+    if ((!mask_inactive) or active_s) {
+      global_vector[owner] = vector[2 * l];
+    }
+    if ((!mask_inactive) or active_t) {
+      global_vector[N + owner] = vector[2 * l + 1];
+    }
+  }
+}
+
+fn gather_x(next_phase: i16) void {
+  prepare_gather(&x_local, false);
+  phase = next_phase;
+  reduce_mod.allreduce(2 * N, &global_vector, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+
+fn finish_run(completion: u32) void {
+  stats[0] = @as(u32, completed_iterations);
+  metrics[1] = residual2_s;
+  metrics[2] = residual2_t;
+  timestamp.get_timestamp(&tsc_end);
+  time_words[0] = tsc_start[0];
+  time_words[1] = tsc_start[1];
+  time_words[2] = tsc_start[2];
+  time_words[3] = tsc_end[0];
+  time_words[4] = tsc_end[1];
+  time_words[5] = tsc_end[2];
+  status[0] = completion;
+  status[1] = @as(u32, rank);
+  status[2] = owned_row_slots();
+  status[3] = @as(u32, PHASE_DONE);
+  phase = PHASE_IDLE;
+  sys_mod.unblock_cmd_stream();
+}
+
+fn fail_both(rhs_status: u32) void {
+  active_s = false;
+  active_t = false;
+  stats[3] = rhs_status;
+  stats[4] = rhs_status;
+  stats[5] = Q_SOLVE_FAILED;
+  zero_q();
+  finish_run(3);
+}
+
+fn gather_p() void {
+  if (gather_trace_count >= MAX_GATHER_RECORDS) {
+    path_audit[4] = 1;
+    fail_both(RHS_NONFINITE);
+    return;
+  }
+  prepare_gather(&p_local, true);
+  const trace_base: i16 = 2 * R * gather_trace_count;
+  for (@range(i16, 2 * R)) |i| {
+    p_trace[trace_base + i] = p_local[i];
+  }
+  active_trace[gather_trace_count] = 0;
+  if (active_s) {
+    active_trace[gather_trace_count] += 1;
+  }
+  if (active_t) {
+    active_trace[gather_trace_count] += 2;
+  }
+  path_audit[1] += 1;
+  phase = PHASE_P_VECTOR;
+  timestamp.get_timestamp(&gather_tsc_start);
+  reduce_mod.allreduce(2 * N, &global_vector, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn finish_p_gather() void {
+  timestamp.get_timestamp(&gather_tsc_end);
+  gather_time_words[0] = gather_tsc_start[0];
+  gather_time_words[1] = gather_tsc_start[1];
+  gather_time_words[2] = gather_tsc_start[2];
+  gather_time_words[3] = gather_tsc_end[0];
+  gather_time_words[4] = gather_tsc_end[1];
+  gather_time_words[5] = gather_tsc_end[2];
+  const trace_base: i16 = 6 * gather_trace_count;
+  gather_trace_words[trace_base] = gather_tsc_start[0];
+  gather_trace_words[trace_base + 1] = gather_tsc_start[1];
+  gather_trace_words[trace_base + 2] = gather_tsc_start[2];
+  gather_trace_words[trace_base + 3] = gather_tsc_end[0];
+  gather_trace_words[trace_base + 4] = gather_tsc_end[1];
+  gather_trace_words[trace_base + 5] = gather_tsc_end[2];
+  path_audit[2] += 1;
+  // End timestamp precedes the local SpMV and scalar pHp reduction.
+  prepare_php_scalars();
+}
+
+fn prepare_initial_scalars() void {
+  fused_spmv(&global_vector);
+  zero_collective();
+  var nonfinite_s: bool = false;
+  var nonfinite_t: bool = false;
+  for (@range(i16, R)) |l| {
+    const b: i16 = 2 * l;
+    inverse_diagonal[l] = 1.0 / diag[l];
+    r_local[b] = rhs_local[b] - ap_local[b];
+    r_local[b + 1] = rhs_local[b + 1] - ap_local[b + 1];
+    z_local[b] = inverse_diagonal[l] * r_local[b];
+    z_local[b + 1] = inverse_diagonal[l] * r_local[b + 1];
+    p_local[b] = z_local[b];
+    p_local[b + 1] = z_local[b + 1];
+
+    var rhs2_s: f32 = rhs_local[b] * rhs_local[b];
+    var rhs2_t: f32 = rhs_local[b + 1] * rhs_local[b + 1];
+    var r2_s: f32 = r_local[b] * r_local[b];
+    var r2_t: f32 = r_local[b + 1] * r_local[b + 1];
+    var local_rho_s: f32 = r_local[b] * z_local[b];
+    var local_rho_t: f32 = r_local[b + 1] * z_local[b + 1];
+    if ((!is_finite_f32(ap_local[b])) or
+        (!is_finite_f32(r_local[b])) or
+        (!is_finite_f32(z_local[b])) or
+        (!is_finite_f32(p_local[b])) or
+        (!is_finite_f32(rhs2_s)) or
+        (!is_finite_f32(r2_s)) or
+        (!is_finite_f32(local_rho_s))) {
+      nonfinite_s = true;
+      rhs2_s = 0.0;
+      r2_s = 0.0;
+      local_rho_s = 0.0;
+      p_local[b] = 0.0;
+    }
+    if ((!is_finite_f32(ap_local[b + 1])) or
+        (!is_finite_f32(r_local[b + 1])) or
+        (!is_finite_f32(z_local[b + 1])) or
+        (!is_finite_f32(p_local[b + 1])) or
+        (!is_finite_f32(rhs2_t)) or
+        (!is_finite_f32(r2_t)) or
+        (!is_finite_f32(local_rho_t))) {
+      nonfinite_t = true;
+      rhs2_t = 0.0;
+      r2_t = 0.0;
+      local_rho_t = 0.0;
+      p_local[b + 1] = 0.0;
+    }
+    if (accumulate_local(0, rhs2_s, l)) { nonfinite_s = true; }
+    if (accumulate_local(1, rhs2_t, l)) { nonfinite_t = true; }
+    if (accumulate_local(2, r2_s, l)) { nonfinite_s = true; }
+    if (accumulate_local(3, r2_t, l)) { nonfinite_t = true; }
+    if (accumulate_local(4, local_rho_s, l)) { nonfinite_s = true; }
+    if (accumulate_local(5, local_rho_t, l)) { nonfinite_t = true; }
+
+  }
+  collective[6] = if (nonfinite_s) 1.0 else 0.0;
+  collective[7] = if (nonfinite_t) 1.0 else 0.0;
+  phase = PHASE_INITIAL_SCALARS;
+  reduce_mod.allreduce(8, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn process_initial_scalars() void {
+  const rhs_norm2_s: f32 = collective[0];
+  const rhs_norm2_t: f32 = collective[1];
+  residual2_s = collective[2];
+  residual2_t = collective[3];
+  rho_s = collective[4];
+  rho_t = collective[5];
+  metrics[5] = rhs_norm2_s;
+  metrics[6] = rhs_norm2_t;
+  diagnostics[0] = rho_s;
+  diagnostics[1] = rho_t;
+
+  var invalid_s: bool =
+      (collective[6] > 0.0) or
+      (!is_finite_f32(rhs_norm2_s)) or
+      (!is_finite_f32(residual2_s)) or
+      (!is_finite_f32(rho_s));
+  var invalid_t: bool =
+      (collective[7] > 0.0) or
+      (!is_finite_f32(rhs_norm2_t)) or
+      (!is_finite_f32(residual2_t)) or
+      (!is_finite_f32(rho_t));
+
+  var threshold_s: f32 = 0.0;
+  var threshold_t: f32 = 0.0;
+  if (!invalid_s) {
+    threshold_s = atol_state + rtol_state * math_lib.sqrt(rhs_norm2_s);
+    threshold2_s = threshold_s * threshold_s;
+    if ((!is_finite_f32(threshold_s)) or
+        (!is_finite_f32(threshold2_s)) or
+        (threshold2_s <= 0.0)) {
+      invalid_s = true;
+    }
+  }
+  if (!invalid_t) {
+    threshold_t = atol_state + rtol_state * math_lib.sqrt(rhs_norm2_t);
+    threshold2_t = threshold_t * threshold_t;
+    if ((!is_finite_f32(threshold_t)) or
+        (!is_finite_f32(threshold2_t)) or
+        (threshold2_t <= 0.0)) {
+      invalid_t = true;
+    }
+  }
+  metrics[7] = threshold2_s;
+  metrics[8] = threshold2_t;
+
+  if (invalid_s) {
+    active_s = false;
+    stats[3] = RHS_NONFINITE;
+  } else {
+    active_s = residual2_s > threshold2_s;
+    stats[3] = if (active_s) RHS_MAX_ITERATIONS else RHS_CONVERGED;
+    if (active_s and (rho_s <= 0.0)) {
+      active_s = false;
+      stats[3] = RHS_NONPOSITIVE_RHO;
+    }
+  }
+  if (invalid_t) {
+    active_t = false;
+    stats[4] = RHS_NONFINITE;
+  } else {
+    active_t = residual2_t > threshold2_t;
+    stats[4] = if (active_t) RHS_MAX_ITERATIONS else RHS_CONVERGED;
+    if (active_t and (rho_t <= 0.0)) {
+      active_t = false;
+      stats[4] = RHS_NONPOSITIVE_RHO;
+    }
+  }
+  if (!active_s) {
+    zero_p_rhs(0);
+  }
+  if (!active_t) {
+    zero_p_rhs(1);
+  }
+  if (active_s or active_t) {
+    gather_p();
+  } else if (diagnostic_one_update) {
+    stats[5] = Q_NOT_ATTEMPTED;
+    finish_run(3);
+  } else {
+    start_final_residual();
+  }
+}
+
+fn prepare_php_scalars() void {
+  fused_spmv(&global_vector);
+  const trace_base: i16 = 2 * R * gather_trace_count;
+  for (@range(i16, 2 * R)) |i| {
+    ap_trace[trace_base + i] = ap_local[i];
+  }
+  gather_trace_count += 1;
+  zero_collective();
+  var nonfinite_s: bool = false;
+  var nonfinite_t: bool = false;
+  for (@range(i16, R)) |l| {
+    const b: i16 = 2 * l;
+    if (active_s) {
+      var pHp_s: f32 = p_local[b] * ap_local[b];
+      if ((!is_finite_f32(ap_local[b])) or (!is_finite_f32(pHp_s))) {
+        nonfinite_s = true;
+        pHp_s = 0.0;
+      }
+      if (accumulate_local(0, pHp_s, l)) { nonfinite_s = true; }
+    }
+    if (active_t) {
+      var pHp_t: f32 = p_local[b + 1] * ap_local[b + 1];
+      if ((!is_finite_f32(ap_local[b + 1])) or (!is_finite_f32(pHp_t))) {
+        nonfinite_t = true;
+        pHp_t = 0.0;
+      }
+      if (accumulate_local(1, pHp_t, l)) { nonfinite_t = true; }
+    }
+
+  }
+  collective[2] = if (nonfinite_s) 1.0 else 0.0;
+  collective[3] = if (nonfinite_t) 1.0 else 0.0;
+  phase = PHASE_PHP_SCALARS;
+  reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn process_php_scalars() void {
+  const pHp_s: f32 = collective[0];
+  const pHp_t: f32 = collective[1];
+  diagnostics[2] = pHp_s;
+  diagnostics[3] = pHp_t;
+  alpha_s = 0.0;
+  alpha_t = 0.0;
+  if (active_s) {
+    if ((collective[2] > 0.0) or (!is_finite_f32(pHp_s))) {
+      active_s = false;
+      stats[3] = RHS_NONFINITE;
+      stats[1] = @as(u32, completed_iterations);
+    } else if (pHp_s <= 0.0) {
+      active_s = false;
+      stats[3] = RHS_NONPOSITIVE_CURVATURE;
+      stats[1] = @as(u32, completed_iterations);
+    } else {
+      alpha_s = rho_s / pHp_s;
+      if (!is_finite_f32(alpha_s)) {
+        active_s = false;
+        stats[3] = RHS_NONFINITE;
+        stats[1] = @as(u32, completed_iterations);
+        alpha_s = 0.0;
+      }
+    }
+  }
+  if (active_t) {
+    if ((collective[3] > 0.0) or (!is_finite_f32(pHp_t))) {
+      active_t = false;
+      stats[4] = RHS_NONFINITE;
+      stats[2] = @as(u32, completed_iterations);
+    } else if (pHp_t <= 0.0) {
+      active_t = false;
+      stats[4] = RHS_NONPOSITIVE_CURVATURE;
+      stats[2] = @as(u32, completed_iterations);
+    } else {
+      alpha_t = rho_t / pHp_t;
+      if (!is_finite_f32(alpha_t)) {
+        active_t = false;
+        stats[4] = RHS_NONFINITE;
+        stats[2] = @as(u32, completed_iterations);
+        alpha_t = 0.0;
+      }
+    }
+  }
+  diagnostics[4] = alpha_s;
+  diagnostics[5] = alpha_t;
+
+  if ((!active_s) and (!active_t)) {
+    if (diagnostic_one_update) {
+      stats[5] = Q_NOT_ATTEMPTED;
+      finish_run(3);
+    } else {
+      start_final_residual();
+    }
+    return;
+  }
+
+  zero_collective();
+  var nonfinite_s: bool = false;
+  var nonfinite_t: bool = false;
+  for (@range(i16, R)) |l| {
+    const b: i16 = 2 * l;
+    if (active_s) {
+      x_local[b] += alpha_s * p_local[b];
+      r_local[b] -= alpha_s * ap_local[b];
+      var local_r2_s: f32 = r_local[b] * r_local[b];
+      if ((!is_finite_f32(x_local[b])) or
+          (!is_finite_f32(r_local[b])) or
+          (!is_finite_f32(local_r2_s))) {
+        nonfinite_s = true;
+        local_r2_s = 0.0;
+      }
+      if (accumulate_local(0, local_r2_s, l)) { nonfinite_s = true; }
+    }
+    if (active_t) {
+      x_local[b + 1] += alpha_t * p_local[b + 1];
+      r_local[b + 1] -= alpha_t * ap_local[b + 1];
+      var local_r2_t: f32 = r_local[b + 1] * r_local[b + 1];
+      if ((!is_finite_f32(x_local[b + 1])) or
+          (!is_finite_f32(r_local[b + 1])) or
+          (!is_finite_f32(local_r2_t))) {
+        nonfinite_t = true;
+        local_r2_t = 0.0;
+      }
+      if (accumulate_local(1, local_r2_t, l)) { nonfinite_t = true; }
+    }
+
+  }
+  collective[2] = if (nonfinite_s) 1.0 else 0.0;
+  collective[3] = if (nonfinite_t) 1.0 else 0.0;
+  phase = PHASE_RESIDUAL_SCALARS;
+  reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn begin_next_direction_or_finish() void {
+  if ((!active_s) and (!active_t)) {
+    start_final_residual();
+  } else if (completed_iterations >= max_iterations_state) {
+    // The mandatory final fresh residual can promote a valid last update.
+    start_final_residual();
+  } else {
+    gather_p();
+  }
+}
+
+fn start_final_residual() void {
+  gather_x(PHASE_FINAL_X);
+}
+
+fn process_residual_scalars() void {
+  completed_iterations += 1;
+  residual2_s = collective[0];
+  residual2_t = collective[1];
+  diagnostics[6] = residual2_s;
+  diagnostics[7] = residual2_t;
+  if (active_s and
+      ((collective[2] > 0.0) or (!is_finite_f32(residual2_s)))) {
+    active_s = false;
+    stats[3] = RHS_NONFINITE;
+    stats[1] = @as(u32, completed_iterations);
+  }
+  if (active_t and
+      ((collective[3] > 0.0) or (!is_finite_f32(residual2_t)))) {
+    active_t = false;
+    stats[4] = RHS_NONFINITE;
+    stats[2] = @as(u32, completed_iterations);
+  }
+  if ((!active_s) and (!active_t)) {
+    if (diagnostic_one_update) {
+      stats[5] = Q_NOT_ATTEMPTED;
+      finish_run(3);
+    } else {
+      start_final_residual();
+    }
+    return;
+  }
+
+  // On the last allowed update, compute rho_new/beta for the auditable
+  // one-update anchor, then let the mandatory final residual decide whether
+  // max-iteration status can be promoted to convergence.
+  if (completed_iterations >= max_iterations_state) {
+    if (diagnostic_one_update) {
+      start_rho_reduction(false);
+    } else {
+      if (active_s) {
+        stats[1] = @as(u32, completed_iterations);
+      }
+      if (active_t) {
+        stats[2] = @as(u32, completed_iterations);
+      }
+      start_final_residual();
+    }
+    return;
+  }
+
+  convergence_candidate_s = active_s and (residual2_s <= threshold2_s);
+  convergence_candidate_t = active_t and (residual2_t <= threshold2_t);
+  var refresh_s: bool = convergence_candidate_s;
+  var refresh_t: bool = convergence_candidate_t;
+  if (REPLACE_INTERVAL > 0) {
+    if ((completed_iterations % REPLACE_INTERVAL) == 0) {
+      refresh_s = refresh_s or active_s;
+      refresh_t = refresh_t or active_t;
+    }
+  }
+  if (refresh_s or refresh_t) {
+    // Refresh all still-active right-hand sides in one fused row traversal.
+    gather_x(PHASE_REFRESH_X);
+  } else {
+    start_rho_reduction(false);
+  }
+}
+
+fn prepare_refresh_scalars() void {
+  fused_spmv(&global_vector);
+  zero_collective();
+  var nonfinite_s: bool = false;
+  var nonfinite_t: bool = false;
+  for (@range(i16, R)) |l| {
+    const b: i16 = 2 * l;
+    if (active_s) {
+      r_local[b] = rhs_local[b] - ap_local[b];
+      var local_r2_s: f32 = r_local[b] * r_local[b];
+      if ((!is_finite_f32(ap_local[b])) or
+          (!is_finite_f32(r_local[b])) or
+          (!is_finite_f32(local_r2_s))) {
+        nonfinite_s = true;
+        local_r2_s = 0.0;
+      }
+      if (accumulate_local(0, local_r2_s, l)) { nonfinite_s = true; }
+    }
+    if (active_t) {
+      r_local[b + 1] = rhs_local[b + 1] - ap_local[b + 1];
+      var local_r2_t: f32 = r_local[b + 1] * r_local[b + 1];
+      if ((!is_finite_f32(ap_local[b + 1])) or
+          (!is_finite_f32(r_local[b + 1])) or
+          (!is_finite_f32(local_r2_t))) {
+        nonfinite_t = true;
+        local_r2_t = 0.0;
+      }
+      if (accumulate_local(1, local_r2_t, l)) { nonfinite_t = true; }
+    }
+
+  }
+  collective[2] = if (nonfinite_s) 1.0 else 0.0;
+  collective[3] = if (nonfinite_t) 1.0 else 0.0;
+  phase = PHASE_REFRESH_SCALARS;
+  reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn process_refresh_scalars() void {
+  residual2_s = collective[0];
+  residual2_t = collective[1];
+  if (active_s) {
+    stats[6] += 1;
+    if ((collective[2] > 0.0) or (!is_finite_f32(residual2_s))) {
+      active_s = false;
+      stats[3] = RHS_NONFINITE;
+      stats[1] = @as(u32, completed_iterations);
+    } else if (convergence_candidate_s and (residual2_s > threshold2_s)) {
+      active_s = false;
+      stats[3] = RHS_FALSE_CONVERGENCE;
+      stats[1] = @as(u32, completed_iterations);
+    } else if (residual2_s <= threshold2_s) {
+      active_s = false;
+      stats[3] = RHS_CONVERGED;
+      stats[1] = @as(u32, completed_iterations);
+    }
+  }
+  if (active_t) {
+    stats[7] += 1;
+    if ((collective[3] > 0.0) or (!is_finite_f32(residual2_t))) {
+      active_t = false;
+      stats[4] = RHS_NONFINITE;
+      stats[2] = @as(u32, completed_iterations);
+    } else if (convergence_candidate_t and (residual2_t > threshold2_t)) {
+      active_t = false;
+      stats[4] = RHS_FALSE_CONVERGENCE;
+      stats[2] = @as(u32, completed_iterations);
+    } else if (residual2_t <= threshold2_t) {
+      active_t = false;
+      stats[4] = RHS_CONVERGED;
+      stats[2] = @as(u32, completed_iterations);
+    }
+  }
+  if (active_s or active_t) {
+    start_rho_reduction(true);
+  } else {
+    start_final_residual();
+  }
+}
+
+fn start_rho_reduction(restart: bool) void {
+  restart_direction = restart;
+  zero_collective();
+  var nonfinite_s: bool = false;
+  var nonfinite_t: bool = false;
+  for (@range(i16, R)) |l| {
+    const b: i16 = 2 * l;
+    if (active_s) {
+      z_local[b] = inverse_diagonal[l] * r_local[b];
+      var contribution_s: f32 = r_local[b] * z_local[b];
+      if ((!is_finite_f32(z_local[b])) or (!is_finite_f32(contribution_s))) {
+        nonfinite_s = true;
+        contribution_s = 0.0;
+      }
+      if (accumulate_local(0, contribution_s, l)) { nonfinite_s = true; }
+    }
+    if (active_t) {
+      z_local[b + 1] = inverse_diagonal[l] * r_local[b + 1];
+      var contribution_t: f32 = r_local[b + 1] * z_local[b + 1];
+      if ((!is_finite_f32(z_local[b + 1])) or (!is_finite_f32(contribution_t))) {
+        nonfinite_t = true;
+        contribution_t = 0.0;
+      }
+      if (accumulate_local(1, contribution_t, l)) { nonfinite_t = true; }
+    }
+
+  }
+  collective[2] = if (nonfinite_s) 1.0 else 0.0;
+  collective[3] = if (nonfinite_t) 1.0 else 0.0;
+  phase = PHASE_RHO_SCALARS;
+  reduce_mod.allreduce(4, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn process_rho_scalars() void {
+  const rho_new_s: f32 = collective[0];
+  const rho_new_t: f32 = collective[1];
+  diagnostics[8] = rho_new_s;
+  diagnostics[9] = rho_new_t;
+  beta_s = 0.0;
+  beta_t = 0.0;
+  if (active_s) {
+    if ((collective[2] > 0.0) or
+        (!is_finite_f32(rho_s)) or
+        (!is_finite_f32(rho_new_s))) {
+      active_s = false;
+      stats[3] = RHS_NONFINITE;
+      stats[1] = @as(u32, completed_iterations);
+    } else if ((rho_s <= 0.0) or (rho_new_s <= 0.0)) {
+      active_s = false;
+      stats[3] = RHS_NONPOSITIVE_RHO;
+      stats[1] = @as(u32, completed_iterations);
+    } else {
+      beta_s = rho_new_s / rho_s;
+      if (!is_finite_f32(beta_s)) {
+        active_s = false;
+        stats[3] = RHS_NONFINITE;
+        stats[1] = @as(u32, completed_iterations);
+        beta_s = 0.0;
+      }
+    }
+  }
+  if (active_t) {
+    if ((collective[3] > 0.0) or
+        (!is_finite_f32(rho_t)) or
+        (!is_finite_f32(rho_new_t))) {
+      active_t = false;
+      stats[4] = RHS_NONFINITE;
+      stats[2] = @as(u32, completed_iterations);
+    } else if ((rho_t <= 0.0) or (rho_new_t <= 0.0)) {
+      active_t = false;
+      stats[4] = RHS_NONPOSITIVE_RHO;
+      stats[2] = @as(u32, completed_iterations);
+    } else {
+      beta_t = rho_new_t / rho_t;
+      if (!is_finite_f32(beta_t)) {
+        active_t = false;
+        stats[4] = RHS_NONFINITE;
+        stats[2] = @as(u32, completed_iterations);
+        beta_t = 0.0;
+      }
+    }
+  }
+  diagnostics[10] = beta_s;
+  diagnostics[11] = beta_t;
+
+  var nonfinite_s: bool = false;
+  var nonfinite_t: bool = false;
+  for (@range(i16, R)) |l| {
+    const b: i16 = 2 * l;
+    if (active_s) {
+      if (restart_direction) {
+        p_local[b] = z_local[b];
+      } else {
+        p_local[b] = z_local[b] + beta_s * p_local[b];
+      }
+      if (!is_finite_f32(p_local[b])) {
+        nonfinite_s = true;
+        p_local[b] = 0.0;
+      }
+    } else {
+      p_local[b] = 0.0;
+    }
+    if (active_t) {
+      if (restart_direction) {
+        p_local[b + 1] = z_local[b + 1];
+      } else {
+        p_local[b + 1] = z_local[b + 1] + beta_t * p_local[b + 1];
+      }
+      if (!is_finite_f32(p_local[b + 1])) {
+        nonfinite_t = true;
+        p_local[b + 1] = 0.0;
+      }
+    } else {
+      p_local[b + 1] = 0.0;
+    }
+
+
+  }
+  if (active_s) { rho_s = rho_new_s; }
+  if (active_t) { rho_t = rho_new_t; }
+  zero_collective();
+  collective[0] = if (nonfinite_s) 1.0 else 0.0;
+  collective[1] = if (nonfinite_t) 1.0 else 0.0;
+  phase = PHASE_DIRECTION_FLAGS;
+  reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn process_direction_flags() void {
+  if (active_s and (collective[0] > 0.0)) {
+    active_s = false;
+    stats[3] = RHS_NONFINITE;
+    stats[1] = @as(u32, completed_iterations);
+    zero_p_rhs(0);
+  }
+  if (active_t and (collective[1] > 0.0)) {
+    active_t = false;
+    stats[4] = RHS_NONFINITE;
+    stats[2] = @as(u32, completed_iterations);
+    zero_p_rhs(1);
+  }
+  if (diagnostic_one_update) {
+    if ((stats[3] == RHS_MAX_ITERATIONS) and
+        (stats[4] == RHS_MAX_ITERATIONS)) {
+      active_s = false;
+      active_t = false;
+      stats[1] = @as(u32, completed_iterations);
+      stats[2] = @as(u32, completed_iterations);
+      stats[3] = RHS_DIAGNOSTIC;
+      stats[4] = RHS_DIAGNOSTIC;
+      stats[5] = Q_NOT_ATTEMPTED;
+      zero_q();
+      finish_run(1);
+    } else {
+      stats[5] = Q_NOT_ATTEMPTED;
+      zero_q();
+      finish_run(3);
+    }
+  } else {
+    begin_next_direction_or_finish();
+  }
+}
+
+fn prepare_final_scalars() void {
+  fused_spmv(&global_vector);
+  zero_collective();
+  var nonfinite_s: bool = false;
+  var nonfinite_t: bool = false;
+  for (@range(i16, R)) |l| {
+    const b: i16 = 2 * l;
+    const fresh_s: f32 = rhs_local[b] - ap_local[b];
+    const fresh_t: f32 = rhs_local[b + 1] - ap_local[b + 1];
+    fresh_r_local[b] = fresh_s;
+    fresh_r_local[b + 1] = fresh_t;
+    var fresh2_s: f32 = fresh_s * fresh_s;
+    var fresh2_t: f32 = fresh_t * fresh_t;
+    var row_nonfinite_s: bool =
+        (!is_finite_f32(ap_local[b])) or
+        (!is_finite_f32(fresh_s)) or
+        (!is_finite_f32(fresh2_s)) or
+        (!is_finite_f32(x_local[b]));
+    var row_nonfinite_t: bool =
+        (!is_finite_f32(ap_local[b + 1])) or
+        (!is_finite_f32(fresh_t)) or
+        (!is_finite_f32(fresh2_t)) or
+        (!is_finite_f32(x_local[b + 1]));
+    var local_sum_s: f32 = x_local[b];
+    var local_sum_t: f32 = x_local[b + 1];
+    var local_sum_abs_t: f32 = abs_f32(x_local[b + 1]);
+    if (row_nonfinite_s) {
+      fresh2_s = 0.0;
+      local_sum_s = 0.0;
+    }
+    if (row_nonfinite_t or (!is_finite_f32(local_sum_abs_t))) {
+      row_nonfinite_t = true;
+      fresh2_t = 0.0;
+      local_sum_t = 0.0;
+      local_sum_abs_t = 0.0;
+    }
+    if (accumulate_local(0, fresh2_s, l)) { row_nonfinite_s = true; }
+    if (accumulate_local(1, fresh2_t, l)) { row_nonfinite_t = true; }
+    if (accumulate_local(4, local_sum_s, l)) { row_nonfinite_s = true; }
+    if (accumulate_local(5, local_sum_t, l)) { row_nonfinite_t = true; }
+    if (accumulate_local(6, local_sum_abs_t, l)) { row_nonfinite_t = true; }
+    if (row_nonfinite_s) { nonfinite_s = true; }
+    if (row_nonfinite_t) { nonfinite_t = true; }
+
+  }
+  collective[2] = if (nonfinite_s) 1.0 else 0.0;
+  collective[3] = if (nonfinite_t) 1.0 else 0.0;
+  phase = PHASE_FINAL_SCALARS;
+  reduce_mod.allreduce(7, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn process_final_scalars() void {
+  const fresh2_s: f32 = collective[0];
+  const fresh2_t: f32 = collective[1];
+  metrics[3] = fresh2_s;
+  metrics[4] = fresh2_t;
+  metrics[9] = collective[4];
+  metrics[10] = collective[5];
+  metrics[11] = collective[6];
+
+  if ((collective[2] > 0.0) or (!is_finite_f32(fresh2_s))) {
+    stats[3] = RHS_NONFINITE;
+  } else if ((stats[3] == RHS_CONVERGED) and (fresh2_s > threshold2_s)) {
+    stats[3] = RHS_FALSE_CONVERGENCE;
+  } else if ((stats[3] == RHS_MAX_ITERATIONS) and
+             (fresh2_s <= threshold2_s)) {
+    stats[3] = RHS_CONVERGED;
+    stats[1] = @as(u32, completed_iterations);
+  }
+  if ((collective[3] > 0.0) or (!is_finite_f32(fresh2_t))) {
+    stats[4] = RHS_NONFINITE;
+  } else if ((stats[4] == RHS_CONVERGED) and (fresh2_t > threshold2_t)) {
+    stats[4] = RHS_FALSE_CONVERGENCE;
+  } else if ((stats[4] == RHS_MAX_ITERATIONS) and
+             (fresh2_t <= threshold2_t)) {
+    stats[4] = RHS_CONVERGED;
+    stats[2] = @as(u32, completed_iterations);
+  }
+  active_s = false;
+  active_t = false;
+
+  const sum_s: f32 = collective[4];
+  const sum_t: f32 = collective[5];
+  const sum_abs_t: f32 = collective[6];
+  // Eight times Higham's gamma_N bound for an ordered f32 sum.
+  const unit_roundoff: f32 = 5.960464477539063e-8;
+  const n_f32: f32 = 105.0;
+  const gamma_n: f32 =
+      (n_f32 * unit_roundoff) /
+      (1.0 - n_f32 * unit_roundoff);
+  const guarded_sum_abs_t: f32 = gamma_n * sum_abs_t;
+  const denominator_guard: f32 = 8.0 * guarded_sum_abs_t;
+  metrics[13] = denominator_guard;
+  var lambda: f32 = 0.0;
+  if ((stats[3] != RHS_CONVERGED) or (stats[4] != RHS_CONVERGED)) {
+    stats[5] = Q_SOLVE_FAILED;
+  } else if ((!is_finite_f32(sum_s)) or
+             (!is_finite_f32(sum_t)) or
+             (!is_finite_f32(sum_abs_t)) or
+             (!is_finite_f32(denominator_guard))) {
+    stats[5] = Q_NONFINITE;
+  } else if ((sum_t <= 0.0) or (abs_f32(sum_t) <= denominator_guard)) {
+    stats[5] = Q_BAD_DENOMINATOR;
+  } else {
+    lambda = (sum_s - total_charge_state) / sum_t;
+    if (is_finite_f32(lambda)) {
+      stats[5] = Q_VALID;
+    } else {
+      lambda = 0.0;
+      stats[5] = Q_NONFINITE;
+    }
+  }
+  metrics[0] = lambda;
+
+  zero_collective();
+  var charge_nonfinite: bool = false;
+  for (@range(i16, R)) |l| {
+    const b: i16 = 2 * l;
+    if (stats[5] == Q_VALID) {
+      q_local[l] = x_local[b] - lambda * x_local[b + 1];
+      if (!is_finite_f32(q_local[l])) {
+        charge_nonfinite = true;
+        q_local[l] = 0.0;
+      }
+    } else {
+      q_local[l] = 0.0;
+    }
+    if (accumulate_local(0, q_local[l], l)) { charge_nonfinite = true; }
+
+  }
+  collective[1] = if (charge_nonfinite) 1.0 else 0.0;
+  phase = PHASE_CHARGE_SCALARS;
+  reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn process_charge_scalars() void {
+  var charge_sum: f32 = collective[0];
+  if ((stats[5] == Q_VALID) and
+      ((collective[1] > 0.0) or (!is_finite_f32(charge_sum)))) {
+    stats[5] = Q_NONFINITE;
+    zero_q();
+    charge_sum = 0.0;
+  }
+  metrics[12] = charge_sum;
+  metrics[14] = abs_f32(charge_sum - total_charge_state);
+  if ((stats[3] == RHS_CONVERGED) and
+      (stats[4] == RHS_CONVERGED) and
+      (stats[5] == Q_VALID)) {
+    finish_run(2);
+  } else {
+    finish_run(3);
+  }
+}
+
+// Compiler/runtime qualification probe. No timing helper or solver state is used.
+// The input p_local is gathered unmasked, then the ordered SpMV is evaluated.
+fn probe_spmv() void {
+  init_row_ids();
+  probe_bad_input = false;
+  probe_dot[0] = 0.0;
+  probe_dot[1] = 0.0;
+  status[0] = 0;
+  status[1] = @as(u32, rank);
+  status[2] = owned_row_slots();
+  status[3] = @as(u32, PHASE_PROBE_VECTOR);
+  for (@range(i16, R)) |l| {
+    const b: i16 = 2 * l;
+    const ell_base: i16 = l * MAX_DEGREE;
+    ap_local[b] = 0.0;
+    ap_local[b + 1] = 0.0;
+    if ((!is_finite_f32(diag[l])) or
+        (!is_finite_f32(p_local[b])) or
+        (!is_finite_f32(p_local[b + 1])) or
+        (row_length[l] > @as(u32, MAX_DEGREE))) {
+      probe_bad_input = true;
+    }
+    if (row_length[l] <= @as(u32, MAX_DEGREE)) {
+      const local_length: i16 = @as(i16, row_length[l]);
+      var slot: i16 = 0;
+      while (slot < local_length) : (slot += 1) {
+        if ((columns[ell_base + slot] >= @as(u32, N)) or
+            (!is_finite_f32(values[ell_base + slot]))) {
+          probe_bad_input = true;
+        }
+      }
+    }
+  }
+  prepare_gather(&p_local, false);
+  phase = PHASE_PROBE_VECTOR;
+  reduce_mod.allreduce(2 * N, &global_vector, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn prepare_probe_dot() void {
+  // Invalid local ELL metadata must never reach an out-of-bounds load.
+  if (!probe_bad_input) { fused_spmv(&global_vector); }
+  zero_collective();
+  for (@range(i16, R)) |l| {
+    const b: i16 = 2 * l;
+    var dot_s: f32 = p_local[b] * ap_local[b];
+    var dot_t: f32 = p_local[b + 1] * ap_local[b + 1];
+    if ((!is_finite_f32(ap_local[b])) or (!is_finite_f32(dot_s))) {
+      probe_bad_input = true;
+      dot_s = 0.0;
+    }
+    if ((!is_finite_f32(ap_local[b + 1])) or (!is_finite_f32(dot_t))) {
+      probe_bad_input = true;
+      dot_t = 0.0;
+    }
+    if (accumulate_local(0, dot_s, l)) { probe_bad_input = true; }
+    if (accumulate_local(1, dot_t, l)) { probe_bad_input = true; }
+  }
+  if (probe_bad_input) {
+    // ADD propagates this marker so all PEs report the same failed probe.
+    collective[0] = @bitcast(f32, @as(u32, 0x7fc00000));
+    collective[1] = @bitcast(f32, @as(u32, 0x7fc00000));
+  }
+  phase = PHASE_PROBE_DOT;
+  reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn finish_probe() void {
+  probe_dot[0] = collective[0];
+  probe_dot[1] = collective[1];
+  const valid: bool = is_finite_f32(probe_dot[0]) and
+                      is_finite_f32(probe_dot[1]);
+  status[0] = if (valid) 2 else 3;
+  status[1] = @as(u32, rank);
+  status[2] = owned_row_slots();
+  status[3] = @as(u32, PHASE_PROBE_DONE);
+  phase = PHASE_IDLE;
+  sys_mod.unblock_cmd_stream();
+}
+
+fn advance_collective() void {
+  if (phase == PHASE_SYNC) {
+    phase = PHASE_IDLE;
+    sys_mod.unblock_cmd_stream();
+  } else if (phase == PHASE_VALIDATE) {
+    if ((collective[0] > 0.0) or (!is_finite_f32(collective[0]))) {
+      fail_both(RHS_NONFINITE);
+    } else if ((collective[1] > 0.0) or (!is_finite_f32(collective[1]))) {
+      fail_both(RHS_BAD_DIAGONAL);
+    } else {
+      gather_x(PHASE_INITIAL_X);
+    }
+  } else if (phase == PHASE_INITIAL_X) {
+    prepare_initial_scalars();
+  } else if (phase == PHASE_INITIAL_SCALARS) {
+    process_initial_scalars();
+  } else if (phase == PHASE_P_VECTOR) {
+    finish_p_gather();
+  } else if (phase == PHASE_PHP_SCALARS) {
+    process_php_scalars();
+  } else if (phase == PHASE_RESIDUAL_SCALARS) {
+    process_residual_scalars();
+  } else if (phase == PHASE_REFRESH_X) {
+    prepare_refresh_scalars();
+  } else if (phase == PHASE_REFRESH_SCALARS) {
+    process_refresh_scalars();
+  } else if (phase == PHASE_RHO_SCALARS) {
+    process_rho_scalars();
+  } else if (phase == PHASE_DIRECTION_FLAGS) {
+    process_direction_flags();
+  } else if (phase == PHASE_FINAL_X) {
+    prepare_final_scalars();
+  } else if (phase == PHASE_FINAL_SCALARS) {
+    process_final_scalars();
+  } else if (phase == PHASE_PROBE_VECTOR) {
+    prepare_probe_dot();
+  } else if (phase == PHASE_PROBE_DOT) {
+    finish_probe();
+  } else if (phase == PHASE_CHARGE_SCALARS) {
+    process_charge_scalars();
+  } else {
+    stats[3] = RHS_NONFINITE;
+    stats[4] = RHS_NONFINITE;
+    stats[5] = Q_SOLVE_FAILED;
+    zero_q();
+    finish_run(3);
+  }
+}
+
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+  .reduce_params = reduce_params,
+  .f_callback = advance_collective,
+  .queues = [1]u16{2},
+  .dest_dsr_ids = [1]u16{1},
+  .src0_dsr_ids = [1]u16{1},
+  .src1_dsr_ids = [1]u16{1},
+});
+
+fn enable_timer() void {
+  timestamp.enable_tsc();
+  sys_mod.unblock_cmd_stream();
+}
+
+fn sync() void {
+  sync_value[0] = 0.0;
+  phase = PHASE_SYNC;
+  reduce_mod.allreduce(1, &sync_value, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn reference_timestamps() void {
+  time_ref[0] = reduce_mod.tscRefBuffer[0];
+  time_ref[1] = reduce_mod.tscRefBuffer[1];
+  time_ref[2] = reduce_mod.tscRefBuffer[2];
+  sys_mod.unblock_cmd_stream();
+}
+
+fn start_solve(
+  max_iterations: i16,
+  rtol: f32,
+  atol: f32,
+  total_charge: f32,
+  diagnostic: bool
+) void {
+  gather_trace_count = 0;
+  for (@range(i16, 5)) |i| {
+    path_audit[i] = 0;
+  }
+  path_audit[0] = 0;
+  for (@range(i16, 6 * MAX_GATHER_RECORDS)) |i| {
+    gather_trace_words[i] = 0;
+  }
+  for (@range(i16, 2 * R * MAX_GATHER_RECORDS)) |i| {
+    p_trace[i] = 0.0;
+    ap_trace[i] = 0.0;
+  }
+  for (@range(i16, MAX_GATHER_RECORDS)) |i| {
+    active_trace[i] = 0;
+  }
+  init_row_ids();
+  for (@range(i16, 2 * R)) |i| { fresh_r_local[i] = 0.0; }
+  timestamp.get_timestamp(&tsc_start);
+  max_iterations_state = max_iterations;
+  completed_iterations = 0;
+  rtol_state = rtol;
+  atol_state = atol;
+  total_charge_state = total_charge;
+  diagnostic_one_update = diagnostic;
+  threshold2_s = 0.0;
+  threshold2_t = 0.0;
+  residual2_s = 0.0;
+  residual2_t = 0.0;
+  rho_s = 0.0;
+  rho_t = 0.0;
+  alpha_s = 0.0;
+  alpha_t = 0.0;
+  beta_s = 0.0;
+  beta_t = 0.0;
+  active_s = false;
+  active_t = false;
+  restart_direction = false;
+  convergence_candidate_s = false;
+  convergence_candidate_t = false;
+  zero_q();
+  for (@range(i16, 16)) |i| {
+    metrics[i] = 0.0;
+  }
+  for (@range(i16, 12)) |i| {
+    diagnostics[i] = 0.0;
+  }
+  for (@range(i16, 8)) |i| {
+    stats[i] = 0;
+  }
+  for (@range(i16, 6)) |i| {
+    gather_time_words[i] = 0;
+  }
+  status[0] = 0;
+  status[1] = @as(u32, rank);
+  status[2] = owned_row_slots();
+  status[3] = @as(u32, PHASE_VALIDATE);
+
+  var invalid_input: bool =
+      (max_iterations <= 0) or
+      (max_iterations > MAX_GATHER_RECORDS) or
+      (!is_finite_f32(rtol)) or (rtol < 0.0) or
+      (!is_finite_f32(atol)) or (atol < 0.0) or
+      ((rtol == 0.0) and (atol == 0.0)) or
+      (!is_finite_f32(total_charge));
+  var bad_diagonal: bool = false;
+  for (@range(i16, R)) |l| {
+    const b: i16 = 2 * l;
+    const ell_base: i16 = l * MAX_DEGREE;
+    if ((!is_finite_f32(diag[l])) or
+        (!is_finite_f32(rhs_local[b])) or
+        (!is_finite_f32(rhs_local[b + 1])) or
+        (!is_finite_f32(x_local[b])) or
+        (!is_finite_f32(x_local[b + 1])) or
+        (row_length[l] > @as(u32, MAX_DEGREE))) {
+      invalid_input = true;
+    }
+    if (is_finite_f32(diag[l]) and (diag[l] <= 0.0)) {
+      bad_diagonal = true;
+    }
+    if (row_length[l] <= @as(u32, MAX_DEGREE)) {
+      const local_length: i16 = @as(i16, row_length[l]);
+      var slot: i16 = 0;
+      while (slot < local_length) : (slot += 1) {
+        if ((columns[ell_base + slot] >= @as(u32, N)) or
+            (!is_finite_f32(values[ell_base + slot]))) {
+          invalid_input = true;
+        }
+      }
+    }
+    inverse_diagonal[l] = 0.0;
+  }
+  zero_collective();
+  collective[0] = if (invalid_input) 1.0 else 0.0;
+  collective[1] = if (bad_diagonal) 1.0 else 0.0;
+  phase = PHASE_VALIDATE;
+  reduce_mod.allreduce(2, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn one_update_control() void {
+  start_solve(1, 0.0, 1.0e-10, 0.0, true);
+}
+
+fn solve_control(
+  max_iterations: i16, rtol: f32, atol: f32, total_charge: f32
+) void {
+  start_solve(max_iterations, rtol, atol, total_charge, false);
+}
+
+comptime {
+
+  @export_symbol(diag_ptr, "diag");
+  @export_symbol(row_length_ptr, "row_length");
+  @export_symbol(columns_ptr, "columns");
+  @export_symbol(values_ptr, "values");
+  @export_symbol(rhs_local_ptr, "rhs_local");
+  @export_symbol(x_local_ptr, "x_local");
+  @export_symbol(q_local_ptr, "q_local");
+  @export_symbol(r_local_ptr, "r_local");
+  @export_symbol(z_local_ptr, "z_local");
+  @export_symbol(p_local_ptr, "p_local");
+  @export_symbol(ap_local_ptr, "ap_local");
+  @export_symbol(gathered_p_ptr, "gathered_p");
+  @export_symbol(global_vector_ptr, "global_vector");
+  @export_symbol(row_ids_ptr, "row_ids");
+  @export_symbol(probe_dot_ptr, "probe_dot");
+  @export_symbol(diagnostics_ptr, "diagnostics");
+  @export_symbol(metrics_ptr, "metrics");
+  @export_symbol(stats_ptr, "stats");
+  @export_symbol(status_ptr, "status");
+  @export_symbol(time_words_ptr, "time_words");
+  @export_symbol(time_ref_ptr, "time_ref");
+  @export_symbol(gather_time_words_ptr, "gather_time_words");
+  @export_symbol(fresh_r_local_ptr, "fresh_r_local");
+  @export_symbol(path_audit_ptr, "path_audit");
+  @export_symbol(gather_trace_words_ptr, "gather_trace_words");
+  @export_symbol(p_trace_ptr, "p_trace");
+  @export_symbol(ap_trace_ptr, "ap_trace");
+  @export_symbol(active_trace_ptr, "active_trace");
+  @export_symbol(probe_spmv);
+  @export_symbol(enable_timer);
+  @export_symbol(sync);
+  @export_symbol(reference_timestamps);
+  @export_symbol(one_update_control);
+  @export_symbol(solve_control);
+}
+

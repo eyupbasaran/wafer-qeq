@@ -1,0 +1,58 @@
+{
+  "schema": "qeq-checkpoint-screen-driver-derivation-v1",
+  "parent_sha256": {
+    "driver.py": "926d3a58531b87a79df3c046995bb9235c1a8c8a48ca67ccddb28512d747c618",
+    "protocol_validation.py": "024b1b46d4c2fdb0e891bfd774aafdc6492a12e46275b9fd926bded767498c8a"
+  },
+  "derived_sha256": {
+    "protocol_validation.py": "55a91e479097619a43a055cf55d9401b5a962e9089ef995353a3a583f7d8f18f",
+    "operator_driver.py": "a34c9f2f6852dea1fe1b8cf0331dd58faea14fe4c50ee473e1f439fdd4536582"
+  },
+  "edits": {
+    "protocol_validation.py": [
+      [
+        "Protocol specialization for the fixed seed0 single-ordinary candidate.",
+        "Protocol specialization for one arbitrary checkpoint-q ordinary call."
+      ],
+      [
+        "SEQUENCE = ((0, 'chi'),)",
+        "SEQUENCE = ((0, 'checkpoint_q'),)"
+      ],
+      [
+        "vectors.shape == (N, 2)",
+        "vectors.shape == (N,)"
+      ],
+      [
+        "v = vectors[:, ('chi', 'probe').index(label)]",
+        "v = vectors"
+      ]
+    ],
+    "operator_driver.py": [
+      [
+        "Single ordinary(chi) known-answer test with compiler-initialized storage.",
+        "Single ordinary checkpoint-q protocol test with compiler-initialized storage."
+      ],
+      [
+        "PROTOCOL_SHA = '024b1b46d4c2fdb0e891bfd774aafdc6492a12e46275b9fd926bded767498c8a'",
+        "PROTOCOL_SHA = '55a91e479097619a43a055cf55d9401b5a962e9089ef995353a3a583f7d8f18f'"
+      ],
+      [
+        "STATUS = 'PASS_PERMUTED_ORDINARY_CHI_PROTOCOL_ONLY'",
+        "STATUS = 'PASS_CHECKPOINT_Q_ORDINARY_PROTOCOL_ONLY'"
+      ],
+      [
+        "SEQUENCE = ((0, 'chi'),)",
+        "SEQUENCE = ((0, 'checkpoint_q'),)"
+      ],
+      [
+        "row = arrays['global_rhs_bits'][:, ('chi', 'probe').index(label)].reshape(H, W, 3).copy()",
+        "row = arrays['global_rhs_bits'].reshape(H, W, 3).copy()"
+      ]
+    ]
+  },
+  "csl_changes": false,
+  "sdk_invoked": false,
+  "ordinary_calls_per_session": 1,
+  "kahan_calls": 0,
+  "scope": "Input selection and protocol-only naming; all transfer, completion, and stop behavior preserved."
+}

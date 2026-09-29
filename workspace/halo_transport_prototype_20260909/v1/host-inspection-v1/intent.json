@@ -1,0 +1,19 @@
+{
+  "command": [
+    "ssh",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=15",
+    "ubuntu@13.48.56.68",
+    "bash -s"
+  ],
+  "script": "set -eu\nid\nhostname\nstat -c '%U %a %s %n' /home/ubuntu/software/cerebras/sdk/cs_sdk/cslc /home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python /home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif\nsha256sum /home/ubuntu/software/cerebras/sdk/cs_sdk/cslc /home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python /home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif\nsed -n '1,240p' /home/ubuntu/software/cerebras/sdk/cs_sdk/cslc\nsed -n '1,240p' /home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python\ncommand -v apptainer\ncommand -v singularity || true\n",
+  "retry": false
+}

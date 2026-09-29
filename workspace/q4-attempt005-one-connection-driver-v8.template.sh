@@ -1,0 +1,811 @@
+#!/bin/bash
+
+# Frozen remote body for exactly one SSH connection to ubuntu@16.171.34.189.
+# The outer process must use:
+#   -T -i C:\Users\eyupa\Desktop\crbrs.pem
+#   -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectionAttempts=1
+# and this exact sterile remote command:
+#   /usr/bin/env -i HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu PATH=/usr/bin:/bin /usr/bin/bash --noprofile --norc -s
+#
+# Before use, replace each payload marker exactly once with GNU base64 output
+# for the already-frozen artifact named by that marker. Materializing payloads
+# and opening SSH are separate operations. This frozen template performs
+# neither operation by itself.
+
+set -Eeuo pipefail
+set -o noclobber
+umask 077
+export LC_ALL=C
+
+readonly EXPECTED_HOST='ip-172-31-47-234'
+readonly EXPECTED_MACHINE_ID_BYTES='33'
+readonly EXPECTED_MACHINE_ID_SHA256='b6d0813151d41a470e041e230e23b116bed3b452b88798b0fe7774c8b9acb968'
+
+readonly PACKAGE='/home/ubuntu/wafer-qeq-m4-q4-package-75a03b23-attempt-005'
+readonly QUALIFIER="${PACKAGE}/m4-run002-q4-qualify-75a03b23-attempt-005.sh"
+readonly BUILDER="${PACKAGE}/m4-run002-q4-build-75a03b23-v6.py"
+readonly ATTEMPT002_CLOSURE="${PACKAGE}/m4_run002_q4_attempt002_mount_probe_failure_closure_v1.json"
+readonly ATTEMPT002_VERIFIER_V2="${PACKAGE}/verify_m4_run002_q4_attempt002_mount_probe_failure_closure_v2.py"
+readonly ATTEMPT003_CLOSURE="${PACKAGE}/m4_run002_q4_attempt003_attempt002_replay_failure_closure_v1.json"
+readonly ATTEMPT003_VERIFIER="${PACKAGE}/verify_m4_run002_q4_attempt003_attempt002_replay_failure_closure.py"
+readonly ATTEMPT004_CLOSURE="${PACKAGE}/m4_run002_q4_attempt004_contained_home_mount_failure_closure_v1.json"
+readonly ATTEMPT004_VERIFIER="${PACKAGE}/verify_m4_run002_q4_attempt004_contained_home_mount_failure_closure.py"
+readonly PACKAGE_TAR_BYTES='296960'
+readonly PACKAGE_TAR_SHA256='9488236782df00b19d02bdee47c7c08c323d452d4eeb9958056c458d07a2e282'
+
+readonly BUNDLE='/home/ubuntu/wafer-qeq-m4-g7-75a03b23d26f.bundle'
+readonly BUNDLE_BYTES='3576307'
+readonly BUNDLE_SHA256='9cc7acac242ca88320723f358bb039c1b183edd748a20782477d20b7cf3c7f84'
+
+readonly G7='75a03b23d26fa5cbd401eac94be3d6c846bbe579'
+readonly G7_TREE='5ff3496a7e2c150d4914a22637298b6978a96cb3'
+readonly G6='72a56bd5a3769204818ae01c756d0da516e59c04'
+readonly G5='98b8805bd69ecd588287b9cb98d563383a1f245a'
+readonly BRANCH='agent/m4-sparse-multicast-v2'
+readonly BRANCH_REF="refs/heads/${BRANCH}"
+readonly ORIGIN='https://github.com/eyupbasaran/wafer-qeq.git'
+
+readonly ROOT='/home/ubuntu/wafer-qeq-m4-g7-75a03b23-q4-attempt-005'
+readonly SCRATCH='/home/ubuntu/wafer-qeq-m4-g7-75a03b23-q4-attempt-005-scratch'
+readonly EVIDENCE="${ROOT}/results/m4-run002-q4-preactivation-75a03b23-attempt-005"
+readonly Q4_V2_REL='provenance/qualifications/m4_sparse_multicast_run002_preactivation_v2.json'
+readonly Q4_V3_REL='provenance/qualifications/m4_sparse_multicast_run002_preactivation_v3.json'
+readonly Q4_REL='provenance/qualifications/m4_sparse_multicast_run002_preactivation_v4.json'
+readonly Q4="${ROOT}/${Q4_REL}"
+readonly UNBOUND='/home/ubuntu/waferqeq-q4-unbound-control-75a03b23-attempt-005.txt'
+readonly RUN002_CLAIM='/home/ubuntu/.waferqeq-m4-v2-run-002.claim'
+readonly RUN002_RESULTS="${ROOT}/results/m4-v2-run-002"
+
+readonly PRIOR002_PACKAGE='/home/ubuntu/wafer-qeq-m4-q4-package-3d3a78f4-attempt-002'
+readonly PRIOR002_QUALIFIER="${PRIOR002_PACKAGE}/m4-run002-q4-qualify-3d3a78f4-attempt-002-v2.sh"
+readonly PRIOR001_CLOSURE="${PRIOR002_PACKAGE}/wafer-qeq-m4-q4-attempt001-failure-closure-v1.json"
+readonly PRIOR001_VERIFIER="${PRIOR002_PACKAGE}/verify-wafer-qeq-m4-q4-attempt001-failure-closure-v1.py"
+readonly PRIOR001_ROOT='/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4'
+readonly PRIOR001_SCRATCH='/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-scratch'
+readonly PRIOR002_ROOT='/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002'
+readonly PRIOR002_SCRATCH='/home/ubuntu/wafer-qeq-m4-g4r-3d3a78f4-q4-attempt-002-scratch'
+readonly PRIOR_UNBOUND='/home/ubuntu/waferqeq-q4-unbound-control-3d3a78f4.txt'
+
+readonly PRIOR003_PACKAGE='/home/ubuntu/wafer-qeq-m4-q4-package-98b8805b-attempt-003'
+readonly PRIOR003_QUALIFIER="${PRIOR003_PACKAGE}/m4-run002-q4-qualify-98b8805b-attempt-003.sh"
+readonly PRIOR003_BUILDER="${PRIOR003_PACKAGE}/m4-run002-q4-build-98b8805b-v4.py"
+readonly PRIOR003_CLOSURE="${PRIOR003_PACKAGE}/m4_run002_q4_attempt002_mount_probe_failure_closure_v1.json"
+readonly PRIOR003_VERIFIER="${PRIOR003_PACKAGE}/verify_m4_run002_q4_attempt002_mount_probe_failure_closure.py"
+readonly PRIOR003_BUNDLE='/home/ubuntu/wafer-qeq-m4-g5-98b8805bd69e.bundle'
+readonly PRIOR003_ROOT='/home/ubuntu/wafer-qeq-m4-g5-98b8805b-q4-attempt-003'
+readonly PRIOR003_SCRATCH='/home/ubuntu/wafer-qeq-m4-g5-98b8805b-q4-attempt-003-scratch'
+readonly PRIOR003_EVIDENCE="${PRIOR003_ROOT}/results/m4-run002-q4-preactivation-98b8805b-attempt-003"
+readonly PRIOR003_UNBOUND='/home/ubuntu/waferqeq-q4-unbound-control-98b8805b-attempt-003.txt'
+
+readonly PRIOR004_PACKAGE='/home/ubuntu/wafer-qeq-m4-q4-package-72a56bd5-attempt-004'
+readonly PRIOR004_QUALIFIER="${PRIOR004_PACKAGE}/m4-run002-q4-qualify-72a56bd5-attempt-004.sh"
+readonly PRIOR004_BUILDER="${PRIOR004_PACKAGE}/m4-run002-q4-build-72a56bd5-v5.py"
+readonly PRIOR004_ATTEMPT002_CLOSURE="${PRIOR004_PACKAGE}/m4_run002_q4_attempt002_mount_probe_failure_closure_v1.json"
+readonly PRIOR004_ATTEMPT002_VERIFIER="${PRIOR004_PACKAGE}/verify_m4_run002_q4_attempt002_mount_probe_failure_closure_v2.py"
+readonly PRIOR004_ATTEMPT003_CLOSURE="${PRIOR004_PACKAGE}/m4_run002_q4_attempt003_attempt002_replay_failure_closure_v1.json"
+readonly PRIOR004_ATTEMPT003_VERIFIER="${PRIOR004_PACKAGE}/verify_m4_run002_q4_attempt003_attempt002_replay_failure_closure.py"
+readonly PRIOR004_BUNDLE='/home/ubuntu/wafer-qeq-m4-g6-72a56bd5a376.bundle'
+readonly PRIOR004_ROOT='/home/ubuntu/wafer-qeq-m4-g6-72a56bd5-q4-attempt-004'
+readonly PRIOR004_SCRATCH='/home/ubuntu/wafer-qeq-m4-g6-72a56bd5-q4-attempt-004-scratch'
+readonly PRIOR004_EVIDENCE="${PRIOR004_ROOT}/results/m4-run002-q4-preactivation-72a56bd5-attempt-004"
+readonly PRIOR004_UNBOUND='/home/ubuntu/waferqeq-q4-unbound-control-72a56bd5-attempt-004.txt'
+readonly PRIOR004_DATASET="${PRIOR004_ROOT}/data/generated/lammps-reaxff-cho105-exact-v1"
+readonly PRIOR004_GATE_E="${PRIOR004_ROOT}/evidence/gate-e/campaign-v4/m3-geometry-batching-campaign-v4-final-a13b264c1878.tar.gz"
+readonly CANONICAL_ROOT='/home/ubuntu/wafer-qeq'
+
+die() {
+  /usr/bin/printf 'ATTEMPT005_DRIVER_ERROR: %s\n' "$*" >&2
+  exit 97
+}
+
+assert_absent() {
+  local path="$1"
+  [[ ! -e "${path}" && ! -L "${path}" ]] \
+    || die "required-absent path exists: ${path}"
+}
+
+assert_real_dir() {
+  local path="$1"
+  local expected_mode="$2"
+  [[ -d "${path}" && ! -L "${path}" ]] \
+    || die "not a real directory: ${path}"
+  [[ "$(/usr/bin/readlink -f -- "${path}")" == "${path}" ]] \
+    || die "noncanonical directory: ${path}"
+  [[ "$(/usr/bin/stat -c '%a' -- "${path}")" == "${expected_mode}" ]] \
+    || die "wrong directory mode: ${path}"
+  [[ "$(/usr/bin/stat -c '%U:%G' -- "${path}")" == 'ubuntu:ubuntu' ]] \
+    || die "wrong directory owner: ${path}"
+}
+
+verify_bytes_sha() {
+  local path="$1"
+  local expected_bytes="$2"
+  local expected_sha="$3"
+  local observed_sha
+  [[ -f "${path}" && ! -L "${path}" ]] \
+    || die "not a regular non-symlink file: ${path}"
+  [[ "$(/usr/bin/stat -c '%s' -- "${path}")" == "${expected_bytes}" ]] \
+    || die "wrong file size: ${path}"
+  observed_sha="$(/usr/bin/sha256sum -- "${path}")" \
+    || die "could not hash file: ${path}"
+  observed_sha="${observed_sha%% *}"
+  [[ "${observed_sha}" == "${expected_sha}" ]] \
+    || die "wrong file SHA-256: ${path}"
+}
+
+assert_file() {
+  local path="$1"
+  local expected_mode="$2"
+  local expected_bytes="$3"
+  local expected_sha="$4"
+  verify_bytes_sha "${path}" "${expected_bytes}" "${expected_sha}"
+  [[ "$(/usr/bin/readlink -f -- "${path}")" == "${path}" ]] \
+    || die "noncanonical file: ${path}"
+  [[ "$(/usr/bin/stat -c '%a' -- "${path}")" == "${expected_mode}" ]] \
+    || die "wrong file mode: ${path}"
+  [[ "$(/usr/bin/stat -c '%U:%G' -- "${path}")" == 'ubuntu:ubuntu' ]] \
+    || die "wrong file owner: ${path}"
+}
+
+assert_observed_file() {
+  local path="$1"
+  local expected_mode="$2"
+  [[ -f "${path}" && ! -L "${path}" ]] \
+    || die "not a regular non-symlink file: ${path}"
+  [[ "$(/usr/bin/readlink -f -- "${path}")" == "${path}" ]] \
+    || die "noncanonical file: ${path}"
+  [[ "$(/usr/bin/stat -c '%a' -- "${path}")" == "${expected_mode}" ]] \
+    || die "wrong file mode: ${path}"
+  [[ "$(/usr/bin/stat -c '%U:%G' -- "${path}")" == 'ubuntu:ubuntu' ]] \
+    || die "wrong file owner: ${path}"
+}
+
+git_ro() {
+  /usr/bin/env -i HOME=/home/ubuntu PATH=/usr/bin:/bin LC_ALL=C \
+    GIT_OPTIONAL_LOCKS=0 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
+    /usr/bin/git -c core.fsmonitor=false -c core.hooksPath=/dev/null "$@"
+}
+
+verify_utc_window() {
+  local observed
+  observed="$(/usr/bin/date -u '+%Y-%m-%dT%H:%M:%SZ')" \
+    || die 'could not obtain current UTC'
+  [[ "${observed}" =~ ^2026-08-(1[7-9]|2[0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$ ]] \
+    || die "UTC is outside the frozen Q4 window: ${observed}"
+  /usr/bin/printf 'ATTEMPT005_PREFLIGHT_UTC=%s\n' "${observed}"
+}
+
+verify_package() {
+  local inventory
+  assert_real_dir "${PACKAGE}" 700
+  inventory="$(/usr/bin/find "${PACKAGE}" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate attempt-005 package'
+  [[ "${inventory}" == $'m4-run002-q4-build-75a03b23-v6.py\nm4-run002-q4-qualify-75a03b23-attempt-005.sh\nm4_run002_q4_attempt002_mount_probe_failure_closure_v1.json\nm4_run002_q4_attempt003_attempt002_replay_failure_closure_v1.json\nm4_run002_q4_attempt004_contained_home_mount_failure_closure_v1.json\nverify_m4_run002_q4_attempt002_mount_probe_failure_closure_v2.py\nverify_m4_run002_q4_attempt003_attempt002_replay_failure_closure.py\nverify_m4_run002_q4_attempt004_contained_home_mount_failure_closure.py' ]] \
+    || die 'attempt-005 package inventory differs'
+  [[ "$(/usr/bin/find "${PACKAGE}" -mindepth 1 -maxdepth 1 -type f -printf . | /usr/bin/wc -c)" == '8' ]] \
+    || die 'attempt-005 package does not contain exactly eight regular files'
+  [[ "$(/usr/bin/find "${PACKAGE}" -mindepth 1 -maxdepth 1 -type l -printf . | /usr/bin/wc -c)" == '0' ]] \
+    || die 'attempt-005 package contains a symlink'
+  assert_file "${QUALIFIER}" 400 89186 \
+    bde74d9ceb3333283eba165f6971273f7631b9ab5d882b3d442757e0085907d3
+  assert_file "${BUILDER}" 400 90827 \
+    144783fa9ce4e5a3685c47aa8f707e247879667538bdcfdccd91d25cfd5add46
+  assert_file "${ATTEMPT002_CLOSURE}" 400 26816 \
+    133b79012db7a67cc9118337514c05444961d5c63a802bc6c1077d0502e7df48
+  assert_file "${ATTEMPT002_VERIFIER_V2}" 400 6400 \
+    086d88fb328075555ad6a1d5d74eae32b52eac00ab41838e6ec574e4c172862e
+  assert_file "${ATTEMPT003_CLOSURE}" 400 17802 \
+    68a662e76457df255cc0ebf2f5f761c27dbf304711c2cb37f62a0f09b97384c1
+  assert_file "${ATTEMPT003_VERIFIER}" 400 16408 \
+    095b3accb0349af21a92e7c1886809eee9ce433cf777656499727e37246c0cc0
+  assert_file "${ATTEMPT004_CLOSURE}" 400 18933 \
+    53f01c0565a31714b21fa8fae3fd415a4940901dd62b46fe85f0e5d7e1e00e6b
+  assert_file "${ATTEMPT004_VERIFIER}" 400 21189 \
+    8ebd64521cf12f3a93af8d06e1a691b1ad81453013109d17d83ab01bab0f92c9
+}
+
+verify_bundle() {
+  local heads
+  assert_file "${BUNDLE}" 400 "${BUNDLE_BYTES}" "${BUNDLE_SHA256}"
+  heads="$(git_ro bundle list-heads "${BUNDLE}")" \
+    || die 'could not list G7 bundle heads'
+  [[ "${heads}" == "${G7} ${BRANCH_REF}" ]] \
+    || die 'G7 bundle does not contain the sole frozen branch head'
+  git_ro -C "${CANONICAL_ROOT}" bundle verify "${BUNDLE}" >/dev/null 2>&1 \
+    || die 'G7 bundle verification failed'
+}
+
+verify_preserved_state() {
+  local inventory prior_status
+  assert_real_dir "${PRIOR002_PACKAGE}" 700
+  inventory="$(/usr/bin/find "${PRIOR002_PACKAGE}" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate preserved attempt-002 package'
+  [[ "${inventory}" == $'m4-run002-q4-qualify-3d3a78f4-attempt-002-v2.sh\nverify-wafer-qeq-m4-q4-attempt001-failure-closure-v1.py\nwafer-qeq-m4-q4-attempt001-failure-closure-v1.json' ]] \
+    || die 'preserved attempt-002 package inventory differs'
+  assert_file "${PRIOR002_QUALIFIER}" 400 48012 \
+    1eb3666d8d0468901abea9aa0595e3bc7a832665847256b4df92cf08c4c19756
+  assert_file "${PRIOR001_CLOSURE}" 400 10395 \
+    25c2a08daad3052a1874b8e96ff3b73ff38c825b040c97154894b1a36780671a
+  assert_file "${PRIOR001_VERIFIER}" 400 4208 \
+    6baedbaa351a583a2e93b6e4c779a58d262720b0ed0af3a252b1e3a10754bb5e
+
+  assert_real_dir "${PRIOR003_PACKAGE}" 700
+  inventory="$(/usr/bin/find "${PRIOR003_PACKAGE}" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate preserved attempt-003 package'
+  [[ "${inventory}" == $'m4-run002-q4-build-98b8805b-v4.py\nm4-run002-q4-qualify-98b8805b-attempt-003.sh\nm4_run002_q4_attempt002_mount_probe_failure_closure_v1.json\nverify_m4_run002_q4_attempt002_mount_probe_failure_closure.py' ]] \
+    || die 'preserved attempt-003 package inventory differs'
+  assert_file "${PRIOR003_QUALIFIER}" 400 57876 \
+    863b3a4efb5c0cfa151f2f7276e19d94be02b61bd4097d7f907afcae84c9163b
+  assert_file "${PRIOR003_BUILDER}" 400 70408 \
+    512f3fefd5d52947f62f60282c5fc7abf37aa516c73d18acf830cdace762aefd
+  assert_file "${PRIOR003_CLOSURE}" 400 26816 \
+    133b79012db7a67cc9118337514c05444961d5c63a802bc6c1077d0502e7df48
+  assert_file "${PRIOR003_VERIFIER}" 400 33541 \
+    a17b9c28e8b7d92ab1d34994d5374b28d2d444485f219a59ef76f9a9acd55e2e
+  assert_file "${PRIOR003_BUNDLE}" 400 3525712 \
+    8c14200953f5cedd37515735eeaadc45506c4295fa48b2207aabf6090f554810
+
+  assert_real_dir "${PRIOR001_ROOT}" 700
+  assert_real_dir "${PRIOR001_SCRATCH}" 700
+  assert_real_dir "${PRIOR002_ROOT}" 700
+  assert_real_dir "${PRIOR002_SCRATCH}" 700
+  assert_real_dir "${PRIOR003_ROOT}" 700
+  assert_real_dir "${PRIOR003_SCRATCH}" 700
+  assert_real_dir "${PRIOR003_EVIDENCE}" 700
+
+  [[ "$(git_ro -C "${PRIOR003_ROOT}" rev-parse HEAD)" == "${G5}" ]] \
+    || die 'preserved attempt-003 HEAD differs'
+  [[ "$(git_ro -C "${PRIOR003_ROOT}" symbolic-ref --quiet HEAD)" == "${BRANCH_REF}" ]] \
+    || die 'preserved attempt-003 branch differs'
+  [[ "$(git_ro -C "${PRIOR003_ROOT}" config --get remote.origin.url)" == "${ORIGIN}" ]] \
+    || die 'preserved attempt-003 origin differs'
+  prior_status="$(git_ro -C "${PRIOR003_ROOT}" status --porcelain=v1 --untracked-files=all)" \
+    || die 'could not inspect preserved attempt-003 Git status'
+  [[ -z "${prior_status}" ]] || die 'preserved attempt-003 worktree is not clean'
+  git_ro -C "${PRIOR003_ROOT}" diff --quiet -- \
+    || die 'preserved attempt-003 tracked worktree differs'
+  git_ro -C "${PRIOR003_ROOT}" diff --cached --quiet -- \
+    || die 'preserved attempt-003 index differs'
+
+  assert_absent "${PRIOR001_ROOT}/${Q4_V2_REL}"
+  assert_absent "${PRIOR002_ROOT}/${Q4_V2_REL}"
+  assert_absent "${PRIOR003_ROOT}/${Q4_V2_REL}"
+  assert_absent "${PRIOR001_ROOT}/${Q4_V3_REL}"
+  assert_absent "${PRIOR002_ROOT}/${Q4_V3_REL}"
+  assert_absent "${PRIOR003_ROOT}/${Q4_V3_REL}"
+  assert_absent "${PRIOR001_ROOT}/${Q4_REL}"
+  assert_absent "${PRIOR002_ROOT}/${Q4_REL}"
+  assert_absent "${PRIOR003_ROOT}/${Q4_REL}"
+  assert_absent "${PRIOR001_ROOT}/results/m4-v2-run-002"
+  assert_absent "${PRIOR002_ROOT}/results/m4-v2-run-002"
+  assert_absent "${PRIOR003_ROOT}/results/m4-v2-run-002"
+  assert_absent "${CANONICAL_ROOT}/${Q4_V2_REL}"
+  assert_absent "${CANONICAL_ROOT}/${Q4_V3_REL}"
+  assert_absent "${CANONICAL_ROOT}/${Q4_REL}"
+  assert_absent "${CANONICAL_ROOT}/results/m4-v2-run-002"
+  assert_absent "${PRIOR003_UNBOUND}"
+  assert_file "${PRIOR_UNBOUND}" 600 37 \
+    fc5caf87f2672458ec28f452cee8247ab52abd1235dc365ad22267836ddf646f
+  verify_preserved_attempt004
+}
+
+verify_preserved_attempt004() {
+  local inventory status records_inventory record_name stage suffix
+  assert_real_dir "${PRIOR004_PACKAGE}" 700
+  inventory="$(/usr/bin/find "${PRIOR004_PACKAGE}" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate preserved attempt-004 package'
+  [[ "${inventory}" == $'m4-run002-q4-build-72a56bd5-v5.py\nm4-run002-q4-qualify-72a56bd5-attempt-004.sh\nm4_run002_q4_attempt002_mount_probe_failure_closure_v1.json\nm4_run002_q4_attempt003_attempt002_replay_failure_closure_v1.json\nverify_m4_run002_q4_attempt002_mount_probe_failure_closure_v2.py\nverify_m4_run002_q4_attempt003_attempt002_replay_failure_closure.py' ]] \
+    || die 'preserved attempt-004 package inventory differs'
+  [[ "$(/usr/bin/find "${PRIOR004_PACKAGE}" -mindepth 1 -maxdepth 1 -type f -printf . | /usr/bin/wc -c)" == '6' ]] \
+    || die 'preserved attempt-004 package file count differs'
+  [[ "$(/usr/bin/find "${PRIOR004_PACKAGE}" -mindepth 1 -maxdepth 1 -type l -printf . | /usr/bin/wc -c)" == '0' ]] \
+    || die 'preserved attempt-004 package contains a symlink'
+  assert_file "${PRIOR004_QUALIFIER}" 400 67511 \
+    fea5dcd67f0c54372a0a7a0f6d9a53795d6e28389680f7b1f2161f961a16fe78
+  assert_file "${PRIOR004_BUILDER}" 400 77740 \
+    41d2f830c8e7653959c7465430f0391e61d65711e324677782d7cef925e74f97
+  assert_file "${PRIOR004_ATTEMPT002_CLOSURE}" 400 26816 \
+    133b79012db7a67cc9118337514c05444961d5c63a802bc6c1077d0502e7df48
+  assert_file "${PRIOR004_ATTEMPT002_VERIFIER}" 400 6400 \
+    086d88fb328075555ad6a1d5d74eae32b52eac00ab41838e6ec574e4c172862e
+  assert_file "${PRIOR004_ATTEMPT003_CLOSURE}" 400 17802 \
+    68a662e76457df255cc0ebf2f5f761c27dbf304711c2cb37f62a0f09b97384c1
+  assert_file "${PRIOR004_ATTEMPT003_VERIFIER}" 400 16408 \
+    095b3accb0349af21a92e7c1886809eee9ce433cf777656499727e37246c0cc0
+  assert_file "${PRIOR004_BUNDLE}" 400 3561224 \
+    601bd36371510355920214681945cc3816bcf4743a91ba1219d3773469212cac
+
+  assert_real_dir "${PRIOR004_ROOT}" 700
+  assert_real_dir "${PRIOR004_SCRATCH}" 700
+  assert_real_dir "${PRIOR004_EVIDENCE}" 700
+  [[ "$(git_ro -C "${PRIOR004_ROOT}" rev-parse HEAD)" == "${G6}" ]] \
+    || die 'preserved attempt-004 HEAD differs'
+  [[ "$(git_ro -C "${PRIOR004_ROOT}" rev-parse 'HEAD^{tree}')" == 'e7ac3eb1d16a63fbc6500f384fa2e69435459da1' ]] \
+    || die 'preserved attempt-004 tree differs'
+  [[ "$(git_ro -C "${PRIOR004_ROOT}" rev-parse HEAD^)" == "${G5}" ]] \
+    || die 'preserved attempt-004 parent differs'
+  [[ "$(git_ro -C "${PRIOR004_ROOT}" symbolic-ref --quiet HEAD)" == "${BRANCH_REF}" ]] \
+    || die 'preserved attempt-004 branch differs'
+  [[ "$(git_ro -C "${PRIOR004_ROOT}" config --get remote.origin.url)" == "${ORIGIN}" ]] \
+    || die 'preserved attempt-004 origin differs'
+  status="$(git_ro -C "${PRIOR004_ROOT}" status --porcelain=v1 --untracked-files=all)" \
+    || die 'could not inspect preserved attempt-004 Git status'
+  [[ -z "${status}" ]] || die 'preserved attempt-004 tracked worktree is not clean'
+  git_ro -C "${PRIOR004_ROOT}" diff --quiet -- \
+    || die 'preserved attempt-004 tracked worktree differs'
+  git_ro -C "${PRIOR004_ROOT}" diff --cached --quiet -- \
+    || die 'preserved attempt-004 index differs'
+
+  assert_real_dir "${PRIOR004_DATASET}" 700
+  inventory="$(/usr/bin/find "${PRIOR004_DATASET}" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate preserved attempt-004 dataset'
+  [[ "${inventory}" == $'arrays.npz\nmanifest.json\nsource-evidence.npz' ]] \
+    || die 'preserved attempt-004 dataset inventory differs'
+  assert_file "${PRIOR004_DATASET}/manifest.json" 600 7098 \
+    2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b
+  assert_file "${PRIOR004_DATASET}/arrays.npz" 600 1485578 \
+    1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83
+  assert_file "${PRIOR004_DATASET}/source-evidence.npz" 600 1746382 \
+    9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74
+  assert_file "${PRIOR004_GATE_E}" 600 30082067 \
+    d0f4f741c5fe6071ff7b55e1bd2544248d423a0fcc95976aa755a9e4839e297f
+  assert_file "${PRIOR004_UNBOUND}" 600 37 \
+    c42773c34277209279f94264d7517e9f3ba1dec815732e8f32faacbcef6cb112
+
+  inventory="$(/usr/bin/find "${PRIOR004_SCRATCH}" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate preserved attempt-004 scratch'
+  [[ "${inventory}" == 'logs' ]] || die 'preserved attempt-004 scratch root differs'
+  assert_real_dir "${PRIOR004_SCRATCH}/logs" 700
+  inventory="$(/usr/bin/find "${PRIOR004_SCRATCH}/logs" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate preserved attempt-004 scratch logs'
+  [[ "${inventory}" == $'bundle-verify.exit-status\nbundle-verify.stderr\nbundle-verify.stdout\nclone.exit-status\nclone.stderr\nclone.stdout' ]] \
+    || die 'preserved attempt-004 scratch logs differ'
+  assert_file "${PRIOR004_SCRATCH}/logs/clone.exit-status" 600 2 \
+    9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa
+  assert_file "${PRIOR004_SCRATCH}/logs/bundle-verify.exit-status" 600 2 \
+    9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa
+
+  inventory="$(/usr/bin/find "${PRIOR004_EVIDENCE}" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate preserved attempt-004 evidence'
+  [[ "${inventory}" == $'launch\nlogs\nrecords\ntmp' ]] \
+    || die 'preserved attempt-004 evidence root differs'
+  for stage in launch logs records tmp; do
+    assert_real_dir "${PRIOR004_EVIDENCE}/${stage}" 700
+  done
+  inventory="$(/usr/bin/find "${PRIOR004_EVIDENCE}/launch" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate preserved attempt-004 launch'
+  [[ "${inventory}" == 'm4-run002-q4-build-72a56bd5-v5.py' ]] \
+    || die 'preserved attempt-004 launch differs'
+  assert_file "${PRIOR004_EVIDENCE}/launch/m4-run002-q4-build-72a56bd5-v5.py" 400 77740 \
+    41d2f830c8e7653959c7465430f0391e61d65711e324677782d7cef925e74f97
+
+  inventory="$(/usr/bin/find "${PRIOR004_EVIDENCE}/logs" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate preserved attempt-004 logs'
+  [[ "${inventory}" == $'bash-syntax.exit-status\nbash-syntax.stderr\nbash-syntax.stdout\nmount-probe.exit-status\nmount-probe.launcher-stderr\nmount-probe.stderr\nmount-probe.stdout\nq4-attempt002-failure-replay.exit-status\nq4-attempt002-failure-replay.launcher-stderr\nq4-attempt002-failure-replay.stderr\nq4-attempt002-failure-replay.stdout\nq4-attempt003-failure-replay.exit-status\nq4-attempt003-failure-replay.launcher-stderr\nq4-attempt003-failure-replay.stderr\nq4-attempt003-failure-replay.stdout' ]] \
+    || die 'preserved attempt-004 logs differ'
+  assert_file "${PRIOR004_EVIDENCE}/logs/q4-attempt002-failure-replay.stdout" 600 506 \
+    567bda62874d488ec63e649bff3d1983788bd5dd3f2df04f020a8b4d750c8ad3
+  assert_file "${PRIOR004_EVIDENCE}/logs/q4-attempt003-failure-replay.stdout" 600 586 \
+    39499b22352d1ef77fd89d3e64f416cb1df830b729afdd02695368580c8aa0c1
+  for stage in q4-attempt002-failure-replay q4-attempt003-failure-replay; do
+    assert_file "${PRIOR004_EVIDENCE}/logs/${stage}.launcher-stderr" 600 175 \
+      e0700e9cd69b2f3069cec7ca0f686233777c03cc5ce8ecbdf9c66c346b3a248e
+    assert_file "${PRIOR004_EVIDENCE}/logs/${stage}.stderr" 600 0 \
+      e3b0c44298fc1c149afbf4c8996fb92427ae41e4649d934ca495991b7852b855
+    assert_file "${PRIOR004_EVIDENCE}/logs/${stage}.exit-status" 600 2 \
+      9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa
+  done
+  assert_file "${PRIOR004_EVIDENCE}/logs/mount-probe.stdout" 600 0 \
+    e3b0c44298fc1c149afbf4c8996fb92427ae41e4649d934ca495991b7852b855
+  assert_file "${PRIOR004_EVIDENCE}/logs/mount-probe.launcher-stderr" 600 218 \
+    c4fa033737a8ba29be21d118c1a7ca019e7cae5db0484dfdf07f4d5af7be47cf
+  assert_file "${PRIOR004_EVIDENCE}/logs/mount-probe.stderr" 600 43 \
+    9f839209ccfdd47cb52e94240e897dc0b65d84a52750b1292199dcbe34716ffe
+  assert_file "${PRIOR004_EVIDENCE}/logs/mount-probe.exit-status" 600 2 \
+    4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+
+  inventory="$(/usr/bin/find "${PRIOR004_EVIDENCE}/tmp" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate preserved attempt-004 tmp'
+  [[ "${inventory}" == $'g4-changes.actual\ng4-changes.expected\ng4r-changes.actual\ng4r-changes.expected\ng5-changes.actual\ng5-changes.expected\ng6-changes.actual\ng6-changes.expected\npe-before.csl\npe-reverse-normalized.csl' ]] \
+    || die 'preserved attempt-004 tmp differs'
+
+  records_inventory="$(/usr/bin/find "${PRIOR004_EVIDENCE}/records" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate preserved attempt-004 records'
+  [[ "${records_inventory}" == 'process-census-pre.json' ]] \
+    || die 'preserved attempt-004 records inventory differs'
+  assert_observed_file "${PRIOR004_EVIDENCE}/records/process-census-pre.json" 600
+  assert_absent "${PRIOR004_EVIDENCE}/records/mount-probe.json"
+  assert_absent "${PRIOR004_EVIDENCE}/records/qualified-output-probe.json"
+  /usr/bin/grep -Fq -- '"relevant_process_count":0' \
+    "${PRIOR004_EVIDENCE}/records/process-census-pre.json" \
+    || die 'preserved attempt-004 pre-census differs'
+
+  for stage in pytest junit-verify failure-replay q4-attempt004-failure-replay host-only inactive-gate q4-builder; do
+    for suffix in stdout launcher-stderr stderr exit-status; do
+      assert_absent "${PRIOR004_EVIDENCE}/logs/${stage}.${suffix}"
+    done
+  done
+  for stage in \
+    focused-tests.junit.xml home-containment-host.json host-only.json host-parity.json \
+    one-shot-state-host.json process-census-post.json; do
+    assert_absent "${PRIOR004_EVIDENCE}/records/${stage}"
+  done
+  assert_absent "${PRIOR004_EVIDENCE}/tmp/pre-builder-utc.txt"
+  assert_absent "${PRIOR004_SCRATCH}/post-builder-one-shot-state.json"
+  assert_absent "${PRIOR004_ROOT}/${Q4_V2_REL}"
+  assert_absent "${PRIOR004_ROOT}/${Q4_V3_REL}"
+  assert_absent "${PRIOR004_ROOT}/${Q4_REL}"
+  assert_absent "${PRIOR004_ROOT}/results/m4-v2-run-002"
+}
+
+verify_qualification_absences() {
+  assert_absent "${ROOT}"
+  assert_absent "${SCRATCH}"
+  assert_absent "${EVIDENCE}"
+  assert_absent "${Q4}"
+  assert_absent "${UNBOUND}"
+  assert_absent "${RUN002_CLAIM}"
+  assert_absent "${RUN002_RESULTS}"
+}
+
+verify_no_prohibited_processes() {
+  local snapshot line
+  snapshot="$(/usr/bin/ps -ww -eo pid=,ppid=,args=)" \
+    || die 'could not obtain read-only process census'
+  [[ -n "${snapshot}" ]] || die 'process census is empty'
+  while IFS= read -r line; do
+    [[ -n "${line}" ]] || continue
+    case "${line}" in
+      *commands_m4_sparse_multicast_run002.sh*|\
+      *commands_m4_sparse_multicast.sh*|\
+      *m4_run002_activation_gate.py*|\
+      *run_m4_sparse_multicast.py*|\
+      *m4-run002-q4-qualify-*|\
+      *m4-run002-q4-build-*|\
+      *sdk-cbcore-*.sif*)
+        die "prohibited process is active: ${line}" ;;
+    esac
+    [[ ! "${line}" =~ (^|[[:space:]/])cslc([[:space:]]|$) ]] \
+      || die "cslc process is active: ${line}"
+    [[ ! "${line}" =~ (^|[[:space:]/])cs_python([[:space:]]|$) ]] \
+      || die "cs_python process is active: ${line}"
+    [[ ! "${line}" =~ (^|[[:space:]/])sdk_debug_shell([[:space:]]|$) ]] \
+      || die "sdk_debug_shell process is active: ${line}"
+    [[ ! "${line}" =~ (^|[[:space:]/])(cs_sim|simfab|fabric_simulator)([[:space:]]|$) ]] \
+      || die "simulator process is active: ${line}"
+    [[ ! "${line}" =~ (^|[[:space:]/])apptainer([[:space:]]|$) ]] \
+      || die "apptainer process is active: ${line}"
+  done <<<"${snapshot}"
+}
+
+verify_post_success() {
+  local status inventory q4_sha mount_record mount_bytes mount_sha
+  local home_record home_bytes home_sha
+  assert_real_dir "${ROOT}" 700
+  assert_real_dir "${SCRATCH}" 700
+  assert_real_dir "${EVIDENCE}" 700
+  assert_file "${UNBOUND}" 400 37 \
+    68694cee35defbc8dc8899e8af0128f9fb3f648cc005b23127313879fae6be06
+  [[ -f "${Q4}" && ! -L "${Q4}" ]] || die 'Q4 record is missing or not regular'
+  [[ "$(/usr/bin/readlink -f -- "${Q4}")" == "${Q4}" ]] \
+    || die 'Q4 record is noncanonical'
+  [[ "$(/usr/bin/stat -c '%a' -- "${Q4}")" == '600' ]] \
+    || die 'Q4 record mode differs from 0600'
+  [[ "$(/usr/bin/stat -c '%U:%G' -- "${Q4}")" == 'ubuntu:ubuntu' ]] \
+    || die 'Q4 record owner differs'
+  /usr/bin/grep -Fq -- '"schema":"waferqeq.m4-sparse-multicast-run002-preactivation-qualification"' "${Q4}" \
+    || die 'Q4 record schema differs'
+  /usr/bin/grep -Fq -- '"version":4' "${Q4}" \
+    || die 'Q4 record version differs'
+  /usr/bin/grep -Fq -- '"status":"compiler-free-run002-preactivation-passed"' "${Q4}" \
+    || die 'Q4 record status differs'
+  /usr/bin/grep -Fq -- '"governance_commit":"75a03b23d26fa5cbd401eac94be3d6c846bbe579"' "${Q4}" \
+    || die 'Q4 record governance commit differs'
+  /usr/bin/grep -Fq -- '"tests":{"count":463,"errors":0,"failures":0,"skipped":0}' "${Q4}" \
+    || die 'Q4 focused-test result differs from exact 463-pass contract'
+  /usr/bin/grep -Fq -- '"q4_attempt002_failure_closure_replay":' "${Q4}" \
+    || die 'Q4 attempt-002 replay ledger is absent'
+  /usr/bin/grep -Fq -- '"q4_attempt003_failure_closure_replay":' "${Q4}" \
+    || die 'Q4 attempt-003 replay ledger is absent'
+  /usr/bin/grep -Fq -- '567bda62874d488ec63e649bff3d1983788bd5dd3f2df04f020a8b4d750c8ad3' "${Q4}" \
+    || die 'Q4 attempt-002 replay stdout identity is absent'
+  /usr/bin/grep -Fq -- '39499b22352d1ef77fd89d3e64f416cb1df830b729afdd02695368580c8aa0c1' "${Q4}" \
+    || die 'Q4 attempt-003 replay stdout identity is absent'
+  /usr/bin/grep -Fq -- '"q4_attempt004_failure_closure_replay":' "${Q4}" \
+    || die 'Q4 attempt-004 replay ledger is absent'
+  /usr/bin/grep -Fq -- '5071761f0082dd23ffd1d9a6c0d015c3fda75934a8e4d8be31ff2f01f7a76966' "${Q4}" \
+    || die 'Q4 attempt-004 replay stdout identity is absent'
+  /usr/bin/grep -Fq -- '"schema":"waferqeq.m4-run002-container-bind-qualification-v3"' "${Q4}" \
+    || die 'Q4 container-bind v3 schema is absent'
+  /usr/bin/grep -Fq -- '"mount_evidence_schema":"waferqeq.m4-run002-q4-mount-evidence-v3"' "${Q4}" \
+    || die 'Q4 mount-evidence v3 binding is absent'
+  /usr/bin/grep -Fq -- '"host_home_exposed":false' "${Q4}" \
+    || die 'Q4 host-home exposure boundary differs'
+  /usr/bin/grep -Fq -- '"unbound_home_control_visible":false' "${Q4}" \
+    || die 'Q4 unbound-home control visibility differs'
+  /usr/bin/grep -Fq -- '"classification":"containall-private-home"' "${Q4}" \
+    || die 'Q4 contained-home classification differs'
+  /usr/bin/grep -Fq -- '"mountinfo_exact_target":true' "${Q4}" \
+    || die 'Q4 exact-target mountinfo binding is absent'
+  /usr/bin/grep -Fq -- '"raw_line_sha256":' "${Q4}" \
+    || die 'Q4 raw mountinfo-line identity is absent'
+  /usr/bin/grep -Fq -- '144fccaf3c96b9b1dede03b948bd16f4c9d45229b357b723fc9b2c2ac13e1f94' "${Q4}" \
+    || die 'Q4 exact APPTAINER bindpath identity is absent'
+  /usr/bin/grep -Fq -- '"host_unchanged_after_probe":true' "${Q4}" \
+    || die 'Q4 host-control before/after identity differs'
+  /usr/bin/grep -Fq -- '"inside_visible":false' "${Q4}" \
+    || die 'Q4 contained-home sentinel visibility differs'
+  assert_absent "${ROOT}/${Q4_V2_REL}"
+  assert_absent "${ROOT}/${Q4_V3_REL}"
+
+  mount_record="${EVIDENCE}/records/mount-probe.json"
+  home_record="${EVIDENCE}/records/home-containment-host.json"
+  assert_observed_file "${mount_record}" 600
+  assert_observed_file "${home_record}" 600
+  /usr/bin/grep -Fq -- '"schema":"waferqeq.m4-run002-q4-mount-evidence-v3"' "${mount_record}" \
+    || die 'retained mount record schema differs'
+  /usr/bin/grep -Fq -- '"status":"container-bind-probe-passed-awaiting-host-control"' "${mount_record}" \
+    || die 'retained mount record status differs'
+  /usr/bin/grep -Fq -- '"raw_line":' "${mount_record}" \
+    || die 'retained mount record omits the raw mountinfo line'
+  /usr/bin/grep -Fq -- '"raw_line_sha256":' "${mount_record}" \
+    || die 'retained mount record omits the raw mountinfo identity'
+  /usr/bin/grep -Fq -- '"schema":"waferqeq.m4-run002-q4-home-containment-host-evidence-v1"' "${home_record}" \
+    || die 'retained home-containment host record schema differs'
+  /usr/bin/grep -Fq -- '"status":"host-home-control-authenticated-after-container-probe"' "${home_record}" \
+    || die 'retained home-containment host record status differs'
+  /usr/bin/grep -Fq -- '"path":"results/m4-run002-q4-preactivation-75a03b23-attempt-005/records/mount-probe.json"' "${home_record}" \
+    || die 'host record mount-record ROOT-relative path differs'
+  /usr/bin/grep -Fq -- '"host_rehashed":true' "${home_record}" \
+    || die 'host record does not bind a host-rehashed mount record'
+  /usr/bin/grep -Fq -- '"path":"/home/ubuntu/waferqeq-q4-unbound-control-75a03b23-attempt-005.txt"' "${home_record}" \
+    || die 'host record control path differs'
+  /usr/bin/grep -Fq -- '"host_unchanged_after_probe":true' "${home_record}" \
+    || die 'host record before/after identity differs'
+  /usr/bin/grep -Fq -- '"inside_visible":false' "${home_record}" \
+    || die 'host record container visibility differs'
+  [[ "$(/usr/bin/grep -Fo -- '68694cee35defbc8dc8899e8af0128f9fb3f648cc005b23127313879fae6be06' "${home_record}" | /usr/bin/wc -l)" == '2' ]] \
+    || die 'host record does not bind the exact sentinel digest before and after'
+
+  mount_bytes="$(/usr/bin/stat -c '%s' -- "${mount_record}")"
+  mount_sha="$(/usr/bin/sha256sum -- "${mount_record}")" \
+    || die 'could not hash retained mount record'
+  mount_sha="${mount_sha%% *}"
+  /usr/bin/grep -Fq -- "\"bytes\":${mount_bytes}" "${home_record}" \
+    || die 'host record mount-record byte binding differs'
+  /usr/bin/grep -Fq -- "\"sha256\":\"${mount_sha}\"" "${home_record}" \
+    || die 'host record mount-record SHA-256 binding differs'
+  home_bytes="$(/usr/bin/stat -c '%s' -- "${home_record}")"
+  home_sha="$(/usr/bin/sha256sum -- "${home_record}")" \
+    || die 'could not hash retained home-containment record'
+  home_sha="${home_sha%% *}"
+  /usr/bin/printf 'MOUNT_RECORD_BYTES=%s\nMOUNT_RECORD_SHA256=%s\n' \
+    "${mount_bytes}" "${mount_sha}"
+  /usr/bin/printf 'MOUNT_RECORD_JSON_BEGIN\n'
+  /usr/bin/cat -- "${mount_record}"
+  /usr/bin/printf '\nMOUNT_RECORD_JSON_END\n'
+  /usr/bin/printf 'HOME_CONTAINMENT_HOST_RECORD_BYTES=%s\nHOME_CONTAINMENT_HOST_RECORD_SHA256=%s\n' \
+    "${home_bytes}" "${home_sha}"
+  /usr/bin/printf 'HOME_CONTAINMENT_HOST_RECORD_JSON_BEGIN\n'
+  /usr/bin/cat -- "${home_record}"
+  /usr/bin/printf '\nHOME_CONTAINMENT_HOST_RECORD_JSON_END\n'
+
+  assert_absent "${RUN002_CLAIM}"
+  assert_absent "${RUN002_RESULTS}"
+  [[ "$(git_ro -C "${ROOT}" rev-parse HEAD)" == "${G7}" ]] \
+    || die 'post-success HEAD is not G7'
+  [[ "$(git_ro -C "${ROOT}" rev-parse 'HEAD^{tree}')" == "${G7_TREE}" ]] \
+    || die 'post-success tree is not the frozen G7 tree'
+  [[ "$(git_ro -C "${ROOT}" rev-parse HEAD^)" == "${G6}" ]] \
+    || die 'post-success G7 parent is not G6'
+  [[ "$(git_ro -C "${ROOT}" rev-parse HEAD^^)" == "${G5}" ]] \
+    || die 'post-success G6 parent is not G5'
+  [[ "$(git_ro -C "${ROOT}" symbolic-ref --quiet HEAD)" == "${BRANCH_REF}" ]] \
+    || die 'post-success branch differs'
+  [[ "$(git_ro -C "${ROOT}" config --get remote.origin.url)" == "${ORIGIN}" ]] \
+    || die 'post-success origin differs'
+  status="$(git_ro -C "${ROOT}" status --porcelain=v1 --untracked-files=all)" \
+    || die 'could not inspect post-success Git status'
+  [[ "${status}" == "?? ${Q4_REL}" ]] \
+    || die 'post-success worktree differs from the one-record contract'
+  git_ro -C "${ROOT}" diff --quiet -- \
+    || die 'post-success tracked worktree differs'
+  git_ro -C "${ROOT}" diff --cached --quiet -- \
+    || die 'post-success index differs'
+  inventory="$(/usr/bin/find "${EVIDENCE}" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate retained evidence root'
+  [[ "${inventory}" == $'launch\nlogs\nrecords\ntmp' ]] \
+    || die 'retained evidence top-level inventory differs'
+  q4_sha="$(/usr/bin/sha256sum -- "${Q4}")" \
+    || die 'could not hash Q4 record'
+  q4_sha="${q4_sha%% *}"
+  /usr/bin/printf 'Q4_RECORD_BYTES=%s\n' "$(/usr/bin/stat -c '%s' -- "${Q4}")"
+  /usr/bin/printf 'Q4_RECORD_SHA256=%s\n' "${q4_sha}"
+  /usr/bin/printf 'Q4_RECORD_JSON_BEGIN\n'
+  /usr/bin/cat -- "${Q4}"
+  /usr/bin/printf '\nQ4_RECORD_JSON_END\n'
+}
+
+verify_retained_inventories() {
+  local inventory path expected_mode
+  [[ "$(/usr/bin/find "${EVIDENCE}" -mindepth 1 -printf . | /usr/bin/wc -c)" == '70' ]] \
+    || die 'retained evidence does not contain exactly 70 entries'
+  [[ "$(/usr/bin/find "${EVIDENCE}" -mindepth 1 -type d -printf . | /usr/bin/wc -c)" == '4' ]] \
+    || die 'retained evidence does not contain exactly four directories'
+  [[ "$(/usr/bin/find "${EVIDENCE}" -mindepth 1 -type f -printf . | /usr/bin/wc -c)" == '66' ]] \
+    || die 'retained evidence does not contain exactly 66 regular files'
+  [[ "$(/usr/bin/find "${EVIDENCE}" -mindepth 1 -type l -printf . | /usr/bin/wc -c)" == '0' ]] \
+    || die 'retained evidence contains a symlink'
+  [[ "$(/usr/bin/find "${EVIDENCE}/logs" -mindepth 1 -maxdepth 1 -type f -printf . | /usr/bin/wc -c)" == '43' ]] \
+    || die 'retained evidence logs count differs from 43'
+  [[ "$(/usr/bin/find "${EVIDENCE}/records" -mindepth 1 -maxdepth 1 -type f -printf . | /usr/bin/wc -c)" == '9' ]] \
+    || die 'retained evidence records count differs from nine'
+  [[ "$(/usr/bin/find "${EVIDENCE}/tmp" -mindepth 1 -maxdepth 1 -type f -printf . | /usr/bin/wc -c)" == '13' ]] \
+    || die 'retained evidence tmp count differs from thirteen'
+  [[ "$(/usr/bin/find "${EVIDENCE}/launch" -mindepth 1 -maxdepth 1 -type f -printf . | /usr/bin/wc -c)" == '1' ]] \
+    || die 'retained evidence launch count differs from one'
+
+  inventory="$(/usr/bin/find "${EVIDENCE}/records" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate retained evidence records'
+  [[ "${inventory}" == $'focused-tests.junit.xml\nhome-containment-host.json\nhost-only.json\nhost-parity.json\nmount-probe.json\none-shot-state-host.json\nprocess-census-post.json\nprocess-census-pre.json\nqualified-output-probe.json' ]] \
+    || die 'retained evidence record inventory differs'
+
+  inventory="$(/usr/bin/find "${EVIDENCE}/tmp" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate retained evidence tmp'
+  [[ "${inventory}" == $'g4-changes.actual\ng4-changes.expected\ng4r-changes.actual\ng4r-changes.expected\ng5-changes.actual\ng5-changes.expected\ng6-changes.actual\ng6-changes.expected\ng7-changes.actual\ng7-changes.expected\npe-before.csl\npe-reverse-normalized.csl\npre-builder-utc.txt' ]] \
+    || die 'retained evidence tmp inventory differs'
+
+  inventory="$(/usr/bin/find "${EVIDENCE}/launch" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate retained evidence launch'
+  [[ "${inventory}" == 'm4-run002-q4-build-75a03b23-v6.py' ]] \
+    || die 'retained evidence launch inventory differs'
+
+  inventory="$(/usr/bin/find "${EVIDENCE}/logs" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate retained evidence logs'
+  [[ "${inventory}" == $'bash-syntax.exit-status\nbash-syntax.stderr\nbash-syntax.stdout\nfailure-replay.exit-status\nfailure-replay.launcher-stderr\nfailure-replay.stderr\nfailure-replay.stdout\nhost-only.exit-status\nhost-only.launcher-stderr\nhost-only.stderr\nhost-only.stdout\ninactive-gate.exit-status\ninactive-gate.launcher-stderr\ninactive-gate.stderr\ninactive-gate.stdout\njunit-verify.exit-status\njunit-verify.launcher-stderr\njunit-verify.stderr\njunit-verify.stdout\nmount-probe.exit-status\nmount-probe.launcher-stderr\nmount-probe.stderr\nmount-probe.stdout\npytest.exit-status\npytest.launcher-stderr\npytest.stderr\npytest.stdout\nq4-attempt002-failure-replay.exit-status\nq4-attempt002-failure-replay.launcher-stderr\nq4-attempt002-failure-replay.stderr\nq4-attempt002-failure-replay.stdout\nq4-attempt003-failure-replay.exit-status\nq4-attempt003-failure-replay.launcher-stderr\nq4-attempt003-failure-replay.stderr\nq4-attempt003-failure-replay.stdout\nq4-attempt004-failure-replay.exit-status\nq4-attempt004-failure-replay.launcher-stderr\nq4-attempt004-failure-replay.stderr\nq4-attempt004-failure-replay.stdout\nq4-builder.exit-status\nq4-builder.launcher-stderr\nq4-builder.stderr\nq4-builder.stdout' ]] \
+    || die 'retained evidence log inventory differs'
+
+  while IFS= read -r -d '' path; do
+    assert_real_dir "${path}" 700
+  done < <(/usr/bin/find "${EVIDENCE}" -mindepth 1 -type d -print0)
+
+  while IFS= read -r -d '' path; do
+    [[ "$(/usr/bin/stat -c '%U:%G' -- "${path}")" == 'ubuntu:ubuntu' ]] \
+      || die "wrong retained evidence file owner: ${path}"
+    expected_mode=600
+    [[ "${path}" != "${EVIDENCE}/launch/m4-run002-q4-build-75a03b23-v6.py" ]] \
+      || expected_mode=400
+    [[ "$(/usr/bin/stat -c '%a' -- "${path}")" == "${expected_mode}" ]] \
+      || die "wrong retained evidence file mode: ${path}"
+  done < <(/usr/bin/find "${EVIDENCE}" -mindepth 1 -type f -print0)
+
+  assert_file "${EVIDENCE}/launch/m4-run002-q4-build-75a03b23-v6.py" 400 90827 \
+    144783fa9ce4e5a3685c47aa8f707e247879667538bdcfdccd91d25cfd5add46
+
+  inventory="$(/usr/bin/find "${SCRATCH}" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate attempt-005 scratch'
+  [[ "${inventory}" == $'logs\npost-builder-one-shot-state.json' ]] \
+    || die 'attempt-005 scratch top-level inventory differs'
+  assert_real_dir "${SCRATCH}/logs" 700
+  inventory="$(/usr/bin/find "${SCRATCH}/logs" -mindepth 1 -maxdepth 1 -printf '%f\n' | /usr/bin/sort)" \
+    || die 'could not enumerate attempt-005 scratch logs'
+  [[ "${inventory}" == $'bundle-verify.exit-status\nbundle-verify.stderr\nbundle-verify.stdout\nclone.exit-status\nclone.stderr\nclone.stdout' ]] \
+    || die 'attempt-005 scratch log inventory differs'
+  [[ "$(/usr/bin/find "${SCRATCH}" -mindepth 1 -type l -printf . | /usr/bin/wc -c)" == '0' ]] \
+    || die 'attempt-005 scratch contains a symlink'
+  while IFS= read -r -d '' path; do
+    [[ -f "${path}" && ! -L "${path}" ]] \
+      || die "attempt-005 scratch contains a special entry: ${path}"
+    [[ "$(/usr/bin/stat -c '%a' -- "${path}")" == '600' ]] \
+      || die "wrong attempt-005 scratch file mode: ${path}"
+    [[ "$(/usr/bin/stat -c '%U:%G' -- "${path}")" == 'ubuntu:ubuntu' ]] \
+      || die "wrong attempt-005 scratch file owner: ${path}"
+  done < <(/usr/bin/find "${SCRATCH}" -mindepth 1 -type f -print0)
+}
+
+verify_post_builder_state() {
+  local record="${SCRATCH}/post-builder-one-shot-state.json"
+  [[ -f "${record}" && ! -L "${record}" ]] \
+    || die 'post-builder one-shot state is missing or not regular'
+  [[ "$(/usr/bin/readlink -f -- "${record}")" == "${record}" ]] \
+    || die 'post-builder one-shot state is noncanonical'
+  [[ "$(/usr/bin/stat -c '%a' -- "${record}")" == '600' ]] \
+    || die 'post-builder one-shot state mode differs from 0600'
+  [[ "$(/usr/bin/stat -c '%U:%G' -- "${record}")" == 'ubuntu:ubuntu' ]] \
+    || die 'post-builder one-shot state owner differs'
+  /usr/bin/grep -Fq -- '"scope":"post-Q4-builder retained host closure; outside the Q4 record"' "${record}" \
+    || die 'post-builder one-shot state scope differs'
+  /usr/bin/grep -Fq -- '"run002_claim":{"exists":false,"path":"/home/ubuntu/.waferqeq-m4-v2-run-002.claim","symlink":false}' "${record}" \
+    || die 'post-builder one-shot state run-002 claim boundary differs'
+  /usr/bin/grep -Fq -- '"run002_results_root":{"exists":false,"path":"results/m4-v2-run-002","symlink":false}' "${record}" \
+    || die 'post-builder one-shot state run-002 results boundary differs'
+  /usr/bin/printf 'POST_BUILDER_ONE_SHOT_STATE_JSON_BEGIN\n'
+  /usr/bin/cat -- "${record}"
+  /usr/bin/printf '\nPOST_BUILDER_ONE_SHOT_STATE_JSON_END\n'
+}
+
+print_retained_evidence_manifest() {
+  local path rel mode bytes digest
+  /usr/bin/printf 'ATTEMPT005_EVIDENCE_MANIFEST_BEGIN\n'
+  while IFS= read -r -d '' path; do
+    rel="${path#${EVIDENCE}/}"
+    if [[ -d "${path}" && ! -L "${path}" ]]; then
+      mode="$(/usr/bin/stat -c '%a' -- "${path}")"
+      /usr/bin/printf 'DIR\t%s\t%s\n' "${mode}" "${rel}"
+    elif [[ -f "${path}" && ! -L "${path}" ]]; then
+      mode="$(/usr/bin/stat -c '%a' -- "${path}")"
+      bytes="$(/usr/bin/stat -c '%s' -- "${path}")"
+      digest="$(/usr/bin/sha256sum -- "${path}")" \
+        || die "could not hash retained evidence: ${path}"
+      digest="${digest%% *}"
+      /usr/bin/printf 'FILE\t%s\t%s\t%s\t%s\n' \
+        "${mode}" "${bytes}" "${digest}" "${rel}"
+    else
+      die "retained evidence contains symlink or special entry: ${path}"
+    fi
+  done < <(/usr/bin/find "${EVIDENCE}" -mindepth 1 -print0 | /usr/bin/sort -z)
+  /usr/bin/printf 'ATTEMPT005_EVIDENCE_MANIFEST_END\n'
+}
+
+# All checks through ATTEMPT005_PREFLIGHT_OK are read-only and occur before the
+# first attempt-005 namespace-creating command.
+[[ "$(/usr/bin/id -un)" == 'ubuntu' ]] || die 'wrong remote user'
+[[ "$(/usr/bin/hostname)" == "${EXPECTED_HOST}" ]] || die 'wrong remote host'
+verify_bytes_sha /etc/machine-id \
+  "${EXPECTED_MACHINE_ID_BYTES}" "${EXPECTED_MACHINE_ID_SHA256}"
+verify_utc_window
+assert_absent "${PACKAGE}"
+assert_absent "${BUNDLE}"
+verify_qualification_absences
+verify_preserved_state
+verify_no_prohibited_processes
+/usr/bin/printf 'ATTEMPT005_PREFLIGHT_OK package_tar_bytes=%s package_tar_sha256=%s\n' \
+  "${PACKAGE_TAR_BYTES}" "${PACKAGE_TAR_SHA256}"
+
+# No-clobber package transport. A failed extraction remains in place.
+/usr/bin/mkdir -m 700 -- "${PACKAGE}"
+assert_real_dir "${PACKAGE}" 700
+/usr/bin/base64 --decode <<'__Q4_G7_ATTEMPT005_PACKAGE_TAR_BASE64__' | \
+  /usr/bin/tar --extract --directory="${PACKAGE}" --keep-old-files --no-same-owner
+__Q4_G7_ATTEMPT005_PACKAGE_TAR_PAYLOAD__
+__Q4_G7_ATTEMPT005_PACKAGE_TAR_BASE64__
+verify_package
+
+# No-clobber G7 bundle transport. umask 0377 creates the bundle as mode 0400;
+# a failed decode is preserved and never removed, replaced, copied, or retried.
+assert_absent "${BUNDLE}"
+(
+  umask 0377
+  /usr/bin/base64 --decode >"${BUNDLE}" <<'__Q4_G7_BUNDLE_BASE64__'
+__Q4_G7_BUNDLE_BASE64_PAYLOAD__
+__Q4_G7_BUNDLE_BASE64__
+)
+verify_bundle
+
+# Reauthenticate all inputs and boundaries before the sole qualifier call.
+verify_package
+verify_bundle
+verify_qualification_absences
+verify_preserved_state
+verify_no_prohibited_processes
+verify_utc_window
+/usr/bin/printf 'ATTEMPT005_PRELAUNCH_OK\n'
+
+QUALIFIER_INVOCATIONS='0'
+[[ "${QUALIFIER_INVOCATIONS}" == '0' ]] || die 'qualifier invocation counter is not fresh'
+QUALIFIER_INVOCATIONS='1'
+readonly QUALIFIER_INVOCATIONS
+/usr/bin/env -i HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu PATH=/usr/bin:/bin \
+  /usr/bin/bash --noprofile --norc "${QUALIFIER}" "${BUILDER}" \
+  144783fa9ce4e5a3685c47aa8f707e247879667538bdcfdccd91d25cfd5add46 90827
+
+[[ "${QUALIFIER_INVOCATIONS}" == '1' ]] || die 'qualifier invocation count differs'
+verify_post_success
+verify_retained_inventories
+verify_post_builder_state
+verify_package
+verify_bundle
+verify_preserved_state
+verify_no_prohibited_processes
+print_retained_evidence_manifest
+/usr/bin/printf 'ATTEMPT005_QUALIFICATION_COMPLETE\n'

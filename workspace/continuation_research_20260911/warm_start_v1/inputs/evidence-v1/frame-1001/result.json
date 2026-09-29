@@ -1,0 +1,127 @@
+{
+  "schema": "temporal-represented-h32-reference-v1",
+  "case_id": "R1_1001",
+  "timestep": 1001,
+  "status": "PASS_REPRESENTED_H32_REFERENCE",
+  "source_validation_sha256": "ab24fb80753ece6f72e7356a5be386420b0795921b379859a417c33048f96d5e",
+  "source_validation_path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260911\\temporal_source_v1\\validation_v2\\evidence-v1\\frame-1001\\validation.json",
+  "thresholds": {
+    "aux_relative_l2": 1e-11,
+    "projected_eta": 1e-11,
+    "neutrality_abs": 1e-10,
+    "cross_q_scaled": 1e-10,
+    "saved_kkt_full_relative_l2": 1e-11
+  },
+  "source_outputs": {
+    "source_hessian_csr.npz": {
+      "bytes": 10459650,
+      "sha256": "634cde52db6a7b88eca714c64a18e867fbf23d4cdb1c89958b3de87d7e7d190e"
+    },
+    "source_vectors.npz": {
+      "bytes": 600323,
+      "sha256": "a8d5898a704edc625535b5a1038daef28e37db97b6d625dbc5c59e129ee3a7d2"
+    }
+  },
+  "source_metadata": {
+    "lammps_commit": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+    "timestep": "1001",
+    "fix_id": "1",
+    "qeq_length_unit": "angstrom",
+    "qeq_energy_unit": "electron_volt",
+    "qeq_charge_unit": "elementary_charge",
+    "cell_representation": "lammps_restricted_triclinic",
+    "box_origin": "0 0 0",
+    "cell_a": "31.043045599999999 0 0",
+    "cell_b": "0 31.043045599999999 0",
+    "cell_c": "0 0 31.043045599999999",
+    "periodic": "1 1 1",
+    "triclinic": "0",
+    "triclinic_general": "0",
+    "cutoff_lower": "0",
+    "cutoff_upper": "10",
+    "solver_tolerance": "9.9999999999999995e-07",
+    "external_field": "0",
+    "dual_enabled": "0",
+    "matrix_free": "0",
+    "max_iterations": "400",
+    "history_depth": "4",
+    "matvecs_s": "16",
+    "matvecs_t": "10",
+    "n_atoms": "3000",
+    "n_offdiag_entries": "628316"
+  },
+  "quantization": {
+    "coordinate_pattern_exact": true,
+    "coefficient_max_abs": 8.148193373358481e-07,
+    "coefficient_frobenius": 5.4767969518378285e-05,
+    "coefficient_operator_inf": 7.151908732337002e-06,
+    "chi_max_abs": 1.0986328113915533e-07,
+    "stored_zero_coefficients_after_cast": 0,
+    "H64_charge_reference_computed": false
+  },
+  "geometry": {
+    "n": 3000,
+    "nnz": 1259632,
+    "maximum_row_nnz": 449
+  },
+  "metrics": {
+    "auxiliary_relative_residuals": [
+      2.4996320698091252e-15,
+      8.880373176491977e-16
+    ],
+    "true_projected_eta_aux": 6.366445783861591e-15,
+    "true_projected_eta_kkt": 6.244662311914747e-15,
+    "charge_sum_aux_abs": 1.6653345369377348e-16,
+    "charge_sum_kkt_abs": 4.385380947269368e-15,
+    "q_aux_kkt_max_abs": 5.995204332975845e-15,
+    "q_aux_kkt_limit": 1e-10,
+    "kkt_equation_linf": 6.217248937900877e-14,
+    "kkt_full_relative_l2": 2.4441267228268944e-15,
+    "lambda_plus_u_abs": 0.0,
+    "canonical_projected_rhs_l2": 123.29513099540685
+  },
+  "gates": {
+    "auxiliary_relative_residuals": true,
+    "true_projected_stationarity_aux": true,
+    "true_projected_stationarity_kkt": true,
+    "neutrality_aux": true,
+    "neutrality_kkt": true,
+    "auxiliary_kkt_charge_agreement": true,
+    "saved_kkt_full_relative_residual": true
+  },
+  "failed_gates": [],
+  "counts": {
+    "factorizations_started": 2,
+    "factorizations_completed": 2,
+    "solve_calls_started": 2,
+    "solve_calls_completed": 2,
+    "scalar_rhs_solutions_completed": 3,
+    "validation_scalar_H_applications": 4
+  },
+  "outputs": {
+    "solver-only/h32_csr.npz": {
+      "bytes": 5605613,
+      "sha256": "9e1fc418176d1318fceb094a5cd8230ee11ca846cc46b457374ea12fe089087c"
+    },
+    "solver-only/manifest.json": {
+      "bytes": 381,
+      "sha256": "cf28a8f0d37ddaeb415ff6a848e64b254631309fc25589e190682355984c7d8f"
+    },
+    "solver-only/solver-inputs.npz": {
+      "bytes": 744,
+      "sha256": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+    },
+    "reference/reference-vectors.npz": {
+      "bytes": 90974,
+      "sha256": "978615c5a842deba8b477cc2bd0179018fbf4ae901bb8f6328a3d58f2c64a1df"
+    }
+  },
+  "resources_at_completion": {
+    "active_wall_seconds": 27.824716300005093,
+    "process_cpu_seconds": 26.421875,
+    "allowance_seconds": 540.0,
+    "peak_sampled_rss_bytes": 97972224,
+    "peak_sampled_output_bytes": 28506226,
+    "hard_parent_watchdog_required": true
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "items": [{
+    "id": "linear-q-qualified-work",
+    "title": "Aynı doğruluk ölçütlerinde matris çarpımı sayısı",
+    "queries": [{
+      "id": "qualified-linear-q-comparison",
+      "source": {
+        "label": "Water3000 R1: previous-q / linear-q",
+        "files": [
+          {"label": "linear_q_v1/comparison-v1.json"},
+          {"label": "linear_q_v1/review/evidence-v1/result.json"},
+          {"label": "warm_start_v1/review/evidence-v1/result.json"}
+        ],
+        "filters": ["Sistem: water3000 R1", "Değerlendirme adımları: 1001–1016"],
+        "caveats": [
+          "Doğruluk kontrolü sayıları her adımdaki ilk ücretli kontrolü de içerir. Bootstrap ayrıca 208 ve 203 H uygulaması gerektirdi.",
+          "Başarı, sabit temsil edilmiş-sistem residual/yük-hatası/ölçeklenmiş nötrlük kapılarına göredir. Eski 1e-10 e mutlak nötrlük sınırı sağlanmadı.",
+          "Kahan ve Krylov çarpımlarının aritmetik maliyetleri farklıdır. H uygulaması yüzdesi toplam çalışma süresi veya Cerebras hızlanması değildir.",
+          "Doğrusal tahminin değerlendirme maliyeti ayrıca 48.000 FP32 çarpma, 48.000 çıkarma ve geçmiş kopyaları içerir; iki geçmiş vektörü 24.000 bayttır.",
+          "Matrisler tek bir kayıtlı MD yörüngesinden gelir. Aday yükler bu yörüngeyi üretmez; cihaz, kuvvet veya bağlı MD kararlılığı ölçülmedi."
+        ]
+      },
+      "summary": "Grafikteki her iki yöntem aynı son çözüm doğruluğu kontrollerini geçen değerlendirme adımlarını içerir. H uygulamaları 803'ten 745'e azaldı: 100 × (803 − 745) / 803 = %7,2229.",
+      "rows": [
+        {"method": "Önceki yük", "krylov": 706, "checks": 97, "total": 803},
+        {"method": "Doğrusal tahmin", "krylov": 649, "checks": 96, "total": 745}
+      ],
+      "columns": [
+        {"field": "method", "label": "Yöntem"},
+        {"field": "krylov", "label": "Krylov H"},
+        {"field": "checks", "label": "Kontrol H"},
+        {"field": "total", "label": "Toplam H"}
+      ],
+      "preview": {"kind": "aggregate", "note": "Her satır aynı 16 değerlendirme adımının toplamıdır."}
+    }]
+  }]
+}

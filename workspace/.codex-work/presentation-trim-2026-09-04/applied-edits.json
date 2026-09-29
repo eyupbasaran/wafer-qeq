@@ -1,0 +1,226 @@
+[
+  {
+    "slide": 2,
+    "id": "sh/b29kza94",
+    "oldText": "The experiment changes how coupled vectors move across the mesh.",
+    "value": "The QEq problem and numerical method stay fixed while communication changes."
+  },
+  {
+    "slide": 2,
+    "id": "sh/a10jqpsj",
+    "oldText": "sparse Hessian",
+    "value": "QEq system"
+  },
+  {
+    "slide": 2,
+    "id": "sh/dwfmpobm",
+    "oldText": "QEq Hessian\ncutoff-induced sparsity",
+    "value": "sparse charge-coupling matrix"
+  },
+  {
+    "slide": 2,
+    "id": "sh/psv2lovq",
+    "oldText": "routing",
+    "value": "mapped solve"
+  },
+  {
+    "slide": 2,
+    "id": "sh/ormlsju5",
+    "oldText": "one atom + row per PE",
+    "value": "PE ownership"
+  },
+  {
+    "slide": 2,
+    "id": "sh/axgfe9gz",
+    "oldText": "rank = y·15 + x",
+    "value": "one atom and Hessian row per PE"
+  },
+  {
+    "slide": 2,
+    "id": "sh/l4rydozm",
+    "oldText": "PE i owns",
+    "value": "What changes"
+  },
+  {
+    "slide": 2,
+    "id": "sh/k3ixkjy1",
+    "oldText": "Hᵢᵢ\n{j, Hᵢⱼ}\npₛ,ᵢ  pₜ,ᵢ",
+    "value": "route schedule\ntransfer formation"
+  },
+  {
+    "slide": 2,
+    "id": "sh/769gfyxc",
+    "oldText": "QEq",
+    "value": "Fixed"
+  },
+  {
+    "slide": 2,
+    "id": "sh/650fmtgr",
+    "oldText": "partial charges from a constrained solve",
+    "value": "QEq model and PCG arithmetic"
+  },
+  {
+    "slide": 2,
+    "id": "sh/4v2xc3e5",
+    "oldText": "Sparse H",
+    "value": "Varied"
+  },
+  {
+    "slide": 2,
+    "id": "sh/5wbe58vq",
+    "oldText": "one Hessian row per atom",
+    "value": "routes and transfer formation"
+  },
+  {
+    "slide": 2,
+    "id": "sh/i9kfatwz",
+    "oldText": "PE mesh",
+    "value": "Checked"
+  },
+  {
+    "slide": 2,
+    "id": "sh/3utw3ydk",
+    "oldText": "one atom and row per PE",
+    "value": "bitwise state and chemistry"
+  },
+  {
+    "slide": 2,
+    "id": "sh/g7ix8je9",
+    "oldText": "Routes",
+    "value": "Measured"
+  },
+  {
+    "slide": 2,
+    "id": "sh/h8re1ove",
+    "oldText": "the communication schedule is the experiment",
+    "value": "corrected simulator cycles"
+  },
+  {
+    "slide": 2,
+    "id": "nt/hwbqtkby",
+    "action": "speaker-note update"
+  },
+  {
+    "slide": 4,
+    "id": "sh/1cj2d8b6",
+    "oldText": "Constraint elimination gives two solves with one SPD H",
+    "value": "QEq constraint elimination yields two SPD solves"
+  },
+  {
+    "slide": 4,
+    "id": "sh/rm1k7yt4",
+    "oldText": "Both systems use H and retain independent PCG scalars and stopping state.",
+    "value": "Two right-hand sides share H and keep independent PCG state."
+  },
+  {
+    "slide": 4,
+    "id": "sh/p0batw72",
+    "oldText": "one shared Hessian traversal",
+    "value": "shared Hessian traversal"
+  },
+  {
+    "slide": 4,
+    "id": "sh/gv29g7q5",
+    "oldText": "H × vector\nshared sparse walk",
+    "value": "one sparse\nmatrix traversal"
+  },
+  {
+    "slide": 4,
+    "id": "sh/ilwf69kv",
+    "oldText": "Fused two-RHS PCG uses independent recurrences",
+    "value": "Shared SpMV, independent PCG recurrences"
+  },
+  {
+    "slide": 4,
+    "id": "nt/jyx0ra1s",
+    "action": "speaker-note update"
+  },
+  {
+    "slide": 5,
+    "id": "sh/dgbulwnm",
+    "oldText": "The chemistry graph becomes a 15×7 spatial program",
+    "value": "CHO105 mapping and graph density"
+  },
+  {
+    "slide": 5,
+    "id": "sh/z2tcnm5s",
+    "oldText": "CHO105 = H₆₀C₂₅O₂₀ · union graph across 16 frames · one atom/row per PE · timing uses frame 0",
+    "value": "CHO105 maps one atom per PE on a 15×7 mesh. A 16-frame union graph defines the fixed schedule. Timing uses frame 0."
+  },
+  {
+    "slide": 5,
+    "id": "sh/obu9ozuh",
+    "oldText": "row-major ownership",
+    "value": "15×7 mesh"
+  },
+  {
+    "slide": 5,
+    "id": "sh/e5s7m507",
+    "oldText": "rank = y·15 + x",
+    "value": "one atom and Hessian row per PE"
+  },
+  {
+    "slide": 5,
+    "id": "nt/i107q5of",
+    "action": "speaker-note update"
+  },
+  {
+    "slide": 6,
+    "id": "sh/yhg7epsj",
+    "oldText": "The matched test changes 43 gatherₚ calls",
+    "value": "Matched full-solve comparison"
+  },
+  {
+    "slide": 6,
+    "id": "sh/87ipkzal",
+    "oldText": "The solver stays fixed; numerical and trace checks precede the cycle comparison.",
+    "value": "The comparison replaces 43 gatherₚ paths within the same compiled image."
+  },
+  {
+    "slide": 6,
+    "id": "sh/u1kbu1ov",
+    "oldText": "CHO105 frame 0 · same compiled image\nsame H, PCG arithmetic, stops, validation",
+    "value": "Fixed problem and solver state\nCHO105 frame 0, H, PCG arithmetic, stopping rules, and validation"
+  },
+  {
+    "slide": 6,
+    "id": "sh/5svutgni",
+    "oldText": "C · SDK allreduce\ncontrol gatherₚ",
+    "value": "Control\nSDK allreduce gatherₚ"
+  },
+  {
+    "slide": 6,
+    "id": "sh/47mt0b6x",
+    "oldText": "E · owner-word 2-D\nexact gatherₚ",
+    "value": "Exact 2-D\nowner-word gatherₚ"
+  },
+  {
+    "slide": 6,
+    "id": "sh/j6dcr65c",
+    "oldText": "Bitwise parity and chemistry checks pass\nbefore full-solve cycles are compared",
+    "value": "Acceptance condition\nbitwise state and chemistry checks pass"
+  },
+  {
+    "slide": 6,
+    "id": "sh/twfux0ne",
+    "oldText": "9 gatherₓ calls · scalar reductions · iteration count · final state",
+    "value": "9 gatherₓ calls\nscalar reductions, iteration count, and final state"
+  },
+  {
+    "slide": 6,
+    "id": "sh/cbe5g3ih",
+    "oldText": "43 gatherₚ path substitutions\nSDK control ↔ exact 2-D",
+    "value": "43 gatherₚ path substitutions\nSDK control versus exact 2-D"
+  },
+  {
+    "slide": 6,
+    "id": "sh/dcnm98zm",
+    "oldText": "Two fresh runs per arm reproduced the same corrected cycles and scientific manifests.",
+    "value": "Two fresh runs per arm reproduced the corrected cycles and scientific manifests."
+  },
+  {
+    "slide": 6,
+    "id": "nt/x8f69ofe",
+    "action": "speaker-note update"
+  }
+]

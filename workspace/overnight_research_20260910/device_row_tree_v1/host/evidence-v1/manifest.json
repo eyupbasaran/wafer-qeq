@@ -1,0 +1,232 @@
+{
+  "schema": "device-row-tree-fixture-v1",
+  "status": "PASS_OFFLINE_ROW_TREE_FIXTURE",
+  "geometry": {
+    "width": 2,
+    "height": 2,
+    "owners": 4
+  },
+  "sequence": [
+    1,
+    2
+  ],
+  "h2d_extents": {
+    "row_config": 4,
+    "coefficient_bits": 512,
+    "q_bits": 512
+  },
+  "d2h_spec": {
+    "products": [
+      512,
+      "u4"
+    ],
+    "tree_nodes": [
+      1023,
+      "u4"
+    ],
+    "prefix": [
+      513,
+      "u4"
+    ],
+    "status": [
+      12,
+      "u4"
+    ]
+  },
+  "arrays_file": "arrays.npz",
+  "arrays_sha256": "7b3f3e2d3c19f8a35ddf8e3473f96890f1c6fdcac72ac66333b84d645ee9bb23",
+  "arrays_bytes": 42721,
+  "arrays": {
+    "input_coefficient_bits": {
+      "shape": [
+        2,
+        2,
+        512
+      ],
+      "dtype": "<u4"
+    },
+    "input_q_bits": {
+      "shape": [
+        2,
+        2,
+        512
+      ],
+      "dtype": "<u4"
+    },
+    "expected_products": {
+      "shape": [
+        2,
+        2,
+        512
+      ],
+      "dtype": "<u4"
+    },
+    "expected_tree_nodes": {
+      "shape": [
+        2,
+        2,
+        1023
+      ],
+      "dtype": "<u4"
+    },
+    "expected_prefix": {
+      "shape": [
+        2,
+        2,
+        513
+      ],
+      "dtype": "<u4"
+    },
+    "epoch_1_row_config": {
+      "shape": [
+        2,
+        2,
+        4
+      ],
+      "dtype": "<u4"
+    },
+    "expected_epoch_1_status": {
+      "shape": [
+        2,
+        2,
+        12
+      ],
+      "dtype": "<u4"
+    },
+    "epoch_2_row_config": {
+      "shape": [
+        2,
+        2,
+        4
+      ],
+      "dtype": "<u4"
+    },
+    "expected_epoch_2_status": {
+      "shape": [
+        2,
+        2,
+        12
+      ],
+      "dtype": "<u4"
+    },
+    "selected_rows": {
+      "shape": [
+        4
+      ],
+      "dtype": "<i4"
+    },
+    "source_columns": {
+      "shape": [
+        4,
+        512
+      ],
+      "dtype": "<i4"
+    }
+  },
+  "source_pins": {
+    "preparation-v1/solver-only/h32_csr.npz": "824d251cf7d32de89a8e72a0c28b7335859d893336abb515f121e569cca1bce7",
+    "preparation-v1/solver-only/manifest.json": "8322ff51aefb96e3954974320bad668c263baa3adf277a0b17d6d37e3f321ed3",
+    "batch-v1/batch.json": "b644e1de8ca857af2448fb0e2fa18bcf0727cbfed0b0269fa688542a8a15dbcf",
+    "batch-v1/jacobi_pairwise_checkpoint/result.json": "783afe251722212530d55ce58adc3511e6a53f7de020b9cf1f9c8df8d5168439",
+    "batch-v1/jacobi_pairwise_checkpoint/vectors.npz": "b936d8a23ebce9ed1a5bdd3d458a49c7fc38c3379706ed69e741f1b085578b62",
+    "review/actual-audit-v1/result.json": "c1d3484010d25e7fccba2630f8765ef13edd7bd561f1e235e925aca7c54094fe"
+  },
+  "local_sources": {
+    "PLAN.md": "2bbc4920d3962e6a2a0cf2ab367935025f91cbc430f679620c28791285d5dc65",
+    "model.py": "ed34db01dddbfacd34cc45d71a8b61d0c5c0aef97f998cbfc400552eac59d0df",
+    "build_fixture.py": "e7b5dd9277ed2e3719415f99ba59b44b504d35620cf70e5cb3e32c8e2705b951"
+  },
+  "selected_rows": [
+    0,
+    1499,
+    2999,
+    1431
+  ],
+  "row_summaries": [
+    {
+      "owner": 0,
+      "row_id": 0,
+      "active": 430,
+      "width": 512,
+      "root_bits": 3226337712,
+      "sequential_bits": 3226337713,
+      "scipy_csr_bits": 3226337713,
+      "sequential_matches_scipy": true
+    },
+    {
+      "owner": 1,
+      "row_id": 1499,
+      "active": 426,
+      "width": 512,
+      "root_bits": 1070020175,
+      "sequential_bits": 1070020169,
+      "scipy_csr_bits": 1070020169,
+      "sequential_matches_scipy": true
+    },
+    {
+      "owner": 2,
+      "row_id": 2999,
+      "active": 433,
+      "width": 512,
+      "root_bits": 1070020188,
+      "sequential_bits": 1070020184,
+      "scipy_csr_bits": 1070020184,
+      "sequential_matches_scipy": true
+    },
+    {
+      "owner": 3,
+      "row_id": 1431,
+      "active": 445,
+      "width": 512,
+      "root_bits": 3226337710,
+      "sequential_bits": 3226337721,
+      "scipy_csr_bits": 3226337721,
+      "sequential_matches_scipy": true
+    }
+  ],
+  "q_selection": "Audited first returned step58 last_q equals postcheckpoint q_after; no reproject or solve",
+  "arithmetic": "Separate FP32 products; per-row level-major pairwise tree; sequential +0 prefix independently modeled",
+  "coverage": {
+    "input_coefficient_bits": {
+      "words": 2048,
+      "finite": 2048,
+      "subnormal": 0,
+      "positive_zero": 314,
+      "negative_zero": 0
+    },
+    "input_q_bits": {
+      "words": 2048,
+      "finite": 2048,
+      "subnormal": 0,
+      "positive_zero": 314,
+      "negative_zero": 0
+    },
+    "expected_products": {
+      "words": 2048,
+      "finite": 2048,
+      "subnormal": 0,
+      "positive_zero": 314,
+      "negative_zero": 0
+    },
+    "expected_tree_nodes": {
+      "words": 4092,
+      "finite": 4092,
+      "subnormal": 0,
+      "positive_zero": 613,
+      "negative_zero": 0
+    },
+    "expected_prefix": {
+      "words": 2052,
+      "finite": 2052,
+      "subnormal": 0,
+      "positive_zero": 4,
+      "negative_zero": 0
+    }
+  },
+  "source_solves": 0,
+  "native_2d_association": false,
+  "full_hq": false,
+  "performance_result": null,
+  "builder_cpu_seconds": 0.40625,
+  "builder_wall_seconds": 0.07684879998851102
+}

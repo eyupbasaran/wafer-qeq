@@ -1,0 +1,6 @@
+# CG results on the shared SPD cases
+
+| case_id | run_id | pe_grid | matrix_rows | matrix_nnz | condition_2_spd_f64 | problem_fingerprint_sha256 | wse_iterations | convergence | final_rho | recursive_relative_residual_l2 | fresh_relative_residual_l2 | fresh_residual_linf | relative_backward_error | float64_solution_error_linf | host_wse_linf_discrepancy | device_cycles | device_runtime_us | compile_seconds | run_wall_seconds | total_wall_seconds | sdk_success |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| rectangle_4x6_z8 | 20260720T120556Z | 4x6 | 192 | 1136 | 8.67895702 | 1b3e947792d5b38873b4e2492fac7f0427e27499a589e781a8f54d3e5f89cf57 | 9 | converged | 2.0758667 | 0.000934363222 | 0.000934392365 | 0.389361382 | 0.000287029045 | 0.0711112003 | 1.52587891e-05 | 59176 | 69.6188235 | 6.870023 | 12.525289 | 19.396221 | yes |
+| square_5x5_z5 | 20260720T120537Z | 5x5 | 125 | 725 | 7.93984182 | 09a433e704f007cb836dc4daf9a9bb8a28956a6f7cbbed58f22c8d0279b84b33 | 9 | converged | 0.52431941 | 0.000892064875 | 0.000892043771 | 0.335215569 | 0.000356404798 | 0.0361300076 | 7.62939453e-06 | 53065 | 62.4294118 | 6.985845 | 11.862487 | 18.849228 | yes |

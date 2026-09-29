@@ -1,0 +1,106 @@
+{
+  "status": "PASS_THREE_QUALIFIED_SAVED_SEQUENCES",
+  "groups": {
+    "bootstrap": {
+      "frames": 4,
+      "comparison_quality_valid": true,
+      "methods": {
+        "linear_q": {
+          "ordinary_H": 179,
+          "kahan_H": 24,
+          "total_H": 203,
+          "logical_scalar_reductions": 1974
+        },
+        "hybrid": {
+          "ordinary_H": 344,
+          "kahan_H": 18,
+          "total_H": 362,
+          "logical_scalar_reductions": 1414
+        },
+        "reliable_auxiliary": {
+          "ordinary_H": 454,
+          "kahan_H": 28,
+          "total_H": 482,
+          "logical_scalar_reductions": 1044,
+          "fresh_auxiliary_H": 16,
+          "charge_check_H": 12,
+          "completed_updates": 430,
+          "pcg_invocations": 24
+        }
+      }
+    },
+    "evaluation": {
+      "frames": 16,
+      "comparison_quality_valid": true,
+      "methods": {
+        "linear_q": {
+          "ordinary_H": 649,
+          "kahan_H": 96,
+          "total_H": 745,
+          "logical_scalar_reductions": 7226
+        },
+        "hybrid": {
+          "ordinary_H": 665,
+          "kahan_H": 69,
+          "total_H": 734,
+          "logical_scalar_reductions": 4133
+        },
+        "reliable_auxiliary": {
+          "ordinary_H": 1078,
+          "kahan_H": 112,
+          "total_H": 1190,
+          "logical_scalar_reductions": 2700,
+          "fresh_auxiliary_H": 64,
+          "charge_check_H": 48,
+          "completed_updates": 982,
+          "pcg_invocations": 96
+        }
+      }
+    },
+    "all": {
+      "frames": 20,
+      "comparison_quality_valid": true,
+      "methods": {
+        "linear_q": {
+          "ordinary_H": 828,
+          "kahan_H": 120,
+          "total_H": 948,
+          "logical_scalar_reductions": 9200
+        },
+        "hybrid": {
+          "ordinary_H": 1009,
+          "kahan_H": 87,
+          "total_H": 1096,
+          "logical_scalar_reductions": 5547
+        },
+        "reliable_auxiliary": {
+          "ordinary_H": 1532,
+          "kahan_H": 140,
+          "total_H": 1672,
+          "logical_scalar_reductions": 3744,
+          "fresh_auxiliary_H": 80,
+          "charge_check_H": 60,
+          "completed_updates": 1412,
+          "pcg_invocations": 120
+        }
+      }
+    }
+  },
+  "inputs": {
+    "C:/Users/eyupa/Documents/Cerebras 2/continuation_research_20260911/reliable_auxiliary_v1/review/evidence-v1/result.json": "2378772f7f6c54965b72d8b768cf421879188862bf8486dedc81882e3dd0ac7f",
+    "C:/Users/eyupa/Documents/Cerebras 2/continuation_research_20260911/reliable_auxiliary_v1/review/launch-v1/result.json": "2e1a3ad6fdb66cfde65c7dc5a1ca98cbd3208bae2b623c11d5010306d681b1ef",
+    "C:/Users/eyupa/Documents/Cerebras 2/continuation_research_20260911/aux_seeded_projection_v1/comparison-v1/comparison.json": "51657463150bd09daeec467cf528f1af7e2bf52efe07439bce944e0e1b00ffab"
+  },
+  "script_sha256": "df17ee881d7547c0ae75174bdecc2a122c9125f18e52f9bd48c2c5c9619cb69d",
+  "H_products": 0,
+  "solver_calls": 0,
+  "native_speedup_claim": false,
+  "novelty_claim": false,
+  "caveats": [
+    "One repeatedly inspected prescribed water3000 trajectory window; no held-out or coupled-MD claim.",
+    "The full sequence includes all four startup frames and every paid failed checkpoint.",
+    "Ordinary CSR and canonical Kahan H products have different costs; counts are not native cycles.",
+    "Logical scalar reductions are not equivalently packed native communication phases.",
+    "All methods pass the current algebraic charge gates, not a demonstrated force/energy accuracy requirement."
+  ]
+}

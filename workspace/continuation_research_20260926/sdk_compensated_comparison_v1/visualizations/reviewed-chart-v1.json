@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "accurate-two-h-comparison",
+  "title": "Matched two-H simulator interval",
+  "description": "3,000 rows; one observation per implementation. Lower is better.",
+  "chart": {
+    "type": "horizontalBar",
+    "x": "implementation",
+    "y": "cycles",
+    "xLabel": "Implementation",
+    "yLabel": "Simulator cycles",
+    "startAtZero": true,
+    "showValues": true
+  },
+  "columns": ["implementation", "cycles"],
+  "rows": [
+    {"implementation": "SDK + Neumaier", "cycles": 715586},
+    {"implementation": "Our dense variant", "cycles": 792997},
+    {"implementation": "Our sparse variant", "cycles": 887739}
+  ],
+  "source": {
+    "label": "Released compensated-SDK comparison",
+    "files": [{"label": "sdk_compensated_comparison_v1/comparison-v1.json"}],
+    "caveats": [
+      "All three implementations pass the fixed product-quality screen on the same two supplied checkpoint vectors.",
+      "Partitions, arithmetic association and instrumentation differ; this is a whole-implementation observation, not an isolated mapping effect.",
+      "This interval is not full-solver runtime or physical-wafer performance; two input vectors are not repetitions."
+    ]
+  },
+  "theme": "codex-classic"
+}

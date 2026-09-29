@@ -1,0 +1,50 @@
+test_accepted_identity_endpoint_and_conditional_replay (__main__.TerminalTests.test_accepted_identity_endpoint_and_conditional_replay) ... ok
+test_cap_is_scientific_nonacceptance_even_when_offline_passes (__main__.TerminalTests.test_cap_is_scientific_nonacceptance_even_when_offline_passes) ... ok
+test_cap_requires_cap_and_failed_reported_online_gate (__main__.TerminalTests.test_cap_requires_cap_and_failed_reported_online_gate) ... ok
+test_clean_counter_trigger_protocol_prefix_faults (__main__.TerminalTests.test_clean_counter_trigger_protocol_prefix_faults) ... ok
+test_closed_inventory_shapes_finite_and_root_time (__main__.TerminalTests.test_closed_inventory_shapes_finite_and_root_time) ... ok
+test_conditional_mean_and_gradient_faults (__main__.TerminalTests.test_conditional_mean_and_gradient_faults) ... ok
+test_endpoint_failure_is_reported_not_reclassified_as_protocol_failure (__main__.TerminalTests.test_endpoint_failure_is_reported_not_reclassified_as_protocol_failure) ... ok
+test_error_partial_counters_and_poison_never_become_acceptance (__main__.TerminalTests.test_error_partial_counters_and_poison_never_become_acceptance) ... ok
+test_frozen_source_preview_and_no_q55_loading (__main__.TerminalTests.test_frozen_source_preview_and_no_q55_loading) ... ok
+test_nontrivial_coordinate_mapping_is_required (__main__.TerminalTests.test_nontrivial_coordinate_mapping_is_required) ... ok
+test_required_snapshot_and_alias_faults (__main__.TerminalTests.test_required_snapshot_and_alias_faults) ... ok
+test_zero_rhs_acceptance_has_no_hp_snapshot (__main__.TerminalTests.test_zero_rhs_acceptance_has_no_hp_snapshot) ... ERROR
+test_zero_rhs_reason4_preserved_as_nonacceptance (__main__.TerminalTests.test_zero_rhs_reason4_preserved_as_nonacceptance) ... ERROR
+
+======================================================================
+ERROR: test_zero_rhs_acceptance_has_no_hp_snapshot (__main__.TerminalTests.test_zero_rhs_acceptance_has_no_hp_snapshot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\full_audit_v1\test_audit.py", line 77, in test_zero_rhs_acceptance_has_no_hp_snapshot
+    c,p=fixture(zero=True);r=a.audit_terminal(c,p)
+                             ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\full_audit_v1\audit.py", line 182, in audit_terminal
+    f.same(np.asarray(s[5]),np.asarray(total(q)),'Native-association charge sum')
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260922\checkpoint_probe_v1\audit.py", line 51, in same
+    need(a.dtype == b.dtype == np.dtype('f4') and a.shape == b.shape
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260922\checkpoint_probe_v1\audit.py", line 22, in need
+    if not bool(ok): raise ValueError(label)
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Native-association charge sum: bitwise agreement
+
+======================================================================
+ERROR: test_zero_rhs_reason4_preserved_as_nonacceptance (__main__.TerminalTests.test_zero_rhs_reason4_preserved_as_nonacceptance)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\full_audit_v1\test_audit.py", line 85, in test_zero_rhs_reason4_preserved_as_nonacceptance
+    c,p=fixture(reason=4,zero=True);r=a.audit_terminal(c,p)
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\full_audit_v1\audit.py", line 182, in audit_terminal
+    f.same(np.asarray(s[5]),np.asarray(total(q)),'Native-association charge sum')
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260922\checkpoint_probe_v1\audit.py", line 51, in same
+    need(a.dtype == b.dtype == np.dtype('f4') and a.shape == b.shape
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260922\checkpoint_probe_v1\audit.py", line 22, in need
+    if not bool(ok): raise ValueError(label)
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Native-association charge sum: bitwise agreement
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.351s
+
+FAILED (errors=2)

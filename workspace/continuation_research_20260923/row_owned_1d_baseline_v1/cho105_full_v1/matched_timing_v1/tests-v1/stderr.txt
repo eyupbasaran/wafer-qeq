@@ -1,0 +1,25 @@
+test_actual_matched_source_boundaries (__main__.Tests.test_actual_matched_source_boundaries) ... ERROR
+test_clock_words_and_root (__main__.Tests.test_clock_words_and_root) ... ok
+test_low16_wire_rule (__main__.Tests.test_low16_wire_rule) ... ok
+test_nonaccepted_endpoint_cannot_be_priced (__main__.Tests.test_nonaccepted_endpoint_cannot_be_priced) ... ok
+test_progress_accounting_both_abis (__main__.Tests.test_progress_accounting_both_abis) ... ok
+test_ratio_can_show_loss_and_requires_match (__main__.Tests.test_ratio_can_show_loss_and_requires_match) ... ok
+
+======================================================================
+ERROR: test_actual_matched_source_boundaries (__main__.Tests.test_actual_matched_source_boundaries)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\matched_timing_v1\test_audit.py", line 12, in test_actual_matched_source_boundaries
+    r=a.Reader();out=a.source_join(r);r.finish()
+                     ^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\matched_timing_v1\audit.py", line 77, in source_join
+    need(a.split('// RESIDENT-PCG-MATH-FRAGMENT-BEGIN')[0]==b.split('// RESIDENT-PCG-MATH-FRAGMENT-BEGIN')[0],'Same H/gather/operator clocks')
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\matched_timing_v1\audit.py", line 16, in need
+    if not bool(v):raise ValueError(label)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Same H/gather/operator clocks
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.018s
+
+FAILED (errors=1)

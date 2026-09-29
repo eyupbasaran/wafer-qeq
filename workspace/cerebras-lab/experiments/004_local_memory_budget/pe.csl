@@ -1,0 +1,29 @@
+param memcpy_params;
+param N: i16;
+
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+var x: [N]f32;
+var y: [N]f32;
+var tmp: [N]f32;
+
+var x_ptr: [*]f32 = &x;
+const y_ptr: [*]f32 = &y;
+
+fn compute() void {
+  for (@range(i16, N)) |i| {
+    tmp[i] = 2.0 * x[i];
+  }
+
+  for (@range(i16, N)) |i| {
+    y[i] = tmp[i] + 1.0;
+  }
+
+  sys_mod.unblock_cmd_stream();
+}
+
+comptime {
+  @export_symbol(x_ptr, "x");
+  @export_symbol(y_ptr, "y");
+  @export_symbol(compute);
+}

@@ -1,0 +1,82 @@
+{
+  "schema": "repeat-driver-helper-derivation-v1",
+  "parent_sha256": {
+    "operator_driver.py": "a34c9f2f6852dea1fe1b8cf0331dd58faea14fe4c50ee473e1f439fdd4536582",
+    "protocol_validation.py": "55a91e479097619a43a055cf55d9401b5a962e9089ef995353a3a583f7d8f18f",
+    "driver.py": "8c7521dd092780b9da296070a425a08b9bfbeb1a03512975cac95c54c9ec2630",
+    "audit_capture.py": "aee09a62eba475301257120f2c78c188d0aaabe76ef1ccfb613fd53c838a4b76"
+  },
+  "edits": {
+    "protocol_validation.py": [
+      [
+        "SEQUENCE = ((0, 'checkpoint_q'),)",
+        "SEQUENCE = ((0, 'q55'), (0, 'q48'), (0, 'q55'))"
+      ],
+      [
+        "epoch == 1, 'Candidate ordinary epoch1 only'",
+        "1 <= epoch <= 3, 'Repeat candidate epochs1..3 only'"
+      ]
+    ],
+    "operator_driver.py": [
+      [
+        "PROTOCOL_SHA = '55a91e479097619a43a055cf55d9401b5a962e9089ef995353a3a583f7d8f18f'",
+        "PROTOCOL_SHA = '5b672925bb9df379b1e35833dbad34e7a6e45283c477d9b1779cf7e7d3f2ff83'"
+      ],
+      [
+        "SEQUENCE = ((0, 'checkpoint_q'),)  # Separate prospective one-call experiment; no Kahan launch.",
+        "SEQUENCE = ((0, 'q55'), (0, 'q48'), (0, 'q55'))  # Fixed reset-qualification sequence; mode0 only."
+      ],
+      [
+        "STATUS = 'PASS_CHECKPOINT_Q_ORDINARY_PROTOCOL_ONLY'",
+        "STATUS = 'PASS_REPEAT_ORDINARY_PROTOCOL_ONLY'"
+      ],
+      [
+        "            row = arrays['global_rhs_bits'].reshape(H, W, 3).copy()",
+        "            vector = arrays['global_rhs_bits'][epoch-1]\n            row = vector.reshape(H, W, 3).copy()"
+      ],
+      [
+        "            need(read('run_config').tobytes() == config.tobytes(), 'Configuration echo')\n            need(read('row_input_bits').tobytes() == row.tobytes(), 'Row input echo')",
+        "            before = {name: read(name) for name in ('run_config', 'row_input_bits', 'q_column_bits', 'output_bits', 'native_status')}\n            save(f'input-{epoch}', before, True)\n            need(before['run_config'].tobytes() == config.tobytes(), 'Configuration echo')\n            need(before['row_input_bits'].tobytes() == row.tobytes(), 'Row input echo')\n            for name in ('q_column_bits', 'output_bits', 'native_status'):\n                need(np.all(before[name] == POISON), 'Output/status poison echo: '+name)"
+      ],
+      [
+        "validate(snapshot, arrays['global_rhs_bits'], arrays['input_local_nnz'], epoch)",
+        "validate(snapshot, vector, arrays['input_local_nnz'], epoch)"
+      ],
+      [
+        "return dict(status=STATUS, entrypoint_calls=1, runtime_sessions=1",
+        "return dict(status=STATUS, entrypoint_calls=3, runtime_sessions=1"
+      ]
+    ]
+  },
+  "files": {
+    "operator_driver.py": {
+      "bytes": 10820,
+      "sha256": "208de95fd3e466f164ce7dd2a94992242f2ad2386c18a04bcde6f5b4cbee7745"
+    },
+    "protocol_validation.py": {
+      "bytes": 5864,
+      "sha256": "5b672925bb9df379b1e35833dbad34e7a6e45283c477d9b1779cf7e7d3f2ff83"
+    },
+    "input_reader.py": {
+      "bytes": 11553,
+      "sha256": "8c7521dd092780b9da296070a425a08b9bfbeb1a03512975cac95c54c9ec2630"
+    },
+    "capture_reader.py": {
+      "bytes": 15830,
+      "sha256": "aee09a62eba475301257120f2c78c188d0aaabe76ef1ccfb613fd53c838a4b76"
+    }
+  },
+  "sequence": [
+    55,
+    48,
+    55
+  ],
+  "epochs": [
+    1,
+    2,
+    3
+  ],
+  "sdk_sessions": 0,
+  "compiler_calls": 0,
+  "native_build_binding": null
+}

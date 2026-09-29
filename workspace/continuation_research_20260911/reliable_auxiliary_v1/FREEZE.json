@@ -1,0 +1,28 @@
+{
+  "status": "FROZEN_BEFORE_PRESCRIBED_DATA_RUN",
+  "date_utc": "2026-09-11",
+  "scope": "one local candidate and one independent saved audit; no VM",
+  "candidate_operations": 1,
+  "audit_operations": 1,
+  "outer_seconds_each": 180,
+  "inner_seconds_each": 170,
+  "sequence_sha256": "98f29d2dbb1a18c760f80018b6aff26803e12e31f152c062536bbde633172d8b",
+  "sources": {
+    "PLAN.md": "c13e5079ee1a1ca138601e34e5fdc291ce79e69dd47a53806c1de74cd5cb2740",
+    "ROOT_REVIEW.md": "b7d6712f9b09d84a2b9f4a6738ec00a23eab4f81e40c65d7c6e8b37a214d5c95",
+    "kernel.py": "1be1488d1fed68389222d90d21b119cafb7c074d7bf88d0ea2fb55337c099aba",
+    "driver.py": "c5f574da2a39b96c7f1e53a128e2e671ab983c3d29a5f0b0a8e81644fd379735",
+    "review/audit.py": "7e8cda856d7ff6183eaf76df0f517d701a5abc1473c4c25dd4cee5e9a5ef61e0",
+    "review/AUDIT_PLAN.md": "9823ffc645a37391a72f93cc898aac49ecbbe1c526ecf2bb0a67e9757ceafc25",
+    "compare_saved.py": "df17ee881d7547c0ae75174bdecc2a122c9125f18e52f9bd48c2c5c9619cb69d"
+  },
+  "tests": {
+    "kernel": {"groups": 13, "passed": true, "capture": "tests-kernel-v1"},
+    "driver": {"groups": 10, "passed": true, "capture": "tests-driver-v2", "receipt_sha256": "71391e9f07043098e3e9276ffe181e2b076405ab9c9b2e4ed1055c3b797ea7f6"},
+    "independent_audit": {"groups": 10, "passed": true, "capture": "review/tests-v1", "receipt_sha256": "5d8bbd1a5555a820fdf6628ed1fdae73d4e52cc78b9cb4ebeb79ab3557788d4f"},
+    "root_wire_integration": {"groups": 4, "passed": true, "capture": "tests-integration-v1", "maximum_rows": 3}
+  },
+  "no_post_outcome_policy_adjustment": true,
+  "failed_results_preserved": true,
+  "scientific_run_started_at_freeze": false
+}

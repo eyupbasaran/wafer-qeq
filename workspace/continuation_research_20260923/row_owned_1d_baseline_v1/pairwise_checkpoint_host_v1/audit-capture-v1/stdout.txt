@@ -1,0 +1,802 @@
+{
+  "status": "PASS_SINGLE_PAIRWISE_CHECKPOINT_OUTCOME_AUDITED",
+  "cases": [
+    {
+      "case_id": "fullrow-P2-naive-Hp-pairwise-Hq",
+      "case": {
+        "case_id": "fullrow-P2-naive-Hp-pairwise-Hq",
+        "arm": "naive_hp_pairwise_hq",
+        "mode": "all_products",
+        "krylov_arm": "naive",
+        "checkpoint_arm": "pairwise",
+        "accumulation_order": "purpose_specific",
+        "owner_merge": false
+      },
+      "status": "PASS_AUDITED_ITERATION_CAP_OUTCOME",
+      "qualified": false,
+      "cpu_only": true,
+      "native_execution": false,
+      "native_prediction": false,
+      "performance_claimed": false,
+      "H_products_independently_replayed": false,
+      "watchdog": {
+        "command": [
+          "C:\\Users\\eyupa\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-B",
+          "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\pairwise_checkpoint_host_v1\\run_case.py",
+          "--plan-sha256",
+          "3ffc69333db3dee51bf9b2d47ced51ab03e284ee196364b4560eb7473d4c6619",
+          "--case-id",
+          "fullrow-P2-naive-Hp-pairwise-Hq"
+        ],
+        "processes": 1,
+        "limit_seconds": 120.0,
+        "known_terminated": true,
+        "failure": null,
+        "returncode": 2,
+        "cpu_seconds": 30.296875,
+        "wall_seconds": 30.538137299998198,
+        "passed": false
+      },
+      "watchdog_files": {
+        "intent.json": {
+          "bytes": 514,
+          "sha256": "1a13343e22eef6af4019cd2fb105ebfb143a0af34553dd695d0f22ed43f60d19"
+        },
+        "result.json": {
+          "bytes": 621,
+          "sha256": "b5984e484ed055f1f337da492a575462a325a378c4c7c3ee0e4ad995843cab87"
+        },
+        "stdout.txt": {
+          "bytes": 3899,
+          "sha256": "41580a125f088df56f47862450a8b7e200068e958cc912f3309b140ed1cd9ec6"
+        },
+        "stderr.txt": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "candidate_status": "ITERATION_CAP",
+      "scientific_attempts": 1,
+      "actual_reported_counts": {
+        "projection32_initial": 2,
+        "sum32_projection_initial": 2,
+        "global_scalar_reductions_fp32": 2291,
+        "division32_projection_initial": 2,
+        "vector32_subtract_projection_initial": 2,
+        "vector32_negate_initial": 1,
+        "dot32_recursive_denominator": 1,
+        "vector32_multiply_dot_products": 842,
+        "sum32_recursive_denominator": 1,
+        "sqrt32_recursive_denominator": 1,
+        "sum32_constraint_setup": 1,
+        "base_inverse_actions": 200,
+        "base_inverse_vector32_multiplications": 200,
+        "sum32_constraint": 200,
+        "division32_constraint": 200,
+        "vector32_multiply_constraint": 200,
+        "vector32_subtract_constraint": 200,
+        "dot32_rho": 200,
+        "sum32_rho": 200,
+        "constrained_inverse_actions": 200,
+        "projection32_search": 400,
+        "sum32_projection_search": 400,
+        "division32_projection_search": 400,
+        "vector32_subtract_projection_search": 400,
+        "H32_krylov": 200,
+        "coefficient_multiplications_krylov": 251934000,
+        "fullrow_model_calls_requested": 241,
+        "fullrow_model_calls_requested_krylov": 200,
+        "fullrow_model_calls_completed": 241,
+        "fullrow_model_calls_completed_krylov": 200,
+        "fullrow_naive_products_krylov": 200,
+        "fullrow_naive_terms_krylov": 251934000,
+        "fullrow_rows_completed_krylov": 600000,
+        "dot32_pHp": 200,
+        "sum32_pHp": 200,
+        "projection32_operator": 200,
+        "sum32_projection_operator": 200,
+        "division32_projection_operator": 200,
+        "vector32_subtract_projection_operator": 200,
+        "dot32_pPHp": 200,
+        "sum32_pPHp": 200,
+        "division32_alpha": 200,
+        "vector32_multiply_q_update": 200,
+        "vector32_add_q_update": 200,
+        "vector32_multiply_r_update": 200,
+        "vector32_subtract_r_update": 200,
+        "projection32_residual": 400,
+        "sum32_projection_residual": 400,
+        "division32_projection_residual": 400,
+        "vector32_subtract_projection_residual": 400,
+        "completed_updates": 200,
+        "dot32_recursive_norm": 200,
+        "sum32_recursive_norm": 200,
+        "sqrt32_recursive_norm": 200,
+        "division32_recursive_ratio": 200,
+        "division32_beta": 159,
+        "vector32_multiply_p_update": 159,
+        "vector32_add_p_update": 159,
+        "projection32_charge_checkpoint": 82,
+        "sum32_projection_charge_checkpoint": 82,
+        "division32_projection_charge_checkpoint": 82,
+        "vector32_subtract_projection_charge_checkpoint": 82,
+        "H32_checkpoint": 41,
+        "coefficient_multiplications_checkpoint": 51646470,
+        "fullrow_model_calls_requested_checkpoint": 41,
+        "fullrow_pairwise_padded_leaves_checkpoint": 62976000,
+        "fullrow_pairwise_padding_zeros_checkpoint": 11329530,
+        "fullrow_pairwise_tree_additions_checkpoint": 62853000,
+        "fullrow_model_calls_completed_checkpoint": 41,
+        "fullrow_pairwise_products_checkpoint": 41,
+        "fullrow_pairwise_terms_checkpoint": 51646470,
+        "fullrow_rows_completed_checkpoint": 123000,
+        "vector32_add_checkpoint_gradient": 41,
+        "projection32_replacement": 82,
+        "sum32_projection_replacement": 82,
+        "division32_projection_replacement": 82,
+        "vector32_subtract_projection_replacement": 82,
+        "vector32_negate_replacement": 41,
+        "dot32_online_norm": 41,
+        "sum32_online_norm": 41,
+        "sqrt32_online_norm": 41,
+        "division32_online_ratio": 41,
+        "vector32_abs_online_charge": 41,
+        "sum32_online_charge": 41,
+        "sum32_online_abs_charge": 41,
+        "scalar32_abs_online_charge": 41,
+        "division32_online_neutrality": 41,
+        "residual_replacements": 40,
+        "restarts": 40
+      },
+      "source_case_files": {
+        "intent.json": {
+          "bytes": 637,
+          "sha256": "4998449c085b582846020729e54b80f70c33a05ffa31fcaf494a69e786336b18"
+        },
+        "result.json": {
+          "bytes": 606378,
+          "sha256": "ab9f15ca409d86acf48960d80ca1a31d81f17c7ab6e784d93954bc6e6bcb4a88"
+        },
+        "vectors.npz": {
+          "bytes": 22695860,
+          "sha256": "ca1f3b3f6ea8ea7fa08310491160ace3faf5dfdc6bb0e7d358ca94f1ec4e60f0"
+        }
+      },
+      "model_ledger": {
+        "requested_calls": 241,
+        "completed_calls": 241,
+        "by_purpose": {
+          "krylov": 200,
+          "checkpoint": 41
+        },
+        "coefficient_terms_per_call": 1259670,
+        "rows_per_completed_call": 3000,
+        "record_order_and_grouping_verified": true,
+        "structural_pairwise_tree_counts_verified": true,
+        "recorded_counts_verified": true,
+        "complete_successful_path": true,
+        "H_products_independently_replayed": false
+      },
+      "endpoint": {
+        "projected_relative_residual": 8.187344144122317e-07,
+        "charge_max_abs_error": 4.698575474804123e-07,
+        "charge_sum": 8.970499038696289e-06,
+        "scaled_neutrality": 6.107941237752785e-09,
+        "old_absolute_neutrality_pass": false,
+        "offline_joint_pass": true
+      },
+      "replay": {
+        "updates": 200,
+        "checkpoints": 41,
+        "restarts": 40,
+        "total_H": 241,
+        "logical_scalar_reductions": 2291,
+        "formula": "10*completed_updates + 4 + 7*checkpoints",
+        "per_purpose_sums": {
+          "projection_initial": 2,
+          "recursive_denominator": 1,
+          "constraint_setup": 1,
+          "constraint": 200,
+          "rho": 200,
+          "projection_search": 400,
+          "pHp": 200,
+          "projection_operator": 200,
+          "pPHp": 200,
+          "projection_residual": 400,
+          "recursive_norm": 200,
+          "projection_charge_checkpoint": 82,
+          "projection_replacement": 82,
+          "online_norm": 41,
+          "online_charge": 41,
+          "online_abs_charge": 41
+        },
+        "vector_scalar_recurrence_replayed": true,
+        "changed_search_and_residual_projections_bitwise_verified": true,
+        "checkpoint_projection_and_online_gate_bits_verified": true,
+        "all_floating_operations_independently_replayed": false,
+        "H_products_independently_replayed": false,
+        "scope": "FP32 vector/scalar replay conditional on saved Hp and Hq; no solver rerun."
+      },
+      "completed_scientific_outcome": true,
+      "full_replay_performed": true,
+      "checkpoints": [
+        {
+          "step": 16,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 0.00445101053330283,
+          "charge_max_abs_error": 0.002059200055072097,
+          "charge_sum": -1.6689300537109375e-06,
+          "scaled_neutrality": 1.1363630626478694e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 32,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 4.0743056313254765e-05,
+          "charge_max_abs_error": 1.9303820611771272e-05,
+          "charge_sum": -1.9669532775878906e-06,
+          "scaled_neutrality": 1.3392850173030934e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 48,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.0900895240607755e-06,
+          "charge_max_abs_error": 7.677152159546452e-07,
+          "charge_sum": -5.900859832763672e-06,
+          "scaled_neutrality": 4.017848533997023e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 54,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.9578556131669e-07,
+          "charge_max_abs_error": 6.154436288374754e-07,
+          "charge_sum": -1.475214958190918e-05,
+          "scaled_neutrality": 1.0044621208008271e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 59,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 8.109262438695335e-07,
+          "charge_max_abs_error": 6.507174061809451e-07,
+          "charge_sum": -1.1980533599853516e-05,
+          "scaled_neutrality": 8.157449903569403e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 63,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.737958229614181e-07,
+          "charge_max_abs_error": 6.042647233694964e-07,
+          "charge_sum": -1.5228986740112305e-05,
+          "scaled_neutrality": 1.0369295716764261e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 64,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.1133798220655634e-06,
+          "charge_max_abs_error": 5.446600785941058e-07,
+          "charge_sum": -1.8209218978881836e-05,
+          "scaled_neutrality": 1.239851208660987e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 68,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 8.21257181353344e-07,
+          "charge_max_abs_error": 4.992259184932735e-07,
+          "charge_sum": -2.1845102310180664e-05,
+          "scaled_neutrality": 1.4874156077810504e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 73,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.726314117798692e-07,
+          "charge_max_abs_error": 6.666052253523347e-07,
+          "charge_sum": -2.47955322265625e-05,
+          "scaled_neutrality": 1.688308039401123e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 77,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 8.090077237601395e-07,
+          "charge_max_abs_error": 6.070005805769441e-07,
+          "charge_sum": -2.390146255493164e-05,
+          "scaled_neutrality": 1.6274315431705636e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 80,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 8.604504781895954e-07,
+          "charge_max_abs_error": 5.924328724260519e-07,
+          "charge_sum": -3.0666589736938477e-05,
+          "scaled_neutrality": 2.0880636696430956e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 84,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 8.071630887625377e-07,
+          "charge_max_abs_error": 5.970246765851783e-07,
+          "charge_sum": -3.0428171157836914e-05,
+          "scaled_neutrality": 2.0718299415164256e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 89,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.517827542968431e-07,
+          "charge_max_abs_error": 7.869827794992901e-07,
+          "charge_sum": -2.5570392608642578e-05,
+          "scaled_neutrality": 1.741067673334355e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 93,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.752872862161316e-07,
+          "charge_max_abs_error": 5.890668370311936e-07,
+          "charge_sum": -2.3156404495239258e-05,
+          "scaled_neutrality": 1.5767011481562902e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 96,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 8.39208774613456e-07,
+          "charge_max_abs_error": 5.960091670198508e-07,
+          "charge_sum": -2.6106834411621094e-05,
+          "scaled_neutrality": 1.7775935711041168e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 100,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.598774552126904e-07,
+          "charge_max_abs_error": 5.760470103144399e-07,
+          "charge_sum": -2.676248550415039e-05,
+          "scaled_neutrality": 1.822236321150984e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 105,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 8.219261248002475e-07,
+          "charge_max_abs_error": 6.886239291015173e-07,
+          "charge_sum": -2.6345252990722656e-05,
+          "scaled_neutrality": 1.7938272946301416e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 110,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.730403466436062e-07,
+          "charge_max_abs_error": 6.645859164100543e-07,
+          "charge_sum": -2.7179718017578125e-05,
+          "scaled_neutrality": 1.8506453528347874e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 112,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.0233434531528649e-06,
+          "charge_max_abs_error": 7.077850083803128e-07,
+          "charge_sum": -2.5451183319091797e-05,
+          "scaled_neutrality": 1.732950805192501e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 117,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.635192216967442e-07,
+          "charge_max_abs_error": 6.381559826129646e-07,
+          "charge_sum": -2.333521842956543e-05,
+          "scaled_neutrality": 1.588876436731679e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 122,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.624000507036358e-07,
+          "charge_max_abs_error": 5.977260029155218e-07,
+          "charge_sum": -1.6957521438598633e-05,
+          "scaled_neutrality": 1.1546241026269617e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 126,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.677589957096713e-07,
+          "charge_max_abs_error": 5.165167722420705e-07,
+          "charge_sum": -1.7911195755004883e-05,
+          "scaled_neutrality": 1.2195590293611852e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 128,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 9.829452611231797e-07,
+          "charge_max_abs_error": 5.604445774132216e-07,
+          "charge_sum": -1.6450881958007812e-05,
+          "scaled_neutrality": 1.1201274262154856e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 133,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.840060469047911e-07,
+          "charge_max_abs_error": 7.699266957317263e-07,
+          "charge_sum": -1.5139579772949219e-05,
+          "scaled_neutrality": 1.0308419157711227e-08,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 137,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 8.051491944542181e-07,
+          "charge_max_abs_error": 8.29531340507117e-07,
+          "charge_sum": -1.0222196578979492e-05,
+          "scaled_neutrality": 6.960212244855051e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 142,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.897430446632543e-07,
+          "charge_max_abs_error": 7.084691574510416e-07,
+          "charge_sum": -7.241964340209961e-06,
+          "scaled_neutrality": 4.93099575688361e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 144,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 1.0332139404029406e-06,
+          "charge_max_abs_error": 5.136724855470121e-07,
+          "charge_sum": -1.2516975402832031e-06,
+          "scaled_neutrality": 8.522708800516904e-10,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": false
+        },
+        {
+          "step": 149,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.92193555698423e-07,
+          "charge_max_abs_error": 6.507174061809451e-07,
+          "charge_sum": -5.066394805908203e-07,
+          "scaled_neutrality": 3.449667866518598e-10,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 154,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.801939126658397e-07,
+          "charge_max_abs_error": 6.581741197608793e-07,
+          "charge_sum": 2.0265579223632812e-06,
+          "scaled_neutrality": 1.3798671434433837e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 158,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.65426239032929e-07,
+          "charge_max_abs_error": 5.887950486060944e-07,
+          "charge_sum": 4.6193599700927734e-06,
+          "scaled_neutrality": 3.1452853803911846e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 160,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 9.305653679876457e-07,
+          "charge_max_abs_error": 5.126514798226012e-07,
+          "charge_sum": 3.4868717193603516e-06,
+          "scaled_neutrality": 2.374183159932471e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 164,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 8.633125927812279e-07,
+          "charge_max_abs_error": 6.135593778600068e-07,
+          "charge_sum": 5.960464477539063e-08,
+          "scaled_neutrality": 4.0584327684098394e-11,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 169,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.538437757915961e-07,
+          "charge_max_abs_error": 6.393778200219913e-07,
+          "charge_sum": 3.516674041748047e-06,
+          "scaled_neutrality": 2.3944753261706206e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 173,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 8.5412927821448e-07,
+          "charge_max_abs_error": 5.950540421517658e-07,
+          "charge_sum": 7.62939453125e-06,
+          "scaled_neutrality": 5.194793928174208e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 176,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 8.047116325923972e-07,
+          "charge_max_abs_error": 5.74721900847841e-07,
+          "charge_sum": 1.9073486328125e-06,
+          "scaled_neutrality": 1.2986984757187354e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 180,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.789544287618115e-07,
+          "charge_max_abs_error": 6.939311903986223e-07,
+          "charge_sum": 3.3676624298095703e-06,
+          "scaled_neutrality": 2.2930144873966795e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 185,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.959947924405768e-07,
+          "charge_max_abs_error": 5.723231079057811e-07,
+          "charge_sum": 3.337860107421875e-06,
+          "scaled_neutrality": 2.2727223229151487e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 189,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.879531031617304e-07,
+          "charge_max_abs_error": 5.101441160615394e-07,
+          "charge_sum": 4.6193599700927734e-06,
+          "scaled_neutrality": 3.145285354861326e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 192,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 8.147030786346312e-07,
+          "charge_max_abs_error": 5.296552231248697e-07,
+          "charge_sum": 5.513429641723633e-06,
+          "scaled_neutrality": 3.7540502401622785e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 197,
+          "online_pass": false,
+          "restart": true,
+          "projected_relative_residual": 7.694335557853022e-07,
+          "charge_max_abs_error": 5.840805100687518e-07,
+          "charge_sum": 1.0460615158081055e-05,
+          "scaled_neutrality": 7.122549417648678e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        },
+        {
+          "step": 200,
+          "online_pass": false,
+          "restart": false,
+          "projected_relative_residual": 8.187344144122317e-07,
+          "charge_max_abs_error": 4.698575474804123e-07,
+          "charge_sum": 8.970499038696289e-06,
+          "scaled_neutrality": 6.107941237752785e-09,
+          "old_absolute_neutrality_pass": false,
+          "offline_joint_pass": true
+        }
+      ],
+      "endpoint_acceptance_proven": false,
+      "independent_endpoint_gates_pass": true,
+      "terminal_interpretation": {
+        "classification": "CAPPED_OFFLINE_ACCEPTABLE_BUT_STRICTER_REFERENCE_ONLINE_BUDGET_NOT_MET",
+        "reference_fp64_online_budget_pass": false,
+        "independent_endpoint_gates_pass": true,
+        "actual_device_gate_evaluated": false,
+        "scope": "FP64 reference residual/neutrality use the same numerical online thresholds; this is a host diagnostic, not native gate replay."
+      },
+      "all_floating_operations_independently_replayed": false,
+      "checkpoint_accumulation_order": "adjacent_pairtree_zero_padded",
+      "checkpoint_owner_merge": false,
+      "krylov_accumulation_order": "increasing_column"
+    }
+  ],
+  "planned_case_count": 1,
+  "qualified_case_count": 0,
+  "audited_outcome_count": 1,
+  "no_case_omitted": true,
+  "cpu_only": true,
+  "native_execution": false,
+  "native_prediction": false,
+  "performance_claimed": false,
+  "novel_algorithm_claimed": false,
+  "H_products_independently_replayed": false,
+  "all_floating_operations_independently_replayed": false,
+  "native_reduction_order_reproduced": false,
+  "count_to_native_SUM_phases_claimed": false,
+  "cap_outcomes_are_scientific_results_not_infrastructure_failures": true,
+  "plan": {
+    "bytes": 10571,
+    "sha256": "3ffc69333db3dee51bf9b2d47ced51ab03e284ee196364b4560eb7473d4c6619"
+  },
+  "auditor": {
+    "bytes": 9555,
+    "sha256": "fc75af574a264247db4669df02f9b7c44a5431512d2c24ccb7738034ed5d65cf"
+  },
+  "preserved_auditor": {
+    "bytes": 19480,
+    "sha256": "c4f23866ccdf3a02f1a1ca87f23082693d7e9b06ff73c13a76bde97d4cfa0137"
+  },
+  "recurrence_auditor": {
+    "bytes": 17799,
+    "sha256": "52a27909518b42af8cc36d1e175ef4c5976c6b198f4ba5a3def82756ded40484"
+  },
+  "terminal_adaptation_sha256": "a758bd0139d2a3037d6166fd147868a0cb7d5cccfb3aec510d92f7d1c4b281cb",
+  "kkt_relative_residual": 2.3309544755895975e-15,
+  "reference": {
+    "bytes": 158821,
+    "sha256": "c4982c3643fa4061200017bdbf6db91b1015471e859d7a692711acef0fcba8e9"
+  },
+  "reference_audit": {
+    "bytes": 3145,
+    "sha256": "8b5fa6e2f5edfaf978629ac9f2a427ce9aec45a7f8b7d73a9af29c6203178ad6"
+  },
+  "row_census": {
+    "rows": 3000,
+    "coefficient_terms": 1259670,
+    "minimum_row_terms": 390,
+    "maximum_row_terms": 448,
+    "pairwise_padded_leaves": 1536000,
+    "pairwise_padding_zeros": 276330,
+    "pairwise_tree_additions": 1533000
+  },
+  "elapsed_seconds_operational": 0.7650000000139698,
+  "preserved_P2_auditor": {
+    "bytes": 10465,
+    "sha256": "967c1cca46b1cab9cf912859486cf4e6ae3d8a5b5d0afd1a477072b3085fbf9f"
+  },
+  "comparison_reused_without_rerun": {
+    "audit": {
+      "bytes": 49524,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\audit-result-v1.json",
+      "sha256": "de0909246a96555a9f70dc86c3864563ab2604506cde6cae8a2668cd7d649d2b"
+    },
+    "audit_capture": {
+      "bytes": 700,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\audit-capture-v1\\result.json",
+      "sha256": "6ab495e0bd90e6853602c54a80a5f567559ff63e4f309eddc3d56c5a0deea401"
+    },
+    "fullrow-P2-naive-Hp-neumaier-Hq/capture": {
+      "bytes": 620,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\capture-fullrow-P2-naive-Hp-neumaier-Hq-v1\\result.json",
+      "sha256": "371100d4f1c73490ab325faaa85e7bfd74a9d215f7fdc647ac1e702b7ffc44a1"
+    },
+    "fullrow-P2-naive-Hp-neumaier-Hq/result.json": {
+      "bytes": 85188,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\cases\\fullrow-P2-naive-Hp-neumaier-Hq\\result.json",
+      "sha256": "8f6ae9f8115586eca717be946ed00423aedf7a14424260b593ac015b145450f0"
+    },
+    "fullrow-P2-naive-Hp-neumaier-Hq/vectors.npz": {
+      "bytes": 6240812,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\cases\\fullrow-P2-naive-Hp-neumaier-Hq\\vectors.npz",
+      "sha256": "94e1214980dddf51563735a9ab41d889ee5e3d723d67a03abaf50b7e707eacf4"
+    },
+    "fullrow-P2-naive-all/capture": {
+      "bytes": 611,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\capture-fullrow-P2-naive-all-v1\\result.json",
+      "sha256": "a64c8f231cfc02733c887dca36f12eec408a22d42b9394301b6ad112c82922ba"
+    },
+    "fullrow-P2-naive-all/result.json": {
+      "bytes": 470621,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\cases\\fullrow-P2-naive-all\\result.json",
+      "sha256": "d0dae9a4aa0820da5dce7b506a8ace148991dfc3e0d55ef40b3441c98c847eb4"
+    },
+    "fullrow-P2-naive-all/vectors.npz": {
+      "bytes": 23407315,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\cases\\fullrow-P2-naive-all\\vectors.npz",
+      "sha256": "53db51e2cbcfead66cca3d7040be5f2696111c4d212921b8561bbd09616a74cd"
+    },
+    "plan": {
+      "bytes": 8865,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\full_p2_arithmetic_ablation_v1\\plan.json",
+      "sha256": "482d41b6df00525e0ba12714aa7bfe0d794c9dde42d7a476cb2a28a9638cc4a5"
+    }
+  },
+  "pairwise_checkpoint_tree": {
+    "arithmetic": "separately_rounded_FP32_products_and_sums",
+    "combination": "adjacent_pairs_each_level",
+    "empty_row_padded_leaves": 1,
+    "leaf_padding": "positive_zero_to_next_power_of_two_per_row",
+    "owner_merge": false,
+    "product_order": "increasing_column"
+  },
+  "policy": "Original P2 recurrence, separately rounded forward naive Hp and fixed adjacent pairwise Hq.",
+  "source_solver_or_H_model_rerun": false
+}

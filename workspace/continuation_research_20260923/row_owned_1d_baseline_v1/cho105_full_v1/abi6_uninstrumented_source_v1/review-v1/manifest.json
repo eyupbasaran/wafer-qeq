@@ -1,0 +1,109 @@
+{
+  "schema": "cho105-ABI6-QFP-removal-source-preview-v1",
+  "status": "PASS_LOCAL_SOURCE_PREVIEW_ONLY",
+  "parent_manifest_sha256": "efebf952523537f6e283cb9e55fdac2b38bbb628e3aea7cbc274c1e9cfbbd173",
+  "kernel": {
+    "bytes": 46397,
+    "sha256": "175545bcef8d613e413a4bbef711cbb730c4dbfdb43ab7e8104ccb64e974b4bf"
+  },
+  "layout": {
+    "bytes": 8989,
+    "sha256": "e289fef3ce8f2d382f60ab5c75eeaf414ca67f4792e8c22716511a630f0f4fd7"
+  },
+  "unchanged_other_source_files": 38,
+  "removed_calls": 12,
+  "removed_simprint_imports": 1,
+  "unchanged_numerical_state_arithmetic": true,
+  "unchanged_clocks": true,
+  "ABI": 6,
+  "preview_only": true,
+  "complete_candidate": false,
+  "native_execution": false,
+  "native_endpoint_accepted": false,
+  "timing_qualified": false,
+  "edits": [
+    {
+      "before": "// QFP-BEGIN root simulator progress; no state mutation or fabric traffic.\r\nconst qfp_print = @import_module(\"<simprint>\");\r\nnoinline fn qfp_root(event: u16, value: u16) void {\r\n    if (IS_ROOT) {\r\n        qfp_print.print_string(\"QFP R \");\r\n        qfp_print.print_u16_decimal(event);\r\n        qfp_print.print_string(\" \");\r\n        qfp_print.print_u16_decimal(value);\r\n        qfp_print.print_string(\"\\n\");\r\n    }\r\n}\r\n// QFP-END root simulator progress.\n",
+      "after": "",
+      "original_offset": 26450
+    },
+    {
+      "before": "    qfp_root(8, @as(u16, reason));\n",
+      "after": "",
+      "original_offset": 32964
+    },
+    {
+      "before": "    qfp_root(2, @as(u16, pilot_status[3] * 2 + mode));\n",
+      "after": "",
+      "original_offset": 35091
+    },
+    {
+      "before": "    qfp_root(3, @as(u16, epoch * 2 + mode));\n",
+      "after": "",
+      "original_offset": 36303
+    },
+    {
+      "before": "        qfp_root(9, @as(u16, pilot_status[6]));\n",
+      "after": "",
+      "original_offset": 37715
+    },
+    {
+      "before": "        qfp_root(4, @as(u16, pilot_status[5]));\n",
+      "after": "",
+      "original_offset": 41063
+    },
+    {
+      "before": "        qfp_root(6, @as(u16, pilot_scalars[4] & 0xffff));\n",
+      "after": "",
+      "original_offset": 43854
+    },
+    {
+      "before": "        qfp_root(7, @as(u16, pilot_scalars[4] >> 16));\n",
+      "after": "",
+      "original_offset": 43912
+    },
+    {
+      "before": "        if (eta <= PILOT_ONLINE_TOL and xi <= PILOT_NEUTRAL_TOL) { qfp_root(5, @as(u16, pilot_status[9] * 4 + 1)); pilot_finish(1); return true; }\n",
+      "after": "        if (eta <= PILOT_ONLINE_TOL and xi <= PILOT_NEUTRAL_TOL) {  pilot_finish(1); return true; }\n",
+      "original_offset": 43967
+    },
+    {
+      "before": "        if (pilot_status[15] != 0) { qfp_root(5, @as(u16, pilot_status[9] * 4 + 3)); pilot_finish(4); return true; }\n",
+      "after": "        if (pilot_status[15] != 0) {  pilot_finish(4); return true; }\n",
+      "original_offset": 44114
+    },
+    {
+      "before": "        if (pilot_status[5] == PILOT_MAX_UPDATES) { qfp_root(5, @as(u16, pilot_status[9] * 4 + 2)); pilot_finish(2); return true; }\n",
+      "after": "        if (pilot_status[5] == PILOT_MAX_UPDATES) {  pilot_finish(2); return true; }\n",
+      "original_offset": 44231
+    },
+    {
+      "before": "        qfp_root(5, @as(u16, pilot_status[9] * 4));\n",
+      "after": "",
+      "original_offset": 44363
+    },
+    {
+      "before": "    qfp_root(1, 6);\n",
+      "after": "",
+      "original_offset": 45753
+    }
+  ],
+  "files": {
+    "derive.py": {
+      "bytes": 4464,
+      "sha256": "1fd42dd134ddb7f3c01bb737b83058f69e197c79736dea1155ac60e746accfb0"
+    },
+    "test_source.py": {
+      "bytes": 1377,
+      "sha256": "84b56b28880a2eba9c8362f96800bce32ad6a119a9fe93bba91751e33b5dcada"
+    },
+    "PLAN.md": {
+      "bytes": 1217,
+      "sha256": "6bc64e8942482fe5eca6379330d3f82645e2f78db2ecbf8866568ed0e036c47f"
+    },
+    "tests-v2/result.json": {
+      "bytes": 485,
+      "sha256": "23e7c2937d35f2488b0803ad6de4ad7714cd8a68d6127d8e5947c9db6908406f"
+    }
+  }
+}

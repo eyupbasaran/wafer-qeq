@@ -1,0 +1,156 @@
+// One-clock release-to-completion-gather qualification, no SpMV/solver work.
+param memcpy_params;
+param reduce_params;
+param width: i16;
+param height: i16;
+param px: i16;
+param py: i16;
+const P: i16 = width * height;
+const IS_ROOT: bool = px == width - 1 and py == height - 1;
+const READY: u32 = 0;
+const DONE: u32 = 1;
+const IDLE: u32 = 2;
+const timestamp = @import_module("<time>");
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+// H2D: a uniform epoch and bounded add count, plus a finite per-PE input.
+var run_config = @zeros([2]u32);
+var work_input = @zeros([1]f32);
+// status: complete,epoch,phase,errors,start_hooks,stop_hooks,ready_callbacks,
+// completion_callbacks,body_calls,executed_adds,last_completed,total_completions.
+var status = @zeros([12]u32);
+var time_words = @zeros([6]u32);
+var ready_result = @zeros([3]f32);
+var done_result = @zeros([3]f32);
+var work_output = @zeros([1]f32);
+var cumulative_errors = @zeros([1]u32);
+var collective = @zeros([3]f32);
+var t0 = @zeros([3]u16);
+var t1 = @zeros([3]u16);
+var phase: u32 = IDLE;
+var active: bool = false;
+var last_completed_epoch: u32 = 0;
+var total_completions: u32 = 0;
+
+var config_ptr: [*]u32 = &run_config;
+var input_ptr: [*]f32 = &work_input;
+var status_ptr: [*]u32 = &status;
+var time_ptr: [*]u32 = &time_words;
+var ready_ptr: [*]f32 = &ready_result;
+var done_ptr: [*]f32 = &done_result;
+var output_ptr: [*]f32 = &work_output;
+var errors_ptr: [*]u32 = &cumulative_errors;
+
+fn error() void {
+  status[3] += 1;
+  cumulative_errors[0] += 1;
+}
+fn before_root_broadcast() void {
+  if (not IS_ROOT or not active) { error(); return; }
+  if (phase == READY) {
+    if (status[4] != 0) { error(); }
+    status[4] += 1;
+    timestamp.get_timestamp(&t0);
+  } else if (phase == DONE) {
+    if (status[4] != 1 or status[5] != 0) { error(); }
+    status[5] += 1;
+    timestamp.get_timestamp(&t1);
+  } else { error(); }
+}
+fn common_callback() void {
+  // An idle duplicate must not unblock a later command or start more work.
+  if (not active) { error(); return; }
+  if (phase == READY) {
+    status[6] += 1;
+    if (status[6] != 1) { error(); }
+    for (@range(i16, 3)) |i| { ready_result[i] = collective[i]; }
+    if (collective[0] != @as(f32, P) or
+        collective[1] != @as(f32, @as(u32, P) * run_config[0]) or collective[2] != 0.0) { error(); }
+    // Observable tiny body: zero steps is copy-only, sixteen steps adds16.
+    // No communication or asynchronous operation remains in this body.
+    status[8] += 1;
+    work_output[0] = work_input[0];
+    for (@range(i16, 16)) |i| {
+      if (@as(u32, i) < run_config[1]) {
+        work_output[0] += 1.0;
+        status[9] += 1;
+      }
+    }
+    phase = DONE;
+    status[2] = phase;
+    collective[0] = 1.0;
+    collective[1] = @as(f32, run_config[0]);
+    collective[2] = @as(f32, cumulative_errors[0]);
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+    return;
+  }
+  if (phase == DONE) {
+    status[7] += 1;
+    if (status[7] != 1 or status[8] != 1) { error(); }
+    for (@range(i16, 3)) |i| { done_result[i] = collective[i]; }
+    if (collective[0] != @as(f32, P) or
+        collective[1] != @as(f32, @as(u32, P) * run_config[0]) or collective[2] != 0.0) { error(); }
+    if (IS_ROOT) {
+      if (status[4] != 1 or status[5] != 1) { error(); }
+      for (@range(i16, 3)) |i| {
+        time_words[i] = @as(u32, t0[i]);
+        time_words[i + 3] = @as(u32, t1[i]);
+      }
+    } else {
+      if (status[4] != 0 or status[5] != 0) { error(); }
+    }
+    last_completed_epoch = run_config[0];
+    total_completions += 1;
+    status[10] = last_completed_epoch;
+    status[11] = total_completions;
+    phase = IDLE;
+    status[2] = phase;
+    status[0] = 1;
+    active = false;
+    sys_mod.unblock_cmd_stream();
+    return;
+  }
+  error();
+}
+const reduce_mod = @import_module("third_party/cerebras_allreduce/pe.csl", .{
+  .reduce_params = reduce_params, .f_callback = common_callback,
+  .f_before_root_broadcast = before_root_broadcast,
+  .input_queues = [1]u16{3}, .output_queues = [1]u16{6},
+  .dest_dsr_ids = [1]u16{1}, .src0_dsr_ids = [1]u16{1}, .src1_dsr_ids = [1]u16{1},
+});
+fn start() void {
+  if (active) { error(); return; }
+  for (@range(i16, 12)) |i| { status[i] = 0; }
+  for (@range(i16, 6)) |i| { time_words[i] = 0; }
+  for (@range(i16, 3)) |i| {
+    ready_result[i] = 0.0; done_result[i] = 0.0;
+    t0[i] = 0; t1[i] = 0;
+  }
+  work_output[0] = -12345.25;
+  active = true;
+  phase = READY;
+  status[1] = run_config[0];
+  status[2] = phase;
+  if (run_config[0] == 0 or run_config[0] > 65535 or
+      run_config[0] != last_completed_epoch + 1 or run_config[1] > 16) { error(); }
+  const bits: u32 = @bitcast(u32, work_input[0]);
+  if ((bits & 0x7f800000) == 0x7f800000) { error(); }
+  timestamp.enable_tsc(); // Resets this PE's local counter, before the ready gather.
+  collective[0] = 1.0;
+  collective[1] = @as(f32, run_config[0]);
+  collective[2] = @as(f32, cumulative_errors[0]);
+  reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+comptime {
+  @comptime_assert(@is_arch("wse3"));
+  @comptime_assert(P >= 4 and P <= 64);
+  @export_symbol(config_ptr, "run_config");
+  @export_symbol(input_ptr, "work_input");
+  @export_symbol(status_ptr, "status");
+  @export_symbol(time_ptr, "time_words");
+  @export_symbol(ready_ptr, "ready_result");
+  @export_symbol(done_ptr, "done_result");
+  @export_symbol(output_ptr, "work_output");
+  @export_symbol(errors_ptr, "cumulative_errors");
+  @export_symbol(start);
+}

@@ -1,0 +1,11 @@
+# Fixed twelve-case arithmetic cohort
+
+Frames998,1004,1010,1016 are fixed before execution. Within each frame the order is ordinary, pairwise, Neumaier checkpoint arithmetic. All12 new cases start from zero. Hp is always forward naive FP32. The original P2 core file is immutable; each new process authenticates its5e-7 online constant and sets the freshly loaded module's constant to FP32(1e-6) before solving. Both recursive checkpoint triggers and online acceptance use that constant. Initial, search, residual and checkpoint projections remain P2; period16,200-update cap and all independent endpoint gates are unchanged.
+
+The new runner is a narrow derivative of the completed matched-policy runner. Arithmetic adapters and models remain pinned preserved sources. Frame-specific H32, chi/B/w and common permutation come from the qualified prior cohort; audit-only per-frame KKT references are separate. No warm state, old trajectory, source charge or reference is supplied to the solver.
+
+Preparation is exclusive and does not run cases. Root review is required before freezing the production plan. The fixed batch invokes one preserved watchdog per case, sequentially, with110-second cooperative and120-second outer bounds; all12 share a1440-second batch allowance. No retries, replacement cases or best iterates are allowed. A cap is retained scientific nonacceptance and does not prevent other fixed cases; an unresolved process or watchdog/infrastructure failure stops the batch and leaves remaining cases incomplete.
+
+Results keep complete traces and original arithmetic ledgers. Independent audit checks frame/reference/permutation binding, saved recurrence and actual online1e-6 globals, all12 outcomes, and unchanged FP64 endpoint gates. It does not rerun H products or a solver. The host P2 count formula is10K+4+7C for completed paths, not the native pilot formula. Native arithmetic association and cycles remain unproven.
+
+These four frames are correlated, previously used development inputs. They are not held-out problems. Findings apply to this fixed neighborhood and permutation; generic compensation necessity or broad chemistry generality is not assumed. See PROPOSAL.md for the exact input identities and prospective decision criteria.

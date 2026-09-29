@@ -1,0 +1,76 @@
+expected='f2e52eb60e5b57adb04b9abf8a1e6841a72995f6210f4de2e5dc18a35ffb1f10'
+
+import copy,hashlib,json,os,pathlib,signal,subprocess
+P=pathlib.Path
+def need(ok,message):
+    if not ok: raise RuntimeError(message)
+def sha(path): return hashlib.sha256(path.read_bytes()).hexdigest()
+signal.alarm(85)
+need(os.getuid()==1000,'Ubuntu UID')
+need(P('/sys/devices/virtual/dmi/id/board_asset_tag').read_text().strip()=='i-05427334d0e0bf830','Exact VM')
+guard=P('/opt/waferqeq-vm-guard/v1/guard.py')
+need(not guard.is_symlink() and sha(guard)=='bff325b489fb89b08be88da4b1449e1fc4e8952556f77cfa5fcff39e49d7dc83','Guard identity')
+root=P('/home/ubuntu/qeq-cho105-paired-auxiliary-20260923-runtime-v3')
+need(root.is_dir() and not root.is_symlink() and root.stat().st_uid==1000,'Preserved namespace identity')
+receipt=root/'retrieval-manifest.json'
+need(receipt.is_file() and not receipt.is_symlink() and sha(receipt)==expected,'Exact fully verified receipt')
+manifest=json.loads(receipt.read_text())
+job='qeq-cho105-paired-auxiliary-runtime-v3-20260923'
+need(manifest['job']==job and manifest['guard_phase']=='awaiting_results' and manifest['shutdown_armed'] is False,'Exact operation identity')
+def verified_record(name):
+    p=root/name
+    need(p.is_file() and not p.is_symlink() and p.stat().st_size==manifest['files'][name]['bytes']
+         and sha(p)==manifest['files'][name]['sha256'],'Preserved custody record')
+    return json.loads(p.read_text())
+op=verified_record('operation.json')
+need(type(op['compile_invocations']) is int and op['compile_invocations']==0,'No compiler in runtime operation')
+sessions=op['runtime_sessions_requested']
+need(type(sessions) is int and sessions in (0,1),'At most one recorded SDK session')
+need(type(manifest['returncode']) is int,'Recorded operation returncode')
+need(op['status'] in ('FAIL_PREFLIGHT','FAIL_RUNTIME','FAIL_POSTRUNTIME_CUSTODY','PASS_CHO105_PAIRED_AUXILIARY_TERMINAL_READBACK_ONLY'),
+     'Known recorded operation verdict, without changing it')
+need((sessions==0)==(op['status']=='FAIL_PREFLIGHT'),'Recorded runtime attempt count matches operation stage')
+if sessions:
+    status=verified_record('logs/runtime.status.json')
+    need(status['known_terminated'] is True and type(status['returncode']) is int,'Runtime group known terminated')
+else:
+    need(not (root/'logs/runtime.status.json').exists() and 'logs/runtime.status.json' not in manifest['files'],
+         'No unrecorded SDK session')
+def census():
+    busy=[]
+    for p in P('/proc').glob('[0-9]*/comm'):
+        try:
+            name=p.read_text().strip().lower(); raw=p.with_name('stat').read_text()
+            fields=raw[raw.rfind(')')+2:].split()
+        except FileNotFoundError: continue
+        if fields[0]!='Z' and any(word in name for word in ('cslc','ld.lld','simfab','simulator','apptainer','singularity')):
+            busy.append(dict(pid=int(p.parent.name),name=name))
+    need(not busy,'Live compiler/linker/container/simulator prevents acknowledgement: '+repr(busy))
+    return busy
+census()
+cmd=['sudo','-n','/usr/bin/python3',str(guard)]
+before=json.loads(subprocess.check_output(cmd+['status'],timeout=20))
+pending={k:v for k,v in before['state']['jobs'].items() if v['phase']!='received'}
+need(set(pending)=={job} and pending[job]['phase']=='awaiting_results','Only this job awaits delivery')
+need(pending[job]['exit_code']==manifest['returncode'],'Pending guard job matches retrieved operation exit')
+need(before['state']['requested'] is False and before['state']['deadline_uptime'] is None,'Pending job holds shutdown')
+expected_jobs=copy.deepcopy(before['state']['jobs'])
+expected_jobs[job].update(phase='received',receipt_sha256=expected)
+after=json.loads(subprocess.check_output(cmd+['received',job,'--receipt',expected],timeout=20))
+need(after['state']['jobs']==expected_jobs,'Only exact received transition changes the job ledger')
+need(all(v['phase']=='received' for v in after['state']['jobs'].values()),'All captured jobs delivered')
+need(after['state']['requested'] is True,'Acknowledgement rearms installed guard')
+cancelled=json.loads(subprocess.check_output(cmd+['cancel'],timeout=20))
+need(cancelled['state']['jobs']==expected_jobs,'Cancel preserves complete job ledger')
+need(cancelled['state']['requested'] is False and cancelled['state']['deadline_uptime'] is None
+     and cancelled['state']['phase']=='idle' and cancelled['would_request_poweroff'] is False,
+     'Shutdown countdown cancelled during authorized continuation')
+census(); need(sha(receipt)==expected,'Preserved receipt unchanged')
+signal.alarm(0)
+print(json.dumps(dict(status='PASS_EXACT_RECEIPT_ACKNOWLEDGED',job=job,receipt_sha256=expected,
+    other_jobs_unchanged=True,exact_received_transition_only=True,all_jobs_received=True,
+    live_compiler_linker_container_simulator=[],guard_phase=cancelled['state']['phase'],guard_busy=cancelled.get('busy'),
+    compile_invocations=0,runtime_sessions=0,explicit_poweroff_invocations=0,
+    acknowledged_operation_status=op['status'],acknowledged_operation_returncode=manifest['returncode'],
+    acknowledged_runtime_sessions=sessions,scientific_success_required=False,
+    acknowledgement_rearmed_timer=True,shutdown_timer_cancelled=True,final_shutdown_requested=False,final_deadline_uptime=None)))

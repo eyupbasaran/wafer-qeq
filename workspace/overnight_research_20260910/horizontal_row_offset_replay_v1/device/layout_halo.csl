@@ -1,0 +1,22 @@
+// Two-PE native transfer-mechanics isolation.
+param width: i16 = 2;
+param height: i16 = 1;
+const memcpy = @import_module("<memcpy/get_params>", .{ .width = width, .height = height });
+layout {
+  @comptime_assert(width == 2 and height == 1);
+  @set_rectangle(width, height);
+  for (@range(i16, width)) |x| {
+    @set_tile_code(x, 0, "pe_replay.csl", .{ .memcpy_params = memcpy.get_params(x), .px = x });
+  }
+  @export_name("run_config", [*]u32, true);
+  @export_name("status", [*]u32, true);
+  @export_name("header_history", [*]u32, true);
+  @export_name("rows_history", [*]u32, true);
+  @export_name("value_history", [*]u32, true);
+  @export_name("transition_history", [*]u32, true);
+  // SCRATCH_BEGIN export
+  @export_name("scratch_history", [*]u32, true);
+  // SCRATCH_END export
+  @export_name("prepare", fn()void);
+  @export_name("start", fn()void);
+}

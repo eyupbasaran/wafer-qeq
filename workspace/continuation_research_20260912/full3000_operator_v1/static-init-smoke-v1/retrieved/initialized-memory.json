@@ -1,0 +1,62 @@
+{
+  "status": "PASS_STATIC_INITIALIZERS_IN_WRITABLE_ELF_DATA",
+  "images": [
+    {
+      "file": "bin/out_0_0.elf",
+      "sha256": "2914c04b16d7bdb18fcf06f77189129c87cca5f8d4da519ebd63b8ae287f8341",
+      "fixture_tile": 0,
+      "objects": {
+        "initialized_u16": {
+          "address": 2844,
+          "bytes": 12,
+          "hex": "01000101ff0f0080ffff1100",
+          "section": ".data",
+          "section_flags": 3,
+          "initialized": true,
+          "mutable_section": true
+        },
+        "initialized_f32": {
+          "address": 2828,
+          "bytes": 16,
+          "hex": "0100803f000020c000000080abaaaa3e",
+          "section": ".data",
+          "section_flags": 3,
+          "initialized": true,
+          "mutable_section": true
+        }
+      }
+    },
+    {
+      "file": "bin/out_1_0.elf",
+      "sha256": "5ddaac9125dc7ff97418d0534a0baa2915189a072b64fdfd2b310b66af0aa214",
+      "fixture_tile": 1,
+      "objects": {
+        "initialized_u16": {
+          "address": 2844,
+          "bytes": 12,
+          "hex": "03000104ff3fff7ffeff1d00",
+          "section": ".data",
+          "section_flags": 3,
+          "initialized": true,
+          "mutable_section": true
+        },
+        "initialized_f32": {
+          "address": 2828,
+          "bytes": 16,
+          "hex": "000040bf00002041000000000100003f",
+          "section": ".data",
+          "section_flags": 3,
+          "initialized": true,
+          "mutable_section": true
+        }
+      }
+    }
+  ],
+  "initialized_bytes_per_pe": 28,
+  "scientific_operator_qualified": false,
+  "runtime_placement_verified": false,
+  "limitations": [
+    "Named object sizes are exact; other compiler-generated copies are not excluded.",
+    "PT_LOAD bytes and writable section flags are observed. Runtime readback must verify loading and placement."
+  ]
+}

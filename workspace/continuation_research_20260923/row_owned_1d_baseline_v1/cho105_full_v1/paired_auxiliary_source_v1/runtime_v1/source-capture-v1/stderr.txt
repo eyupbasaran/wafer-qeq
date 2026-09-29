@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_auxiliary_source_v1\runtime_v1\derive.py", line 38, in <module>
+    if __name__=='__main__':generate()
+                            ^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_auxiliary_source_v1\runtime_v1\derive.py", line 32, in generate
+    out=outputs();need(not any((HERE/n).exists() for n in (*out,'changes.diff')),'Exclusive source generation')
+        ^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_auxiliary_source_v1\runtime_v1\derive.py", line 16, in outputs
+    s=original(n).decode().replace('ABI6','ABI8').replace('pilot_input_bits','aux_input_bits').replace('pilot_abi=6','pilot_abi=8')
+      ^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_auxiliary_source_v1\runtime_v1\derive.py", line 12, in original
+    raw=(OLD/n).read_bytes();need(hashlib.sha256(raw).hexdigest()==PINS[n],'Pinned original '+n);return raw
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_auxiliary_source_v1\runtime_v1\derive.py", line 9, in need
+    if not v:raise ValueError(s)
+             ^^^^^^^^^^^^^^^^^^^
+ValueError: Pinned original driver.py

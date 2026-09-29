@@ -1,0 +1,55 @@
+test_bad_program_table (__main__.TestGate.test_bad_program_table) ... ok
+test_bad_section_table (__main__.TestGate.test_bad_section_table) ... ok
+test_parameter_change (__main__.TestGate.test_parameter_change) ... ok
+test_parameter_missing (__main__.TestGate.test_parameter_missing) ... ok
+test_program_file_memory_mismatch (__main__.TestGate.test_program_file_memory_mismatch) ... ok
+test_program_payload_overflow (__main__.TestGate.test_program_payload_overflow) ... ok
+test_real_grouped_images (__main__.TestGate.test_real_grouped_images) ... ERROR
+test_section_overflow (__main__.TestGate.test_section_overflow) ... ok
+test_section_overlap (__main__.TestGate.test_section_overlap) ... ok
+test_string_table_overflow (__main__.TestGate.test_string_table_overflow) ... ok
+test_truncated_header (__main__.TestGate.test_truncated_header) ... ok
+test_wrong_coordinate_guess_does_not_become_gate (__main__.TestGate.test_wrong_coordinate_guess_does_not_become_gate) ... ERROR
+
+======================================================================
+ERROR: test_real_grouped_images (__main__.TestGate.test_real_grouped_images)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\sdk_baseline_v1\review\test_elf_gate.py", line 25, in test_real_grouped_images
+    result = gate.inspect_build(BUILD, PARAMS, 22, 4, 1)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\sdk_baseline_v1\review\elf_gate.py", line 77, in inspect_build
+    records = [inspect_elf(p.read_bytes(), p.relative_to(build).as_posix()) for p in paths]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\sdk_baseline_v1\review\elf_gate.py", line 77, in <listcomp>
+    records = [inspect_elf(p.read_bytes(), p.relative_to(build).as_posix()) for p in paths]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\sdk_baseline_v1\review\elf_gate.py", line 49, in inspect_elf
+    require(any(r['name'] == '.text' for r in low), 'Missing low-address text')
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\sdk_baseline_v1\review\elf_gate.py", line 16, in require
+    raise ValueError(message)
+ValueError: Missing low-address text
+
+======================================================================
+ERROR: test_wrong_coordinate_guess_does_not_become_gate (__main__.TestGate.test_wrong_coordinate_guess_does_not_become_gate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\sdk_baseline_v1\review\test_elf_gate.py", line 35, in test_wrong_coordinate_guess_does_not_become_gate
+    result = gate.inspect_build(BUILD, PARAMS, 999, 4, 1)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\sdk_baseline_v1\review\elf_gate.py", line 77, in inspect_build
+    records = [inspect_elf(p.read_bytes(), p.relative_to(build).as_posix()) for p in paths]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\sdk_baseline_v1\review\elf_gate.py", line 77, in <listcomp>
+    records = [inspect_elf(p.read_bytes(), p.relative_to(build).as_posix()) for p in paths]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\sdk_baseline_v1\review\elf_gate.py", line 49, in inspect_elf
+    require(any(r['name'] == '.text' for r in low), 'Missing low-address text')
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\sdk_baseline_v1\review\elf_gate.py", line 16, in require
+    raise ValueError(message)
+ValueError: Missing low-address text
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.014s
+
+FAILED (errors=2)

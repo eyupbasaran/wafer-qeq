@@ -1,0 +1,78 @@
+{
+  "schema": "waferqeq.experiment-provenance",
+  "schema_version": 1,
+  "experiment": "006_cho105_sparse_wse_m1",
+  "target": "wse3-fabric-simulator",
+  "date_utc": "2026-07-19",
+  "provenance_complete": false,
+  "blocking_items": [
+    "repository has no initial commit and all experiment files are untracked",
+    "project license and repository author identity are not yet selected",
+    "ignored compiler and raw simulator artifacts require an archival destination"
+  ],
+  "repository_commit": null,
+  "dataset": {
+    "dataset_id": "lammps-reaxff-cho105-exact-v1",
+    "manifest_sha256": "2e39c85718e8e5ce04aca92c3b80147a6d16f76b3bf7956e844ec5b93605d42b",
+    "chemistry_payload_sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83",
+    "source_evidence_sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74"
+  },
+  "sources": {
+    "pe_m1.csl": "239ddc7ea27502368bb17c9ebb9c92ba95996dcf8f3d2cd2a400ca2fe3afa55c",
+    "layout_m1.csl": "f8712640d1b78d7c5e027eb2fcb9a9cf43efa188afee1a34f8bc1a4a02aea5c8",
+    "commands_m1.sh": "9dc003e3103e40b7d235431507dabb0c792fbd77390332bd286fa61ef002a739",
+    "run_m1.py": "f2fab36e8c6a63e5c6d0ddf02c2bee356f7c3eafcd78f77dd270472c423f4956",
+    "m1_reference.py": "2f0f1cd4dc8e0fc4bb182112d39daae793ec4dcdb1c2474fde12d95d9a75c7dd",
+    "preprocess.py": "88c9d4178134f383194f70e7e80e939ba6d100bed5ae808507924f45eb6431f0",
+    "third_party/cerebras_allreduce/pe.csl": "6263e528ce2ad37e39b116d6ea348f9852cf45d19401b59602a631431c61c8fb",
+    "third_party/cerebras_allreduce/layout.csl": "c8cfc8e1ac6dbdffd35fb59d8b615f007ba7988a8e8958bb9dbe44957a0af6d3"
+  },
+  "toolchain": {
+    "sdk_release": "2.10.0",
+    "sdk_image": "sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif",
+    "sdk_image_sha256": "4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a",
+    "architecture": "wse3",
+    "fabric_dimensions": [22, 9],
+    "fabric_offsets": [4, 1],
+    "program_rectangle": [15, 7],
+    "simulator_seed": 1
+  },
+  "compile_parameters": {
+    "width": 15,
+    "height": 7,
+    "N": 105,
+    "MAX_DEGREE": 66,
+    "REDUCE_COLOR_ID": 8,
+    "REPLACE_INTERVAL": 8
+  },
+  "compiled_artifacts": {
+    "file_count": 126,
+    "total_bytes": 7932811,
+    "out.json_sha256": "7aa924f3f66017a0443ca0c13f213a1d10e3a96e48d13f6e879d5d9a9c2ef384",
+    "bin/out_rpc.json_sha256": "4ca94e8b07abd60003869743c258177b54b2440e132015fb6011b57abede5116",
+    "generated/MEMCPY_XY_ROUTES.elf_sha256": "8024512e9f6709a390df9cbf18c02f42128da3adad44dcbd67e8f45219d8d807",
+    "tree_sha256": "61477984b828c91e03c0dc75b547150859e6b0b080e9838ec36089c9f04be487",
+    "tree_fingerprint_command": "find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum"
+  },
+  "result_records": {
+    "M1_ONE_UPDATE_RESULT.json_sha256": "eed6833603bc5c701c0c7f41cc67f4dfc029a0fb995d0c4bc85e4f92a31fb820",
+    "M1_FULL_RESULT.json_sha256": "00c3663a0005f1d48f65e982637b33cc0e405c52d76c296fddc1a484dc96fe22"
+  },
+  "replications": {
+    "description": "separate deterministic replications of the same compiled binary, configuration, and simulator seed",
+    "one_update": {
+      "simconfig_sha256": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+      "run_a_sim_log_sha256": "76be3c008cceae6acdefb519b7bfdc5c9d9db3aa3aac2f6609fb00b7532bb3c2",
+      "run_b_sim_log_sha256": "8331c2b2ecdc357d056ee6ab730c5341daad577460215ce1392c46c4d42b0ca3",
+      "run_a_sim_stats_sha256": "7ae1b60d85937fc7f1f8fdf5876bb4bcc8d5570091db5baed85783257e672e5f",
+      "run_b_sim_stats_sha256": "51666e345f9ad66a38c5c7a846f335cf5bea1747d16779ab57774649f0e1a550"
+    },
+    "full": {
+      "simconfig_sha256": "ac8861b1a0ab97042fb33484d83a4d3ef124877e9bef550a89a5efe1f6da2be3",
+      "run_a_sim_log_sha256": "daf1a63a24676c1053ee7c827e4baa776a26ba7a238025f15876b25ac12c8b07",
+      "run_b_sim_log_sha256": "3c13759af9265fb36a12b2c0ed807e2d9fec7881da0a0cdf1dea07598299c181",
+      "run_a_sim_stats_sha256": "d048107863d56fac72bb813660d45513c997c7f47aea4a7b57887ed17691b58c",
+      "run_b_sim_stats_sha256": "7270d1de5698f8bef0465a762bb7c77fee01e0926b94cbce4e6d757d5bcfde40"
+    }
+  }
+}

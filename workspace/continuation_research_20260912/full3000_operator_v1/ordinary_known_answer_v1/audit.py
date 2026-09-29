@@ -1,0 +1,92 @@
+"""Single ordinary(chi) capture audit. Storage-v2 provenance is checked separately."""
+import argparse
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+BASE = HERE.parent
+BASE_AUDIT_SHA = '8affa3ac36954f20183907688b3442c78d64d4ff0e7daf6c48add590fafa4963'
+
+
+def need(ok, message):
+    if not bool(ok):
+        raise ValueError(message)
+
+
+need(hashlib.sha256((BASE/'audit_runtime.py').read_bytes()).hexdigest() == BASE_AUDIT_SHA, 'Preserved base audit identity')
+sys.path.insert(0, str(BASE))
+from audit_runtime import bind_oracle, load_record, read, sha
+from protocol_validation import MATRIX, SPEC, H, W, validate
+SEQUENCE = ((0, 'chi'),)
+from numerical_oracle import audit_output_bits
+spec = importlib.util.spec_from_file_location('ordinary_known_answer_v1_driver', HERE/'driver.py')
+driver_module = importlib.util.module_from_spec(spec); spec.loader.exec_module(driver_module)
+
+
+def expected_operations():
+    ops = []
+    def add(kind, name, **extra):
+        ops.append(dict(operation=kind, symbol=name, complete=True, **extra))
+    for name, (extent, _) in MATRIX.items():
+        add('d2h', name, extent=min(16, extent))
+    for epoch, (mode, _) in enumerate(SEQUENCE, 1):
+        for name in ('run_config', 'row_input_bits', 'q_column_bits', 'output_bits', 'native_status'):
+            add('h2d', name, extent=SPEC[name][0])
+        for name in ('run_config', 'row_input_bits'):
+            add('d2h', name, extent=SPEC[name][0])
+        add('launch', 'start', epoch=epoch, mode=mode)
+        for name, (extent, _) in SPEC.items():
+            add('d2h', name, extent=extent)
+    for name, (extent, _) in MATRIX.items():
+        add('d2h', name, extent=min(16, extent))
+    return ops
+
+
+def check_matrix_prefix(actual, fixture):
+    need(set(actual) == set(MATRIX), 'All nine matrix prefix symbols')
+    for name, (extent, kind) in MATRIX.items():
+        actual_value = actual[name]
+        expected = fixture['input_'+name][..., :min(16, extent)]
+        need(actual_value.shape == (H, W, min(16, extent)), 'Fixed prefix shape: '+name)
+        if kind == 'u2':
+            need(actual_value.dtype == np.dtype('u4') and np.array_equal(actual_value & np.uint32(65535), expected.astype('u4')),
+                 'Matrix prefix low16 mismatch: '+name)
+        else:
+            need(actual_value.dtype == np.dtype(kind) and actual_value.tobytes() == expected.tobytes(),
+                 'Matrix prefix bits mismatch: '+name)
+
+
+def audit_capture(output, fixture, oracle):
+    driver = read(output/'result.json'); capture = read(output/'capture.json')
+    need(driver['status'] == driver_module.STATUS and driver['runtime_sessions'] == 1
+         and driver['entrypoint_calls'] == 1 and driver['numerical_audit_required'] is True,
+         'Complete single ordinary-chi result')
+    for record in (driver, capture):
+        need(record['matrix_source'] == driver_module.MATRIX_SOURCE and record['matrix_echo_scope'] == driver_module.ECHO_SCOPE
+             and record['matrix_h2d_operations'] == 0 and record['kahan_entrypoint_calls'] == 0
+             and record['complete_device_matrix_persistence_verified'] is False, 'Explicit limited matrix-check scope')
+    need(capture['primary_error'] is None and capture['stop_error'] is None, 'Clean SDK stop')
+    need(len(capture['calls']) == len(driver['calls']) == 1, 'Exactly one ordinary protocol verdict')
+    need(capture['operations'] == expected_operations(), 'Fixed transfer extents and one ordinary launch')
+    labels = ['initial-matrix-prefix', 'call-1', 'final-matrix-prefix']
+    need([r['label'] for r in capture['records']] == labels, 'Three complete ordered raw records')
+    need([r['path'] for r in capture['records']] == ['raw/'+label+'.npz' for label in labels], 'Canonical distinct raw paths')
+    snapshots = [load_record(output, r) for r in capture['records']]
+    check_matrix_prefix(snapshots[0], fixture); check_matrix_prefix(snapshots[-1], fixture)
+    need(oracle['source_vector_bits'].tobytes() == fixture['global_rhs_bits'].tobytes(), 'Exact oracle source vectors')
+    calls = []
+    for epoch, (mode, label) in enumerate(SEQUENCE, 1):
+        raw = snapshots[epoch]
+        protocol = validate(raw, fixture['global_rhs_bits'], fixture['input_local_nnz'], epoch)
+        need(protocol == capture['calls'][epoch-1] == driver['calls'][epoch-1]
+             == read(output/f'call-{epoch}-protocol.json'), 'Independent protocol replay')
+        numerical = audit_output_bits(raw['output_bits'].reshape(3000), mode, label, oracle)
+        need(numerical['accepted'] is True and numerical['failed_entries'] == [],
+             f'Numerical failure on call {epoch}: '+json.dumps(numerical))
+        calls.append(dict(epoch=epoch, mode=mode, input=label, numerical=numerical,
+                          instrumented_cycles=protocol['instrumented_cycles']))
+    return calls

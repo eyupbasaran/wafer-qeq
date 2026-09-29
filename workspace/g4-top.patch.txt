@@ -1,0 +1,36 @@
+*** Begin Patch
+*** Update File: wafer-qeq-m4/experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh
+@@
+ set -euo pipefail
+ 
++readonly TRUSTED_HOST_PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
++export PATH="${TRUSTED_HOST_PATH}"
+ export LC_ALL=C
+-export PYTHONDONTWRITEBYTECODE=1
+@@
+-for injection in \
+-  PYTHONPATH \
+-  PYTHONHOME \
+-  PYTHONSTARTUP \
+-  PYTHONINSPECT \
+-  PYTHONUSERBASE \
+-  PYTHONOPTIMIZE; do
+-  [[ -z "${!injection+x}" ]] \
+-    || die "Python startup injection variable is forbidden: ${injection}"
+-done
+-for injection in \
+-  PYTEST_ADDOPTS \
+-  PYTEST_PLUGINS \
+-  PYTEST_DISABLE_PLUGIN_AUTOLOAD; do
+-  [[ -z "${!injection+x}" ]] \
+-    || die "Pytest injection variable is forbidden: ${injection}"
++for injection in $(compgen -e); do
++  case "${injection}" in
++    APPTAINER*|SINGULARITY*|LD_*|GIT_*|PYTHON*|PYTEST*|BASH_ENV|ENV|CDPATH|GLOBIGNORE)
++      die "Inherited process/container injection variable is forbidden: ${injection}"
++      ;;
++  esac
+ done
++export PYTHONDONTWRITEBYTECODE=1
+ export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+*** End Patch

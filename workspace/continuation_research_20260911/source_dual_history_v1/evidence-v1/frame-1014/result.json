@@ -1,0 +1,140 @@
+{
+  "step": 1014,
+  "status": "SOURCE_PAIR_COMPLETE",
+  "bundle_sha256": "71b929c868a63cd5ca76509a8d9247081c87d4b7243d078ffaacb32e09647c65",
+  "auxiliary": {
+    "s": {
+      "status": "SOURCE_TARGET",
+      "updates": 14,
+      "vectors_sha256": "58024ebd3b80ebe67916559aa05c5c7c4bd82fc4030da03f3d33b6beaf353cf7",
+      "counts": {
+        "initial_H_products": 1,
+        "krylov_H_products": 14,
+        "completed_updates": 14,
+        "logical_sum_reductions": 30,
+        "inverse_actions": 15,
+        "inverse_scalar_multiplies": 45000,
+        "vector_multiplies": 126000,
+        "vector_add_sub": 129000,
+        "dot_scalar_multiplies": 90000,
+        "scalar_divisions": 43,
+        "scalar_square_roots": 16,
+        "H_coefficient_multiplies": 18897270,
+        "source_returned_matvecs": 15
+      }
+    },
+    "t": {
+      "status": "SOURCE_TARGET",
+      "updates": 9,
+      "vectors_sha256": "3f9237a4130bde505afe640a3ca9d6deff01f4c1621f679c3775c15a89c1b21d",
+      "counts": {
+        "initial_H_products": 1,
+        "krylov_H_products": 9,
+        "completed_updates": 9,
+        "logical_sum_reductions": 20,
+        "inverse_actions": 10,
+        "inverse_scalar_multiplies": 30000,
+        "vector_multiplies": 81000,
+        "vector_add_sub": 84000,
+        "dot_scalar_multiplies": 60000,
+        "scalar_divisions": 28,
+        "scalar_square_roots": 11,
+        "H_coefficient_multiplies": 12598180,
+        "source_returned_matvecs": 10
+      }
+    }
+  },
+  "own_history_steps": [
+    1013,
+    1012,
+    1011,
+    1010
+  ],
+  "bundle_manifest": {
+    "schema": "temporal-fp32-solver-only-v1",
+    "case_id": "R1_1014",
+    "files": {
+      "h32_csr.npz": "eda9c9901309ffc3615d53d8bb1f212b79f8864cdbd139f7aefa1d0a955c6713",
+      "solver-inputs.npz": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+    },
+    "n": 3000,
+    "nnz": 1259818,
+    "vector_names": [
+      "chi",
+      "B",
+      "w"
+    ],
+    "vector_dtype": "float32"
+  },
+  "extra_counts": {
+    "predictor_multiplies": 9000,
+    "predictor_add_sub": 15000,
+    "reconstruction_reductions": 2,
+    "reconstruction_divisions": 1,
+    "reconstruction_multiplies": 3000,
+    "reconstruction_subtracts": 3000,
+    "history_copy_elements": 24000,
+    "history_copy_bytes": 96000,
+    "history_persistent_bytes": 96000,
+    "history_zero_initialization_elements": 0,
+    "rhs_s_negations": 3000,
+    "rhs_t_fill_elements": 3000,
+    "initial_x_copy_elements": 6000,
+    "initial_d_copy_elements": 6000,
+    "endpoint_copy_elements": 6000
+  },
+  "incoming_sha256": "4371b29dfe1f322274c89f29788b39c3fef93e674ac7003037699d1e55acda9e",
+  "active_rhs": "t",
+  "online_pass": false,
+  "online": {
+    "eta": 1.2139012142142747e-05,
+    "xi": 2.2332158344795516e-09
+  },
+  "check_counts": {
+    "projection32_rhs": 2,
+    "sum32_projection_rhs": 2,
+    "global_scalar_reductions_fp32": 10,
+    "division32_projection_rhs": 2,
+    "vector32_subtract_projection_rhs": 2,
+    "dot32_rhs": 1,
+    "vector32_multiply_dot_products": 2,
+    "sum32_rhs": 1,
+    "sqrt32_rhs": 1,
+    "projection32_charge": 2,
+    "sum32_projection_charge": 2,
+    "division32_projection_charge": 2,
+    "vector32_subtract_projection_charge": 2,
+    "H32_checkpoint": 1,
+    "coefficient_multiplications_checkpoint": 1259818,
+    "kahan_products_checkpoint": 1,
+    "kahan_add_sub_operations_checkpoint": 5039272,
+    "vector32_add_checkpoint_gradient": 1,
+    "projection32_replacement": 2,
+    "sum32_projection_replacement": 2,
+    "division32_projection_replacement": 2,
+    "vector32_subtract_projection_replacement": 2,
+    "vector32_negate_replacement": 1,
+    "dot32_online_norm": 1,
+    "sum32_online_norm": 1,
+    "sqrt32_online_norm": 1,
+    "division32_online_ratio": 1,
+    "vector32_abs_online_charge": 1,
+    "sum32_online_charge": 1,
+    "sum32_online_abs_charge": 1,
+    "scalar32_abs_online_charge": 1,
+    "division32_online_neutrality": 1
+  },
+  "kahan_setup": {
+    "coefficient_products_per_call": 1259818,
+    "add_sub_operations_per_call": 5039272,
+    "accumulation_order": "canonical CSR row order; zero initial sum and correction",
+    "persistent_numpy_bytes": 20157088,
+    "accumulator_bytes_per_call": 24000,
+    "maximum_active_rows": 3000,
+    "maximum_row_entries": 451,
+    "memory_note": "CPU model only; array bytes exclude Python objects and transient gather/ufunc arrays; not a per-PE footprint"
+  },
+  "quality_chain_eligible": false,
+  "endpoint_sha256": "347e48ba30af0b8f2f2a8a35d2d8cd3fc2084c67f1723170463e855854988824",
+  "history_after_sha256": "9360345cbe2416a194f4120d23656579e6f2564859901c4a1a8f6bd40907aedb"
+}

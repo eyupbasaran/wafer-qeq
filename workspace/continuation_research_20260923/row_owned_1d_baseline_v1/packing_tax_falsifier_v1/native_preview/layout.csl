@@ -1,0 +1,24 @@
+param cases: u16;
+param capacity: u16;
+const memcpy = @import_module("<memcpy/get_params>", .{ .width = 1, .height = 1 });
+layout {
+    @comptime_assert(cases == 14 and capacity == 1276);
+    @set_rectangle(1, 1);
+    @set_tile_code(0, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(0), .cases = cases, .capacity = capacity });
+    @export_name("run_config", [*]u32, true);
+    @export_name("local_masks", [*]u32, true);
+    @export_name("farther_masks", [*]u32, true);
+    @export_name("rank_prefix", [*]u32, true);
+    @export_name("incoming_counts", [*]u32, true);
+    @export_name("outgoing_counts", [*]u32, true);
+    @export_name("row_bits", [*]u32, true);
+    @export_name("rx_bits", [*]u32, true);
+    @export_name("tx0", [*]u32, true);
+    @export_name("tx1", [*]u32, true);
+    @export_name("compact_bits", [*]u32, true);
+    @export_name("valid_bits", [*]u32, true);
+    @export_name("status", [*]u32, true);
+    @export_name("time_words", [*]u16, true);
+    @export_name("begin_case", fn()void);
+    @export_name("step_band", fn()void);
+}

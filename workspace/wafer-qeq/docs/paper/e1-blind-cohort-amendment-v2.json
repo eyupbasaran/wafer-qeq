@@ -1,0 +1,138 @@
+{
+  "amended_split": {
+    "algorithm": "independent Fisher-Yates permutations of lexicographically sorted intended-feasible and intended-infeasible v1 group IDs",
+    "blind_feasible_group_count": 8,
+    "blind_infeasible_group_count": 8,
+    "feasible_permutation_domain": "split-feasible-v2",
+    "group_integrity": "whole-generator-group",
+    "infeasible_permutation_domain": "split-infeasible-v2",
+    "validation_assignment": "first four groups of each stratum permutation",
+    "validation_feasible_group_count": 4,
+    "validation_infeasible_group_count": 4
+  },
+  "analysis_denominator_policy": {
+    "blind_intended_feasible_case_count": 80,
+    "confirmatory_quality_gate": "all 80 intended-feasible blind cases are exact-complete",
+    "exact_complete_definition": "E-star, B-star, and canonicalization complete with zero numerical gap, exact integer-row replay, and independent schedule verification",
+    "failure_policy": "fail-confirmatory-quality-gate-with-no-imputation-replacement-resampling-cohort-transfer-seed-change-or-denominator-relaxation",
+    "primary_sampling_unit": "generator-group",
+    "required_blind_exact_complete_case_count": 80
+  },
+  "operational_freeze_gate": {
+    "authoritative_api_state": "blocked-until-separate-operational-freeze-validates",
+    "authoritative_split_api": "not-exposed-until-a-dual-verifier-evidence-wrapper-is-source-closed",
+    "beacon_evidence_contract_schema": "waferqeq.nist-beacon-dual-verifier-evidence-contract",
+    "exact_execution_limits_schema": "waferqeq.e1-exact-execution-limits",
+    "operational_index_path": "docs/paper/e1-operational-freeze-index-v1.json",
+    "operational_index_schema": "waferqeq.e1-operational-freeze-index",
+    "required_beacon_verifier_count": 2,
+    "required_beacon_verifier_source_closure_schema": "waferqeq.nist-beacon-verifier-source-closure",
+    "required_evidence_contract_fields": [
+      "accepted_status_code_mask",
+      "agreement_fields",
+      "api_schema_version",
+      "certificate_policy",
+      "chain_validity_definition",
+      "failure_policy",
+      "firstness_definition",
+      "official_https_endpoints",
+      "output_value_normalization",
+      "polling_outage_retry_policy",
+      "required_raw_artifacts",
+      "schema",
+      "selection_target_utc",
+      "timestamp_field_and_millisecond_conversion",
+      "unavailable_after_seconds",
+      "version",
+      "status"
+    ],
+    "required_exact_execution_limit_fields": [
+      "calibration_data_policy",
+      "calibration_evidence",
+      "canonicalization_feasibility_query_limit",
+      "case_order",
+      "documented_infrastructure_failure_policy",
+      "exact_complete_statuses",
+      "hard_memory_limit_bytes",
+      "horizon_policy",
+      "incumbent_policy",
+      "integrality_tolerance",
+      "machine_class",
+      "max_parallel_cases",
+      "no_adaptive_retry",
+      "no_cap_change_after_outcome",
+      "no_denominator_relaxation",
+      "per_milp_query_node_limit",
+      "per_milp_query_time_limit_seconds",
+      "presolve",
+      "process_crash_policy",
+      "solver_determinism_settings",
+      "solver_random_seed",
+      "thread_count",
+      "tool_versions",
+      "total_case_wall_limit_seconds"
+    ],
+    "required_operational_index_bindings": [
+      "amendment_spec",
+      "exact_execution_limits_manifest",
+      "beacon_evidence_contract",
+      "two_beacon_verifier_source_closure_manifests",
+      "external_timestamp_receipt"
+    ],
+    "required_verifier_agreement_fields": [
+      "candidate_uri",
+      "chain_valid",
+      "firstness",
+      "output_value",
+      "signature_valid",
+      "timestamp"
+    ],
+    "required_verifier_evidence_artifacts": [
+      "anchor_pulse_bytes",
+      "candidate_pulse_bytes",
+      "candidate_predecessor_bytes",
+      "candidate_successor_bytes",
+      "certificate_bytes",
+      "http_metadata",
+      "intervening_pulse_bytes",
+      "next_response_bytes",
+      "previous_response_bytes",
+      "target_response_bytes"
+    ]
+  },
+  "protected_preregistration": {
+    "path": "docs/paper/a12-e1-preregistration-v1.json",
+    "sha256": "67bb022487be0bf673d74abe7e75a42213d59889e0206d1f4587c9c96da2ccbf"
+  },
+  "protected_v1_freeze_candidate": {
+    "path": "docs/paper/e1-blind-cohort-freeze-candidate-v1.json",
+    "sha256": "e9d49d80b310c563f5d695b509ab175ee31a54b5b2476e62e96315e512dff0b3"
+  },
+  "retained_v1_contracts": [
+    "24 fixed generator groups and every group definition",
+    "10 case variants per group and 240 total cases",
+    "12 intended-feasible and 12 intended-infeasible groups",
+    "beacon target, output normalization, and root-seed formula",
+    "case generator, topology cap, output encoding, and source closure",
+    "whole-group integrity and no replacement or resampling"
+  ],
+  "schema": "waferqeq.e1-blind-cohort-amendment",
+  "source_closure": [
+    {
+      "path": "src/waferqeq_compiler/e1_blind_cohort.py",
+      "sha256": "fc274b4c31fb4444811e80b0d628a6ef8a885488fcfbf1c1686be0970f607fee"
+    },
+    {
+      "path": "src/waferqeq_compiler/e1_blind_cohort_v2.py",
+      "sha256": "84e42a163b46aecac158ad963792a2443ad6ace3b2c6f00029717237edd44d7b"
+    }
+  ],
+  "status": "freeze-candidate-uncommitted-and-not-externally-timestamped",
+  "supersession": {
+    "effective_scope": "future E1 split and confirmatory exact-completion gate only",
+    "history_policy": "retain v1 and parent bytes; never rewrite or delete them",
+    "kind": "prospective-numbered-amendment-before-beacon-or-outcome",
+    "parent_conflict_disclosure": "replaces the parent single-permutation 8/16 split rule"
+  },
+  "version": 2
+}

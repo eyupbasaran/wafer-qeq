@@ -1,0 +1,104 @@
+{
+  "fused_spmv_sha256": "a1ab2ae80540589133f907c05769ec927e6bcf6150b55add58e5d29b2202c393",
+  "generated_sources": {
+    "layout_spmv_profile.csl": {
+      "bytes": 4235,
+      "sha256": "34b77b75db8d89542422f832878f1d62e2f21d538a42ca0dd0b4db79df87e736"
+    },
+    "pe_spmv_profile.csl": {
+      "bytes": 46557,
+      "sha256": "757fb8ea80cb158dfb0c7a0ea0fe9003217fe34dd5c77e2451252266e82b425a"
+    }
+  },
+  "generator_sha256": "1162698bb947726668c91a2584db8e5a338b78c450ee63bfcbd8a3c5a1791255",
+  "input_sources": {
+    "layout_multirow_control.csl": {
+      "bytes": 3997,
+      "sha256": "6d95092fec3e7de1ebfe7854138cc4e6c13fb815ed80dd950d4285c176800cab"
+    },
+    "pe_multirow_control.csl": {
+      "bytes": 44269,
+      "sha256": "f0d11f33759857b43f7ff41e41541f3a245d365a74f7c58ec5e186c08ae325ea"
+    }
+  },
+  "operations": {
+    "layout_spmv_profile.csl": [
+      {
+        "label": "profile compile parameter",
+        "new": "param MAX_GATHER_RECORDS: i16;\nparam ENABLE_PROFILE: i16 = 0;",
+        "old": "param MAX_GATHER_RECORDS: i16;"
+      },
+      {
+        "label": "profile parameter bounds",
+        "new": "layout {\n  @comptime_assert((ENABLE_PROFILE == 0) or (ENABLE_PROFILE == 1));",
+        "old": "layout {"
+      },
+      {
+        "label": "separate PE filename",
+        "new": "\"pe_spmv_profile.csl\"",
+        "old": "\"pe_multirow_control.csl\""
+      },
+      {
+        "label": "forward profile parameter",
+        "new": "        .MAX_GATHER_RECORDS = MAX_GATHER_RECORDS,\n        .ENABLE_PROFILE = ENABLE_PROFILE,",
+        "old": "        .MAX_GATHER_RECORDS = MAX_GATHER_RECORDS,"
+      },
+      {
+        "label": "profiler ABI exports",
+        "new": "  @export_name(\"spmv_trace_words\", [*]u16, true);\n  @export_name(\"spmv_profile_meta\", [*]u32, true);\n  @export_name(\"diag\", [*]f32, true);",
+        "old": "  @export_name(\"diag\", [*]f32, true);"
+      }
+    ],
+    "pe_spmv_profile.csl": [
+      {
+        "label": "profile compile parameter",
+        "new": "param MAX_GATHER_RECORDS: i16;\nparam ENABLE_PROFILE: i16;",
+        "old": "param MAX_GATHER_RECORDS: i16;"
+      },
+      {
+        "label": "unchanged recorder moved into call-site helpers",
+        "new": "\n// Raw SpMV profile v1: timestamps only; all duration arithmetic stays on host.\n// 55 records * 6 u16 + 4 u32 metadata = 676 exported bytes per PE.\nconst SPMV_PROFILE_CAPACITY: i16 = 55;\nvar spmv_trace_words = @zeros([6 * SPMV_PROFILE_CAPACITY]u16);\n// schema_version, enabled, completed_records, overflow\nvar spmv_profile_meta = @zeros([4]u32);\nvar spmv_profile_start = @zeros([timestamp.tsc_size_words]u16);\nvar spmv_profile_end = @zeros([timestamp.tsc_size_words]u16);\nvar spmv_profile_active: bool = false;\nvar spmv_trace_words_ptr: [*]u16 = &spmv_trace_words;\nvar spmv_profile_meta_ptr: [*]u32 = &spmv_profile_meta;\n\nfn reset_spmv_profile() void {\n  spmv_profile_active = false;\n  for (@range(i16, 6 * SPMV_PROFILE_CAPACITY)) |i| {\n    spmv_trace_words[i] = 0;\n  }\n  spmv_profile_meta[0] = 1;\n  spmv_profile_meta[1] = @as(u32, ENABLE_PROFILE);\n  spmv_profile_meta[2] = 0;\n  spmv_profile_meta[3] = 0;\n}\n\nfn spmv_profile_begin() void {\n  if ((ENABLE_PROFILE == 1) and spmv_profile_active) {\n    timestamp.get_timestamp(&spmv_profile_start);\n  }\n}\n\nfn spmv_profile_finish() void {\n  if ((ENABLE_PROFILE == 1) and spmv_profile_active) {\n    timestamp.get_timestamp(&spmv_profile_end);\n    if (spmv_profile_meta[2] >= @as(u32, SPMV_PROFILE_CAPACITY)) {\n      // Preserve all existing records and continue the scientific computation.\n      spmv_profile_meta[3] = 1;\n    } else {\n      const base: i16 = 6 * @as(i16, spmv_profile_meta[2]);\n      spmv_trace_words[base] = spmv_profile_start[0];\n      spmv_trace_words[base + 1] = spmv_profile_start[1];\n      spmv_trace_words[base + 2] = spmv_profile_start[2];\n      spmv_trace_words[base + 3] = spmv_profile_end[0];\n      spmv_trace_words[base + 4] = spmv_profile_end[1];\n      spmv_trace_words[base + 5] = spmv_profile_end[2];\n      spmv_profile_meta[2] += 1;\n    }\n  }\n}\n\nfn abs_f32(value: f32) f32 {",
+        "old": "fn abs_f32(value: f32) f32 {"
+      },
+      {
+        "label": "reset before original whole start and activate only full solve",
+        "new": "  reset_spmv_profile();\n  timestamp.get_timestamp(&tsc_start);\n  spmv_profile_active = (ENABLE_PROFILE == 1) and (!diagnostic);",
+        "old": "  timestamp.get_timestamp(&tsc_start);"
+      },
+      {
+        "label": "deactivate after original whole end",
+        "new": "  timestamp.get_timestamp(&tsc_end);\n  spmv_profile_active = false;",
+        "old": "  timestamp.get_timestamp(&tsc_end);"
+      },
+      {
+        "label": "raw timestamp pair around prepare_initial_scalars call",
+        "new": "fn prepare_initial_scalars() void {\n  spmv_profile_begin();\n  fused_spmv(&global_vector);\n  spmv_profile_finish();",
+        "old": "fn prepare_initial_scalars() void {\n  fused_spmv(&global_vector);"
+      },
+      {
+        "label": "raw timestamp pair around prepare_php_scalars call",
+        "new": "fn prepare_php_scalars() void {\n  spmv_profile_begin();\n  fused_spmv(&global_vector);\n  spmv_profile_finish();",
+        "old": "fn prepare_php_scalars() void {\n  fused_spmv(&global_vector);"
+      },
+      {
+        "label": "raw timestamp pair around prepare_refresh_scalars call",
+        "new": "fn prepare_refresh_scalars() void {\n  spmv_profile_begin();\n  fused_spmv(&global_vector);\n  spmv_profile_finish();",
+        "old": "fn prepare_refresh_scalars() void {\n  fused_spmv(&global_vector);"
+      },
+      {
+        "label": "raw timestamp pair around prepare_final_scalars call",
+        "new": "fn prepare_final_scalars() void {\n  spmv_profile_begin();\n  fused_spmv(&global_vector);\n  spmv_profile_finish();",
+        "old": "fn prepare_final_scalars() void {\n  fused_spmv(&global_vector);"
+      },
+      {
+        "label": "profiler exports",
+        "new": "  @export_symbol(spmv_trace_words_ptr, \"spmv_trace_words\");\n  @export_symbol(spmv_profile_meta_ptr, \"spmv_profile_meta\");\n  @export_symbol(diag_ptr, \"diag\");",
+        "old": "  @export_symbol(diag_ptr, \"diag\");"
+      }
+    ]
+  },
+  "reversibility": "Reverse ordered substitutions reconstruct normalized frozen source byte-for-byte",
+  "schema": "waferqeq-multirow-spmv-profile-source-v3",
+  "source_normalization": "CRLF to LF only before exact anchored edits",
+  "v2_layout_sha256": "34b77b75db8d89542422f832878f1d62e2f21d538a42ca0dd0b4db79df87e736"
+}

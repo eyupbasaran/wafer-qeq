@@ -1,0 +1,45 @@
+{
+  "epoch": 1,
+  "mode": 0,
+  "input": "s",
+  "status": "PASS_SCALAR_CUSTOM_EPOCH",
+  "numerical": null,
+  "split_reference_bit_differences": 0,
+  "reference_pe": {
+    "x": 7,
+    "y": 7
+  },
+  "start": 65943,
+  "end": 73608,
+  "cycles": 7665,
+  "metric": "Simulator reference-PE release-to-completion-gather cycles",
+  "scope": "Includes release, per-call reset, all-PE initialization barrier, scalar kernel/protocol when mode1, completion gather; excludes precheck/ready gather, final acknowledgment and host transfers. No-op is reset plus initialization barrier, not subtractable exact overhead.",
+  "profile": {
+    "status": "PASS_PHASE_PROFILE",
+    "root_endpoints": {
+      "0": 65943,
+      "1": 71806,
+      "14": 73608
+    },
+    "root_windows": [
+      {
+        "begin_index": 0,
+        "end_index": 1,
+        "cycles": 5863
+      },
+      {
+        "begin_index": 1,
+        "end_index": 14,
+        "cycles": 1802
+      }
+    ],
+    "arithmetic_per_pe": [],
+    "arithmetic_summary": {},
+    "control_cycles": 7621,
+    "instrumented_cycles": 7665,
+    "difference_cycles": 44,
+    "relative_difference": 0.005773520535362813,
+    "control_package_sha256": "d82cb85a89680bba51d44dc53e97b84bc7ad19ab28fa874f23feabe5b1e32b0b",
+    "interpretation": "Adjacent root windows partition only the instrumented total. Local duration distributions are separate observations; do not subtract maxima or reset-only time to infer pure communication or arithmetic critical-path percentages."
+  }
+}

@@ -1,0 +1,70 @@
+\sect{Appendix\quad A block-compatible accumulation model}
+The complete-row checkpoint tree assumes access to every coefficient in a row.
+The 2-D layout distributes those coefficients across PEs. A further CPU check
+therefore evaluates a fixed two-level tree on the seven saved charges from the
+58-update trajectory. Each charge is used exactly as saved after its checkpoint
+projection. No new solver trajectory is run in this check.
+The full-source model uses a $40\times25$ logical grid: each model PE covers
+120 rows and 75 columns, distinct from the $8\times8$ timed device experiment.
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 5mm,font=\small,
+ box/.style={draw=blueink,rounded corners=1mm,fill=lightblue,align=center,
+ text width=4.65cm,minimum height=14mm},>=Stealth]
+ \node[box] (local) {40 column blocks\\75 input entries per block};
+ \node[box,right=of local] (partial) {One local tree per row/block\\40 partial sums per output row};
+ \node[box,below=7mm of partial] (merge) {Fixed global tree\\40 partials padded to 64};
+ \node[box,left=of merge] (check) {FP32 $Hq+\chi$ and projection\\Same online stopping rule};
+ \draw[->,thick,blueink] (local)--(partial);
+ \draw[->,thick,blueink] (partial)--(merge);
+ \draw[->,thick,blueink] (merge)--(check);
+\end{tikzpicture}
+\end{center}
+For column block $B_x=\{75x,\ldots,75x+74\}$, $x=0,\ldots,39$,
+\[
+ s_{ix}=\operatorname{tree}_{32}
+       \bigl(\{\operatorname{fl}_{32}(H_{ij}q_j):j\in B_x,\ H_{ij}\ne0\}\bigr),
+ \qquad (Hq)_i=\operatorname{tree}_{32}(s_{i0},\ldots,s_{i39}).
+\]
+Local leaves follow canonical column order and use the smallest power-of-two
+width, with positive-zero padding. The merge follows block-index order.
+This deterministic model differs from the current SDK-derived arrival order;
+it is a candidate arithmetic specification for a future implementation.
+
+\begin{tabularx}{\linewidth}{@{}rYYY@{}}
+\toprule
+\textbf{Saved update} & \textbf{Full-row online $\eta$} & \textbf{Blocked online $\eta$} & \textbf{Both decisions}\\
+\midrule
+16 & $4.48263\times10^{-3}$ & $4.48263\times10^{-3}$ & Continue\\
+32 & $4.09807\times10^{-5}$ & $4.09753\times10^{-5}$ & Continue\\
+48 & $9.91112\times10^{-7}$ & $9.98473\times10^{-7}$ & Continue\\
+52 & $7.48770\times10^{-7}$ & $7.69805\times10^{-7}$ & Continue\\
+55 & $6.56402\times10^{-7}$ & $6.74985\times10^{-7}$ & Continue\\
+57 & $5.92517\times10^{-7}$ & $6.23378\times10^{-7}$ & Continue\\
+58 & $3.90493\times10^{-7}$ & $4.53804\times10^{-7}$ & Accept\\
+\bottomrule
+\end{tabularx}
+\captext{The unchanged online rule requires $\eta\le5\times10^{-7}$ and scaled neutrality $\le2^{-24}$. These are fixed-state comparisons. Changing the replacement residual during a solve can change subsequent directions and the eventual return.}
+
+\textbf{All seven decisions are preserved.} A separate audit reconstructed every
+row/block partial and online field, and checked the source hashes and operation
+counts. At saved update 58, the same charge retains true stationarity
+$3.71\times10^{-7}$, maximum charge error $3.57\times10^{-7}$ e and scaled
+neutrality $9.56\times10^{-10}$. Its absolute charge sum remains
+$1.40\times10^{-6}$ e, above the earlier $10^{-10}$ e requirement.
+
+\textbf{The block model adds arithmetic and storage.} Each product uses
+1,259,866 coefficient multiplications. The complete-row tree requires
+1,533,000 additions; the blocked model requires 1,628,490 local and 189,000
+merge additions. The largest local tree has 64 leaves. Simultaneously stored
+local padded-tree components reach 12,060 bytes per model PE; this excludes
+code, coefficients, indices, communication buffers and global reductions.
+Complete compiled residency and the input access schedule remain unverified.
+
+\textbf{Next gate.} Run one prospectively fixed blocked-checkpoint trajectory
+and audit its actual first returned charge before attempting native integration.
+That optional trajectory was deferred pending completion of its independent
+bounded audit setup. The current result establishes fixed-state feasibility
+only. It provides no complete-solver timing or novel numerical method.
+
+\captext{Evidence: native\_checkpoint\_association\_v1, independent audit 998adc706279. Fourteen production products and fourteen independent audit H-equivalents were recorded; no reference solve or new solver trajectory was performed.}

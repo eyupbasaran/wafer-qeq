@@ -1,0 +1,356 @@
+// Two-update cold projected-PCG pilot. Checkpoints are explicitly deferred.
+// Native H, MP and allreduce allocations remain unchanged. All arithmetic
+// below executes only after their completed callbacks have released DSRs.
+const pilot_math_lib = @import_module("<math>");
+const PILOT_POISON: u32 = 0xdeadbeef;
+var pilot_input_bits = @zeros([6]u32); // immutable chi[3], B[3]; w == B
+var pilot_status = @zeros([16]u32);
+var pilot_vectors = @zeros([12]u32); // q1,r1,q2,r2
+var pilot_sums = @zeros([24]u32); // actual local numerical contributions
+var pilot_scalars = @zeros([46]u32); // SUM24, divide19, sqrt3
+var pilot_h_trace = @zeros([210]u32); // two complete 105-word H records
+var pilot_time = @zeros([171]u16); // SUM24 begin/end, nine coarse marks
+var pilot_input_ptr: [*]u32 = &pilot_input_bits;
+var pilot_status_ptr: [*]u32 = &pilot_status;
+var pilot_vectors_ptr: [*]u32 = &pilot_vectors;
+var pilot_sums_ptr: [*]u32 = &pilot_sums;
+var pilot_scalars_ptr: [*]u32 = &pilot_scalars;
+var pilot_h_trace_ptr: [*]u32 = &pilot_h_trace;
+var pilot_time_ptr: [*]u16 = &pilot_time;
+var pilot_q = @zeros([3]f32);
+var pilot_r = @zeros([3]f32);
+var pilot_p = @zeros([3]f32);
+var pilot_z = @zeros([3]f32);
+var pilot_v = @zeros([3]f32);
+var pilot_live = @zeros([16]f32); // den,d,rho,alpha; remaining reserved
+var pilot_aa = @zeros([1]f32);
+var pilot_ab = @zeros([1]f32);
+var pilot_ac = @zeros([1]f32);
+var pilot_clock = @zeros([3]u16);
+var pilot_phase: u16 = 100;
+var pilot_armed: bool = false;
+var pilot_divs: u16 = 0;
+var pilot_roots: u16 = 0;
+const pilot_ad = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> pilot_aa[i] });
+const pilot_bd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> pilot_ab[i] });
+const pilot_cd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{1} -> pilot_ac[i] });
+const pilot_dst = @get_dsr(dsr_dest, 2);
+const pilot_src0 = @get_dsr(dsr_src0, 1);
+const pilot_src1 = @get_dsr(dsr_src1, 3);
+
+fn pilot_error() void { if (pilot_status[7] < 65535) { pilot_status[7] += 1; } }
+fn pilot_regular(value: f32) bool {
+    const bits: u32 = @bitcast(u32, value);
+    const mag: u32 = bits & 0x7fffffff;
+    return (bits & 0x7f800000) != 0x7f800000 and (mag == 0 or mag >= 0x00800000);
+}
+noinline fn pilot_inspect(value: f32) f32 {
+    if (!pilot_regular(value)) { pilot_error(); return 0.0; }
+    return value;
+}
+fn pilot_neg(value: f32) f32 { return @bitcast(f32, @bitcast(u32, value) ^ 0x80000000); }
+noinline fn pilot_add(a: f32, b: f32) f32 {
+    pilot_aa[0] = a; pilot_ab[0] = b;
+    @load_to_dsr(pilot_dst, pilot_cd);
+    @load_to_dsr(pilot_src0, pilot_ad);
+    @load_to_dsr(pilot_src1, pilot_bd);
+    @fadds(pilot_dst, pilot_src0, pilot_src1);
+    return pilot_inspect(pilot_ac[0]);
+}
+fn pilot_sub(a: f32, b: f32) f32 { return pilot_add(a, pilot_neg(b)); }
+noinline fn pilot_mul(a: f32, b: f32) f32 {
+    var aa: f32 = a;
+    pilot_ab[0] = b;
+    @load_to_dsr(pilot_dst, pilot_cd);
+    @load_to_dsr(pilot_src1, pilot_bd);
+    @fmuls(pilot_dst, aa, pilot_src1);
+    return pilot_inspect(pilot_ac[0]);
+}
+fn pilot_div(a: f32, b: f32) f32 {
+    if (pilot_divs >= 19 or !pilot_regular(a) or !pilot_regular(b) or b == 0.0) {
+        pilot_error(); return 0.0;
+    }
+    pilot_aa[0] = a; pilot_ab[0] = b;
+    pilot_ac[0] = pilot_aa[0] / pilot_ab[0];
+    const out: f32 = pilot_inspect(pilot_ac[0]);
+    pilot_scalars[24 + pilot_divs] = @bitcast(u32, out);
+    pilot_status[9] |= @as(u32, 1) << pilot_divs;
+    pilot_divs += 1;
+    return out;
+}
+fn pilot_sqrt(a: f32) f32 {
+    if (pilot_roots >= 3 or !pilot_regular(a) or a < 0.0) { pilot_error(); return 0.0; }
+    const out: f32 = pilot_inspect(pilot_math_lib.sqrt(a));
+    if (out < 0.0) { pilot_error(); }
+    pilot_scalars[43 + pilot_roots] = @bitcast(u32, out);
+    pilot_status[9] |= @as(u32, 1) << (19 + pilot_roots);
+    pilot_roots += 1;
+    return out;
+}
+fn pilot_sum(a: [*]f32) f32 { return pilot_add(pilot_add(a[0], a[1]), a[2]); }
+fn pilot_dot(a: [*]f32, b: [*]f32) f32 {
+    const x: f32 = pilot_mul(a[0], b[0]);
+    const y: f32 = pilot_mul(a[1], b[1]);
+    const z: f32 = pilot_mul(a[2], b[2]);
+    return pilot_add(pilot_add(x, y), z);
+}
+fn pilot_project(a: [*]f32, total: f32) void {
+    const mean: f32 = pilot_div(total, 3000.0);
+    for (@range(u16, 3)) |j| { a[j] = pilot_sub(a[j], mean); }
+}
+fn pilot_clock_at(offset: u16) void {
+    if (IS_ROOT) {
+        timestamp.get_timestamp(&pilot_clock);
+        for (@range(u16, 3)) |j| { pilot_time[offset + j] = pilot_clock[j]; }
+    }
+}
+fn pilot_mark(mark: u16) void {
+    if ((pilot_status[15] & (@as(u32, 1) << mark)) != 0) { pilot_error(); }
+    pilot_status[15] |= @as(u32, 1) << mark;
+    pilot_clock_at(144 + 3 * mark);
+}
+fn pilot_reduce(slot: u16, value: f32) void {
+    // A violated resource invariant must never launch an overlapping AR.
+    // Host custody bounds such an impossible-path stall; it cannot be success.
+    if (pilot_armed or active or (slot >= 24 and slot != 100 and slot != 102 and slot != 103 and slot != 104)) {
+        pilot_error(); return;
+    }
+    pilot_phase = slot; pilot_status[2] = @as(u32, slot);
+    const checked: f32 = pilot_inspect(value);
+    if (slot < 24) {
+        if ((pilot_status[8] & (@as(u32, 1) << slot)) != 0) { pilot_error(); }
+        pilot_sums[slot] = @bitcast(u32, checked);
+    }
+    collective[0] = if (pilot_status[7] == 0) checked else @as(f32, 0.0);
+    collective[1] = 1.0;
+    collective[2] = if (pilot_status[7] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    pilot_armed = true;
+    if (slot < 24) { pilot_clock_at(6 * slot); }
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.ADD);
+}
+fn pilot_finish(reason: u32) void {
+    if (pilot_armed or active) { pilot_error(); return; }
+    pilot_status[6] = reason;
+    pilot_phase = 101; pilot_status[2] = 101;
+    // Exact MAX(reason), MAX(-reason) exposes both extrema. Every callback
+    // derives one terminal disposition from the same completed global packet.
+    collective[0] = @as(f32, reason);
+    collective[1] = pilot_neg(@as(f32, reason));
+    collective[2] = if (pilot_status[7] == 0) @as(f32, 0.0) else @as(f32, 1.0);
+    pilot_armed = true;
+    reduce_mod.allreduce(3, &collective, reduce_mod.TYPE_BINARY_OP.MAX);
+}
+fn pilot_b_times_r() void {
+    for (@range(u16, 3)) |j| {
+        pilot_z[j] = pilot_mul(@bitcast(f32, pilot_input_bits[3 + j]), pilot_r[j]);
+    }
+}
+fn pilot_precondition(total: f32) void {
+    const c: f32 = pilot_div(total, pilot_live[1]);
+    for (@range(u16, 3)) |j| {
+        pilot_z[j] = pilot_sub(pilot_z[j], pilot_mul(@bitcast(f32, pilot_input_bits[3 + j]), c));
+    }
+}
+fn pilot_launch_h(epoch: u32) void {
+    pilot_status[3] = epoch;
+    run_config[0] = epoch; run_config[1] = 0;
+    for (@range(u16, 3)) |j| { row_input_bits[j] = @bitcast(u32, pilot_p[j]); }
+    pilot_mark(if (epoch == 1) @as(u16, 2) else @as(u16, 5));
+    start_operator();
+}
+fn pilot_capture_u(base: u16, offset: u16, a: [*]u32, size: u16) void {
+    for (@range(u16, size)) |j| { pilot_h_trace[base + offset + j] = a[j]; }
+}
+fn pilot_capture_f(base: u16, offset: u16, a: [*]f32, size: u16) void {
+    for (@range(u16, size)) |j| { pilot_h_trace[base + offset + j] = @bitcast(u32, a[j]); }
+}
+fn pilot_h_done() void {
+    const epoch: u32 = pilot_status[3];
+    if (epoch < 1 or epoch > 2) { pilot_error(); pilot_finish(3); return; }
+    const base: u16 = @as(u16, epoch - 1) * 105;
+    pilot_capture_u(base, 0, &run_config, 2);
+    pilot_capture_u(base, 2, &row_input_bits, 3);
+    pilot_capture_f(base, 5, &x_tx_buf, 3);
+    pilot_capture_f(base, 8, &y_local_buf, 3);
+    pilot_capture_u(base, 11, &output_bits, 3);
+    pilot_capture_u(base, 14, &native_status, 24);
+    pilot_capture_u(base, 38, &body_status, 4);
+    pilot_capture_u(base, 42, &wrapper_status, 12);
+    pilot_capture_u(base, 54, &time_words, 6);
+    pilot_capture_u(base, 60, &cumulative_errors, 1);
+    pilot_capture_f(base, 61, &precheck_result, 3);
+    pilot_capture_f(base, 64, &ready_result, 3);
+    pilot_capture_f(base, 67, &done_result, 3);
+    pilot_capture_u(base, 70, &transpose_status, 12);
+    pilot_capture_f(base, 82, &transpose_init_result, 3);
+    pilot_capture_f(base, 85, &transpose_phase_results, 9);
+    pilot_capture_u(base, 94, &transpose_received, 4);
+    pilot_capture_f(base, 98, &q_ready_result, 3);
+    pilot_capture_u(base, 101, &q_ready_time_words, 3);
+    pilot_capture_u(base, 104, &q_ready_clock_status, 1);
+    var poison_ok: bool = true;
+    for (@range(u16, 75)) |j| { if (q_column_bits[j] != PILOT_POISON) { poison_ok = false; } }
+    pilot_status[11 + @as(u16, epoch)] = if (poison_ok) @as(u32, 1) else @as(u32, 0);
+    if (!poison_ok or active or cumulative_errors[0] != 0 or wrapper_status[3] != 0 or
+        wrapper_status[0] != 1 or last_completed_epoch != epoch or total_completions != epoch) { pilot_error(); }
+    pilot_status[4] += 1;
+    pilot_status[10] |= @as(u32, 1) << @as(u16, epoch - 1);
+    for (@range(u16, 3)) |j| { pilot_v[j] = pilot_inspect(y_local_buf[j]); }
+    pilot_mark(if (epoch == 1) @as(u16, 3) else @as(u16, 6));
+    pilot_reduce(if (epoch == 1) @as(u16, 8) else @as(u16, 18), pilot_dot(&pilot_p, &pilot_v));
+}
+fn pilot_before_root_broadcast() bool { return pilot_armed; }
+fn pilot_barrier_done() bool {
+    if (!pilot_armed) { return false; }
+    pilot_armed = false;
+    const s: u16 = pilot_phase;
+    if (s < 24) { pilot_clock_at(6 * s + 3); }
+    const total: f32 = collective[0];
+    if (s == 101) {
+        const terminal_bad: bool = collective[2] != 0.0 or !pilot_regular(total) or
+            !pilot_regular(collective[1]) or total != pilot_neg(collective[1]) or total < 1.0 or total > 4.0;
+        pilot_status[6] = if (terminal_bad) @as(u32, 3) else @as(u32, total);
+        pilot_status[15] |= @as(u32, 1) << 17;
+        pilot_status[1] = 0; pilot_status[14] += 1;
+        pilot_mark(8);
+        sys_mod.unblock_cmd_stream();
+        return true;
+    }
+    const bad: bool = collective[1] != 1000.0 or collective[2] != 0.0 or !pilot_regular(total);
+    if (bad) { pilot_error(); pilot_finish(3); return true; }
+    if (s == 100) {
+        pilot_status[15] |= @as(u32, 1) << 16;
+        pilot_mark(0); pilot_reduce(0, pilot_sum(&pilot_r)); return true;
+    }
+    if (s == 102 or s == 103) {
+        pilot_status[15] |= @as(u32, 1) << (s - 84);
+        pilot_launch_h(if (s == 102) @as(u32, 1) else @as(u32, 2)); return true;
+    }
+    if (s == 104) {
+        pilot_status[15] |= @as(u32, 1) << 20;
+        pilot_finish(if (total == 0.0) @as(u32, 4) else @as(u32, 3)); return true;
+    }
+    if (s >= 24) { pilot_error(); pilot_finish(3); return true; }
+    pilot_scalars[s] = @bitcast(u32, total);
+    pilot_status[8] |= @as(u32, 1) << s;
+    if (s == 0 or s == 1) {
+        pilot_project(&pilot_r, total);
+        if (s == 0) { pilot_reduce(1, pilot_sum(&pilot_r)); }
+        else {
+            for (@range(u16, 3)) |j| { pilot_r[j] = pilot_neg(pilot_r[j]); }
+            pilot_reduce(2, pilot_dot(&pilot_r, &pilot_r));
+        }
+        return true;
+    }
+    if (s == 2) {
+        if (total < 0.0) { pilot_finish(3); return true; }
+        pilot_live[0] = pilot_sqrt(total);
+        if (pilot_live[0] == 0.0) {
+            var nonzero: f32 = 0.0;
+            for (@range(u16, 3)) |j| { if (pilot_r[j] != 0.0) { nonzero = 1.0; } }
+            pilot_reduce(104, nonzero); return true;
+        }
+        for (@range(u16, 3)) |j| { pilot_z[j] = @bitcast(f32, pilot_input_bits[3 + j]); }
+        pilot_reduce(3, pilot_sum(&pilot_z)); return true;
+    }
+    if (s == 3) {
+        if (total <= 0.0) { pilot_finish(3); return true; }
+        pilot_live[1] = total; pilot_b_times_r(); pilot_reduce(4, pilot_sum(&pilot_z)); return true;
+    }
+    if (s == 4 or s == 14) {
+        pilot_precondition(total); pilot_reduce(s + 1, pilot_dot(&pilot_r, &pilot_z)); return true;
+    }
+    if (s == 5 or s == 15) {
+        if (total <= 0.0) { pilot_finish(3); return true; }
+        if (s == 5) { for (@range(u16, 3)) |j| { pilot_p[j] = pilot_z[j]; } }
+        else {
+            const beta: f32 = pilot_div(total, pilot_live[2]);
+            for (@range(u16, 3)) |j| { pilot_p[j] = pilot_add(pilot_z[j], pilot_mul(beta, pilot_p[j])); }
+        }
+        pilot_live[2] = total;
+        pilot_mark(if (s == 5) @as(u16, 1) else @as(u16, 4));
+        pilot_reduce(s + 1, pilot_sum(&pilot_p)); return true;
+    }
+    if (s == 6 or s == 7 or s == 16 or s == 17) {
+        pilot_project(&pilot_p, total);
+        if (s == 6 or s == 16) { pilot_reduce(s + 1, pilot_sum(&pilot_p)); }
+        else { pilot_reduce(if (s == 7) @as(u16, 102) else @as(u16, 103), 0.0); }
+        return true;
+    }
+    if (s == 8 or s == 18) {
+        if (total <= 0.0) { pilot_finish(3); return true; }
+        pilot_reduce(s + 1, pilot_sum(&pilot_v)); return true;
+    }
+    if (s == 9 or s == 19) {
+        pilot_project(&pilot_v, total); pilot_reduce(s + 1, pilot_dot(&pilot_p, &pilot_v)); return true;
+    }
+    if (s == 10 or s == 20) {
+        if (total <= 0.0) { pilot_finish(3); return true; }
+        const alpha: f32 = pilot_div(pilot_live[2], total);
+        pilot_live[3] = alpha;
+        for (@range(u16, 3)) |j| {
+            pilot_q[j] = pilot_add(pilot_q[j], pilot_mul(alpha, pilot_p[j]));
+            pilot_r[j] = pilot_sub(pilot_r[j], pilot_mul(alpha, pilot_v[j]));
+        }
+        pilot_reduce(s + 1, pilot_sum(&pilot_r)); return true;
+    }
+    if (s == 11 or s == 12 or s == 21 or s == 22) {
+        pilot_project(&pilot_r, total);
+        if (s == 11 or s == 21) { pilot_reduce(s + 1, pilot_sum(&pilot_r)); }
+        else {
+            const base: u16 = if (s == 12) @as(u16, 0) else @as(u16, 6);
+            for (@range(u16, 3)) |j| {
+                pilot_vectors[base + j] = @bitcast(u32, pilot_inspect(pilot_q[j]));
+                pilot_vectors[base + 3 + j] = @bitcast(u32, pilot_inspect(pilot_r[j]));
+            }
+            pilot_reduce(s + 1, pilot_dot(&pilot_r, &pilot_r));
+        }
+        return true;
+    }
+    if (s == 13 or s == 23) {
+        if (total < 0.0) { pilot_finish(3); return true; }
+        // Snapshots become committed only after the next common error check.
+        pilot_status[5] += 1;
+        pilot_status[11] |= @as(u32, 1) << @as(u16, pilot_status[3] - 1);
+        const eta: f32 = pilot_div(pilot_sqrt(total), pilot_live[0]);
+        if (s == 23) { pilot_mark(7); }
+        if (eta <= @as(f32, 5.0e-7)) { pilot_finish(2); return true; }
+        if (s == 23) { pilot_finish(1); return true; }
+        pilot_b_times_r(); pilot_reduce(14, pilot_sum(&pilot_z)); return true;
+    }
+    pilot_error(); pilot_finish(3); return true;
+}
+fn pilot_start() void {
+    // One host invocation per fresh simulator. No within-session replay.
+    // Concurrent host reentry is outside this one-launch ABI. Starting another
+    // collective over an active H/AR operation would be unsafe; bounded host
+    // custody must treat this invocation as failed, never retry it in-session.
+    if (active or pilot_armed) { pilot_error(); return; }
+    const stale: bool = pilot_status[0] != 0;
+    for (@range(u16, 16)) |j| { pilot_status[j] = 0; pilot_live[j] = 0.0; }
+    for (@range(u16, 12)) |j| { pilot_vectors[j] = PILOT_POISON; }
+    for (@range(u16, 24)) |j| { pilot_sums[j] = PILOT_POISON; }
+    for (@range(u16, 46)) |j| { pilot_scalars[j] = PILOT_POISON; }
+    for (@range(u16, 210)) |j| { pilot_h_trace[j] = PILOT_POISON; }
+    for (@range(u16, 171)) |j| { pilot_time[j] = 0; }
+    pilot_status[0] = 1; pilot_status[1] = 1; pilot_divs = 0; pilot_roots = 0;
+    if (stale) { pilot_error(); }
+    for (@range(u16, 3)) |j| {
+        pilot_q[j] = 0.0; pilot_p[j] = 0.0; pilot_z[j] = 0.0; pilot_v[j] = 0.0;
+        pilot_r[j] = pilot_inspect(@bitcast(f32, pilot_input_bits[j]));
+        const b: f32 = @bitcast(f32, pilot_input_bits[3 + j]);
+        if (!pilot_regular(b) or b <= 0.0) { pilot_error(); }
+    }
+    if (last_completed_epoch != 0 or total_completions != 0 or cumulative_errors[0] != 0) { pilot_error(); }
+    timestamp.enable_tsc();
+    pilot_reduce(100, 0.0);
+}
+comptime {
+    @export_symbol(pilot_input_ptr, "pilot_input_bits");
+    @export_symbol(pilot_status_ptr, "pilot_status");
+    @export_symbol(pilot_vectors_ptr, "pilot_vectors");
+    @export_symbol(pilot_sums_ptr, "pilot_sums");
+    @export_symbol(pilot_scalars_ptr, "pilot_scalars");
+    @export_symbol(pilot_h_trace_ptr, "pilot_h_trace");
+    @export_symbol(pilot_time_ptr, "pilot_time");
+}

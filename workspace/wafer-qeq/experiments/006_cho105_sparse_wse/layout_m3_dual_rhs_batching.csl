@@ -1,0 +1,160 @@
+param width: i16;
+param height: i16;
+param N: i16;
+param MAX_DEGREE: i16;
+param REDUCE_COLOR_ID: i16;
+param REPLACE_INTERVAL: i16;
+param MAX_GATHER_RECORDS: i16;
+
+// Gate D compares the frozen ADD control, the accepted exact split schedule,
+// and exact dual-RHS batching in one compiled image.  The scalar-reduction
+// route remains color 8.
+const C0: color = @get_color(0);
+const C1: color = @get_color(1);
+const C2: color = @get_color(2);
+const C3: color = @get_color(3);
+const C4: color = @get_color(4);
+const C5: color = @get_color(5);
+const C6: color = @get_color(6);
+const C7: color = @get_color(7);
+const reduce_color: color = @get_color(REDUCE_COLOR_ID);
+const reduce_entry_0: local_task_id = @get_local_task_id(17);
+const reduce_entry_1: local_task_id = @get_local_task_id(18);
+const reduce_entry_2: local_task_id = @get_local_task_id(19);
+const reduce_entry_3: local_task_id = @get_local_task_id(20);
+// SDK memcpy owns 21--23 and the frozen allreduce owns 17--20.
+const exchange_send: local_task_id = @get_local_task_id(14);
+const exchange_recv: local_task_id = @get_local_task_id(15);
+const exchange_stage: local_task_id = @get_local_task_id(16);
+
+const reduce = @import_module("third_party/cerebras_allreduce/layout.csl", .{
+  .colors = [1]color{reduce_color},
+  .entrypoints = [4]local_task_id{
+    reduce_entry_0,
+    reduce_entry_1,
+    reduce_entry_2,
+    reduce_entry_3,
+  },
+  .width = width,
+  .height = height,
+});
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+  .width = width,
+  .height = height,
+});
+
+const ExchangeColors = struct {
+  recv_west: color,
+  send_east: color,
+  recv_east: color,
+  send_west: color,
+  recv_south: color,
+  send_north: color,
+  recv_north: color,
+  send_south: color,
+};
+
+fn exchange_colors(px: i16, py: i16) ExchangeColors {
+  const x_even: bool = (px % 2) == 0;
+  const y_even: bool = (py % 2) == 0;
+  return ExchangeColors{
+    .recv_west = if (x_even) C1 else C0,
+    .send_east = if (x_even) C0 else C1,
+    .recv_east = if (x_even) C2 else C3,
+    .send_west = if (x_even) C3 else C2,
+    .recv_south = if (y_even) C4 else C5,
+    .send_north = if (y_even) C5 else C4,
+    .recv_north = if (y_even) C7 else C6,
+    .send_south = if (y_even) C6 else C7,
+  };
+}
+
+layout {
+  @comptime_assert(width * height == N);
+  @comptime_assert(N == 105);
+  @comptime_assert(width == 15 and height == 7);
+  @comptime_assert(MAX_DEGREE >= 66);
+  @comptime_assert(REPLACE_INTERVAL >= 0);
+  @comptime_assert(MAX_GATHER_RECORDS == 128);
+
+  @set_rectangle(width, height);
+
+  var py: i16 = 0;
+  while (py < height) : (py += 1) {
+    var px: i16 = 0;
+    while (px < width) : (px += 1) {
+      const colors = exchange_colors(px, py);
+      @set_tile_code(px, py, "pe_m3_dual_rhs_batching.csl", .{
+        .memcpy_params = memcpy.get_params(px),
+        .reduce_params = reduce.get_params(px, py),
+        .px = px,
+        .py = py,
+        .width = width,
+        .height = height,
+        .N = N,
+        .MAX_DEGREE = MAX_DEGREE,
+        .REPLACE_INTERVAL = REPLACE_INTERVAL,
+        .MAX_GATHER_RECORDS = MAX_GATHER_RECORDS,
+        .c_recv_west = colors.recv_west,
+        .c_send_east = colors.send_east,
+        .c_recv_east = colors.recv_east,
+        .c_send_west = colors.send_west,
+        .c_recv_south = colors.recv_south,
+        .c_send_north = colors.send_north,
+        .c_recv_north = colors.recv_north,
+        .c_send_south = colors.send_south,
+        .SEND_TASK = exchange_send,
+        .RECV_TASK = exchange_recv,
+        .STAGE_TASK = exchange_stage,
+      });
+    }
+  }
+
+  // Per-PE sparse row and solver ABI. x_local is both the initial guess and
+  // the returned auxiliary solution for Hs=-chi and Ht=+1.
+  @export_name("diag", [*]f32, true);
+  @export_name("row_length", [*]u32, true);
+  @export_name("columns", [*]u32, true);
+  @export_name("values", [*]f32, true);
+  @export_name("rhs_local", [*]f32, true);
+  @export_name("x_local", [*]f32, true);
+  @export_name("q_local", [*]f32, true);
+
+  // Stable diagnostics. r/p/Ap and diagnostics make the one-update PCG
+  // anchor independently auditable without changing the full-solve ABI.
+  @export_name("r_local", [*]f32, true);
+  @export_name("z_local", [*]f32, true);
+  @export_name("p_local", [*]f32, true);
+  @export_name("ap_local", [*]f32, true);
+  // Additive Gate-B audit alias; no timed copy is performed.
+  @export_name("gathered_p", [*]f32, true);
+  @export_name("diagnostics", [*]f32, true);
+  @export_name("metrics", [*]f32, true);
+  @export_name("stats", [*]u32, true);
+  @export_name("status", [*]u32, true);
+  @export_name("time_words", [*]u16, true);
+  @export_name("time_ref", [*]u16, true);
+  @export_name("gather_time_words", [*]u16, true);
+  // Gate-D full-solve audit outputs. The first path_audit[1] trace slots are
+  // meaningful; unused slots remain zero in each fresh simulator invocation.
+  @export_name("fresh_r_local", [*]f32, true);
+  @export_name("path_audit", [*]u32, true);
+  @export_name("gather_trace_words", [*]u16, true);
+  @export_name("p_trace", [*]f32, true);
+  @export_name("ap_trace", [*]f32, true);
+  @export_name("active_trace", [*]u32, true);
+
+  @export_name("enable_timer", fn()void);
+  @export_name("sync", fn()void);
+  @export_name("reference_timestamps", fn()void);
+  @export_name("solve", fn(i16, f32, f32, f32)void);
+  @export_name("one_update", fn()void);
+  @export_name("one_update_control", fn()void);
+  @export_name("one_update_split", fn()void);
+  @export_name("one_update_batched", fn()void);
+  @export_name("solve_control", fn(i16, f32, f32, f32)void);
+  @export_name("solve_split", fn(i16, f32, f32, f32)void);
+  @export_name("solve_batched", fn(i16, f32, f32, f32)void);
+}
+

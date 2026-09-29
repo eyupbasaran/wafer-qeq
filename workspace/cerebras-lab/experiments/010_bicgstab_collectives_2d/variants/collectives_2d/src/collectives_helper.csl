@@ -1,0 +1,135 @@
+// Zero-contribution helper-column PE program for Experiment 010.
+
+param memcpyParams;
+param c2dParams;
+param C2D_CALLBACK: local_task_id;
+param MAX_ZDIM: i16;
+param PROBE_VALUE: i16;
+
+const timestamp = @import_module("<time>");
+const sys_mod = @import_module("<memcpy/memcpy>", memcpyParams);
+const solver_reduce_mod = @import_module("collectives_xy_root.csl", .{
+    .c2d_params = c2dParams,
+    .f_callback = sys_mod.unblock_cmd_stream,
+    .callback_task_id = C2D_CALLBACK,
+    });
+
+var b = @zeros([MAX_ZDIM]f32);
+var x = @zeros([MAX_ZDIM]f32);
+var stencil_coeff = @zeros([7]f32);
+var rho = @zeros([1]f32);
+var xi = @zeros([1]f32);
+var reduction_zero = @zeros([1]f32);
+var collective_probe = @zeros([1]f32);
+
+var tscStartBuffer = @zeros([timestamp.tsc_size_words]u16);
+var tscEndBuffer = @zeros([timestamp.tsc_size_words]u16);
+var time_buf_u16 = @zeros([timestamp.tsc_size_words * 2]u16);
+var time_ref_u16 = @zeros([timestamp.tsc_size_words]u16);
+
+var ptr_b: [*]f32 = &b;
+var ptr_x: [*]f32 = &x;
+var ptr_stencil_coeff: [*]f32 = &stencil_coeff;
+var ptr_time_buf_u16: [*]u16 = &time_buf_u16;
+var ptr_time_ref: [*]u16 = &time_ref_u16;
+var ptr_rho: [*]f32 = &rho;
+var ptr_xi: [*]f32 = &xi;
+var ptr_collective_probe: [*]f32 = &collective_probe;
+
+fn unblock() void {
+    sys_mod.unblock_cmd_stream();
+}
+
+fn reduce_zero() void {
+    reduction_zero[0] = @as(f32, 0);
+    solver_reduce_mod.allreduce(
+        1, &reduction_zero, solver_reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn f_enable_timer() void {
+    timestamp.enable_tsc();
+    unblock();
+}
+
+fn f_tic() void {
+    timestamp.get_timestamp(&tscStartBuffer);
+    unblock();
+}
+
+fn f_toc() void {
+    timestamp.get_timestamp(&tscEndBuffer);
+    unblock();
+}
+
+fn f_memcpy_timestamps() void {
+    time_buf_u16[0] = tscStartBuffer[0];
+    time_buf_u16[1] = tscStartBuffer[1];
+    time_buf_u16[2] = tscStartBuffer[2];
+    time_buf_u16[3] = tscEndBuffer[0];
+    time_buf_u16[4] = tscEndBuffer[1];
+    time_buf_u16[5] = tscEndBuffer[2];
+    unblock();
+}
+
+fn f_bicgstab_init(size: i16) void {
+    @assert(size > 0);
+    unblock();
+}
+
+fn f_spmv_Ax() void { unblock(); }
+fn f_init_rho() void { unblock(); }
+fn f_spmv_Ap() void { unblock(); }
+fn f_update_alpha_s_t() void { unblock(); }
+
+// These six calls match the six reduction sites in the compute-PE kernel.
+fn f_residual() void { reduce_zero(); }
+fn f_r0_dot_v() void { reduce_zero(); }
+fn f_t_dot_s() void { reduce_zero(); }
+fn f_t_dot_t() void { reduce_zero(); }
+fn f_update_w_x_r_rho() void { reduce_zero(); }
+fn f_update_beta_p_xi() void { reduce_zero(); }
+
+fn f_sync() void { reduce_zero(); }
+
+fn f_collective_probe() void {
+    collective_probe[0] = @as(f32, PROBE_VALUE);
+    solver_reduce_mod.allreduce(
+        1, &collective_probe, solver_reduce_mod.TYPE_BINARY_OP.ADD);
+}
+
+fn f_reference_timestamps() void {
+    time_ref_u16[0] = solver_reduce_mod.tscRefBuffer[0];
+    time_ref_u16[1] = solver_reduce_mod.tscRefBuffer[1];
+    time_ref_u16[2] = solver_reduce_mod.tscRefBuffer[2];
+    unblock();
+}
+
+comptime {
+    @export_symbol(ptr_b, "b");
+    @export_symbol(ptr_x, "x");
+    @export_symbol(ptr_stencil_coeff, "stencil_coeff");
+    @export_symbol(ptr_time_buf_u16, "time_buf_u16");
+    @export_symbol(ptr_time_ref, "time_ref");
+    @export_symbol(ptr_rho, "rho");
+    @export_symbol(ptr_xi, "xi");
+    @export_symbol(ptr_collective_probe, "collective_probe");
+
+    @export_symbol(f_enable_timer);
+    @export_symbol(f_tic);
+    @export_symbol(f_toc);
+    @export_symbol(f_memcpy_timestamps);
+    @export_symbol(f_bicgstab_init);
+    @export_symbol(f_spmv_Ax);
+    @export_symbol(f_residual);
+    @export_symbol(f_init_rho);
+    @export_symbol(f_spmv_Ap);
+    @export_symbol(f_r0_dot_v);
+    @export_symbol(f_update_alpha_s_t);
+    @export_symbol(f_t_dot_s);
+    @export_symbol(f_t_dot_t);
+    @export_symbol(f_update_w_x_r_rho);
+    @export_symbol(f_update_beta_p_xi);
+    @export_symbol(f_sync);
+    @export_symbol(f_reference_timestamps);
+    @export_symbol(f_collective_probe);
+}

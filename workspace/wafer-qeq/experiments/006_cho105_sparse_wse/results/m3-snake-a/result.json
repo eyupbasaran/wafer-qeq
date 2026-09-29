@@ -1,0 +1,43 @@
+{
+  "comparison_control": {
+    "equal_payload_word_hops": true,
+    "matched_2d_allgather_input": true,
+    "matched_output_packing": "[p_s(:),p_t(:)]",
+    "reason": "equal logical traffic does not determine simulator cycles; dependency depth and task overhead must be measured",
+    "speedup_inferred": false,
+    "two_d_allgather_payload_word_hops": 21840
+  },
+  "dataset_id": "lammps-reaxff-cho105-exact-v1",
+  "exchange": {
+    "completion_allreduce_lanes": 0,
+    "completion_barrier": "blocking portal command-stream completion",
+    "implementation": "bidirectional-hamiltonian-snake-store",
+    "maximum_dependent_stages": 104,
+    "path_edges": 104,
+    "path_nodes": 105,
+    "payload_word_hops": 21840,
+    "payload_word_hops_provenance": "source-counted: 2*N*(N-1)"
+  },
+  "expected_global_vector_sha256": "a5c95e3397cda88a657dce1b2afce0abaa4a33b8c5d50b7aa9e626f7ba8b232a",
+  "experiment": "006_cho105_sparse_wse_m3_hamiltonian_snake_allgather_store",
+  "final_phase": 4,
+  "global_vector_slots_per_pe": 210,
+  "local_pair_sha256": "420143da4762f69c5cdf4677c843a850cf0b87f373c96f6dab843d6815a424d4",
+  "n_atoms": 105,
+  "rectangle": [
+    15,
+    7
+  ],
+  "runtime": {
+    "isolated_working_directory": true,
+    "suppress_simfab_trace": true
+  },
+  "simulator_cycles": 25455,
+  "source_timestep": 0,
+  "status": "passed",
+  "target": "wse3-fabric-simulator",
+  "validation": "uint32-bitwise-equality",
+  "verified_f32_slots": 22050,
+  "verified_pe_vectors": 105,
+  "words_per_owner": 2
+}

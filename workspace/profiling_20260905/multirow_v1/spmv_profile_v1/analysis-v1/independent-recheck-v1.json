@@ -1,0 +1,503 @@
+{
+  "analysis_sha256": "3d940f9778c41caada86f697153967150c77a9b4d3d79bd79b98ce3029bcec6e",
+  "assessment": "share-with-caveats",
+  "caveats": [
+    "Main analyzer separately checks package/retrieval identity, ELF memory and full scientific gates.",
+    "R3-only simulator measurements; 2 repetitions per arm do not estimate a timing distribution.",
+    "SpMV fractions describe instrumented PE-local time; the remainder is not communication-only.",
+    "No assumed timestamp overhead subtraction or causal critical-path claim."
+  ],
+  "checks": {
+    "all_intervals_positive_ordered_whole_contained": true,
+    "bitwise_science_fields": 22,
+    "core_fields": 26,
+    "manifest_elf_and_chemistry_checks_repeated_here": false,
+    "off_trace_zero": true,
+    "physical_pes": 35,
+    "raw_u48_decoded_independently": true,
+    "sdk_or_solver_imported": false,
+    "spmv_and_p_gather_intervals_disjoint": true,
+    "spmv_calls_per_on_pe": 55
+  },
+  "comparison": {
+    "all_attribution_gates_pass": true,
+    "assessment": "share-with-caveats",
+    "attribution_gates": {
+      "off_vs_original_within_1_percent": true,
+      "on_vs_off_within_5_percent": true
+    },
+    "overhead": {
+      "off_vs_original": {
+        "baseline_cycles": 988488,
+        "candidate_cycles": 988499,
+        "delta_cycles": 11,
+        "percent": 0.0011128106765079596
+      },
+      "on_vs_off": {
+        "baseline_cycles": 988499,
+        "candidate_cycles": 1014751,
+        "delta_cycles": 26252,
+        "percent": 2.6557437083901956
+      },
+      "on_vs_original": {
+        "baseline_cycles": 988488,
+        "candidate_cycles": 1014751,
+        "delta_cycles": 26263,
+        "percent": 2.6568860724662313
+      }
+    }
+  },
+  "evidence_root": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\profiling_20260905\\multirow_v1\\spmv_profile_v1\\evidence-v1",
+  "hashes": {
+    "0-r3-off": {
+      "profile_sha256": "aa572169f2496b6fd1f91b35d899a100b7105dfd16e279e948797f95780afc6f",
+      "raw_sha256": "49b7cf7df2792c44530c8cc962779fcf39ab74ef16db9773a48779b31415b1ff",
+      "result_sha256": "f268de5e452f126bd47f6e1864eefc185d057794a5ce3dd6a983af4dd8e2d18c"
+    },
+    "1-r3-on": {
+      "profile_sha256": "136655174b8748102e420766ad3609ddae549946534c2122a2fa96d50389059d",
+      "raw_sha256": "d00733903f9c1d2334e5ececa10345b4286bb5dabf5dc74930fe4c5d9c0f08ba",
+      "result_sha256": "65a8c0825934a7009326a7981edcf513a22f70fd75cb6048d4c5e2a434b701fa"
+    },
+    "2-r3-on": {
+      "profile_sha256": "136655174b8748102e420766ad3609ddae549946534c2122a2fa96d50389059d",
+      "raw_sha256": "d00733903f9c1d2334e5ececa10345b4286bb5dabf5dc74930fe4c5d9c0f08ba",
+      "result_sha256": "7b6c73b6ef4af6287903fa1c0667c94772c1989e478ac6360e053643b2f7fc63"
+    },
+    "3-r3-off": {
+      "profile_sha256": "aa572169f2496b6fd1f91b35d899a100b7105dfd16e279e948797f95780afc6f",
+      "raw_sha256": "49b7cf7df2792c44530c8cc962779fcf39ab74ef16db9773a48779b31415b1ff",
+      "result_sha256": "9049ae9bb01f35c4b4fbf122ed080583474d9e066e72d5b7084b40535a3ed7c4"
+    }
+  },
+  "on_profile": {
+    "call_count": 55,
+    "enabled": true,
+    "latest_finishing_pes": [
+      0
+    ],
+    "per_pe": [
+      {
+        "all_other_local_cycles": 844294,
+        "rank": 0,
+        "spmv_max_call_cycles": 3099,
+        "spmv_mean_per_call_cycles": 3099.0,
+        "spmv_min_call_cycles": 3099,
+        "spmv_percent_of_local_whole": 16.7969300480222,
+        "spmv_sum_cycles": 170445,
+        "whole_local_cycles": 1014739
+      },
+      {
+        "all_other_local_cycles": 811516,
+        "rank": 1,
+        "spmv_max_call_cycles": 3695,
+        "spmv_mean_per_call_cycles": 3695.0,
+        "spmv_min_call_cycles": 3695,
+        "spmv_percent_of_local_whole": 20.02727789652729,
+        "spmv_sum_cycles": 203225,
+        "whole_local_cycles": 1014741
+      },
+      {
+        "all_other_local_cycles": 858814,
+        "rank": 2,
+        "spmv_max_call_cycles": 2835,
+        "spmv_mean_per_call_cycles": 2835.0,
+        "spmv_min_call_cycles": 2835,
+        "spmv_percent_of_local_whole": 15.366020227861549,
+        "spmv_sum_cycles": 155925,
+        "whole_local_cycles": 1014739
+      },
+      {
+        "all_other_local_cycles": 854087,
+        "rank": 3,
+        "spmv_max_call_cycles": 2921,
+        "spmv_mean_per_call_cycles": 2921.0,
+        "spmv_min_call_cycles": 2921,
+        "spmv_percent_of_local_whole": 15.832103135575348,
+        "spmv_sum_cycles": 160655,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 828072,
+        "rank": 4,
+        "spmv_max_call_cycles": 3394,
+        "spmv_mean_per_call_cycles": 3394.0,
+        "spmv_min_call_cycles": 3394,
+        "spmv_percent_of_local_whole": 18.395808983958485,
+        "spmv_sum_cycles": 186670,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 844627,
+        "rank": 5,
+        "spmv_max_call_cycles": 3093,
+        "spmv_mean_per_call_cycles": 3093.0,
+        "spmv_min_call_cycles": 3093,
+        "spmv_percent_of_local_whole": 16.76435980771467,
+        "spmv_sum_cycles": 170115,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 858817,
+        "rank": 6,
+        "spmv_max_call_cycles": 2835,
+        "spmv_mean_per_call_cycles": 2835.0,
+        "spmv_min_call_cycles": 2835,
+        "spmv_percent_of_local_whole": 15.365974799505688,
+        "spmv_sum_cycles": 155925,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 813882,
+        "rank": 7,
+        "spmv_max_call_cycles": 3652,
+        "spmv_mean_per_call_cycles": 3652.0,
+        "spmv_min_call_cycles": 3652,
+        "spmv_percent_of_local_whole": 19.794193992167468,
+        "spmv_sum_cycles": 200860,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 811517,
+        "rank": 8,
+        "spmv_max_call_cycles": 3695,
+        "spmv_mean_per_call_cycles": 3695.0,
+        "spmv_min_call_cycles": 3695,
+        "spmv_percent_of_local_whole": 20.027258160202297,
+        "spmv_sum_cycles": 203225,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 754757,
+        "rank": 9,
+        "spmv_max_call_cycles": 4727,
+        "spmv_mean_per_call_cycles": 4727.0,
+        "spmv_min_call_cycles": 4727,
+        "spmv_percent_of_local_whole": 25.62079819303823,
+        "spmv_sum_cycles": 259985,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 728742,
+        "rank": 10,
+        "spmv_max_call_cycles": 5200,
+        "spmv_mean_per_call_cycles": 5200.0,
+        "spmv_min_call_cycles": 5200,
+        "spmv_percent_of_local_whole": 28.184504041421366,
+        "spmv_sum_cycles": 286000,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 686172,
+        "rank": 11,
+        "spmv_max_call_cycles": 5974,
+        "spmv_mean_per_call_cycles": 5974.0,
+        "spmv_min_call_cycles": 5974,
+        "spmv_percent_of_local_whole": 32.37965906604832,
+        "spmv_sum_cycles": 328570,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 657792,
+        "rank": 12,
+        "spmv_max_call_cycles": 6490,
+        "spmv_mean_per_call_cycles": 6490.0,
+        "spmv_min_call_cycles": 6490,
+        "spmv_percent_of_local_whole": 35.176429082466285,
+        "spmv_sum_cycles": 356950,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 669617,
+        "rank": 13,
+        "spmv_max_call_cycles": 6275,
+        "spmv_mean_per_call_cycles": 6275.0,
+        "spmv_min_call_cycles": 6275,
+        "spmv_percent_of_local_whole": 34.01110824229213,
+        "spmv_sum_cycles": 345125,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 631777,
+        "rank": 14,
+        "spmv_max_call_cycles": 6963,
+        "spmv_mean_per_call_cycles": 6963.0,
+        "spmv_min_call_cycles": 6963,
+        "spmv_percent_of_local_whole": 37.740134930849415,
+        "spmv_sum_cycles": 382965,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 641237,
+        "rank": 15,
+        "spmv_max_call_cycles": 6791,
+        "spmv_mean_per_call_cycles": 6791.0,
+        "spmv_min_call_cycles": 6791,
+        "spmv_percent_of_local_whole": 36.8078782587101,
+        "spmv_sum_cycles": 373505,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 605762,
+        "rank": 16,
+        "spmv_max_call_cycles": 7436,
+        "spmv_mean_per_call_cycles": 7436.0,
+        "spmv_min_call_cycles": 7436,
+        "spmv_percent_of_local_whole": 40.30384077923255,
+        "spmv_sum_cycles": 408980,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 802057,
+        "rank": 17,
+        "spmv_max_call_cycles": 3867,
+        "spmv_mean_per_call_cycles": 3867.0,
+        "spmv_min_call_cycles": 3867,
+        "spmv_percent_of_local_whole": 20.95951483234162,
+        "spmv_sum_cycles": 212685,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 799692,
+        "rank": 18,
+        "spmv_max_call_cycles": 3910,
+        "spmv_mean_per_call_cycles": 3910.0,
+        "spmv_min_call_cycles": 3910,
+        "spmv_percent_of_local_whole": 21.19257900037645,
+        "spmv_sum_cycles": 215050,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 714552,
+        "rank": 19,
+        "spmv_max_call_cycles": 5458,
+        "spmv_mean_per_call_cycles": 5458.0,
+        "spmv_min_call_cycles": 5458,
+        "spmv_percent_of_local_whole": 29.58288904963035,
+        "spmv_sum_cycles": 300190,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 655427,
+        "rank": 20,
+        "spmv_max_call_cycles": 6533,
+        "spmv_mean_per_call_cycles": 6533.0,
+        "spmv_min_call_cycles": 6533,
+        "spmv_percent_of_local_whole": 35.409493250501114,
+        "spmv_sum_cycles": 359315,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 601032,
+        "rank": 21,
+        "spmv_max_call_cycles": 7522,
+        "spmv_mean_per_call_cycles": 7522.0,
+        "spmv_min_call_cycles": 7522,
+        "spmv_percent_of_local_whole": 40.76996911530222,
+        "spmv_sum_cycles": 413710,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 575016,
+        "rank": 22,
+        "spmv_max_call_cycles": 7995,
+        "spmv_mean_per_call_cycles": 7995.0,
+        "spmv_min_call_cycles": 7995,
+        "spmv_percent_of_local_whole": 43.3337176678581,
+        "spmv_sum_cycles": 439725,
+        "whole_local_cycles": 1014741
+      },
+      {
+        "all_other_local_cycles": 546637,
+        "rank": 23,
+        "spmv_max_call_cycles": 8511,
+        "spmv_mean_per_call_cycles": 8511.0,
+        "spmv_min_call_cycles": 8511,
+        "spmv_percent_of_local_whole": 46.13044498010332,
+        "spmv_sum_cycles": 468105,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 584477,
+        "rank": 24,
+        "spmv_max_call_cycles": 7823,
+        "spmv_mean_per_call_cycles": 7823.0,
+        "spmv_min_call_cycles": 7823,
+        "spmv_percent_of_local_whole": 42.40141829154603,
+        "spmv_sum_cycles": 430265,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 565557,
+        "rank": 25,
+        "spmv_max_call_cycles": 8167,
+        "spmv_mean_per_call_cycles": 8167.0,
+        "spmv_min_call_cycles": 8167,
+        "spmv_percent_of_local_whole": 44.26593163582467,
+        "spmv_sum_cycles": 449185,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 593937,
+        "rank": 26,
+        "spmv_max_call_cycles": 7651,
+        "spmv_mean_per_call_cycles": 7651.0,
+        "spmv_min_call_cycles": 7651,
+        "spmv_percent_of_local_whole": 41.469161619406705,
+        "spmv_sum_cycles": 420805,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 624682,
+        "rank": 27,
+        "spmv_max_call_cycles": 7092,
+        "spmv_mean_per_call_cycles": 7092.0,
+        "spmv_min_call_cycles": 7092,
+        "spmv_percent_of_local_whole": 38.43932743495391,
+        "spmv_sum_cycles": 390060,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 570287,
+        "rank": 28,
+        "spmv_max_call_cycles": 8081,
+        "spmv_mean_per_call_cycles": 8081.0,
+        "spmv_min_call_cycles": 8081,
+        "spmv_percent_of_local_whole": 43.79980329975501,
+        "spmv_sum_cycles": 444455,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 846992,
+        "rank": 29,
+        "spmv_max_call_cycles": 3050,
+        "spmv_mean_per_call_cycles": 3050.0,
+        "spmv_min_call_cycles": 3050,
+        "spmv_percent_of_local_whole": 16.53129563967984,
+        "spmv_sum_cycles": 167750,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 695632,
+        "rank": 30,
+        "spmv_max_call_cycles": 5802,
+        "spmv_mean_per_call_cycles": 5802.0,
+        "spmv_min_call_cycles": 5802,
+        "spmv_percent_of_local_whole": 31.447402393908995,
+        "spmv_sum_cycles": 319110,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 797327,
+        "rank": 31,
+        "spmv_max_call_cycles": 3953,
+        "spmv_mean_per_call_cycles": 3953.0,
+        "spmv_min_call_cycles": 3953,
+        "spmv_percent_of_local_whole": 21.42564316841128,
+        "spmv_sum_cycles": 217415,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 752392,
+        "rank": 32,
+        "spmv_max_call_cycles": 4770,
+        "spmv_mean_per_call_cycles": 4770.0,
+        "spmv_min_call_cycles": 4770,
+        "spmv_percent_of_local_whole": 25.853862361073062,
+        "spmv_sum_cycles": 262350,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 816247,
+        "rank": 33,
+        "spmv_max_call_cycles": 3609,
+        "spmv_mean_per_call_cycles": 3609.0,
+        "spmv_min_call_cycles": 3609,
+        "spmv_percent_of_local_whole": 19.561129824132635,
+        "spmv_sum_cycles": 198495,
+        "whole_local_cycles": 1014742
+      },
+      {
+        "all_other_local_cycles": 851718,
+        "rank": 34,
+        "spmv_max_call_cycles": 2964,
+        "spmv_mean_per_call_cycles": 2964.0,
+        "spmv_min_call_cycles": 2964,
+        "spmv_percent_of_local_whole": 16.065230630960897,
+        "spmv_sum_cycles": 163020,
+        "whole_local_cycles": 1014738
+      }
+    ],
+    "spmv_summary": {
+      "all_other_local_cycles_per_pe": {
+        "count": 35,
+        "max": 858817,
+        "mean": 722718.3714285714,
+        "median": 728742.0,
+        "min": 546637,
+        "sum": 25295143
+      },
+      "mean_call_cycles_per_pe": {
+        "count": 35,
+        "max": 8511.0,
+        "mean": 5309.5142857142855,
+        "median": 5200.0,
+        "min": 2835.0,
+        "sum": 185833.0
+      },
+      "mean_local_percent": 28.77808839546742,
+      "percent_of_local_whole_distribution": {
+        "count": 35,
+        "max": 46.13044498010332,
+        "mean": 28.77808839546742,
+        "median": 28.184504041421366,
+        "min": 15.365974799505688,
+        "sum": 1007.2330938413597
+      },
+      "percent_of_summed_pe_duration": 28.77809180875819,
+      "summed_cycles_per_pe": {
+        "count": 35,
+        "max": 468105,
+        "mean": 292023.28571428574,
+        "median": 286000.0,
+        "min": 155925,
+        "sum": 10220815
+      }
+    }
+  },
+  "parent_raw_sha256": "602c1b75d0e6c7258c32284c42407232c7d1f1ca5f8b36eead370ec515eec30b",
+  "parent_root": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\profiling_20260905\\multirow_v1\\solve_v1\\evidence-v1",
+  "repeatability": {
+    "off": {
+      "captures": [
+        "0-r3-off",
+        "3-r3-off"
+      ],
+      "normalized_timing_and_profile_equal": true,
+      "science_22_fields_bitwise_equal": true
+    },
+    "on": {
+      "captures": [
+        "1-r3-on",
+        "2-r3-on"
+      ],
+      "normalized_timing_and_profile_equal": true,
+      "science_22_fields_bitwise_equal": true
+    }
+  },
+  "run_order": [
+    "0-r3-off",
+    "1-r3-on",
+    "2-r3-on",
+    "3-r3-off"
+  ],
+  "schema": "qeq-r3-spmv-independent-numbers-v1",
+  "source_sha256": "21bbced7c2ca6d63dc201d9a7d05e60d24b937b2cbd487bc0b4ce7e6ccbc57fc",
+  "status": "four-captures-independently-rechecked",
+  "whole_cycles": {
+    "0-r3-off": 988499,
+    "1-r3-on": 1014751,
+    "2-r3-on": 1014751,
+    "3-r3-off": 988499
+  }
+}

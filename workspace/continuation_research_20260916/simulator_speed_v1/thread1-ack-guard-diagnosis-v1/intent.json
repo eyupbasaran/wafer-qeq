@@ -1,0 +1,26 @@
+{
+  "command": [
+    "C:/Windows/System32/OpenSSH/ssh.exe",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "HostKeyAlias=13.48.56.68",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=15",
+    "-o",
+    "ServerAliveCountMax=2",
+    "ubuntu@16.171.5.14",
+    "/usr/bin/python3 -B -"
+  ],
+  "remote_script": "\nimport hashlib,json,os,pathlib,subprocess\nP=pathlib.Path\nassert os.getuid()==1000\nassert P('/sys/devices/virtual/dmi/id/board_asset_tag').read_text().strip()=='i-05427334d0e0bf830'\nguard=P('/opt/waferqeq-vm-guard/v1/guard.py')\nassert not guard.is_symlink() and hashlib.sha256(guard.read_bytes()).hexdigest()=='bff325b489fb89b08be88da4b1449e1fc4e8952556f77cfa5fcff39e49d7dc83'\nstate=json.loads(subprocess.check_output(['sudo','-n','/usr/bin/python3',str(guard),'status'],timeout=20))\nprint(json.dumps(dict(status='PASS_READ_ONLY_GUARD_DIAGNOSIS',guard=state,remote_writes=0,workloads_started=0),indent=2))\n",
+  "remote_writes": 0,
+  "retries": 0
+}

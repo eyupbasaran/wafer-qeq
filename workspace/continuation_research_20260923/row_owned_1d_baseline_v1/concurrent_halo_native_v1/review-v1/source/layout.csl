@@ -1,0 +1,44 @@
+// Fixed transport-only 4x3, 3 owned words, MAX_RHS2.
+param pcols: u16;
+param prows: u16;
+const memcpy = @import_module("<memcpy/get_params>", .{ .width = pcols, .height = prows });
+const reduce = @import_module("third_party/cerebras_allreduce/layout.csl", .{
+    .colors = [1]color{@get_color(7)},
+    .entrypoints = [4]local_task_id{@get_local_task_id(8), @get_local_task_id(9), @get_local_task_id(22), @get_local_task_id(23)},
+    .width = @as(i16, pcols), .height = @as(i16, prows),
+});
+layout {
+    @comptime_assert(pcols == 4 and prows == 3);
+    @set_rectangle(pcols, prows);
+    @set_tile_code(0, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(0), .reduceParams = reduce.get_params(0, 0), .px = @as(u16, 0), .py = @as(u16, 0), .initialization_module = "metadata/pe_00.csl" });
+    @set_tile_code(1, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(1), .reduceParams = reduce.get_params(1, 0), .px = @as(u16, 1), .py = @as(u16, 0), .initialization_module = "metadata/pe_01.csl" });
+    @set_tile_code(2, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(2), .reduceParams = reduce.get_params(2, 0), .px = @as(u16, 2), .py = @as(u16, 0), .initialization_module = "metadata/pe_02.csl" });
+    @set_tile_code(3, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(3), .reduceParams = reduce.get_params(3, 0), .px = @as(u16, 3), .py = @as(u16, 0), .initialization_module = "metadata/pe_03.csl" });
+    @set_tile_code(0, 1, "kernel.csl", .{ .memcpyParams = memcpy.get_params(0), .reduceParams = reduce.get_params(0, 1), .px = @as(u16, 0), .py = @as(u16, 1), .initialization_module = "metadata/pe_04.csl" });
+    @set_tile_code(1, 1, "kernel.csl", .{ .memcpyParams = memcpy.get_params(1), .reduceParams = reduce.get_params(1, 1), .px = @as(u16, 1), .py = @as(u16, 1), .initialization_module = "metadata/pe_05.csl" });
+    @set_tile_code(2, 1, "kernel.csl", .{ .memcpyParams = memcpy.get_params(2), .reduceParams = reduce.get_params(2, 1), .px = @as(u16, 2), .py = @as(u16, 1), .initialization_module = "metadata/pe_06.csl" });
+    @set_tile_code(3, 1, "kernel.csl", .{ .memcpyParams = memcpy.get_params(3), .reduceParams = reduce.get_params(3, 1), .px = @as(u16, 3), .py = @as(u16, 1), .initialization_module = "metadata/pe_07.csl" });
+    @set_tile_code(0, 2, "kernel.csl", .{ .memcpyParams = memcpy.get_params(0), .reduceParams = reduce.get_params(0, 2), .px = @as(u16, 0), .py = @as(u16, 2), .initialization_module = "metadata/pe_08.csl" });
+    @set_tile_code(1, 2, "kernel.csl", .{ .memcpyParams = memcpy.get_params(1), .reduceParams = reduce.get_params(1, 2), .px = @as(u16, 1), .py = @as(u16, 2), .initialization_module = "metadata/pe_09.csl" });
+    @set_tile_code(2, 2, "kernel.csl", .{ .memcpyParams = memcpy.get_params(2), .reduceParams = reduce.get_params(2, 2), .px = @as(u16, 2), .py = @as(u16, 2), .initialization_module = "metadata/pe_10.csl" });
+    @set_tile_code(3, 2, "kernel.csl", .{ .memcpyParams = memcpy.get_params(3), .reduceParams = reduce.get_params(3, 2), .px = @as(u16, 3), .py = @as(u16, 2), .initialization_module = "metadata/pe_11.csl" });
+    @export_name("input_bits", [*]u32, true);
+    @export_name("run_config", [*]u32, true);
+    @export_name("compact_bits", [*]u32, true);
+    @export_name("row_bits", [*]u32, true);
+    @export_name("valid_bits", [*]u32, true);
+    @export_name("row_valid", [*]u32, true);
+    @export_name("status", [*]u32, true);
+    @export_name("tx_headers", [*]u32, true);
+    @export_name("rx_headers", [*]u32, true);
+    @export_name("local_masks", [*]u32, true);
+    @export_name("farther_masks", [*]u32, true);
+    @export_name("rank_prefix", [*]u16, true);
+    @export_name("incoming_counts", [*]u16, true);
+    @export_name("outgoing_counts", [*]u16, true);
+    @export_name("owner_tag", [*]u32, true);
+    @export_name("precheck_result", [*]f32, true);
+    @export_name("ready_result", [*]f32, true);
+    @export_name("done_result", [*]f32, true);
+    @export_name("start", fn()void);
+}

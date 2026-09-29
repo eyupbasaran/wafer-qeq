@@ -1,0 +1,45 @@
+{
+  "parents": {
+    "full_solver_driver.py": "8b1229d12db0835912ce7af3b5b97d99dae0527130e475d54f2c40872c4db32e",
+    "test_full_solver_driver.py": "40d23d6d2103d223070cc65c40eb7236a698b44aacc85d3510da70be7f97a8a4",
+    "validate_capture.py": "63519bfbf93387b477b9c728755a7da49f413c75225e8a2a55b7ac2f394879d8"
+  },
+  "edits": [
+    [
+      "One resident full-solver SDK session with five terminal symbol readbacks.",
+      "One checkpoint/restart diagnostic SDK session with five terminal readbacks."
+    ],
+    [
+      "'pilot_vectors': (4, 'u4')",
+      "'pilot_vectors': (8, 'u4')"
+    ],
+    [
+      "'scasia-resident-solver-source-v1'",
+      "'qeq-checkpoint-restart-probe-source-v1'"
+    ],
+    [
+      "manifest['max_h_epochs'] == 401",
+      "manifest['max_h_epochs'] == 3"
+    ],
+    [
+      "at most 200 updates and 401 H epochs, including native checkpoints.",
+      "at most three H epochs in the separate one-update checkpoint/restart probe."
+    ],
+    [
+      "'Full checkpoint operator contract')",
+      "'Three-H checkpoint operator contract')\n    need(manifest['probe_abi'] == 2 and manifest['complete_reason'] == 5 and manifest['not_exercised_reason'] == 1, 'Explicit diagnostic result ABI')"
+    ]
+  ],
+  "five_full_array_readbacks": true,
+  "native_execution": false,
+  "outputs": {
+    "probe_driver.py": {
+      "bytes": 18036,
+      "sha256": "d64a212be2787ef7d36a1ddb7153683e8e3e3c7455b8d028308058fb133cb057"
+    },
+    "test_probe_driver.py": {
+      "bytes": 10937,
+      "sha256": "ca5503ce98a10a8238685ffcf62321cfb718be780f0c08d3d1749bca2335d6ec"
+    }
+  }
+}

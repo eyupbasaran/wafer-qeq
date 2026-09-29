@@ -1,0 +1,18 @@
+{
+  "command": [
+    "ssh",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=15",
+    "ubuntu@13.48.56.68",
+    "bash -s"
+  ],
+  "script": "set -eu\ncd /home/ubuntu/qeq-halo-sdk-inspection-20260909-v1\nexport TMPDIR=\"$PWD/tmp\" PYTHONDONTWRITEBYTECODE=1\nexport APPTAINER_BINDPATH=\"$PWD:$PWD\" SINGULARITY_BINDPATH=\"$PWD:$PWD\"\nprintf '%s' 'CmltcG9ydCBiYXNlNjQsaGFzaGxpYixqc29uCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aApmcm9tIGNlcmVicmFzLmdlbi5idWlsZF9wYXRocyBpbXBvcnQgZ2V0X2NzbGFuZ19kaXIKcm9vdD1QYXRoKGdldF9jc2xhbmdfZGlyKCkpLnJlc29sdmUoKS8nY3NsLWxpYnMnCm5hbWVzPVsndGlsZV9jb25maWcuY3NsJywnbWVtY3B5L2dldF9wYXJhbXMuY3NsJywnbWVtY3B5L21lbWNweS5jc2wnLCdtZW1jcHkvbWVtY3B5X3N3aXRjaGVzLmNzbCcsJ21lbWNweS9zeXNfcGFyYW1zLmNzbCcsJ21lbWNweS93c2UzL21lbWNweS5jc2wnLCdtZW1jcHkvd3NlMy9tZW1jcHlkMmguY3NsJywnbWVtY3B5L3dzZTMvbWVtY3B5aDJkLmNzbCcsJ21lbWNweS93c2UzL3N5cy5jc2wnLCd0aWxlX2NvbmZpZy90ZWFyZG93bi5jc2wnLCd0aW1lLmNzbCcsJ3RpbWUvaW50ZXJuYWwuY3NsJ10KZmlsZXM9W10KZm9yIG4gaW4gbmFtZXM6CiBwPXJvb3QvbjtyYXc9cC5yZWFkX2J5dGVzKCkKIGZpbGVzLmFwcGVuZChkaWN0KHBhdGg9c3RyKHApLGJ5dGVzPWxlbihyYXcpLHNoYTI1Nj1oYXNobGliLnNoYTI1NihyYXcpLmhleGRpZ2VzdCgpLGI2ND1iYXNlNjQuYjY0ZW5jb2RlKHJhdykuZGVjb2RlKCkpKQpwcmludChqc29uLmR1bXBzKGRpY3QoZmlsZXM9ZmlsZXMpKSkK' | base64 -d | /home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python -B -\n"
+}

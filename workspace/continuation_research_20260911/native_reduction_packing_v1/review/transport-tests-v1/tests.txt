@@ -1,0 +1,36 @@
+test_every_wait_call_has_timeout_in_source_and_bootstrap (test_transport.BoundedWaitTests.test_every_wait_call_has_timeout_in_source_and_bootstrap) ... ok
+test_general_wait_exception_still_ends_process_bounded (test_transport.BoundedWaitTests.test_general_wait_exception_still_ends_process_bounded) ... ok
+test_group_census_failure_uses_bounded_term_kill_reap (test_transport.BoundedWaitTests.test_group_census_failure_uses_bounded_term_kill_reap) ... ERROR
+test_success_has_only_bounded_wait (test_transport.BoundedWaitTests.test_success_has_only_bounded_wait) ... ok
+test_timeout_kill_error_still_attempts_bounded_reap (test_transport.BoundedWaitTests.test_timeout_kill_error_still_attempts_bounded_reap) ... ok
+test_timeout_reap_stall_is_bounded_and_not_known_ended (test_transport.BoundedWaitTests.test_timeout_reap_stall_is_bounded_and_not_known_ended) ... ok
+test_auxiliary_nonstandard_loader_fields_remain_inventory_only (test_transport.ElfTests.test_auxiliary_nonstandard_loader_fields_remain_inventory_only) ... ok
+test_original_compute_static_limit_preserved (test_transport.ElfTests.test_original_compute_static_limit_preserved) ... ok
+test_postruntime_original_byte_change_fails (test_transport.ElfTests.test_postruntime_original_byte_change_fails) ... ok
+test_postruntime_recheck_exact_closure_no_invented_image_count (test_transport.ElfTests.test_postruntime_recheck_exact_closure_no_invented_image_count) ... ok
+test_bootstrap_path_filter_rejects_one_backslash (test_transport.PackageTests.test_bootstrap_path_filter_rejects_one_backslash) ... ok
+test_canonical_names_reject_platform_traversal (test_transport.PackageTests.test_canonical_names_reject_platform_traversal) ... ok
+test_command_spawn_failure_saved_without_retry (test_transport.PackageTests.test_command_spawn_failure_saved_without_retry) ... ok
+test_current_deadline_requires_explicit_utc (test_transport.PackageTests.test_current_deadline_requires_explicit_utc) ... ok
+test_extract_rejects_tamper_links_duplicates_before_any_write (test_transport.PackageTests.test_extract_rejects_tamper_links_duplicates_before_any_write) ... ok
+test_extract_success_and_no_clobber (test_transport.PackageTests.test_extract_success_and_no_clobber) ... ok
+test_gate_rejects_relaxed_bounds_and_status (test_transport.PackageTests.test_gate_rejects_relaxed_bounds_and_status) ... ok
+test_native_pass_still_requires_clean_transport_and_bootstrap (test_transport.PackageTests.test_native_pass_still_requires_clean_transport_and_bootstrap) ... ok
+test_transport_success_does_not_mask_failed_operation (test_transport.PackageTests.test_transport_success_does_not_mask_failed_operation) ... ok
+
+======================================================================
+ERROR: test_group_census_failure_uses_bounded_term_kill_reap (test_transport.BoundedWaitTests.test_group_census_failure_uses_bounded_term_kill_reap)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260911\native_reduction_packing_v1\test_transport.py", line 122, in test_group_census_failure_uses_bounded_term_kill_reap
+    result = remote_runner.terminate_group(12345, p)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260911\native_reduction_packing_v1\remote_runner.py", line 123, in terminate_group
+    for sig, seconds in ((signal.SIGTERM, 10), (signal.SIGKILL, 10)):
+                                                ^^^^^^^^^^^^^^
+AttributeError: module 'signal' has no attribute 'SIGKILL'
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.048s
+
+FAILED (errors=1)

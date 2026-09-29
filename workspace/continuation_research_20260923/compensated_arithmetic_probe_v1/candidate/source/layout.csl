@@ -1,0 +1,17 @@
+param ncases: u16;
+param maxterms: u16;
+const memcpy = @import_module("<memcpy/get_params>", .{ .width = 1, .height = 1 });
+layout {
+    @comptime_assert(ncases == 8 and maxterms == 32);
+    @set_rectangle(1, 1);
+    @set_tile_code(0, 0, "kernel.csl", .{
+        .memcpyParams = memcpy.get_params(0), .ncases = ncases, .maxterms = maxterms,
+    });
+    @export_name("input_a_bits", [*]u32, true);
+    @export_name("input_b_bits", [*]u32, true);
+    @export_name("input_lengths", [*]u32, true);
+    @export_name("trace_bits", [*]u32, true);
+    @export_name("final_bits", [*]u32, true);
+    @export_name("status", [*]u32, true);
+    @export_name("start", fn()void);
+}

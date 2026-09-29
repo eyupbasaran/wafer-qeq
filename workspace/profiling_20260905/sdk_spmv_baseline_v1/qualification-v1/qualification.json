@@ -1,0 +1,1967 @@
+{
+  "artifacts": {
+    "fixture.npz": {
+      "bytes": 44898,
+      "sha256": "0b8e07f7a5610c92d735fc37dfd715b73aa7fc641c166cf3c71713e9c302a710"
+    },
+    "sdk_input_payload.npz": {
+      "bytes": 54209,
+      "sha256": "e1cd89771b354921f5c135369d6e8b833cddb7f879d707323f73ec8a051cb787"
+    }
+  },
+  "cases": [
+    {
+      "decoded_matrix_fp64_reference_matches": true,
+      "input_and_parent_output_layouts_bitwise_preserved": true,
+      "label": "event_001",
+      "parent_y_is_historical_layout_test_only": true,
+      "sdk_result_observed": false
+    },
+    {
+      "decoded_matrix_fp64_reference_matches": true,
+      "input_and_parent_output_layouts_bitwise_preserved": true,
+      "label": "event_023",
+      "parent_y_is_historical_layout_test_only": true,
+      "sdk_result_observed": false
+    },
+    {
+      "decoded_matrix_fp64_reference_matches": true,
+      "input_and_parent_output_layouts_bitwise_preserved": true,
+      "label": "event_046",
+      "parent_y_is_historical_layout_test_only": true,
+      "sdk_result_observed": false
+    }
+  ],
+  "empty_matrix_blocks_yx": [
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      6
+    ],
+    [
+      0,
+      10
+    ],
+    [
+      0,
+      11
+    ],
+    [
+      2,
+      1
+    ]
+  ],
+  "environment": {
+    "numpy": "2.4.4",
+    "python": "3.11.7",
+    "scipy": "1.17.1"
+  },
+  "local_sources": {
+    "CONTRACT.md": {
+      "bytes": 13648,
+      "sha256": "1ff280240fda6bf5324a7fabea7ecf7d6c25002380e33173ac42907a56e6972f",
+      "snapshot": "sources/CONTRACT.md"
+    },
+    "DATASET_READINESS.md": {
+      "bytes": 9770,
+      "sha256": "2381c65aaf29833e9513e09384a1caeef96eeb6063366e373080159e7de130a4",
+      "snapshot": "sources/DATASET_READINESS.md"
+    },
+    "adapter.py": {
+      "bytes": 16782,
+      "sha256": "43fa2e0eb759bc7f834738ea00852b47b8f3ca3448d1fbfbda378525d7d250e4",
+      "snapshot": "sources/adapter.py"
+    },
+    "fixture.py": {
+      "bytes": 9701,
+      "sha256": "9e72f2091631d96ed6593fa609cd4b6748046dfe9caacd11cd4892b855de4767",
+      "snapshot": "sources/fixture.py"
+    },
+    "qualify_inputs.py": {
+      "bytes": 10490,
+      "sha256": "0a216a8e0259cdf5baa59b70d298b41d0e4a1df7a67964d9ec7dd0c86478026c",
+      "snapshot": "sources/qualify_inputs.py"
+    },
+    "test_adapter.py": {
+      "bytes": 11098,
+      "sha256": "0963c1a4f07a47677eb129f785fc5bf35ed67d6ba0cde490f914a3048ed0bf04",
+      "snapshot": "sources/test_adapter.py"
+    },
+    "test_fixture.py": {
+      "bytes": 5421,
+      "sha256": "b643ef47e1804e0fbedaa7d24e01f36ec04782b2e560051b32c766b823aa24a4",
+      "snapshot": "sources/test_fixture.py"
+    },
+    "test_qualification.py": {
+      "bytes": 4706,
+      "sha256": "91ba34cfe28b43404b547a3973dd5e2f90d6540f2d3c985408de79fc20c93eab",
+      "snapshot": "sources/test_qualification.py"
+    },
+    "test_upstream.py": {
+      "bytes": 5441,
+      "sha256": "62ce03d06bbdad7a612a8ef04d7ce5ec6568ae2ed50e21339e418d80dcee5f4c",
+      "snapshot": "sources/test_upstream.py"
+    },
+    "upstream.py": {
+      "bytes": 3952,
+      "sha256": "054f3c23709ade02c6904dbf5f3f47e3383c3ad05dc01bf4e31186a1d283fe64",
+      "snapshot": "sources/upstream.py"
+    }
+  },
+  "matrix": {
+    "active_offdiagonal_slots": 4148,
+    "block_columns": 7,
+    "block_rows": 15,
+    "explicit_zero_slots": 14,
+    "ncols": 105,
+    "negative_zero_slots": 0,
+    "nrows": 105,
+    "numerical_nonzeros": 4239,
+    "stored_entries": 4253
+  },
+  "matrix_validation": {
+    "coordinates_and_fp32_values_bitwise_equal": true,
+    "empty_blocks": 5,
+    "status": "validated",
+    "stored_entries": 4253
+  },
+  "new_solver_or_device_execution": false,
+  "open_device_gates": [
+    "Qualify official reverse u16 index traversal and empty-block behavior; source concern is not an observed runtime failure.",
+    "Prespecify an accumulation-order-aware numerical acceptance bound; host bit parity is not an SDK output requirement.",
+    "Qualify repeated-call state reset and two sequential RHS operations, including exact inactive-RHS zero.",
+    "Implement and measure device-resident PCG-input redistribution separately from native kernel time.",
+    "Freeze matched checking/timing boundaries and qualify compiled memory before any timing comparison."
+  ],
+  "ownership": {
+    "count_meaning": "Logical values changing PE owner; excludes routes, hops, protocol and padding. Not measured traffic or cycles.",
+    "different_input_owner_fp32_values_for_two_rhs": 204,
+    "different_input_owner_rows": 102,
+    "different_output_owner_rows": 0,
+    "height": 7,
+    "local_state_rhs_index": "2*local_row+rhs",
+    "nrows": 105,
+    "rows": [
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 0
+        },
+        "row": 0,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 0
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 0
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 1
+        },
+        "row": 1,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 15
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 1
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 2
+        },
+        "row": 2,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 30
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 2
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 3
+        },
+        "row": 3,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 45
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 3
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 4
+        },
+        "row": 4,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 60
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 4
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 5
+        },
+        "row": 5,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 75
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 5
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 6
+        },
+        "row": 6,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 90
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 6
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 7
+        },
+        "row": 7,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 1
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 7
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 8
+        },
+        "row": 8,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 16
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 8
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 9
+        },
+        "row": 9,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 31
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 9
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 10
+        },
+        "row": 10,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 46
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 10
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 11
+        },
+        "row": 11,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 61
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 11
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 12
+        },
+        "row": 12,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 76
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 12
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 13
+        },
+        "row": 13,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 91
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 13
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 14
+        },
+        "row": 14,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 2
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 14
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 15
+        },
+        "row": 15,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 17
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 15
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 16
+        },
+        "row": 16,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 32
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 16
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 17
+        },
+        "row": 17,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 47
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 17
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 18
+        },
+        "row": 18,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 62
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 18
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 19
+        },
+        "row": 19,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 77
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 19
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 20
+        },
+        "row": 20,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 92
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 20
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 21
+        },
+        "row": 21,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 3
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 21
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 22
+        },
+        "row": 22,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 18
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 22
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 23
+        },
+        "row": 23,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 33
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 23
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 24
+        },
+        "row": 24,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 48
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 24
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 25
+        },
+        "row": 25,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 63
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 25
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 26
+        },
+        "row": 26,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 78
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 26
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 27
+        },
+        "row": 27,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 93
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 27
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 28
+        },
+        "row": 28,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 4
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 28
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 29
+        },
+        "row": 29,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 19
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 29
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 30
+        },
+        "row": 30,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 34
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 30
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 31
+        },
+        "row": 31,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 49
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 31
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 32
+        },
+        "row": 32,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 64
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 32
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 33
+        },
+        "row": 33,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 79
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 33
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 34
+        },
+        "row": 34,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 94
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 34
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 35
+        },
+        "row": 35,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 5
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 35
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 36
+        },
+        "row": 36,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 20
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 36
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 37
+        },
+        "row": 37,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 35
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 37
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 38
+        },
+        "row": 38,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 50
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 38
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 39
+        },
+        "row": 39,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 65
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 39
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 40
+        },
+        "row": 40,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 80
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 40
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 41
+        },
+        "row": 41,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 95
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 41
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 42
+        },
+        "row": 42,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 6
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 42
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 43
+        },
+        "row": 43,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 21
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 43
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 44
+        },
+        "row": 44,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 36
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 44
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 45
+        },
+        "row": 45,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 51
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 45
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 46
+        },
+        "row": 46,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 66
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 46
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 47
+        },
+        "row": 47,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 81
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 47
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 48
+        },
+        "row": 48,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 96
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 48
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 49
+        },
+        "row": 49,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 7
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 49
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 50
+        },
+        "row": 50,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 22
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 50
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 51
+        },
+        "row": 51,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 37
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 51
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 52
+        },
+        "row": 52,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 52
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 52
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 53
+        },
+        "row": 53,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 67
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 53
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 54
+        },
+        "row": 54,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 82
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 54
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 55
+        },
+        "row": 55,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 97
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 55
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 56
+        },
+        "row": 56,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 8
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 56
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 57
+        },
+        "row": 57,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 23
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 57
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 58
+        },
+        "row": 58,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 38
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 58
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 59
+        },
+        "row": 59,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 53
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 59
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 60
+        },
+        "row": 60,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 68
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 60
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 61
+        },
+        "row": 61,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 83
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 61
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 62
+        },
+        "row": 62,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 98
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 62
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 63
+        },
+        "row": 63,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 9
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 63
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 64
+        },
+        "row": 64,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 24
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 64
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 65
+        },
+        "row": 65,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 39
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 65
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 66
+        },
+        "row": 66,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 54
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 66
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 67
+        },
+        "row": 67,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 69
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 67
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 68
+        },
+        "row": 68,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 84
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 68
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 69
+        },
+        "row": 69,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 99
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 69
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 70
+        },
+        "row": 70,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 10
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 70
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 71
+        },
+        "row": 71,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 25
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 71
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 72
+        },
+        "row": 72,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 40
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 72
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 73
+        },
+        "row": 73,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 55
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 73
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 74
+        },
+        "row": 74,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 70
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 74
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 75
+        },
+        "row": 75,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 85
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 75
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 76
+        },
+        "row": 76,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 100
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 76
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 77
+        },
+        "row": 77,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 11
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 77
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 78
+        },
+        "row": 78,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 26
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 78
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 79
+        },
+        "row": 79,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 41
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 79
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 80
+        },
+        "row": 80,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 56
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 80
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 81
+        },
+        "row": 81,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 71
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 81
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 82
+        },
+        "row": 82,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 86
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 82
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 83
+        },
+        "row": 83,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 101
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 83
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 84
+        },
+        "row": 84,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 12
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 84
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 85
+        },
+        "row": 85,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 27
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 85
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 86
+        },
+        "row": 86,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 42
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 86
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 87
+        },
+        "row": 87,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 57
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 87
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 88
+        },
+        "row": 88,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 72
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 88
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 89
+        },
+        "row": 89,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 87
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 89
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 90
+        },
+        "row": 90,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 102
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 90
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 91
+        },
+        "row": 91,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 13
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 91
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 92
+        },
+        "row": 92,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 28
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 92
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 93
+        },
+        "row": 93,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 43
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 93
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 94
+        },
+        "row": 94,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 58
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 94
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 95
+        },
+        "row": 95,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 73
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 95
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 96
+        },
+        "row": 96,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 88
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 96
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 97
+        },
+        "row": 97,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 103
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 97
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 98
+        },
+        "row": 98,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 14
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 98
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 99
+        },
+        "row": 99,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 29
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 99
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 100
+        },
+        "row": 100,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 44
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 100
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 101
+        },
+        "row": 101,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 59
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 101
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 102
+        },
+        "row": 102,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 74
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 102
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 103
+        },
+        "row": 103,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 89
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 103
+        }
+      },
+      {
+        "pcg": {
+          "local_index": 0,
+          "rank": 104
+        },
+        "row": 104,
+        "sdk_x": {
+          "local_index": 0,
+          "rank": 104
+        },
+        "sdk_y": {
+          "local_index": 0,
+          "rank": 104
+        }
+      }
+    ],
+    "rows_per_pe": 1,
+    "scope": "Host mapping only; redistribution traffic, costs, routes and runtime implementation are unmeasured.",
+    "width": 15,
+    "wire_order": "COL_MAJOR, height fastest; RHS transferred separately"
+  },
+  "performance_result": null,
+  "schema": "qeq-sdk-spmv-input-qualification-v1",
+  "scope": "Offline source, matrix representation, vector layout and oracle-input qualification only.",
+  "selection": {
+    "active_union_entries_including_diagonal": 4253,
+    "arrays": {
+      "columns": {
+        "dtype": "uint32",
+        "sha256": "042309ba231b3ea6bbfe5717d2ad56864fd497f3bcc5d65d4df0c129bcf3ced6",
+        "shape": [
+          105,
+          66
+        ]
+      },
+      "dense_h": {
+        "dtype": "float32",
+        "sha256": "2f3db8ed3532b1ef83b454bf578e4480fa6082fd3a7ce4c24e75659e77296c2b",
+        "shape": [
+          105,
+          105
+        ]
+      },
+      "diag": {
+        "dtype": "float32",
+        "sha256": "1df950b42fccab13482adbeba3904aeb991c7b4a12b6efd987d2ed389d508a09",
+        "shape": [
+          105
+        ]
+      },
+      "event_001_fp64_ap": {
+        "dtype": "float64",
+        "sha256": "0a042936b782ebf695e44c028acc6790f8f76bcb5ab2e977ef2a004eae44ae51",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "event_001_p": {
+        "dtype": "float32",
+        "sha256": "420143da4762f69c5cdf4677c843a850cf0b87f373c96f6dab843d6815a424d4",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "event_001_parent_ap": {
+        "dtype": "float32",
+        "sha256": "f37839228fe44dc2a8f11c92a84ee8c837b37e2f0d27c58e82d9b1a223e84b35",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "event_001_sum_abs_terms": {
+        "dtype": "float64",
+        "sha256": "d71476d661afefbbde52ff4c337231e5a4784a78d9a59d8d2a21d77cbf93b3ba",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "event_023_fp64_ap": {
+        "dtype": "float64",
+        "sha256": "ecddd33a410d6fb9acfb7625381190ea19e90a171503827c64f059293ab207b7",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "event_023_p": {
+        "dtype": "float32",
+        "sha256": "e794378fe2d67cc9714da5a8d3668f71182ff58e81bc827384406c653f0cc139",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "event_023_parent_ap": {
+        "dtype": "float32",
+        "sha256": "d0d34adbdbb3e1485840e01eadd775bd403407eae857e4051e8e68ecbba6ec19",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "event_023_sum_abs_terms": {
+        "dtype": "float64",
+        "sha256": "0790b0748c48c91741344929c32dfa4ae8e7bb491a2aaa850d2d14e2a5b97b21",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "event_046_fp64_ap": {
+        "dtype": "float64",
+        "sha256": "d67f8e8b406a26fa4bdd2db22f300ac7a303ebc0fbe5e79f1213095fd241d6e5",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "event_046_p": {
+        "dtype": "float32",
+        "sha256": "02971c0042e4a75c01a41c5ff7a476ae997e3c9e30c34ae1dd01aca24bc51bf5",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "event_046_parent_ap": {
+        "dtype": "float32",
+        "sha256": "1ffbfae06f3111e1d65319d04b4b37f1bb4e7f7ff804536e06b696c7a69d4a23",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "event_046_sum_abs_terms": {
+        "dtype": "float64",
+        "sha256": "373a567c547eaaabac866ba985304a4410296ba7ef7c282f458e21bb00cec7ff",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "initial_x": {
+        "dtype": "float32",
+        "sha256": "5e7cd42fa86234be61338cad64e891c172824ddca62501f29d11df04b6ef03aa",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "rhs": {
+        "dtype": "float32",
+        "sha256": "7ff3fbb8dffa5df67f9bae8e0beba1e9f47fd567890f11ae58777ef5ccb6f9a8",
+        "shape": [
+          105,
+          2
+        ]
+      },
+      "row_length": {
+        "dtype": "uint32",
+        "sha256": "857ad7ecda253b86bbd935bce95ac2a2f8fb8e02f14ab1fc4df1f939f0b73a51",
+        "shape": [
+          105
+        ]
+      },
+      "values": {
+        "dtype": "float32",
+        "sha256": "60a6aaa557e7c1ac414fd36cdb685013f3178cf01ce70207cc32d97fdb0e1f36",
+        "shape": [
+          105,
+          66
+        ]
+      }
+    },
+    "cases": [
+      {
+        "active_rhs_mask": 3,
+        "iteration_one_based": 1,
+        "label": "event_001",
+        "ordered_fp32_matches_parent_bits": true,
+        "parent_fp32_vs_fp64_max_abs_error": 1.4021278609277488e-05,
+        "rhs_count_measured": 2,
+        "trace_index_zero_based": 0
+      },
+      {
+        "active_rhs_mask": 3,
+        "iteration_one_based": 23,
+        "label": "event_023",
+        "ordered_fp32_matches_parent_bits": true,
+        "parent_fp32_vs_fp64_max_abs_error": 3.8743723888845505e-09,
+        "rhs_count_measured": 2,
+        "trace_index_zero_based": 22
+      },
+      {
+        "active_rhs_mask": 2,
+        "iteration_one_based": 46,
+        "label": "event_046",
+        "ordered_fp32_matches_parent_bits": true,
+        "parent_fp32_vs_fp64_max_abs_error": 9.537601543502076e-12,
+        "rhs_count_measured": 2,
+        "trace_index_zero_based": 45
+      }
+    ],
+    "device_executed": false,
+    "future_device_accuracy_gate": "Must be independently specified for SDK accumulation order before runtime; current parent error summaries are observations, not acceptance thresholds.",
+    "geometry": {
+      "height": 7,
+      "n": 105,
+      "rows_per_pe": 1,
+      "width": 15
+    },
+    "mathematical_nonzeros_including_diagonal": 4239,
+    "new_pcg_solve_executed": false,
+    "performance_result": null,
+    "retained_explicit_zero_entries": 14,
+    "schema": "qeq-sdk-spmv-frozen-input-selection-v1",
+    "sdk_imported": false,
+    "selection_rule": "First, midpoint rounded down (zero-based 22), and last of 46 recorded p-SpMVs; no performance-dependent selection.",
+    "sources": {
+      "profiling_20260905/multirow_v1/solve_v1/analysis-v1/analysis.json": {
+        "bytes": 326110,
+        "sha256": "9ef71c08c510a19a6d7460bd40fff04e7768a0f3b450ed0cc69316214c7245ba"
+      },
+      "profiling_20260905/multirow_v1/solve_v1/evidence-v1/captures/full/0-r1/input_echo.npz": {
+        "bytes": 15784,
+        "sha256": "b963bbf588e42d7e05c547b30860618bf3e01a86610fd30e59f6f2cbfa402b6d"
+      },
+      "profiling_20260905/multirow_v1/solve_v1/evidence-v1/captures/full/0-r1/raw.npz": {
+        "bytes": 106026,
+        "sha256": "842993c726094a128ce164f3e6d08ecf154ab88af06a3a7a0aa80894c879d47c"
+      },
+      "profiling_20260905/multirow_v1/solve_v1/evidence-v1/captures/full/0-r1/result.json": {
+        "bytes": 101672,
+        "sha256": "d514ccac0eea6e4b788f8987297a64b4f21e803d40e8ea6a0142e61f8525a25d"
+      }
+    },
+    "status": "inputs-qualified-offline",
+    "validation_scope": "Selected input echoes, recorded trace semantics and local products only; full parent chemistry/ELF gates are inherited from the authenticated completed analysis, not rerun here."
+  },
+  "source_array_memory_model": {
+    "bytes_per_pe_single_rhs_kernel": 1086,
+    "caveat": "Official listed-array model only; not code/stack/ELF fit or combined two-RHS PCG working set.",
+    "local_input_length": 1,
+    "local_output_length": 1,
+    "max_local_nnz": 105,
+    "max_local_nnz_cols": 7,
+    "max_local_nnz_rows": 15
+  },
+  "status": "host-inputs-qualified-device-gates-open",
+  "upstream": {
+    "commit": "06ffd5961e8d35b6324e0ebf6595fe4a5a87c2e1",
+    "manifest_sha256": "e52dd46cb606a59d471d23666c385f5125ad37cb47b8f63985ceef8c8d7dd8a3",
+    "ref": "refs/heads/rel-sdk-2.10.0",
+    "vendor_modified": false
+  }
+}

@@ -1,0 +1,59 @@
+// Compute-PE endpoint of the Experiment 010 rectangle sum-allreduce.
+
+param c2d_params;
+param f_callback: fn()void;
+param callback_task_id: local_task_id;
+
+const timestamp = @import_module("<time>");
+
+const mpi_x = @import_module("<collectives_2d/pe>", .{
+    .dim_params = c2d_params.x,
+    .queues = [2]u16{2, 3},
+    .dest_dsr_ids = [1]u16{1},
+    .src0_dsr_ids = [1]u16{1},
+    .src1_dsr_ids = [1]u16{1},
+    });
+
+const TYPE_BINARY_OP = enum(u16) { ADD };
+const X_ROOT: u16 = @get_rectangle().width - 1;
+
+const PHASE_REDUCE_X_DONE: u16 = 0;
+const PHASE_BCAST_X_DONE: u16 = 1;
+
+var initialized: bool = false;
+var phase: u16 = PHASE_REDUCE_X_DONE;
+var output: [*]f32;
+var row_value = @zeros([1]f32);
+var tscRefBuffer = @zeros([timestamp.tsc_size_words]u16);
+
+fn allreduce(n: i16, in_tensor: [*]f32, op: TYPE_BINARY_OP) void {
+    @assert(n == 1);
+    @assert(op == TYPE_BINARY_OP.ADD);
+    if (!initialized) {
+        mpi_x.init();
+        initialized = true;
+    }
+
+    output = in_tensor;
+    row_value[0] = @as(f32, 0);
+    phase = PHASE_REDUCE_X_DONE;
+    mpi_x.reduce_fadds(X_ROOT, in_tensor, &row_value, 1, callback_task_id);
+}
+
+task advance_allreduce() void {
+    if (phase == PHASE_REDUCE_X_DONE) {
+        // Non-root compute PEs can enter the broadcast while the helper root
+        // performs the y reduction and broadcast.  They wait for root data.
+        phase = PHASE_BCAST_X_DONE;
+        mpi_x.broadcast(
+            X_ROOT, @ptrcast([*]u32, &row_value), 1, callback_task_id);
+    } else {
+        output[0] = row_value[0];
+        timestamp.get_timestamp(&tscRefBuffer);
+        f_callback();
+    }
+}
+
+comptime {
+    @bind_local_task(advance_allreduce, callback_task_id);
+}

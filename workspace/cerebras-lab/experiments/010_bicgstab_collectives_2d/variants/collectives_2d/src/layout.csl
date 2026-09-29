@@ -1,0 +1,172 @@
+// Copyright 2025 Cerebras Systems.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Experiment 010 collectives_2d variant.
+//
+// `width` x `height` is the unchanged compute region.  One zero-contribution
+// helper column is added at x=width.  Compute PEs instantiate only mpi_x, so
+// memcpy (queues 0/1), mpi_x (2/3), and the stock stencil (4--7) fit together.
+// Helper PEs have no stencil and instantiate mpi_x (2/3) plus mpi_y (4/5).
+
+// c0..c7 are the stock 7-point-stencil colors.
+param C0_ID: i16;
+param C1_ID: i16;
+param C2_ID: i16;
+param C3_ID: i16;
+param C4_ID: i16;
+param C5_ID: i16;
+param C6_ID: i16;
+param C7_ID: i16;
+
+// c8 is the first collectives_2d color.  The other three are fixed to the
+// switching-capable IDs 9, 12, and 13.
+param C8_ID: i16;
+
+param MAX_ZDIM: i16;
+param width: i16;  // compute-region width
+param height: i16; // compute-region height
+param BLOCK_SIZE: i16;
+
+const physical_width: i16 = width + 1;
+
+const C0: color = @get_color(C0_ID);
+const C1: color = @get_color(C1_ID);
+const C2: color = @get_color(C2_ID);
+const C3: color = @get_color(C3_ID);
+const C4: color = @get_color(C4_ID);
+const C5: color = @get_color(C5_ID);
+const C6: color = @get_color(C6_ID);
+const C7: color = @get_color(C7_ID);
+const C2D_X_COLOR_0: color = @get_color(C8_ID);
+const C2D_X_COLOR_1: color = @get_color(9);
+const C2D_Y_COLOR_0: color = @get_color(12);
+const C2D_Y_COLOR_1: color = @get_color(13);
+
+// Stencil task IDs, unchanged from the SDK program.
+const EN_STENCIL_1: local_task_id = @get_local_task_id(14);
+const EN_STENCIL_2: local_task_id = @get_local_task_id(15);
+const EN_STENCIL_3: local_task_id = @get_local_task_id(16);
+
+// Normal collectives_2d internal FSM/lock IDs and wrapper callback.
+const C2D_X_ENTRYPT_0: local_task_id = @get_local_task_id(17);
+const C2D_X_ENTRYPT_1: local_task_id = @get_local_task_id(18);
+const C2D_Y_ENTRYPT_0: local_task_id = @get_local_task_id(19);
+const C2D_Y_ENTRYPT_1: local_task_id = @get_local_task_id(20);
+const C2D_CALLBACK: local_task_id = @get_local_task_id(13);
+
+const stencil = @import_module(
+    "../../benchmark-libs/stencil_3d_7pts/layout.csl", .{
+        .colors = [8]color{C0, C1, C2, C3, C4, C5, C6, C7},
+        .entrypoints = [3]local_task_id{
+            EN_STENCIL_1, EN_STENCIL_2, EN_STENCIL_3},
+        .width = width,
+        .height = height,
+        });
+
+const c2d = @import_module("<collectives_2d/params>");
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+    .width = physical_width,
+    .height = height,
+    });
+
+layout {
+    @comptime_assert(C0_ID < C1_ID);
+    @comptime_assert(C1_ID < C2_ID);
+    @comptime_assert(C2_ID < C3_ID);
+    @comptime_assert(C3_ID < C4_ID);
+    @comptime_assert(C4_ID < C5_ID);
+    @comptime_assert(C5_ID < C6_ID);
+    @comptime_assert(C6_ID < C7_ID);
+    @comptime_assert(C7_ID < C8_ID);
+    @comptime_assert(C8_ID == 8);
+
+    @set_rectangle(physical_width, height);
+
+    var py: i16 = 0;
+    while (py < height) : (py += 1) {
+        var px: i16 = 0;
+        while (px < physical_width) : (px += 1) {
+            const memcpyParams = memcpy.get_params(px);
+
+            if (px < width) {
+                const stencilParams = stencil.get_params(px, py);
+                // kernel.csl imports only mpi_x.  We still supply valid y IDs
+                // because SDK 2.10's absent-axis placeholder uses task ID 0,
+                // which this compiler rejects before the unused axis reaches
+                // the PE program.
+                const c2dParams = c2d.get_params(px, py, .{
+                    .x_colors = .{C2D_X_COLOR_0, C2D_X_COLOR_1},
+                    .x_entrypoints = .{C2D_X_ENTRYPT_0, C2D_X_ENTRYPT_1},
+                    .y_colors = .{C2D_Y_COLOR_0, C2D_Y_COLOR_1},
+                    .y_entrypoints = .{C2D_Y_ENTRYPT_0, C2D_Y_ENTRYPT_1},
+                    });
+                @set_tile_code(px, py, "kernel.csl", .{
+                    .memcpyParams = memcpyParams,
+                    .c2dParams = c2dParams,
+                    .C2D_CALLBACK = C2D_CALLBACK,
+                    .MAX_ZDIM = MAX_ZDIM,
+                    .BLOCK_SIZE = BLOCK_SIZE,
+                    .stencilParams = stencilParams,
+                    .PROBE_VALUE = 1 + px + width * py,
+                    });
+            } else {
+                const c2dParams = c2d.get_params(px, py, .{
+                    .x_colors = .{C2D_X_COLOR_0, C2D_X_COLOR_1},
+                    .x_entrypoints = .{C2D_X_ENTRYPT_0, C2D_X_ENTRYPT_1},
+                    .y_colors = .{C2D_Y_COLOR_0, C2D_Y_COLOR_1},
+                    .y_entrypoints = .{C2D_Y_ENTRYPT_0, C2D_Y_ENTRYPT_1},
+                    });
+                @set_tile_code(px, py, "collectives_helper.csl", .{
+                    .memcpyParams = memcpyParams,
+                    .c2dParams = c2dParams,
+                    .C2D_CALLBACK = C2D_CALLBACK,
+                    .MAX_ZDIM = MAX_ZDIM,
+                    .PROBE_VALUE = 0,
+                    });
+            }
+        }
+    }
+
+    // Preserve the official host-driver ABI on both compute and helper PEs.
+    @export_name("b", [*]f32, true);
+    @export_name("x", [*]f32, true);
+    @export_name("stencil_coeff", [*]f32, true);
+    @export_name("time_buf_u16", [*]u16, true);
+    @export_name("time_ref", [*]u16, true);
+    @export_name("rho", [*]f32, true);
+    @export_name("xi", [*]f32, true);
+    @export_name("collective_probe", [*]f32, true);
+
+    @export_name("f_enable_timer", fn()void);
+    @export_name("f_tic", fn()void);
+    @export_name("f_toc", fn()void);
+    @export_name("f_memcpy_timestamps", fn()void);
+
+    @export_name("f_bicgstab_init", fn(i16)void);
+    @export_name("f_spmv_Ax", fn()void);
+    @export_name("f_residual", fn()void);
+    @export_name("f_init_rho", fn()void);
+    @export_name("f_spmv_Ap", fn()void);
+    @export_name("f_r0_dot_v", fn()void);
+    @export_name("f_update_alpha_s_t", fn()void);
+    @export_name("f_t_dot_s", fn()void);
+    @export_name("f_t_dot_t", fn()void);
+    @export_name("f_update_w_x_r_rho", fn()void);
+    @export_name("f_update_beta_p_xi", fn()void);
+
+    @export_name("f_sync", fn()void);
+    @export_name("f_reference_timestamps", fn()void);
+    @export_name("f_collective_probe", fn()void);
+}

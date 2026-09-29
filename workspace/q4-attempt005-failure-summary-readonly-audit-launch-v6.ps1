@@ -1,0 +1,243 @@
+#Requires -Version 5.1
+
+[CmdletBinding()]
+param(
+    [ValidateSet('Audit', 'Launch')]
+    [string] $Mode = 'Audit'
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+# V6 default Audit runs ssh.exe -G only and cannot connect. Explicit Launch is
+# the sole connection path. No temp file, retry, fallback, cleanup, remote
+# write, or second process-start surface exists.
+
+$AuditPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'q4-attempt005-failure-summary-readonly-audit-v1.sh'))
+$AuditBytesExpected = 10076L
+$AuditSha256Expected = 'b636a1901119fbd85a8d351e065f54853ba1806a50f7b39816542dccfc5950c9'
+$SshPath = 'C:\Windows\System32\OpenSSH\ssh.exe'
+$SshBytesExpected = 1255424L
+$SshSha256Expected = '6250fd52163fe99a0dc49403ed1b4bbef9b764bdb7bada017a93d057d9376a42'
+$IdentityPath = 'C:\Users\eyupa\Desktop\crbrs.pem'
+$IdentityBytesExpected = 1674L
+$IdentitySha256Expected = '721239576fc543a7053ac5e227571a7a428ab59011b7658a4e8cec817456b3c3'
+$KnownHostsPath = 'C:\Users\eyupa\.ssh\known_hosts'
+$KnownHostsBytesExpected = 2901L
+$KnownHostsSha256Expected = '5cc6e3b55b967ba7fe46ec2b12a399be2cff024e899cb114bb7c809a919f473c'
+$RemoteTarget = 'ubuntu@16.171.34.189'
+$RemoteCommand = '/usr/bin/env -i HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu PATH=/usr/bin:/bin /usr/bin/bash --noprofile --norc -s'
+$SshArguments = [string[]] @(
+    '-T', '-F', 'NUL', '-i', $IdentityPath,
+    '-o', 'IdentitiesOnly=yes',
+    '-o', 'BatchMode=yes',
+    '-o', 'ConnectionAttempts=1',
+    '-o', "UserKnownHostsFile=$KnownHostsPath",
+    '-o', 'StrictHostKeyChecking=yes',
+    '-o', 'UpdateHostKeys=no',
+    '-o', 'GlobalKnownHostsFile=NUL',
+    '-o', 'VerifyHostKeyDNS=no',
+    '-o', 'ProxyCommand=none',
+    '-o', 'ProxyJump=none',
+    '-o', 'ControlMaster=no',
+    '-o', 'ControlPath=none',
+    '-o', 'ControlPersist=no',
+    '-o', 'PermitLocalCommand=no',
+    '-o', 'ClearAllForwardings=yes',
+    '-o', 'ForwardAgent=no',
+    '-o', 'ForwardX11=no',
+    '-o', 'ExitOnForwardFailure=yes',
+    '-o', 'RequestTTY=no',
+    '-o', 'CanonicalizeHostname=no',
+    '-o', 'AddressFamily=inet',
+    '-o', 'PasswordAuthentication=no',
+    '-o', 'KbdInteractiveAuthentication=no',
+    '-o', 'PreferredAuthentications=publickey',
+    '-o', 'PubkeyAuthentication=yes',
+    '-o', 'AddKeysToAgent=no',
+    '-o', 'IdentityAgent=none',
+    '-o', 'NumberOfPasswordPrompts=0',
+    '-o', 'EscapeChar=none',
+    $RemoteTarget, $RemoteCommand
+)
+
+function Stop-Launcher {
+    param([Parameter(Mandatory = $true)][string] $Message)
+    throw "ATTEMPT005_READONLY_SUMMARY_LAUNCHER_V6_ERROR: $Message"
+}
+
+function Get-Sha256Hex {
+    param([Parameter(Mandatory = $true)][AllowEmptyCollection()][byte[]] $Bytes)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return ([BitConverter]::ToString($sha.ComputeHash($Bytes))).Replace('-', '').ToLowerInvariant()
+    }
+    finally { $sha.Dispose() }
+}
+
+function Read-AuthenticatedFile {
+    param(
+        [Parameter(Mandatory = $true)][string] $LiteralPath,
+        [Parameter(Mandatory = $true)][long] $ExpectedBytes,
+        [Parameter(Mandatory = $true)][string] $ExpectedSha256
+    )
+    if ([IO.Path]::GetFullPath($LiteralPath) -cne $LiteralPath) {
+        Stop-Launcher "path spelling is not canonical: $LiteralPath"
+    }
+    if (-not [IO.File]::Exists($LiteralPath)) {
+        Stop-Launcher "required file is absent: $LiteralPath"
+    }
+    $attributes = [IO.File]::GetAttributes($LiteralPath)
+    if (($attributes -band [IO.FileAttributes]::Directory) -ne 0 -or
+        ($attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+        Stop-Launcher "required path is not a regular non-reparse file: $LiteralPath"
+    }
+    if ((Get-Item -Force -LiteralPath $LiteralPath).FullName -cne $LiteralPath) {
+        Stop-Launcher "resolved path differs: $LiteralPath"
+    }
+    $bytes = [IO.File]::ReadAllBytes($LiteralPath)
+    if ($bytes.LongLength -ne $ExpectedBytes) {
+        Stop-Launcher "byte length differs for $LiteralPath"
+    }
+    if ((Get-Sha256Hex $bytes) -cne $ExpectedSha256) {
+        Stop-Launcher "SHA-256 differs for $LiteralPath"
+    }
+    return ,$bytes
+}
+
+function Quote-WindowsArgument {
+    param([Parameter(Mandatory = $true)][string] $Argument)
+    if ($Argument.Length -gt 0 -and $Argument -notmatch '[\s"]') { return $Argument }
+    $builder = New-Object Text.StringBuilder
+    [void] $builder.Append('"')
+    $slashes = 0
+    foreach ($character in $Argument.ToCharArray()) {
+        if ($character -eq '\') { $slashes++; continue }
+        if ($character -eq '"') {
+            [void] $builder.Append(('\' * (($slashes * 2) + 1)))
+            [void] $builder.Append('"')
+            $slashes = 0
+            continue
+        }
+        if ($slashes -gt 0) { [void] $builder.Append(('\' * $slashes)); $slashes = 0 }
+        [void] $builder.Append($character)
+    }
+    if ($slashes -gt 0) { [void] $builder.Append(('\' * ($slashes * 2))) }
+    [void] $builder.Append('"')
+    return $builder.ToString()
+}
+
+function Invoke-SoleSshProcess {
+    param(
+        [Parameter(Mandatory = $true)][string[]] $Arguments,
+        [Parameter(Mandatory = $true)][byte[]] $InputBytes,
+        [Parameter(Mandatory = $true)][bool] $WriteInput
+    )
+    $quoted = foreach ($argument in $Arguments) { Quote-WindowsArgument $argument }
+    $info = New-Object Diagnostics.ProcessStartInfo
+    $info.FileName = $SshPath
+    $info.Arguments = [String]::Join(' ', [string[]] $quoted)
+    $info.UseShellExecute = $false
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $info.CreateNoWindow = $true
+    $process = New-Object Diagnostics.Process
+    $process.StartInfo = $info
+    $stdout = New-Object IO.MemoryStream
+    $stderr = New-Object IO.MemoryStream
+    try {
+        # The only Process.Start call: -G in Audit, one connection in Launch.
+        if (-not $process.Start()) { Stop-Launcher 'sole ssh.exe process did not start' }
+        $stdoutTask = $process.StandardOutput.BaseStream.CopyToAsync($stdout)
+        $stderrTask = $process.StandardError.BaseStream.CopyToAsync($stderr)
+        try {
+            if ($WriteInput) {
+                $process.StandardInput.BaseStream.Write($InputBytes, 0, $InputBytes.Length)
+                $process.StandardInput.BaseStream.Flush()
+            }
+        }
+        finally { $process.StandardInput.Close() }
+        $process.WaitForExit()
+        [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]] @($stdoutTask, $stderrTask))
+        return [PSCustomObject]@{
+            ExitCode = $process.ExitCode
+            Stdout = $stdout.ToArray()
+            Stderr = $stderr.ToArray()
+        }
+    }
+    finally {
+        $stdout.Dispose()
+        $stderr.Dispose()
+        $process.Dispose()
+    }
+}
+
+function Write-CapturedSummary {
+    param(
+        [Parameter(Mandatory = $true)][string] $Label,
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][byte[]] $Bytes,
+        [Parameter(Mandatory = $true)][bool] $EmitContent
+    )
+    Write-Output "${Label}_BYTES=$($Bytes.LongLength)"
+    Write-Output "${Label}_SHA256=$(Get-Sha256Hex $Bytes)"
+    if ($EmitContent) {
+        Write-Output "${Label}_SUMMARY_BEGIN"
+        if ($Bytes.LongLength -gt 0) {
+            $standardOutput = [Console]::OpenStandardOutput()
+            $standardOutput.Write($Bytes, 0, $Bytes.Length)
+            $standardOutput.Flush()
+            if ($Bytes[$Bytes.Length - 1] -ne 10) { Write-Output '' }
+        }
+        Write-Output "${Label}_SUMMARY_END"
+    }
+}
+
+$auditBytes = Read-AuthenticatedFile $AuditPath $AuditBytesExpected $AuditSha256Expected
+[void] (Read-AuthenticatedFile $IdentityPath $IdentityBytesExpected $IdentitySha256Expected)
+[void] (Read-AuthenticatedFile $KnownHostsPath $KnownHostsBytesExpected $KnownHostsSha256Expected)
+[void] (Read-AuthenticatedFile $SshPath $SshBytesExpected $SshSha256Expected)
+$argvJson = ConvertTo-Json -Compress -InputObject ([object[]] (@($SshPath) + $SshArguments))
+Write-Output "AUDIT_PATH=$AuditPath"
+Write-Output "AUDIT_BYTES=$($auditBytes.LongLength)"
+Write-Output "AUDIT_SHA256=$(Get-Sha256Hex $auditBytes)"
+Write-Output "IDENTITY_PATH=$IdentityPath"
+Write-Output "IDENTITY_BYTES=$IdentityBytesExpected"
+Write-Output "IDENTITY_SHA256=$IdentitySha256Expected"
+Write-Output "KNOWN_HOSTS_PATH=$KnownHostsPath"
+Write-Output "KNOWN_HOSTS_BYTES=$KnownHostsBytesExpected"
+Write-Output "KNOWN_HOSTS_SHA256=$KnownHostsSha256Expected"
+Write-Output "SSH_PATH=$SshPath"
+Write-Output "SSH_BYTES=$SshBytesExpected"
+Write-Output "SSH_SHA256=$SshSha256Expected"
+Write-Output "SSH_ARGV_JSON=$argvJson"
+
+switch ($Mode) {
+    'Audit' {
+        $configArguments = [string[]] (@('-G') + $SshArguments)
+        [byte[]] $dummyInput = @(0)
+        $result = Invoke-SoleSshProcess $configArguments $dummyInput $false
+        Write-Output 'SSH_CONNECTION_EXECUTED=false'
+        Write-Output 'SSH_CONFIG_AUDIT_PROCESSES=1'
+        Write-Output "SSH_CONFIG_AUDIT_EXIT_CODE=$($result.ExitCode)"
+        Write-CapturedSummary 'SSH_CONFIG_STDOUT' $result.Stdout $false
+        Write-CapturedSummary 'SSH_CONFIG_STDERR' $result.Stderr $false
+        if ($result.ExitCode -ne 0) {
+            Stop-Launcher "ssh.exe -G rejected frozen argv with exit $($result.ExitCode)"
+        }
+        if ($result.Stdout.LongLength -eq 0) { Stop-Launcher 'ssh.exe -G output is empty' }
+        Write-Output 'LOCAL_CONFIG_AUDIT_STATUS=passed'
+    }
+    'Launch' {
+        $result = Invoke-SoleSshProcess $SshArguments $auditBytes $true
+        Write-Output 'SSH_CONNECTION_EXECUTED=true'
+        Write-Output 'SSH_INVOCATIONS=1'
+        Write-Output "SSH_EXIT_CODE=$($result.ExitCode)"
+        Write-CapturedSummary 'SSH_STDOUT' $result.Stdout $true
+        Write-CapturedSummary 'SSH_STDERR' $result.Stderr $true
+        if ($result.ExitCode -ne 0) {
+            Stop-Launcher "sole SSH exited $($result.ExitCode); no retry or cleanup"
+        }
+        Write-Output 'ONE_SHOT_READONLY_AUDIT_STATUS=passed'
+    }
+}

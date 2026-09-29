@@ -1,0 +1,113 @@
+{
+  "schema": "geometric3000-cold-native-reduction-host-screen-v2",
+  "cases": {
+    "all-neumaier": "all-neumaier",
+    "selective": "ordinary-Hp-Neumaier-Hq"
+  },
+  "dependencies": {
+    "core.py": {
+      "bytes": 14979,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\code\\core.py",
+      "sha256": "b809648c7b8f53dd1e1be172478243d6e296e0b236bbb5768046212932c37e6f"
+    },
+    "blocked_model.py": {
+      "bytes": 6248,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\code\\blocked_model.py",
+      "sha256": "743b7ceb692ad9705dd3108a663a3f3125a1bf845e6707bade36eb6b9ce25144"
+    },
+    "kahan_model.py": {
+      "bytes": 2119,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\code\\kahan_model.py",
+      "sha256": "a6d7c36e15cd46718dd8100aee9f692f97d032c291bc9bfe7e9859fdac90b0bc"
+    },
+    "fullrow_model": {
+      "bytes": 1262,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\row_owned_1d_baseline_v1\\fullrow_solver_screen_v1\\model.py",
+      "sha256": "9d7afb5a1767edc926b191d091df96dffde499dc7475bb201db6313e55ef179b"
+    },
+    "fp32_primitives": {
+      "bytes": 10156,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\parallel_checkpoint_screen_v1\\compensation_local_v1\\model.py",
+      "sha256": "a9b31fa9d2e4d6a6b78ec3c7f3da6e6f5bc9ffb1845e2a10a64616be01322612"
+    },
+    "outer_watchdog": {
+      "bytes": 3592,
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260910\\r1_1000_qeq_v1\\local_once.py",
+      "sha256": "ba3bacba7da9ca563376d4fa24f4d67fb0782a1f9932c20e55198ba32f2734a4"
+    },
+    "native_reduce": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260923\\resident_compensated_probe_v1\\driver_tools\\native_reduce_model.py",
+      "bytes": 4451,
+      "sha256": "79fbc41a05d262822b69cc5fb6309cd86fd8954b265474c2b2504f6993b38bde"
+    }
+  },
+  "inputs": {
+    "h32_csr.npz": {
+      "bytes": 5605107,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\inputs\\h32_csr.npz",
+      "sha256": "762d698c587afed8fa16e09a7946b3fee3e844ec3c4d4936ba6bf52305bb7421"
+    },
+    "solver-inputs.npz": {
+      "bytes": 744,
+      "path": "C:\\Users\\eyupa\\Documents\\ChatGPT\\SC Asia\\experiments\\resident_solver_v1\\cpu_control997_v1\\inputs\\solver-inputs.npz",
+      "sha256": "6de80db4ea3708c018a216a2f7534716c42d7979ff2ea70e4c2fe47e42c19331"
+    },
+    "initialization.npz": {
+      "path": "C:\\Users\\eyupa\\Documents\\Cerebras 2\\continuation_research_20260926\\operator_harness_v1\\fixture-v1\\initialization.npz",
+      "bytes": 6549196,
+      "sha256": "a5dcd623cff8c0e24969ea3aac0018ee5eb82a41ce7d8e3ad39f377c5d72da8b"
+    }
+  },
+  "local_files": {
+    "screen.py": {
+      "bytes": 11233,
+      "sha256": "d51216969e0cd81c3a3915d88d78e4a139a904b5d47c0975144c85e3af827e85"
+    },
+    "audit.py": {
+      "bytes": 7558,
+      "sha256": "216e4cac65f6829749a2449ddc7a2305982edd7d81f3a77ca85c2186b7840b5c"
+    },
+    "test_screen.py": {
+      "bytes": 3827,
+      "sha256": "15f478c17ec7cd7694d309643756aea3813785fd6fbdfc3804ba4fe18349e401"
+    },
+    "PROTOCOL.md": {
+      "bytes": 2849,
+      "sha256": "f5b62e2c5d881fb4969b1be93c9d1305479898c2ca2e6be1d0066502e2ee5d11"
+    },
+    "derive.py": {
+      "bytes": 4719,
+      "sha256": "35abd886214bde9a9b80fce5c6d5a4cd09033d4cca46e3de79fdd13d4261cf3b"
+    }
+  },
+  "tests": {
+    "bytes": 458,
+    "sha256": "914c1f0464e86989cefb3d4796c032223d240264dfc6d245d499600c25b5e79c"
+  },
+  "method_inputs_only": true,
+  "reference_read_by_candidate": false,
+  "geometry": [
+    40,
+    25
+  ],
+  "rows_per_owner": 3,
+  "n": 3000,
+  "nnz": 1259670,
+  "frame": 997,
+  "scientific_attempts_total": 2,
+  "scientific_attempts_per_case": 1,
+  "automatic_retry": false,
+  "outer_seconds": 120,
+  "cooperative_seconds": 110,
+  "cold_start": true,
+  "reduction": "local ((a+b)+c), pinned SDK 40x25 ADD association",
+  "maxiter": 200,
+  "period": 16,
+  "online_residual": 5e-07,
+  "offline_residual": 1e-06,
+  "charge_max_abs": 1e-06,
+  "neutrality": 5.960464477539063e-08,
+  "native_execution": false,
+  "native_prediction": false,
+  "performance_claimed": false
+}

@@ -1,0 +1,24 @@
+{
+  "utc": "2026-09-09T23:17:08.070036+00:00",
+  "command": [
+    "ssh",
+    "-i",
+    "C:/Users/eyupa/Desktop/crbrs.pem",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "ConnectionAttempts=1",
+    "-o",
+    "ConnectTimeout=15",
+    "-o",
+    "ServerAliveInterval=10",
+    "-o",
+    "ServerAliveCountMax=2",
+    "ubuntu@13.48.56.68",
+    "python3 -B -u -c '\nimport hashlib,os,socket,subprocess,sys\nfrom pathlib import Path\nassert os.getuid()==1000 and socket.gethostname()=='\"'\"'ip-172-31-47-234'\"'\"'\nsdk=Path('\"'\"'/home/ubuntu/software/cerebras/sdk/cs_sdk'\"'\"')\ndef sha(p):\n h=hashlib.sha256()\n with p.open('\"'\"'rb'\"'\"') as f:\n  for b in iter(lambda:f.read(4194304),b'\"'\"''\"'\"'):h.update(b)\n return h.hexdigest()\nassert sha(sdk/'\"'\"'cs_python'\"'\"')=='\"'\"'62ae6c68371b453c45b0913bb68c820f8dd4662255c12d15d6d82237da5551c6'\"'\"'\nassert sha(sdk/'\"'\"'sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif'\"'\"')=='\"'\"'4700f1f4544e0e30b7751840394c517b18ceaf6f35847790ac0bf46f0bfa6b6a'\"'\"'\nroot=Path('\"'\"'/home/ubuntu/qeq-simprint-inspection-20260910-v1'\"'\"');assert not root.exists()\nos.umask(0o077);root.mkdir(mode=0o700);(root/'\"'\"'tmp'\"'\"').mkdir()\nenv=os.environ.copy();env.update(TMPDIR=str(root/'\"'\"'tmp'\"'\"'),APPTAINER_BINDPATH=f'\"'\"'{root}:{root}'\"'\"',SINGULARITY_BINDPATH=f'\"'\"'{root}:{root}'\"'\"',PYTHONDONTWRITEBYTECODE='\"'\"'1'\"'\"',OPENBLAS_NUM_THREADS='\"'\"'1'\"'\"',OMP_NUM_THREADS='\"'\"'1'\"'\"')\nr=subprocess.run([str(sdk/'\"'\"'cs_python'\"'\"'),'\"'\"'-B'\"'\"','\"'\"'-c'\"'\"',\"\\nimport base64,hashlib,json\\nfrom pathlib import Path\\nfrom cerebras.gen.build_paths import get_cslang_dir\\nroot=Path(get_cslang_dir()).resolve()/'\"'\"'csl-libs'\"'\"'\\npaths=[root/'\"'\"'simprint.csl'\"'\"']\\nif (root/'\"'\"'simprint'\"'\"').is_dir():paths+=sorted((root/'\"'\"'simprint'\"'\"').rglob('\"'\"'*.csl'\"'\"'))\\nfiles=[]\\nfor path in paths:\\n assert path.is_file() and not path.is_symlink()\\n raw=path.read_bytes();assert len(raw)<=1048576\\n files.append(dict(path=str(path),relative=str(path.relative_to(root)),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),base64=base64.b64encode(raw).decode()))\\nassert sum(f['\"'\"'bytes'\"'\"'] for f in files)<=2*1048576\\nprint(json.dumps(dict(scope='\"'\"'Installedsimprintlibrary bytes only; no compiler orscientificruntime'\"'\"',files=files)))\\n\"],cwd=root,env=env,timeout=60)\nsys.exit(r.returncode)\n'"
+  ],
+  "retry": false,
+  "scope": "Authenticatedcontainerhelper forinstalledsimprintlibrary reading only. Freshnamespace/tmp maycontainhelpertemporaryfiles; no priorpathwrites,compiler orsimulation."
+}

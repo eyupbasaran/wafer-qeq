@@ -1,0 +1,32 @@
+param N: i16;
+param width: i16;
+
+const probe_color: color = @get_color(0);
+const done_task: local_task_id = @get_local_task_id(14);
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+  .width = 2,
+  .height = 1,
+});
+
+layout {
+  @comptime_assert(N == 105);
+  @comptime_assert(width == 15);
+  @set_rectangle(2, 1);
+
+  var px: i16 = 0;
+  while (px < 2) : (px += 1) {
+    @set_tile_code(px, 0, "pe_explicit_dsr.csl", .{
+      .memcpy_params = memcpy.get_params(px),
+      .px = px,
+      .N = N,
+      .width = width,
+      .probe_color = probe_color,
+      .DONE_TASK = done_task,
+    });
+  }
+
+  @export_name("buffer", [*]f32, true);
+  @export_name("status", [*]u32, true);
+  @export_name("run_probe", fn()void);
+}

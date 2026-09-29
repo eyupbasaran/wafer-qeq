@@ -1,0 +1,503 @@
+{
+  "schema": "waferqeq.novelty-capability-matrix",
+  "schema_version": 1,
+  "matrix_id": "waferqeq-novelty-capability-matrix-v1",
+  "document_status": "freeze-candidate-not-activated",
+  "date_utc": "2026-07-26",
+  "claim_boundary": "This matrix is a prospective novelty and control-selection contract. Prior-work capability labels are conservative scope-audit summaries that still require executable adapter validation before any comparative claim. WaferQEq current and proposed capabilities are kept separate.",
+  "capability_dimensions": [
+    {
+      "id": "source-specific-terminal-sets",
+      "definition": "Different sources may have different irregular terminal sets.",
+      "central": true
+    },
+    {
+      "id": "heterogeneous-indivisible-payloads",
+      "definition": "Values have heterogeneous integer sizes and cannot be fragmented.",
+      "central": true
+    },
+    {
+      "id": "multicast-tree-selection",
+      "definition": "The method selects adjacent-link multicast arborescences rather than accepting fixed paths.",
+      "central": true
+    },
+    {
+      "id": "cross-value-copacking",
+      "definition": "Co-traveling values may share one capacity-bounded link transfer.",
+      "central": true
+    },
+    {
+      "id": "arrival-induced-precedence",
+      "definition": "The method accounts for cross-value precedence introduced by co-packing values that become ready at different epochs.",
+      "central": true
+    },
+    {
+      "id": "concurrent-directed-link-scheduling",
+      "definition": "Multiple directed links may operate concurrently subject to link and endpoint constraints.",
+      "central": true
+    },
+    {
+      "id": "wse-resource-legality",
+      "definition": "Routes, colors, queues, tasks, DSRs, memory, descriptors, and completion are bound to compiler facts.",
+      "central": true
+    },
+    {
+      "id": "persistent-recurring-reuse",
+      "definition": "Schedules can be causally reused, patched, rebuilt, and switched across recurring sparse workloads.",
+      "central": true
+    },
+    {
+      "id": "compiler-lowering",
+      "definition": "The method emits executable target code or target-specific schedules.",
+      "central": false
+    },
+    {
+      "id": "independent-certificate-verification",
+      "definition": "A checker independent of optimizer decisions replays legality and completion facts.",
+      "central": true
+    },
+    {
+      "id": "physical-wse-execution",
+      "definition": "The reported implementation is evaluated on physical WSE hardware.",
+      "central": false
+    }
+  ],
+  "systems": [
+    {
+      "id": "santos-sc2024",
+      "kind": "prior-work",
+      "name": "Santos et al. SC 2024 wafer-scale molecular dynamics",
+      "primary_sources": [
+        "https://arxiv.org/abs/2405.07898"
+      ],
+      "source_review_status": "scope-audited-requires-adapter-validation",
+      "capabilities": {
+        "source-specific-terminal-sets": "partial",
+        "heterogeneous-indivisible-payloads": "no",
+        "multicast-tree-selection": "no",
+        "cross-value-copacking": "unknown",
+        "arrival-induced-precedence": "no",
+        "concurrent-directed-link-scheduling": "partial",
+        "wse-resource-legality": "partial",
+        "persistent-recurring-reuse": "partial",
+        "compiler-lowering": "no",
+        "independent-certificate-verification": "no",
+        "physical-wse-execution": "yes"
+      },
+      "control_adapter": {
+        "required": true,
+        "status": "missing",
+        "variant_ids": [
+          "santos-square-neighborhood"
+        ],
+        "unsupported_constraints_policy": "Run only on prospectively declared semantically representable groups; never regularize an irregular group silently."
+      },
+      "closest_kill_tests": [
+        "N-PERSISTENT-VALUE",
+        "N-WSE-TRANSLATION"
+      ]
+    },
+    {
+      "id": "spada-2025",
+      "kind": "prior-work",
+      "name": "SPADA spatial-dataflow language and compiler",
+      "primary_sources": [
+        "https://arxiv.org/abs/2511.09447"
+      ],
+      "source_review_status": "scope-audited-requires-adapter-validation",
+      "capabilities": {
+        "source-specific-terminal-sets": "partial",
+        "heterogeneous-indivisible-payloads": "unknown",
+        "multicast-tree-selection": "partial",
+        "cross-value-copacking": "unknown",
+        "arrival-induced-precedence": "no",
+        "concurrent-directed-link-scheduling": "partial",
+        "wse-resource-legality": "yes",
+        "persistent-recurring-reuse": "unknown",
+        "compiler-lowering": "yes",
+        "independent-certificate-verification": "partial",
+        "physical-wse-execution": "unknown"
+      },
+      "control_adapter": {
+        "required": true,
+        "status": "missing",
+        "variant_ids": [
+          "spada-expressible-subset"
+        ],
+        "unsupported_constraints_policy": "Treat CMPS as an optimization or translation layer above the expressible SPADA boundary and record every unsupported field."
+      },
+      "closest_kill_tests": [
+        "N-WSE-TRANSLATION"
+      ]
+    },
+    {
+      "id": "luczynski-2026",
+      "kind": "prior-work",
+      "name": "Luczynski et al. joint code/data decomposition for WSE LULESH",
+      "primary_sources": [
+        "https://arxiv.org/abs/2607.18650"
+      ],
+      "source_review_status": "scope-audited-requires-adapter-validation",
+      "capabilities": {
+        "source-specific-terminal-sets": "no",
+        "heterogeneous-indivisible-payloads": "no",
+        "multicast-tree-selection": "no",
+        "cross-value-copacking": "unknown",
+        "arrival-induced-precedence": "no",
+        "concurrent-directed-link-scheduling": "partial",
+        "wse-resource-legality": "partial",
+        "persistent-recurring-reuse": "no",
+        "compiler-lowering": "yes",
+        "independent-certificate-verification": "partial",
+        "physical-wse-execution": "yes"
+      },
+      "control_adapter": {
+        "required": true,
+        "status": "missing",
+        "variant_ids": [
+          "luczynski-sfc-communication-model"
+        ],
+        "unsupported_constraints_policy": "Preserve its native SFC and communication-model structure; record where arbitrary terminal sets cannot be represented."
+      },
+      "closest_kill_tests": [
+        "N-CMPS-COUPLING",
+        "N-PERSISTENT-VALUE",
+        "N-WSE-TRANSLATION"
+      ]
+    },
+    {
+      "id": "kapre-dehon-2011",
+      "kind": "prior-work",
+      "name": "Kapre and DeHon offline sparse-graph traffic compilation",
+      "primary_sources": [
+        "https://doi.org/10.1155/2011/745147"
+      ],
+      "source_review_status": "scope-audited-requires-adapter-validation",
+      "capabilities": {
+        "source-specific-terminal-sets": "yes",
+        "heterogeneous-indivisible-payloads": "partial",
+        "multicast-tree-selection": "yes",
+        "cross-value-copacking": "unknown",
+        "arrival-induced-precedence": "no",
+        "concurrent-directed-link-scheduling": "yes",
+        "wse-resource-legality": "no",
+        "persistent-recurring-reuse": "no",
+        "compiler-lowering": "yes",
+        "independent-certificate-verification": "partial",
+        "physical-wse-execution": "no"
+      },
+      "control_adapter": {
+        "required": true,
+        "status": "missing",
+        "variant_ids": [
+          "kapre-placement-fanout-synchronization"
+        ],
+        "unsupported_constraints_policy": "Use its native placement/routing decomposition and a fixed-placement variant under the common verifier."
+      },
+      "closest_kill_tests": [
+        "N-CMPS-COUPLING"
+      ]
+    },
+    {
+      "id": "haeupler-icalp2021",
+      "kind": "prior-work",
+      "name": "Haeupler et al. simultaneous multicast scheduling on fixed trees",
+      "primary_sources": [
+        "https://doi.org/10.4230/LIPIcs.ICALP.2021.78"
+      ],
+      "source_review_status": "scope-audited-requires-adapter-validation",
+      "capabilities": {
+        "source-specific-terminal-sets": "yes",
+        "heterogeneous-indivisible-payloads": "no",
+        "multicast-tree-selection": "no",
+        "cross-value-copacking": "no",
+        "arrival-induced-precedence": "partial",
+        "concurrent-directed-link-scheduling": "yes",
+        "wse-resource-legality": "no",
+        "persistent-recurring-reuse": "no",
+        "compiler-lowering": "no",
+        "independent-certificate-verification": "no",
+        "physical-wse-execution": "no"
+      },
+      "control_adapter": {
+        "required": true,
+        "status": "missing",
+        "variant_ids": [
+          "fixed-tree-congestion-dilation"
+        ],
+        "unsupported_constraints_policy": "Hold trees fixed and expose heterogeneous packing and named endpoint resources as explicit unsupported or adapted semantics."
+      },
+      "closest_kill_tests": [
+        "N-CMPS-SEPARATION",
+        "N-CMPS-COUPLING"
+      ]
+    },
+    {
+      "id": "zhuang-mlsys2023",
+      "kind": "prior-work",
+      "name": "Zhuang et al. many-to-many cross-mesh multicast",
+      "primary_sources": [
+        "https://proceedings.mlsys.org/paper_files/paper/2023/hash/a42cbafcabb6dc7ce77bfe2e80f5c772-Abstract-mlsys2023.html"
+      ],
+      "source_review_status": "scope-audited-requires-adapter-validation",
+      "capabilities": {
+        "source-specific-terminal-sets": "partial",
+        "heterogeneous-indivisible-payloads": "partial",
+        "multicast-tree-selection": "partial",
+        "cross-value-copacking": "partial",
+        "arrival-induced-precedence": "no",
+        "concurrent-directed-link-scheduling": "yes",
+        "wse-resource-legality": "no",
+        "persistent-recurring-reuse": "no",
+        "compiler-lowering": "partial",
+        "independent-certificate-verification": "no",
+        "physical-wse-execution": "partial"
+      },
+      "control_adapter": {
+        "required": true,
+        "status": "missing",
+        "variant_ids": [
+          "zhuang-broadcast-balance-order"
+        ],
+        "unsupported_constraints_policy": "Translate only representable multicast demands and charge every method-specific load-balancing and ordering transform."
+      },
+      "closest_kill_tests": [
+        "N-CMPS-COUPLING"
+      ]
+    },
+    {
+      "id": "sun-mpe2026",
+      "kind": "prior-work",
+      "name": "Sun et al. precedence-safe compatible batching",
+      "primary_sources": [
+        "https://arxiv.org/abs/2606.31481"
+      ],
+      "source_review_status": "scope-audited-requires-adapter-validation",
+      "capabilities": {
+        "source-specific-terminal-sets": "not-applicable",
+        "heterogeneous-indivisible-payloads": "partial",
+        "multicast-tree-selection": "no",
+        "cross-value-copacking": "yes",
+        "arrival-induced-precedence": "yes",
+        "concurrent-directed-link-scheduling": "no",
+        "wse-resource-legality": "no",
+        "persistent-recurring-reuse": "no",
+        "compiler-lowering": "yes",
+        "independent-certificate-verification": "partial",
+        "physical-wse-execution": "no"
+      },
+      "control_adapter": {
+        "required": true,
+        "status": "missing",
+        "variant_ids": [
+          "sun-faithful-sequential",
+          "sun-strengthened-concurrent-link"
+        ],
+        "unsupported_constraints_policy": "Run both the faithful globally sequential method and a strengthened fixed-tree CMPS-compatible concurrent-link adaptation."
+      },
+      "closest_kill_tests": [
+        "N-CMPS-SEPARATION",
+        "N-CMPS-COUPLING"
+      ]
+    },
+    {
+      "id": "collective-synthesis-family",
+      "kind": "prior-work",
+      "name": "TACCL, TACOS, PCCL, and ForestColl synthesis family",
+      "primary_sources": [
+        "https://arxiv.org/abs/2111.04867",
+        "https://arxiv.org/abs/2304.05301",
+        "https://arxiv.org/abs/2606.07019",
+        "https://arxiv.org/abs/2402.06787"
+      ],
+      "source_review_status": "scope-audited-requires-adapter-validation",
+      "capabilities": {
+        "source-specific-terminal-sets": "partial",
+        "heterogeneous-indivisible-payloads": "partial",
+        "multicast-tree-selection": "yes",
+        "cross-value-copacking": "partial",
+        "arrival-induced-precedence": "unknown",
+        "concurrent-directed-link-scheduling": "yes",
+        "wse-resource-legality": "partial",
+        "persistent-recurring-reuse": "no",
+        "compiler-lowering": "yes",
+        "independent-certificate-verification": "partial",
+        "physical-wse-execution": "partial"
+      },
+      "control_adapter": {
+        "required": true,
+        "status": "missing",
+        "variant_ids": [
+          "strongest-expressible-collective-synthesis"
+        ],
+        "unsupported_constraints_policy": "Use the strongest expressible synthesis arm per prospectively declared group and record unsupported terminal, payload, recurrence, and WSE-resource semantics."
+      },
+      "closest_kill_tests": [
+        "N-CMPS-COUPLING",
+        "N-WSE-TRANSLATION"
+      ]
+    },
+    {
+      "id": "waferqeq-current",
+      "kind": "waferqeq-current",
+      "name": "WaferQEq current verified boundary",
+      "primary_sources": [
+        "docs/paper/CMPS_FORMAL_MODEL.md",
+        "docs/compiler/GENERIC_CSL_BACKEND_SLICE_2026-07-26.md"
+      ],
+      "source_review_status": "repository-evidence",
+      "capabilities": {
+        "source-specific-terminal-sets": "yes",
+        "heterogeneous-indivisible-payloads": "yes",
+        "multicast-tree-selection": "partial",
+        "cross-value-copacking": "yes",
+        "arrival-induced-precedence": "yes",
+        "concurrent-directed-link-scheduling": "yes",
+        "wse-resource-legality": "partial",
+        "persistent-recurring-reuse": "partial",
+        "compiler-lowering": "partial",
+        "independent-certificate-verification": "yes",
+        "physical-wse-execution": "no"
+      },
+      "control_adapter": {
+        "required": false,
+        "status": "not-applicable",
+        "variant_ids": [],
+        "unsupported_constraints_policy": "Current partial capabilities remain explicit nonclaims."
+      },
+      "closest_kill_tests": [
+        "N-CMPS-SEPARATION"
+      ]
+    },
+    {
+      "id": "waferqeq-proposed",
+      "kind": "waferqeq-proposed",
+      "name": "WaferQEq proposed acceptance-grade system",
+      "primary_sources": [
+        "docs/paper/ACCEPTANCE_EXECUTION_PLAN_2026-07-26.md"
+      ],
+      "source_review_status": "candidate-unproven",
+      "capabilities": {
+        "source-specific-terminal-sets": "yes",
+        "heterogeneous-indivisible-payloads": "yes",
+        "multicast-tree-selection": "yes",
+        "cross-value-copacking": "yes",
+        "arrival-induced-precedence": "yes",
+        "concurrent-directed-link-scheduling": "yes",
+        "wse-resource-legality": "yes",
+        "persistent-recurring-reuse": "yes",
+        "compiler-lowering": "yes",
+        "independent-certificate-verification": "yes",
+        "physical-wse-execution": "partial"
+      },
+      "control_adapter": {
+        "required": false,
+        "status": "future",
+        "variant_ids": [
+          "a2-full-tps"
+        ],
+        "unsupported_constraints_policy": "A proposed capability becomes supported only after its named gate and content-addressed evidence pass."
+      },
+      "closest_kill_tests": [
+        "N-CMPS-COUPLING",
+        "N-WSE-TRANSLATION",
+        "N-PERSISTENT-VALUE"
+      ]
+    }
+  ],
+  "novelty_claims": [
+    {
+      "id": "N-CMPS-SEPARATION",
+      "status": "supported-current",
+      "statement": "For the frozen CMPS epoch objective, batch-count-first fixed-tree packing has an unbounded approximation ratio on the proved separation family.",
+      "forbidden_broader_claims": [
+        "precedence-aware batching is new",
+        "all decomposed packing methods have an unbounded gap"
+      ],
+      "closest_controls": [
+        "haeupler-icalp2021",
+        "sun-mpe2026"
+      ],
+      "required_evidence": [
+        "formal proof with explicit assumptions",
+        "finite independently verified separation fixtures"
+      ],
+      "refutation_gate": "Withdraw or narrow the theorem if the proof assumptions or finite fixture correspondence fail."
+    },
+    {
+      "id": "N-CMPS-COUPLING",
+      "status": "candidate-unproven",
+      "statement": "Joint tree, heterogeneous co-pack, and causal-epoch search improves held-out verified schedules beyond the strongest equal-budget decomposed and precedence-aware controls.",
+      "forbidden_broader_claims": [
+        "first multicast optimizer",
+        "globally optimal scalable compiler",
+        "arbitrary terminal sets alone are novel"
+      ],
+      "closest_controls": [
+        "sun-mpe2026",
+        "haeupler-icalp2021",
+        "zhuang-mlsys2023",
+        "kapre-dehon-2011",
+        "luczynski-2026",
+        "collective-synthesis-family"
+      ],
+      "required_evidence": [
+        "executable semantic-preserving control adapters",
+        "equal-budget whole-group control envelope",
+        "eight-cell tree-pack-schedule factorial ablation",
+        "held-out group-bootstrap upper bound below one"
+      ],
+      "refutation_gate": "The central claim fails if full A2 ties the control envelope or its best pairwise ablation."
+    },
+    {
+      "id": "N-WSE-TRANSLATION",
+      "status": "candidate-unproven",
+      "statement": "One descriptor-driven CSL engine and independent checker preserve CMPS delivery, causality, WSE resource ownership, compiler binding, and completion across line, branch, congestion, and chemistry fixtures.",
+      "forbidden_broader_claims": [
+        "first WSE compiler",
+        "host verification proves CSL legality",
+        "Fabric Simulator cycles are physical WSE performance"
+      ],
+      "closest_controls": [
+        "spada-2025",
+        "luczynski-2026",
+        "collective-synthesis-family"
+      ],
+      "required_evidence": [
+        "generic CSL source",
+        "trusted compiler-artifact audit",
+        "runtime readback bound to the static certificate",
+        "within-ten-percent parity with hand-written CSL on identical schedules"
+      ],
+      "refutation_gate": "The claim fails if any fixture needs a different engine, compiler facts are unauthenticated, or generated CSL misses the parity gate."
+    },
+    {
+      "id": "N-PERSISTENT-VALUE",
+      "status": "candidate-unproven",
+      "statement": "Causal schedule reuse, patch, rebuild, and switching convert the compiler mechanism into complete-QEq and repeated-sparse-workload value across independent regimes.",
+      "forbidden_broader_claims": [
+        "warm starts are novel",
+        "one CHO105 frame generalizes to chemistry",
+        "simulator results establish hardware throughput"
+      ],
+      "closest_controls": [
+        "santos-sc2024",
+        "luczynski-2026"
+      ],
+      "required_evidence": [
+        "whole-trajectory blind groups",
+        "complete dual-RHS QEq timing boundary",
+        "one non-QEq repeated sparse family",
+        "causal management overhead below the frozen gate"
+      ],
+      "refutation_gate": "Narrow or withdraw the claim if fewer than two chemistry regimes improve, numerical acceptance differs by arm, or management overhead exceeds the frozen limit."
+    }
+  ],
+  "activation_blockers": [
+    "independent primary-source capability review",
+    "content-addressed executable adapters for every required control",
+    "equal-budget A2 evaluation protocol activation",
+    "immutable repository baseline and external timestamp",
+    "generic CSL compiler and simulator conformance"
+  ]
+}

@@ -1,0 +1,11 @@
+# Resident compensated ABI4 compile-only operation
+
+The next proposed native operation compiles the frozen source manifest `2435ff6bdd22f879898858202e29881c215f31f26566a7b99e63d1af47ef68c0`. It does not execute the diagnostic or a solver. The diagnostic source permits one external start, a forced checkpoint after update1, and at most three compensated ordinary-transport H calls with logical purposes Hp/Hq/Hp. Nine added snapshot words preserve first Hp, pre-checkpoint-projection q and raw Hq. Full initial-update bitwise replay remains unavailable.
+
+The source candidate is compared against the exact repeat-admission parent and original initializer manifest. Only kernel/layout differ from the repeat source; all1000 matrix initializers, native compensated arithmetic and transport are unchanged. The compile gate verifies all1000 placed ELF images, maximum static end48128 and a1024-byte reserve, and every initialized matrix word. Declaration counting alone is not a fit result.
+
+Admission requires the actual successful matched ordinary q55 runtime protocol receipt and its exact ACK with shutdown disabled. Its numerical acceptance is not a prerequisite for compilation. One fresh SSH compile operation, max1200 seconds compiler/max2workers,1380runner,1440outer,1800transport,2400overall. No compiler retry, runtime, cleanup, source change, resizing or shutdown. The namespace is `/home/ubuntu/qeq-resident-compensated-probe-20260923-compile-v1`; job `qeq-resident-compensated-probe-compile-v1-20260923`.
+
+Prepare with `control.py prepare --prior-receipt ACTUAL`; then local `control.py review`. Only the root controller may launch. Retrieve every outcome and acknowledge its exact receipt with `control.py ack-review --receipt ACTUAL`, then `control.py ack --receipt ACTUAL`. Verify requested=false/deadline=null after ACK; keep the VM on. No runtime may start until successful compile evidence and exact ACK have been reviewed.
+
+This integrated diagnostic is prioritized over the preserved standalone q55/q48/q55 repeat proposal: it can exercise repeated operator resets while also testing a real resident update, checkpoint and restart. Neither proposal is a full convergence or speedup experiment.

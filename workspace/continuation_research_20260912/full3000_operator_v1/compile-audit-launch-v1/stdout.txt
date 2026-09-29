@@ -1,0 +1,46 @@
+{
+  "status": "PASS_LOCAL_IDENTITY_REPLAY_AND_SECTION_CROSSCHECK",
+  "authenticated_files": 1039,
+  "compute_images": 1000,
+  "min_low_memory_end": 46368,
+  "max_low_memory_end": 48320,
+  "static_address_headroom": 832,
+  "worst_image": {
+    "file": "bin/out_977_0.elf",
+    "end": 48320,
+    "sections": [
+      {
+        "name": ".data.lo",
+        "address": 0,
+        "bytes": 432
+      },
+      {
+        "name": ".text",
+        "address": 432,
+        "bytes": 27248
+      },
+      {
+        "name": ".data",
+        "address": 27680,
+        "bytes": 100
+      },
+      {
+        "name": ".bss",
+        "address": 27780,
+        "bytes": 19504
+      },
+      {
+        "name": ".task_table",
+        "address": 47296,
+        "bytes": 1024
+      }
+    ]
+  },
+  "omitted_planned_checkpoint_observation_bytes": 4952,
+  "observations_alone_exceed_headroom_by": 4120,
+  "conclusion": "The unmodified operator harness cannot accept the planned observation arrays, even before adding solver code/state.",
+  "numerical_correctness_proven": false,
+  "full_solver_fit_proven": false,
+  "limitation": "Static stored-image bounds only; stack/spills, materialization and actual runtime remain unqualified.",
+  "retrieval_receipt_sha256": "158a15f4bc031ef75dc002769e6dd0f3be9670110da38613f43eab3abb3960bf"
+}

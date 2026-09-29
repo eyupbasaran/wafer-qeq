@@ -1,0 +1,69 @@
+{
+  "status": "PASS_HISTORICAL_SDK_BUILD_STRUCTURAL_REGRESSION_ONLY",
+  "native_execution": false,
+  "numerical_operator_qualified": false,
+  "runtime_admitted": false,
+  "runtime_placement_verified": false,
+  "authoritative_paddr_coordinate_encoding_verified": false,
+  "historical_regression": true,
+  "new_bridge_build_qualified": false,
+  "candidate_manifest": {
+    "bytes": 2487672,
+    "sha256": "fcc696afa724f19dcbfde95ddbb837c80ac807be5b427212f459a016cb632f1d"
+  },
+  "compile_receipt_sha256": "f3d326eefeb0f9dd548ffcabf51b6a7b654cc9324f755e0c4b850c190c888f72",
+  "producer": {
+    "bytes": 18137,
+    "sha256": "7f69d2b3e3931a3e8d01ffc96806b981ebebfcd876cd510c6aed7861182a10e5"
+  },
+  "initializer_inspector": {
+    "bytes": 10002,
+    "sha256": "6449883002fa1cc65fe4020e84e04b8c7ed9fee22a6371fd48c8ebd72c859dd4"
+  },
+  "memory_inspector": {
+    "bytes": 15129,
+    "sha256": "49df3b3eaf1e47b7933bd6ad32165ce3614421e932f6b7c0f27b308e6accfa21"
+  },
+  "matrix_input_check": {
+    "array_payloads_checked": 9000,
+    "input_archive": {
+      "bytes": 5508605,
+      "sha256": "9e4e6fe842575d665a076c1224c48be7384d39d6e978bddf968ad860f76b0da1"
+    }
+  },
+  "compute_images": 1000,
+  "matrix_objects": 9000,
+  "matrix_bytes_checked": 8976000,
+  "logical_elements_checked": 3108000,
+  "static_memory_end": 43616,
+  "max_low_load_end": 43616,
+  "source_plan_owners": 1000,
+  "direct_compiled_transpose_initializer_proof": false,
+  "local_evidence": {
+    "load-headroom-replay.json": {
+      "bytes": 85179,
+      "sha256": "0ef78e3f2c53ed45090918e382f0f6729ddcee96b07097d7b32062159ec2d2b3"
+    },
+    "matrix-replay.json": {
+      "bytes": 4781708,
+      "sha256": "fb4c451907b71c165bddefc7850379edbdd2f6144437a0fabc5ca69a9c004678"
+    },
+    "memory-replay.json": {
+      "bytes": 3354742,
+      "sha256": "0356770fac7d9adffd7abe4d68289fad1aa8be852094d1b1ea0233d2f0a0e8eb"
+    },
+    "source-plan-replay.json": {
+      "bytes": 206617,
+      "sha256": "2e81f757fa9ac41b9843126db2b7cd81c5a310cc139e7639539d60dfb3dec01a"
+    }
+  },
+  "actual_ack_required_separately": true,
+  "limitations": [
+    "Nine-array payloads prove logical-owner attribution, not actual loaded PE placement.",
+    "Transpose Params/constants are authenticated and replayed at source level; direct compiled-constant proof is absent.",
+    "Actual all-owner runtime inputs, transpose histories, lifecycle and numerical outputs remain mandatory.",
+    "Static extent and PT_LOAD reserve do not establish dynamic stack, routing, liveness or full-solver fit.",
+    "Historical regression never qualifies the new bridge build."
+  ],
+  "wall_seconds": 4.264999999999418
+}

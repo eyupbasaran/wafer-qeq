@@ -1,0 +1,117 @@
+{
+  "schema": "water3000-qeq-reconstruction-candidate-v1",
+  "state": "candidate reconstructed matrix, NOT exact LAMMPS source export",
+  "primary_source_files": [
+    {
+      "file": "fix_qeq_reaxff.cpp",
+      "url": "https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/src/REAXFF/fix_qeq_reaxff.cpp",
+      "bytes": 32320,
+      "sha256": "4b73d235c90459b562a5844f6a03313c4a63619a0e496a6e3dda7d1b822edf03"
+    },
+    {
+      "file": "reaxff_ffield.cpp",
+      "url": "https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/src/REAXFF/reaxff_ffield.cpp",
+      "bytes": 23599,
+      "sha256": "70d4d801046eddcf8b20f24e51cc91804b130a6cd89ebec9744ea5589a3ed7a5"
+    },
+    {
+      "file": "pair_reaxff.cpp",
+      "url": "https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/src/REAXFF/pair_reaxff.cpp",
+      "bytes": 23730,
+      "sha256": "103f663db3c943f43808303dc6d2327e18cfd93ac9d2cbb138b1b076ef056378"
+    }
+  ],
+  "source_input_metadata_sha256": "62d7c15316973296f5ceaf567d34dfb2f48c9bed9b98101f5b3e49aea5c5080f",
+  "script_sha256": "a2f4a3c9e7a192c00ead0c350f349ccaea82a62ad0a1be8e1e19576b4fc529a5",
+  "formula_helper_sha256": "1324bc2a1fc298b029e2e207bf89b10e320cb1f0e11acaf9a644c04961e90ba4",
+  "cho_reference": {
+    "arrays_sha256": "1303dd841cb78e24ce14300e4df5a538e0df7814da482f3f78cc1ebfe507ef83",
+    "source_evidence_sha256": "9f11bf576310804b3456802f37249a2e504bcb299e47447d96686a48f0d6df74",
+    "frames": 16,
+    "max_entry_absolute_error_by_frame": [
+      2.016572138046591e-14,
+      1.429800484326659e-14,
+      1.446563902951021e-14,
+      1.156331091055377e-14,
+      1.4342584935051858e-14,
+      1.4134987244665857e-14,
+      1.609681841207035e-14,
+      1.4489807016930078e-14,
+      1.285543936926925e-14,
+      1.2994705138325013e-14,
+      1.609838081728112e-14,
+      1.6259803432989837e-14,
+      1.6109893265583725e-14,
+      1.4496817167480673e-14,
+      1.1707648739367471e-14,
+      1.60939546995548e-14
+    ],
+    "all_sparsity_patterns_exact": true
+  },
+  "parameters_by_symbol": {
+    "H": {
+      "gamma": 0.8203,
+      "chi": 3.7248,
+      "eta_effective": 19.2186
+    },
+    "O": {
+      "gamma": 1.0898,
+      "chi": 8.5,
+      "eta_effective": 16.6244
+    },
+    "X": {
+      "gamma": 1.0,
+      "chi": 8.5,
+      "eta_effective": 3.0
+    }
+  },
+  "type_mapping": {
+    "1": "O",
+    "2": "H"
+  },
+  "matrix": {
+    "n": 3000,
+    "nnz": 1259866,
+    "density": 0.13998511111111112,
+    "minimum_pair_distance_angstrom": 0.8825449488572765,
+    "maximum_row_nnz": 445,
+    "mean_row_nnz": 419.95533333333333,
+    "csr_bytes": 15130396,
+    "no_diagonal_modification": true
+  },
+  "normalized_spectrum_estimates": [
+    {
+      "which": "SA",
+      "estimate": 0.24511746990770075,
+      "ritz_residual_l2": 1.7911444429465294e-09
+    },
+    {
+      "which": "LA",
+      "estimate": 14.014834289020472,
+      "ritz_residual_l2": 1.4094806324860843e-11
+    }
+  ],
+  "normalized_condition_estimate": 57.175991145379285,
+  "gershgorin_lower_bound": -14.632648714738838,
+  "gershgorin_upper_bound": 16.63264871473884,
+  "eigenvalue_matvecs": 1382,
+  "spectrum_interpretation": "Positive approximate smallest algebraic Ritz value supports SPD feasibility but is not a complete SPD or extremal-bound certificate. Ritz residuals are reported; missed modes and source export mismatch remain possible.",
+  "unperformed": [
+    "LAMMPS initialization/MD/exact export",
+    "nonperturbation regression on water",
+    "source convergence check",
+    "scientific accuracy validation",
+    "FP32/device execution",
+    "production chemistry or dataset redistribution approval"
+  ],
+  "output_files": {
+    "candidate_hessian_csr.npz": {
+      "bytes": 10459943,
+      "sha256": "12b1c99034b8e9a6129cb8883f0bcc491c13878320d6df505b3aea21ff5d35bc"
+    },
+    "candidate_vectors.npz": {
+      "bytes": 218310,
+      "sha256": "53430ceb36604096cf7e85a0fc4bdbb6882074c550eabc59554f5c56b469ab91"
+    }
+  }
+}

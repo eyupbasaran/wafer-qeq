@@ -1,0 +1,1736 @@
+{
+  "result": {
+    "status": "PASS_1D_READBACK_ONLY",
+    "primary_error": null,
+    "stop_error": null,
+    "sdk_stop_returned": true,
+    "readback_complete": true,
+    "counters": {
+      "runtime_constructors_requested": 1,
+      "load_calls": 1,
+      "run_calls": 1,
+      "h2d_calls": 3,
+      "start_launch_calls": 1,
+      "d2h_calls": 26,
+      "stop_calls": 1
+    },
+    "runtime_sessions_requested": 1,
+    "entrypoint_calls": 1,
+    "matrix_h2d_operations": 0,
+    "compiler_invocations": 0,
+    "automatic_retry": false,
+    "checkpoint_update": 55,
+    "q_input_bits_sha256": "91f299b230956943cda304be160f6c5a0ffda9986e9d772410aa09e43147d5aa",
+    "capture": {
+      "path": "capture.npz",
+      "bytes": 263691,
+      "sha256": "80895d78557cd1336592c4c7653187a9a5162f9bfedd60779075ac4769681d41"
+    },
+    "provenance": {
+      "candidate_manifest_sha256": "efb3d9c02dd80f14e3493e4cf74a0d133786f7862bb4c715cf63fd81a5fb2580",
+      "compile_receipt_sha256": "863498a3bf74864b7105716a2c808b3310c0ddc79b180c9840adc50f1887d234",
+      "exact_compiled_inventory": true,
+      "compiled_files": 1018,
+      "initializer_images": 1000,
+      "independent_local_elf_replay_and_exact_ack_required": true,
+      "native_execution_proven": false,
+      "input_archive": {
+        "bytes": 31499,
+        "sha256": "96eb21d4a629737b18de104b339ade6f3b5be8739832bfbde7a7f84c4f63f5df"
+      },
+      "prefix_archive_sha256": "4e15f3c4fb23a16799ed37b740aaf94943a51773231217935340cf48e6d11a2e"
+    },
+    "planned_d2h_wire_bytes": 636000,
+    "planned_h2d_wire_bytes": 32000,
+    "complete_gather_verified": false,
+    "complete_runtime_matrix_persistence_verified": false,
+    "independent_protocol_and_numerical_audit_required": true,
+    "external_receipt_and_ack_required": true,
+    "numerical_correctness_proven": false,
+    "performance_claimed": false,
+    "full_solver_qualified": false,
+    "total_session_host_wall_seconds": 2267.777520550997,
+    "simfab_numthreads": 5
+  },
+  "records": [
+    {
+      "key": "initial_status",
+      "symbol": "status",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/initial_status.npz",
+      "bytes": 583,
+      "sha256": "eed8e6a2de54d3143de143d5dd58d737dbdc26f79a6e09ce8ba8ec5dd56d9b18"
+    },
+    {
+      "key": "initial_csr_values",
+      "symbol": "csr_values",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/initial_csr_values.npz",
+      "bytes": 121239,
+      "sha256": "d008c84f1a4bed3ab13668d2a3849d001b259ae5eb532a568d326b87663e9535"
+    },
+    {
+      "key": "initial_csr_columns",
+      "symbol": "csr_columns",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/initial_csr_columns.npz",
+      "bytes": 29222,
+      "sha256": "7f17b0edaa95272de41343bb7cfd31d58657a5c9edbd015b212317e767c06086"
+    },
+    {
+      "key": "initial_csr_rowptr",
+      "symbol": "csr_rowptr",
+      "extent": 4,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/initial_csr_rowptr.npz",
+      "bytes": 8594,
+      "sha256": "ab2467cb20a72e8090adb8ffe5ee4673f900c72ad5891f87c5a8b73adb1bb47e"
+    },
+    {
+      "key": "prepared_input_bits",
+      "symbol": "input_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/prepared_input_bits.npz",
+      "bytes": 21066,
+      "sha256": "9698ce9c9e005097a94e4f8827df89c33752325c4c7a48200c4330ecd93326a2"
+    },
+    {
+      "key": "prepared_run_config",
+      "symbol": "run_config",
+      "extent": 2,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/prepared_run_config.npz",
+      "bytes": 491,
+      "sha256": "68d49c763061d78c5efec85641c4a8cb030798e7648614f2d6c8f68e7ea5109d"
+    },
+    {
+      "key": "prepared_output_bits",
+      "symbol": "output_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/prepared_output_bits.npz",
+      "bytes": 503,
+      "sha256": "77ca8ef0189f5756dea2885345754cea4ef78c4ff9ec32342dcc1719d066469c"
+    },
+    {
+      "key": "final_input_bits",
+      "symbol": "input_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/final_input_bits.npz",
+      "bytes": 21066,
+      "sha256": "9698ce9c9e005097a94e4f8827df89c33752325c4c7a48200c4330ecd93326a2"
+    },
+    {
+      "key": "final_output_bits",
+      "symbol": "output_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/final_output_bits.npz",
+      "bytes": 7281,
+      "sha256": "4dd827c0c117f044e55d07d5b53249887379fde419150cc737f1e713dadde21c"
+    },
+    {
+      "key": "final_run_config",
+      "symbol": "run_config",
+      "extent": 2,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/final_run_config.npz",
+      "bytes": 491,
+      "sha256": "68d49c763061d78c5efec85641c4a8cb030798e7648614f2d6c8f68e7ea5109d"
+    },
+    {
+      "key": "final_status",
+      "symbol": "status",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/final_status.npz",
+      "bytes": 4125,
+      "sha256": "b05c2ec5ffaefa6491b74de9ba36b8e4f3c2b6744b814b5d3606419e19a12b46"
+    },
+    {
+      "key": "final_time_words",
+      "symbol": "time_words",
+      "extent": 6,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/final_time_words.npz",
+      "bytes": 530,
+      "sha256": "0f694e52973b2a21e42fa2c7efc50bbf5ac213d8a6af873de56a51b52fb57b37"
+    },
+    {
+      "key": "final_precheck_result",
+      "symbol": "precheck_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/final_precheck_result.npz",
+      "bytes": 513,
+      "sha256": "54d391902a2d0ea2e4708e16c88eaa468c89e92383b166608692292a13799ab7"
+    },
+    {
+      "key": "final_ready_result",
+      "symbol": "ready_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/final_ready_result.npz",
+      "bytes": 513,
+      "sha256": "19fc9fcfe0d89a64e572da25ed1f69c5855e6a6b9e57e7e51af17d87d51990a9"
+    },
+    {
+      "key": "final_done_result",
+      "symbol": "done_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/final_done_result.npz",
+      "bytes": 513,
+      "sha256": "19fc9fcfe0d89a64e572da25ed1f69c5855e6a6b9e57e7e51af17d87d51990a9"
+    },
+    {
+      "key": "final_csr_values",
+      "symbol": "csr_values",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/final_csr_values.npz",
+      "bytes": 121239,
+      "sha256": "d008c84f1a4bed3ab13668d2a3849d001b259ae5eb532a568d326b87663e9535"
+    },
+    {
+      "key": "final_csr_columns",
+      "symbol": "csr_columns",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/final_csr_columns.npz",
+      "bytes": 29222,
+      "sha256": "7f17b0edaa95272de41343bb7cfd31d58657a5c9edbd015b212317e767c06086"
+    },
+    {
+      "key": "final_csr_rowptr",
+      "symbol": "csr_rowptr",
+      "extent": 4,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "complete": true,
+      "path": "raw/final_csr_rowptr.npz",
+      "bytes": 8594,
+      "sha256": "ab2467cb20a72e8090adb8ffe5ee4673f900c72ad5891f87c5a8b73adb1bb47e"
+    },
+    {
+      "key": "final_global_q_00_00",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 1,
+      "complete": true,
+      "path": "raw/final_global_q_00_00.npz",
+      "bytes": 21070,
+      "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+    },
+    {
+      "key": "final_global_q_39_00",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 39,
+      "y": 0,
+      "width": 1,
+      "height": 1,
+      "complete": true,
+      "path": "raw/final_global_q_39_00.npz",
+      "bytes": 21070,
+      "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+    },
+    {
+      "key": "final_global_q_00_24",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 0,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "complete": true,
+      "path": "raw/final_global_q_00_24.npz",
+      "bytes": 21070,
+      "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+    },
+    {
+      "key": "final_global_q_39_24",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 39,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "complete": true,
+      "path": "raw/final_global_q_39_24.npz",
+      "bytes": 21070,
+      "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+    },
+    {
+      "key": "final_global_q_19_12",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 19,
+      "y": 12,
+      "width": 1,
+      "height": 1,
+      "complete": true,
+      "path": "raw/final_global_q_19_12.npz",
+      "bytes": 21070,
+      "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+    },
+    {
+      "key": "final_global_q_20_12",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 20,
+      "y": 12,
+      "width": 1,
+      "height": 1,
+      "complete": true,
+      "path": "raw/final_global_q_20_12.npz",
+      "bytes": 21070,
+      "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+    },
+    {
+      "key": "final_global_q_09_06",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 9,
+      "y": 6,
+      "width": 1,
+      "height": 1,
+      "complete": true,
+      "path": "raw/final_global_q_09_06.npz",
+      "bytes": 21070,
+      "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+    },
+    {
+      "key": "final_global_q_30_18",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 30,
+      "y": 18,
+      "width": 1,
+      "height": 1,
+      "complete": true,
+      "path": "raw/final_global_q_30_18.npz",
+      "bytes": 21070,
+      "sha256": "aa3241b043c724279c15d8c76f74c64b62fa5be4ce46def306e8237202207e15"
+    }
+  ],
+  "operations": [
+    {
+      "operation": "constructor",
+      "complete": true,
+      "host_wall_seconds": 0.0563571500024409
+    },
+    {
+      "operation": "load",
+      "complete": true,
+      "host_wall_seconds": 0.00011206099588889629
+    },
+    {
+      "operation": "run",
+      "complete": true,
+      "host_wall_seconds": 0.6220244580035796
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_status",
+      "symbol": "status",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 24.272320627002046
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_csr_values",
+      "symbol": "csr_values",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 23.201080018006905
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_csr_columns",
+      "symbol": "csr_columns",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 24.24919862800016
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "initial_csr_rowptr",
+      "symbol": "csr_rowptr",
+      "extent": 4,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 7.149405354000919
+    },
+    {
+      "operation": "h2d",
+      "complete": true,
+      "symbol": "input_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 0.00019409800006542355
+    },
+    {
+      "operation": "h2d",
+      "complete": true,
+      "symbol": "run_config",
+      "extent": 2,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 5.750499985879287e-05
+    },
+    {
+      "operation": "h2d",
+      "complete": true,
+      "symbol": "output_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 4.1735002014320344e-05
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "prepared_input_bits",
+      "symbol": "input_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 14.39819567000086
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "prepared_run_config",
+      "symbol": "run_config",
+      "extent": 2,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 4.165579956003057
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "prepared_output_bits",
+      "symbol": "output_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 5.695938176999334
+    },
+    {
+      "operation": "launch",
+      "complete": true,
+      "symbol": "start",
+      "host_wall_seconds": 8.719399920664728e-05
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_input_bits",
+      "symbol": "input_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 1189.1227606090033
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_output_bits",
+      "symbol": "output_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 5.554405242000939
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_run_config",
+      "symbol": "run_config",
+      "extent": 2,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 4.351137256002403
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_status",
+      "symbol": "status",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 24.015940598997986
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_time_words",
+      "symbol": "time_words",
+      "extent": 6,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 9.707741880003596
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_precheck_result",
+      "symbol": "precheck_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 5.734930407998036
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_ready_result",
+      "symbol": "ready_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 5.582397332000255
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_done_result",
+      "symbol": "done_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 5.8300181580052595
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_csr_values",
+      "symbol": "csr_values",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 23.99441733799904
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_csr_columns",
+      "symbol": "csr_columns",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 23.726875967004162
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_csr_rowptr",
+      "symbol": "csr_rowptr",
+      "extent": 4,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25,
+      "host_wall_seconds": 6.916394115003641
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_global_q_00_00",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 1,
+      "host_wall_seconds": 104.69476303200645
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_global_q_39_00",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 39,
+      "y": 0,
+      "width": 1,
+      "height": 1,
+      "host_wall_seconds": 105.78745613199862
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_global_q_00_24",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 0,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "host_wall_seconds": 109.8841791990053
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_global_q_39_24",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 39,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "host_wall_seconds": 114.70138849700015
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_global_q_19_12",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 19,
+      "y": 12,
+      "width": 1,
+      "height": 1,
+      "host_wall_seconds": 106.63818740199349
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_global_q_20_12",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 20,
+      "y": 12,
+      "width": 1,
+      "height": 1,
+      "host_wall_seconds": 104.12053837100393
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_global_q_09_06",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 9,
+      "y": 6,
+      "width": 1,
+      "height": 1,
+      "host_wall_seconds": 107.12654552500317
+    },
+    {
+      "operation": "d2h",
+      "complete": true,
+      "key": "final_global_q_30_18",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 30,
+      "y": 18,
+      "width": 1,
+      "height": 1,
+      "host_wall_seconds": 105.85172597100609
+    },
+    {
+      "operation": "stop",
+      "complete": true,
+      "host_wall_seconds": 0.06395559999509715
+    }
+  ],
+  "host_events": [
+    {
+      "stage": "begin",
+      "operation": "constructor",
+      "key": null,
+      "symbol": null,
+      "elapsed_seconds": 0.46823533599672373,
+      "utc": "2026-09-23T03:23:41.547726+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "constructor",
+      "key": null,
+      "symbol": null,
+      "elapsed_seconds": 0.5245992679992924,
+      "utc": "2026-09-23T03:23:41.604090+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "load",
+      "key": null,
+      "symbol": null,
+      "elapsed_seconds": 0.5247176370030502,
+      "utc": "2026-09-23T03:23:41.604203+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "load",
+      "key": null,
+      "symbol": null,
+      "elapsed_seconds": 0.5248293990007369,
+      "utc": "2026-09-23T03:23:41.604314+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "run",
+      "key": null,
+      "symbol": null,
+      "elapsed_seconds": 0.5248493820035947,
+      "utc": "2026-09-23T03:23:41.604334+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "run",
+      "key": null,
+      "symbol": null,
+      "elapsed_seconds": 1.1468838400032837,
+      "utc": "2026-09-23T03:23:42.226375+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_status",
+      "symbol": "status",
+      "elapsed_seconds": 1.1470910540010664,
+      "utc": "2026-09-23T03:23:42.226578+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_status",
+      "symbol": "status",
+      "elapsed_seconds": 25.419423927000025,
+      "utc": "2026-09-23T03:24:06.498916+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_csr_values",
+      "symbol": "csr_values",
+      "elapsed_seconds": 25.42457049099903,
+      "utc": "2026-09-23T03:24:06.504058+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_csr_values",
+      "symbol": "csr_values",
+      "elapsed_seconds": 48.62565899099718,
+      "utc": "2026-09-23T03:24:29.705151+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_csr_columns",
+      "symbol": "csr_columns",
+      "elapsed_seconds": 48.63167091100331,
+      "utc": "2026-09-23T03:24:29.711160+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_csr_columns",
+      "symbol": "csr_columns",
+      "elapsed_seconds": 72.88087972899666,
+      "utc": "2026-09-23T03:24:53.960372+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "initial_csr_rowptr",
+      "symbol": "csr_rowptr",
+      "elapsed_seconds": 72.89014558099734,
+      "utc": "2026-09-23T03:24:53.969635+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "initial_csr_rowptr",
+      "symbol": "csr_rowptr",
+      "elapsed_seconds": 80.03956104999816,
+      "utc": "2026-09-23T03:25:01.119054+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "h2d",
+      "key": null,
+      "symbol": "input_bits",
+      "elapsed_seconds": 80.04222586099786,
+      "utc": "2026-09-23T03:25:01.121712+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "h2d",
+      "key": null,
+      "symbol": "input_bits",
+      "elapsed_seconds": 80.0424195509986,
+      "utc": "2026-09-23T03:25:01.121904+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "h2d",
+      "key": null,
+      "symbol": "run_config",
+      "elapsed_seconds": 80.04245299699687,
+      "utc": "2026-09-23T03:25:01.121937+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "h2d",
+      "key": null,
+      "symbol": "run_config",
+      "elapsed_seconds": 80.04251041800308,
+      "utc": "2026-09-23T03:25:01.121995+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "h2d",
+      "key": null,
+      "symbol": "output_bits",
+      "elapsed_seconds": 80.0425280950003,
+      "utc": "2026-09-23T03:25:01.122013+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "h2d",
+      "key": null,
+      "symbol": "output_bits",
+      "elapsed_seconds": 80.0425697699975,
+      "utc": "2026-09-23T03:25:01.122054+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "prepared_input_bits",
+      "symbol": "input_bits",
+      "elapsed_seconds": 80.0426039879967,
+      "utc": "2026-09-23T03:25:01.122088+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "prepared_input_bits",
+      "symbol": "input_bits",
+      "elapsed_seconds": 94.44080841200048,
+      "utc": "2026-09-23T03:25:15.520300+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "prepared_run_config",
+      "symbol": "run_config",
+      "elapsed_seconds": 94.4431826,
+      "utc": "2026-09-23T03:25:15.522670+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "prepared_run_config",
+      "symbol": "run_config",
+      "elapsed_seconds": 98.60877160700329,
+      "utc": "2026-09-23T03:25:19.688264+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "prepared_output_bits",
+      "symbol": "output_bits",
+      "elapsed_seconds": 98.61072348900052,
+      "utc": "2026-09-23T03:25:19.690212+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "prepared_output_bits",
+      "symbol": "output_bits",
+      "elapsed_seconds": 104.30666986000142,
+      "utc": "2026-09-23T03:25:25.386163+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "launch",
+      "key": null,
+      "symbol": "start",
+      "elapsed_seconds": 104.30815527000232,
+      "utc": "2026-09-23T03:25:25.387643+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "launch",
+      "key": null,
+      "symbol": "start",
+      "elapsed_seconds": 104.30824185899837,
+      "utc": "2026-09-23T03:25:25.387727+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_input_bits",
+      "symbol": "input_bits",
+      "elapsed_seconds": 104.30880078799964,
+      "utc": "2026-09-23T03:25:25.388287+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_input_bits",
+      "symbol": "input_bits",
+      "elapsed_seconds": 1293.4315702439999,
+      "utc": "2026-09-23T03:45:14.511064+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_output_bits",
+      "symbol": "output_bits",
+      "elapsed_seconds": 1293.4340007909996,
+      "utc": "2026-09-23T03:45:14.513488+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_output_bits",
+      "symbol": "output_bits",
+      "elapsed_seconds": 1298.988412370003,
+      "utc": "2026-09-23T03:45:20.067906+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_run_config",
+      "symbol": "run_config",
+      "elapsed_seconds": 1298.9905982970013,
+      "utc": "2026-09-23T03:45:20.070084+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_run_config",
+      "symbol": "run_config",
+      "elapsed_seconds": 1303.3417457079995,
+      "utc": "2026-09-23T03:45:24.421240+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_status",
+      "symbol": "status",
+      "elapsed_seconds": 1303.344216284997,
+      "utc": "2026-09-23T03:45:24.423704+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_status",
+      "symbol": "status",
+      "elapsed_seconds": 1327.3601668519987,
+      "utc": "2026-09-23T03:45:48.439662+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_time_words",
+      "symbol": "time_words",
+      "elapsed_seconds": 1327.362181165001,
+      "utc": "2026-09-23T03:45:48.441669+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_time_words",
+      "symbol": "time_words",
+      "elapsed_seconds": 1337.0699326030008,
+      "utc": "2026-09-23T03:45:58.149427+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_precheck_result",
+      "symbol": "precheck_result",
+      "elapsed_seconds": 1337.0709996689984,
+      "utc": "2026-09-23T03:45:58.150487+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_precheck_result",
+      "symbol": "precheck_result",
+      "elapsed_seconds": 1342.8059402279978,
+      "utc": "2026-09-23T03:46:03.885434+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_ready_result",
+      "symbol": "ready_result",
+      "elapsed_seconds": 1342.808118615998,
+      "utc": "2026-09-23T03:46:03.887607+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_ready_result",
+      "symbol": "ready_result",
+      "elapsed_seconds": 1348.3905255299978,
+      "utc": "2026-09-23T03:46:09.470020+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_done_result",
+      "symbol": "done_result",
+      "elapsed_seconds": 1348.391790556001,
+      "utc": "2026-09-23T03:46:09.471279+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_done_result",
+      "symbol": "done_result",
+      "elapsed_seconds": 1354.2218147579988,
+      "utc": "2026-09-23T03:46:15.301307+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_csr_values",
+      "symbol": "csr_values",
+      "elapsed_seconds": 1354.2234324340025,
+      "utc": "2026-09-23T03:46:15.302921+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_csr_values",
+      "symbol": "csr_values",
+      "elapsed_seconds": 1378.2178586930022,
+      "utc": "2026-09-23T03:46:39.297353+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_csr_columns",
+      "symbol": "csr_columns",
+      "elapsed_seconds": 1378.2235536480002,
+      "utc": "2026-09-23T03:46:39.303042+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_csr_columns",
+      "symbol": "csr_columns",
+      "elapsed_seconds": 1401.950438423999,
+      "utc": "2026-09-23T03:47:03.029932+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_csr_rowptr",
+      "symbol": "csr_rowptr",
+      "elapsed_seconds": 1401.9595990390008,
+      "utc": "2026-09-23T03:47:03.039089+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_csr_rowptr",
+      "symbol": "csr_rowptr",
+      "elapsed_seconds": 1408.876001910001,
+      "utc": "2026-09-23T03:47:09.955496+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_global_q_00_00",
+      "symbol": "global_q",
+      "elapsed_seconds": 1408.8799325080035,
+      "utc": "2026-09-23T03:47:09.959420+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_global_q_00_00",
+      "symbol": "global_q",
+      "elapsed_seconds": 1513.574703061,
+      "utc": "2026-09-23T03:48:54.654197+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_global_q_39_00",
+      "symbol": "global_q",
+      "elapsed_seconds": 1513.5766101519985,
+      "utc": "2026-09-23T03:48:54.656098+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_global_q_39_00",
+      "symbol": "global_q",
+      "elapsed_seconds": 1619.3640753639993,
+      "utc": "2026-09-23T03:50:40.443569+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_global_q_00_24",
+      "symbol": "global_q",
+      "elapsed_seconds": 1619.3655121679985,
+      "utc": "2026-09-23T03:50:40.444999+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_global_q_00_24",
+      "symbol": "global_q",
+      "elapsed_seconds": 1729.249701171997,
+      "utc": "2026-09-23T03:52:30.329195+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_global_q_39_24",
+      "symbol": "global_q",
+      "elapsed_seconds": 1729.2524812030024,
+      "utc": "2026-09-23T03:52:30.331970+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_global_q_39_24",
+      "symbol": "global_q",
+      "elapsed_seconds": 1843.9538779270006,
+      "utc": "2026-09-23T03:54:25.033371+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_global_q_19_12",
+      "symbol": "global_q",
+      "elapsed_seconds": 1843.9570333599986,
+      "utc": "2026-09-23T03:54:25.036520+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_global_q_19_12",
+      "symbol": "global_q",
+      "elapsed_seconds": 1950.595229216,
+      "utc": "2026-09-23T03:56:11.674723+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_global_q_20_12",
+      "symbol": "global_q",
+      "elapsed_seconds": 1950.5971068049985,
+      "utc": "2026-09-23T03:56:11.676594+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_global_q_20_12",
+      "symbol": "global_q",
+      "elapsed_seconds": 2054.7176539529974,
+      "utc": "2026-09-23T03:57:55.797147+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_global_q_09_06",
+      "symbol": "global_q",
+      "elapsed_seconds": 2054.719495149002,
+      "utc": "2026-09-23T03:57:55.798982+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_global_q_09_06",
+      "symbol": "global_q",
+      "elapsed_seconds": 2161.846048091,
+      "utc": "2026-09-23T03:59:42.925540+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "d2h",
+      "key": "final_global_q_30_18",
+      "symbol": "global_q",
+      "elapsed_seconds": 2161.8477317829966,
+      "utc": "2026-09-23T03:59:42.927220+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "d2h",
+      "key": "final_global_q_30_18",
+      "symbol": "global_q",
+      "elapsed_seconds": 2267.6994669199994,
+      "utc": "2026-09-23T04:01:28.778960+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "begin",
+      "operation": "stop",
+      "key": null,
+      "symbol": null,
+      "elapsed_seconds": 2267.7012448210007,
+      "utc": "2026-09-23T04:01:28.780732+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    },
+    {
+      "stage": "end",
+      "operation": "stop",
+      "key": null,
+      "symbol": null,
+      "elapsed_seconds": 2267.765205260999,
+      "utc": "2026-09-23T04:01:28.844697+00:00",
+      "scope": "host orchestration diagnostic, not device performance"
+    }
+  ],
+  "read_plan": [
+    {
+      "key": "initial_status",
+      "symbol": "status",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_csr_values",
+      "symbol": "csr_values",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_csr_columns",
+      "symbol": "csr_columns",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "initial_csr_rowptr",
+      "symbol": "csr_rowptr",
+      "extent": 4,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "prepared_input_bits",
+      "symbol": "input_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "prepared_run_config",
+      "symbol": "run_config",
+      "extent": 2,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "prepared_output_bits",
+      "symbol": "output_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_input_bits",
+      "symbol": "input_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_output_bits",
+      "symbol": "output_bits",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_run_config",
+      "symbol": "run_config",
+      "extent": 2,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_status",
+      "symbol": "status",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_time_words",
+      "symbol": "time_words",
+      "extent": 6,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_precheck_result",
+      "symbol": "precheck_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_ready_result",
+      "symbol": "ready_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_done_result",
+      "symbol": "done_result",
+      "extent": 3,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_csr_values",
+      "symbol": "csr_values",
+      "extent": 16,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_csr_columns",
+      "symbol": "csr_columns",
+      "extent": 16,
+      "kind": "u2",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_csr_rowptr",
+      "symbol": "csr_rowptr",
+      "extent": 4,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 25
+    },
+    {
+      "key": "final_global_q_00_00",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "key": "final_global_q_39_00",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 39,
+      "y": 0,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "key": "final_global_q_00_24",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 0,
+      "y": 24,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "key": "final_global_q_39_24",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 39,
+      "y": 24,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "key": "final_global_q_19_12",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 19,
+      "y": 12,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "key": "final_global_q_20_12",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 20,
+      "y": 12,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "key": "final_global_q_09_06",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 9,
+      "y": 6,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "key": "final_global_q_30_18",
+      "symbol": "global_q",
+      "extent": 3000,
+      "kind": "u4",
+      "x": 30,
+      "y": 18,
+      "width": 1,
+      "height": 1
+    }
+  ],
+  "gather_samples": [
+    [
+      0,
+      0
+    ],
+    [
+      39,
+      0
+    ],
+    [
+      0,
+      24
+    ],
+    [
+      39,
+      24
+    ],
+    [
+      19,
+      12
+    ],
+    [
+      20,
+      12
+    ],
+    [
+      9,
+      6
+    ],
+    [
+      30,
+      18
+    ]
+  ],
+  "wire_order": "SDK COL_MAJOR; reshape(height,width,extent) order F",
+  "u16_decoding": "low16 of widened u32; full wire retained",
+  "timing_scope": "root before READY broadcast to before DONE broadcast, including gather/row dots/finite-vector checks"
+}

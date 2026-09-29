@@ -1,0 +1,73 @@
+{
+  "status": "PASS_READ_ONLY_OBSERVATION",
+  "ssh_processes": 1,
+  "remote_writes": 0,
+  "returncode": 0,
+  "observation": {
+    "utc": "2026-09-12T20:57:36.399996+00:00",
+    "owner": {
+      "pid": 56821,
+      "pgid": 56821,
+      "start_ticks": 35693419,
+      "role": "runtime"
+    },
+    "processes": [
+      {
+        "pid": 56821,
+        "name": "starter",
+        "state": "S",
+        "ppid": 56819,
+        "pgid": 56821,
+        "cpu_seconds": 0.02,
+        "elapsed_seconds": 760.710000000021,
+        "average_cpu_cores": 2.629122793179983e-05,
+        "resident_bytes": 24621056
+      },
+      {
+        "pid": 56843,
+        "name": "appinit",
+        "state": "S",
+        "ppid": 56821,
+        "pgid": 56821,
+        "cpu_seconds": 0.0,
+        "elapsed_seconds": 760.6500000000233,
+        "average_cpu_cores": 0.0,
+        "resident_bytes": 19726336
+      },
+      {
+        "pid": 56871,
+        "name": "python",
+        "state": "S",
+        "ppid": 56843,
+        "pgid": 56821,
+        "cpu_seconds": 2911.73,
+        "elapsed_seconds": 760.6100000000442,
+        "average_cpu_cores": 3.828151089257084,
+        "resident_bytes": 728113152
+      }
+    ],
+    "logs": {
+      "logs/runtime.stderr": {
+        "present": true,
+        "bytes": 5511,
+        "tail": "\u001b[34m[INFO]\u001b[0m === Calling container-hosted python ===\n\u001b[34m[INFO]\u001b[0m Using SIF: /home/ubuntu/software/cerebras/sdk/cs_sdk/sdk-cbcore-2.10.0-sdk-202604101435-4586d3f0d8.sif\nWARNING: While bind mounting '/home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1:/home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1': destination is already in the mount point list\n{\"stage\": \"constructor_begin\", \"field\": null, \"utc\": \"2026-09-12T20:44:56.768647+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"constructor_end\", \"field\": null, \"utc\": \"2026-09-12T20:44:56.818449+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"load_begin\", \"field\": null, \"utc\": \"2026-09-12T20:44:56.818520+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"load_end\", \"field\": null, \"utc\": \"2026-09-12T20:44:56.818605+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"run_begin\", \"field\": null, \"utc\": \"2026-09-12T20:44:56.818617+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"run_end\", \"field\": null, \"utc\": \"2026-09-12T20:44:57.840741+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_begin\", \"field\": \"mat_vals_buf\", \"utc\": \"2026-09-12T20:44:57.840978+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_end\", \"field\": \"mat_vals_buf\", \"utc\": \"2026-09-12T20:45:20.566038+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_begin\", \"field\": \"mat_rows_buf\", \"utc\": \"2026-09-12T20:45:20.566451+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_end\", \"field\": \"mat_rows_buf\", \"utc\": \"2026-09-12T20:45:43.243354+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_begin\", \"field\": \"mat_col_idx_buf\", \"utc\": \"2026-09-12T20:45:43.247469+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_end\", \"field\": \"mat_col_idx_buf\", \"utc\": \"2026-09-12T20:46:05.223714+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_begin\", \"field\": \"mat_col_loc_buf\", \"utc\": \"2026-09-12T20:46:05.224067+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_end\", \"field\": \"mat_col_loc_buf\", \"utc\": \"2026-09-12T20:46:27.782681+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_begin\", \"field\": \"mat_col_len_buf\", \"utc\": \"2026-09-12T20:46:27.783047+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_end\", \"field\": \"mat_col_len_buf\", \"utc\": \"2026-09-12T20:46:50.876592+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_begin\", \"field\": \"y_rows_init_buf\", \"utc\": \"2026-09-12T20:46:50.876879+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_end\", \"field\": \"y_rows_init_buf\", \"utc\": \"2026-09-12T20:47:13.375816+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_begin\", \"field\": \"local_nnz\", \"utc\": \"2026-09-12T20:47:13.376092+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_end\", \"field\": \"local_nnz\", \"utc\": \"2026-09-12T20:47:16.056684+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_begin\", \"field\": \"local_nnz_cols\", \"utc\": \"2026-09-12T20:47:16.057034+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_end\", \"field\": \"local_nnz_cols\", \"utc\": \"2026-09-12T20:47:18.717450+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_begin\", \"field\": \"local_nnz_rows\", \"utc\": \"2026-09-12T20:47:18.718059+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_end\", \"field\": \"local_nnz_rows\", \"utc\": \"2026-09-12T20:47:21.400276+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"h2d_begin\", \"field\": \"run_config\", \"utc\": \"2026-09-12T20:47:21.421289+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"h2d_end\", \"field\": \"run_config\", \"utc\": \"2026-09-12T20:47:21.421597+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"h2d_begin\", \"field\": \"row_input_bits\", \"utc\": \"2026-09-12T20:47:21.421643+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"h2d_end\", \"field\": \"row_input_bits\", \"utc\": \"2026-09-12T20:47:21.422113+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"h2d_begin\", \"field\": \"q_column_bits\", \"utc\": \"2026-09-12T20:47:21.422234+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"h2d_end\", \"field\": \"q_column_bits\", \"utc\": \"2026-09-12T20:47:21.422908+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"h2d_begin\", \"field\": \"output_bits\", \"utc\": \"2026-09-12T20:47:21.422968+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"h2d_end\", \"field\": \"output_bits\", \"utc\": \"2026-09-12T20:47:21.423233+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"h2d_begin\", \"field\": \"native_status\", \"utc\": \"2026-09-12T20:47:21.423303+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"h2d_end\", \"field\": \"native_status\", \"utc\": \"2026-09-12T20:47:21.423575+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_begin\", \"field\": \"run_config\", \"utc\": \"2026-09-12T20:47:21.423628+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_end\", \"field\": \"run_config\", \"utc\": \"2026-09-12T20:48:37.790234+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_begin\", \"field\": \"row_input_bits\", \"utc\": \"2026-09-12T20:48:37.790867+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_end\", \"field\": \"row_input_bits\", \"utc\": \"2026-09-12T20:48:43.054992+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"start_begin\", \"field\": 1, \"utc\": \"2026-09-12T20:48:43.055206+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"start_end\", \"field\": 1, \"utc\": \"2026-09-12T20:48:43.055532+00:00\", \"scope\": \"host orchestration only\"}\n{\"stage\": \"d2h_begin\", \"field\": \"run_config\", \"utc\": \"2026-09-12T20:48:43.055635+00:00\", \"scope\": \"host orchestration only\"}\n"
+      },
+      "logs/runtime.stdout": {
+        "present": true,
+        "bytes": 0,
+        "tail": ""
+      },
+      "sim.log": {
+        "present": true,
+        "bytes": 110783,
+        "tail": "-ordinary-runtime-v1/build/bin/out_310_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_645_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_184_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_245_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_344_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_31_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_369_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_963_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_97_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_65_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_177_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_391_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_457_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_258_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_501_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_976_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_538_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_274_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_154_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_400_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_71_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_84_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_185_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_750_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_98_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_350_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_689_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_478_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_315_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_877_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_169_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_186_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_75_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_960_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_485_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_474_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_683_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/bin/out_914_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/east/bin/out_3_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/east/bin/out_4_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/east/bin/out_1_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/east/bin/out_0_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/east/bin/out_5_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/east/bin/out_2_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/west/bin/out_7_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/west/bin/out_3_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/west/bin/out_4_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/west/bin/out_1_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/west/bin/out_0_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/west/bin/out_6_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/west/bin/out_5_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/west/bin/out_2_0.elf\n@0 Reading ELF file /home/ubuntu/qeq-full3000-operator-20260912-ordinary-runtime-v1/build/generated/MEMCPY_XY_ROUTES.elf\n@0 Invocation key is: sim89FD17CFF16F418F7AF17D5F3190EFBE\n@0 Plan key is: plan43CFF1FA5873C8ACAE3A9DDE2B48854A\n@0 Architecture is: SDR\n@0 Simtile is: hwtile\n@0 Sim stats: config-time=0.95, nodes=1, threads=5\n@0 Sim stats: tiles=1417, simulated_tiles=1133, hwtile=1129, iotile=4, nultile=284\n"
+      },
+      "logs/runtime.status.json": {
+        "present": false
+      }
+    },
+    "remote_writes": 0,
+    "scope": "One partial read-only observation; CPU activity does not prove scientific progress."
+  },
+  "wall_seconds": 1.4209999999729916
+}

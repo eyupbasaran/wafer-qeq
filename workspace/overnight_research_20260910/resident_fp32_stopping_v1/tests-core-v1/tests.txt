@@ -1,0 +1,31 @@
+test_all_float_trace_decisions_and_inputs_remain_fp32 (__main__.Tests.test_all_float_trace_decisions_and_inputs_remain_fp32) ... ok
+test_cancellation_produces_actual_association_difference (__main__.Tests.test_cancellation_produces_actual_association_difference) ... ok
+test_contract_failures_are_not_numerical_breakdowns (__main__.Tests.test_contract_failures_are_not_numerical_breakdowns) ... ok
+test_exact_one_step_candidate_and_no_extra_inverse (__main__.Tests.test_exact_one_step_candidate_and_no_extra_inverse) ... ok
+test_guard_timeout_is_preserved_without_retry (__main__.Tests.test_guard_timeout_is_preserved_without_retry) ... ok
+test_nonfinite_input_and_arithmetic_fail_closed (__main__.Tests.test_nonfinite_input_and_arithmetic_fail_closed) ... ok
+test_numerical_breakdown_preserves_partial_curvature_state (__main__.Tests.test_numerical_breakdown_preserves_partial_curvature_state) ... ok
+test_online_false_candidate_is_returned_without_reference_feedback (__main__.Tests.test_online_false_candidate_is_returned_without_reference_feedback) ... ok
+test_ordinary_cap_counts_each_actual_operator_and_tree (__main__.Tests.test_ordinary_cap_counts_each_actual_operator_and_tree) ... ok
+test_original_qualified_r32_noncheckpoint_prefix_is_identical (__main__.Tests.test_original_qualified_r32_noncheckpoint_prefix_is_identical) ... ok
+test_pairwise_matches_scalar_reference_many_small_rows (__main__.Tests.test_pairwise_matches_scalar_reference_many_small_rows) ... ok
+test_pairwise_rows_padding_and_signed_bits (__main__.Tests.test_pairwise_rows_padding_and_signed_bits) ... ok
+test_period_candidate_cap_coalescing_and_restart_consistency (__main__.Tests.test_period_candidate_cap_coalescing_and_restart_consistency) ... FAIL
+test_reference_and_wider_arithmetic_absent_from_core (__main__.Tests.test_reference_and_wider_arithmetic_absent_from_core) ... ok
+test_zero_projected_rhs_is_checked_without_inverse (__main__.Tests.test_zero_projected_rhs_is_checked_without_inverse) ... ok
+
+======================================================================
+FAIL: test_period_candidate_cap_coalescing_and_restart_consistency (__main__.Tests.test_period_candidate_cap_coalescing_and_restart_consistency)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\overnight_research_20260910\resident_fp32_stopping_v1\test_core.py", line 178, in test_period_candidate_cap_coalescing_and_restart_consistency
+    self.assertEqual(stop['status'], 'ITERATION_CAP')
+AssertionError: 'ONLINE_CANDIDATE_RETURNED' != 'ITERATION_CAP'
+- ONLINE_CANDIDATE_RETURNED
++ ITERATION_CAP
+
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.023s
+
+FAILED (failures=1)

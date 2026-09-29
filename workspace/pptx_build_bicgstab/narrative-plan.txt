@@ -1,0 +1,35 @@
+Communication job
+By the end, ParCoreLab researchers should understand how a BiCGStab dot product becomes a rectangle-wide synchronization on the WSE-3, what differs between the SDK example allreduce and normal collectives_2d, what the new adapter contributes, why helpers were used, and how to interpret the measured result without overclaiming.
+
+Audience
+Parallel-computing/HPC researchers and graduate students. Strong MPI, algorithms, and collectives background; little or no Cerebras background.
+
+Narrative arc
+Distributed dot-product problem -> minimum WSE execution model -> mapping -> BiCGStab communication pressure -> SDK ambiguity -> composed design -> helper constraint -> correctness proof -> performance -> bounded interpretation -> third-backend next step.
+
+Visual system
+16:9, off-white background, dark navy text. Compute PEs are teal. Helper PEs are orange. Reduction arrows are solid teal/navy. Broadcast arrows are dashed orange. No photography or decorative wafer imagery. Editable PowerPoint shapes for simple diagrams and one native grouped bar chart.
+
+Slides
+1. Implementing 2D All-Reduce for BiCGStab on Cerebras WSE-3
+2. A local dot product becomes a global synchronization point
+3. WSE-3 couples local compute with a programmable 2D fabric
+4. The linear system is distributed across a PE rectangle
+5. Six BiCGStab iterations trigger 31 global reductions
+6. The SDK exposes two distinct collective mechanisms
+7. A rectangle-wide All-Reduce needs both axes
+8. A helper column makes the two-axis composition fit
+9. The scope probe proves all 24 compute PEs participate
+10. Correctness came with a roughly 41k-cycle integration gap
+11. The result is useful—but deliberately narrow
+12. The harness is ready for a third backend
+13. Appendix: BiCGStab recurrence and operation ledger
+14. Appendix: Static queues and routing colors
+15. Appendix: Every backend run passed numerical checks
+16. Appendix: CG wins on these SPD cases by doing less work
+
+Source strategy
+All technical claims and numbers come from the eight mandatory local research documents and inspected CSL source. The current Saverio status comes only from the user-provided pasted brief. Every slide receives speaker notes ending with a [Sources] block.
+
+Claim boundaries
+Do not claim original BiCGStab implementation, a new collective algorithm, general-purpose All-Reduce support, hardware performance, CPU/GPU speedup, universal helper necessity, or completion of Saverio's implementation.

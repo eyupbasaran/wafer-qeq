@@ -1,0 +1,18 @@
+param max_terms: u16;
+param qsize: u16;
+const memcpy = @import_module("<memcpy/get_params>", .{ .width = 1, .height = 1 });
+layout {
+    @comptime_assert(max_terms == 448 and qsize == 257);
+    @set_rectangle(1, 1);
+    @set_tile_code(0, 0, "kernel.csl", .{ .memcpyParams = memcpy.get_params(0), .max_terms = max_terms, .qsize = qsize });
+    @export_name("run_config", [*]u32, true);
+    @export_name("csr_values", [*]f32, true);
+    @export_name("csr_columns", [*]u16, true);
+    @export_name("global_q", [*]f32, true);
+    @export_name("scalar_products", [*]u32, true);
+    @export_name("vector_products", [*]u32, true);
+    @export_name("output_bits", [*]u32, true);
+    @export_name("status", [*]u32, true);
+    @export_name("time_words", [*]u16, true);
+    @export_name("start", fn()void);
+}

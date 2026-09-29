@@ -1,0 +1,13 @@
+# Compensated SDK transport, extended research window
+
+This is a fresh, local-only adaptation of the retained SDK ordinary two-H transport. The root agent remains the sole network operator. No old source, candidate, preparation, or evidence is changed.
+
+The user extended the window to 2026-09-26 21:00 UTC (1790456400). The fresh compile controller changes only the authenticated controller's deadline constant. The remote compiler, bootstrap, process helper, collector, and ACK retain their checks; remote deadlines are obtained from the authenticated manifest. The fresh SDK compile adapter changes the explicit arithmetic policy, source schema/variant, separate namespace, and dependency identity. It retains all ten SDK compiler parameters, the exact fixture, and the unchanged fault model.
+
+Budgets remain: compiler 1200 s, total compile reservation 1680 s; SDK runtime 3600 s, runner 3780 s, outer 3840 s, publication 180 s. The complete compile-plus-runtime reservation is 5700 s, so a compile launch must occur strictly before 19:25 UTC. Runtime launch must occur strictly before 19:53 UTC. Historical runtimes are planning evidence, never permission to shrink bounds, skip checks, retry, or accept a partial result.
+
+The source is the separate SDK parallel-Neumaier continuous two-H candidate. It retains the SDK arm, mode-0 ABI, 63-read protocol, and exact matrix/input fixtures. The source author owns the candidate. A separate numerical-review agent owns the new 63-read harness and compile initializer/admission adapters. Their final identities must be joined before runtime preparation. Every one of the 1000 compiled ELFs must pass the 48128-byte static limit and the nine-array initializer replay before runtime. Actual compile receipt and ACK, closed build/source inventories, fixture, and harness FREEZE must all agree.
+
+The common gamma117 numerical inequality is an objective acceptance gate. The ordinary reduction-depth derivation is not a proof for the compensated variant. Source-only transpose-plan proof, no full runtime matrix-persistence proof, and numerical epoch-identity limitations remain explicit. No native or performance acceptance follows from readback alone.
+
+Integration tests will exercise actual adapter signatures with synthetic inputs, deadline/budget propagation, exact source transformations, namespace/policy rejection, and identity mutations. Tests invoke no compiler, SDK, simulator, or SSH. The new terminal auditor must account explicitly for a potentially larger-than-64-MiB bootstrap; the old auditor's exact ordinary-bootstrap allowlist cannot admit a new path or new bytes.

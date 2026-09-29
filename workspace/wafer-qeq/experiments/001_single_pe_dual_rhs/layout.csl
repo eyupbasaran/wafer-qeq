@@ -1,0 +1,30 @@
+param N: i16;
+param REPLACE_INTERVAL: i16;
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+  .width = 1,
+  .height = 1,
+});
+
+layout {
+  @set_rectangle(1, 1);
+
+  @set_tile_code(0, 0, "pe.csl", .{
+    .memcpy_params = memcpy.get_params(0),
+    .N = N,
+    .REPLACE_INTERVAL = REPLACE_INTERVAL,
+  });
+
+  @export_name("H", [*]f32, true);
+  @export_name("rhs", [*]f32, true);
+  @export_name("x", [*]f32, true);
+  @export_name("q", [*]f32, true);
+  @export_name("metrics", [*]f32, true);
+  @export_name("stats", [*]u32, true);
+  @export_name("time_words", [*]u16, true);
+
+  @export_name("enable_timer", fn()void);
+  @export_name("reset_sequence", fn()void);
+  @export_name("prepare_initial", fn(i16)void);
+  @export_name("solve", fn(i16, f32, f32, f32)void);
+}

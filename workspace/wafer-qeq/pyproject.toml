@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "waferqeq"
+version = "0.1.0"
+description = "Simulator-first charge equilibration research for Cerebras WSE-3"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=2.0",
+]
+
+[project.scripts]
+waferqeq-artifact = "waferqeq_artifacts:main"
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8",
+  "ruff>=0.15",
+]
+
+formal = [
+  'scipy>=1.13',
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+  "artifact_required: requires an external content-addressed research artifact",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# These names are intentionally re-exported as the sealed M4 module's public
+# geometry API; consumers access M4.HEIGHT, M4.N_ATOMS, and M4.WIDTH.
+"experiments/006_cho105_sparse_wse/m4_sparse_schedule.py" = ["F401"]

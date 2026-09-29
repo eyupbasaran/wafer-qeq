@@ -1,0 +1,16 @@
+test_full_actual_remote_pre_and_post_checks (__main__.Tests.test_full_actual_remote_pre_and_post_checks) ... FAIL
+test_only_remote_two_args_and_identity_delta (__main__.Tests.test_only_remote_two_args_and_identity_delta) ... ok
+
+======================================================================
+FAIL: test_full_actual_remote_pre_and_post_checks (__main__.Tests.test_full_actual_remote_pre_and_post_checks)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\cho105_full_v1\paired_auxiliary_source_v1\runtime_v3\test_actual.py", line 27, in test_full_actual_remote_pre_and_post_checks
+    self.assertEqual(rc,0,result);self.assertEqual(result['status'],p.RUNTIME_STATUS);self.assertEqual(len(calls),1);self.assertEqual(calls[0]['limit'],1200)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : {'status': 'FAIL_POSTRUNTIME_CUSTODY', 'compile_invocations': 0, 'runtime_sessions_requested': 1, 'start_entrypoints_max': 1, 'H_applications_max': 825, 'cold_start': True, 'pilot_abi': 8, 'automatic_retry': False, 'cleanup': False, 'full_solver_requested': True, 'full_solver_terminal_readback_complete': False, 'numerical_correctness_proven': False, 'numerical_audit_required': True, 'performance_claimed': False, 'geometry': [7, 5], 'known_terminated': True, 'runtime_returncode': 0, 'error': "ValueError('Exact pre-runtime plus three generated ELF closure')"}
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.818s
+
+FAILED (failures=1)

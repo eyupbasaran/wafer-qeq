@@ -1,0 +1,181 @@
+*** Begin Patch
+*** Update File: wafer-qeq-m4/experiments/006_cho105_sparse_wse/m4_run002_activation_gate.py
+@@
+ PREACTIVATION_RELATIVE = (
+     "provenance/qualifications/"
+     "m4_sparse_multicast_run002_preactivation_v2.json"
+ )
++INACTIVE_PREACTIVATION_RELATIVE = (
++    "provenance/qualifications/"
++    "m4_sparse_multicast_run002_preactivation_v1.json"
++)
+@@
+-EXPECTED_FOCUSED_TEST_COUNT = 276
++EXPECTED_FOCUSED_TEST_COUNT = 277
+@@
+ NULL_PREACTIVATION_BINDING = {
+-    "path": PREACTIVATION_RELATIVE,
++    "path": INACTIVE_PREACTIVATION_RELATIVE,
+     "sha256": None,
+*** Update File: wafer-qeq-m4/experiments/006_cho105_sparse_wse/commands_m4_sparse_multicast_run002.sh
+@@
+-readonly EXPECTED_FOCUSED_TEST_COUNT=276
++readonly EXPECTED_FOCUSED_TEST_COUNT=277
+@@
+ readonly PRIOR_RUN001_ACTIVATION_COMMIT="478a8079a58af174afd9df70656c5badb7a4f3de"
+ readonly RUN002_G3_COMMIT="33deff448d313e99e7e443aa8ea8cdb60d823c2a"
++readonly RUN002_G4_COMMIT="508d5e5b5cc7264e90717f93d4123779162a56e9"
+@@
+ verify_git_custody() {
+   local activation_changes=()
++  local g4_changes=()
+   local governance_changes=()
+@@
+-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
++  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^^')" == \
+       "${REPAIRED_SCIENTIFIC_SOURCE_COMMIT}" ]] \
+     || return 1
+-  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
++  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^^')" == \
+       "${RUN002_G3_COMMIT}" ]] \
+     || return 1
++  [[ "$(git -C "${repo_root}" rev-parse 'HEAD^^^')" == \
++      "${RUN002_G4_COMMIT}" ]] \
++    || return 1
+@@
+-  for revision in 'HEAD^^^' 'HEAD^^' 'HEAD^'; do
++  for revision in 'HEAD^^^^' 'HEAD^^^' 'HEAD^^' 'HEAD^'; do
+@@
++  mapfile -t g4_changes < <(
++    git -C "${repo_root}" diff-tree --no-commit-id --name-only -r 'HEAD^^^' \
++      | sort
++  )
++  [[ "${#g4_changes[@]}" -eq 7 ]] \
++    && [[ "${g4_changes[0]}" == \
++      "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" ]] \
++    && [[ "${g4_changes[1]}" == \
++      "${M4_RUN002_WRAPPER_RELATIVE}" ]] \
++    && [[ "${g4_changes[2]}" == \
++      "${M4_RUN002_GATE_RELATIVE}" ]] \
++    && [[ "${g4_changes[3]}" == \
++      "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}" ]] \
++    && [[ "${g4_changes[4]}" == \
++      "tests/test_experiment006_m4_run002_activation_gate.py" ]] \
++    && [[ "${g4_changes[5]}" == \
++      "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py" ]] \
++    && [[ "${g4_changes[6]}" == \
++      "tests/test_experiment006_m4_run002_wrapper.py" ]] \
++    || return 1
+   mapfile -t governance_changes < <(
+@@
+-  [[ "${#governance_changes[@]}" -eq 7 ]] \
++  [[ "${#governance_changes[@]}" -eq 4 ]] \
+     && [[ "${governance_changes[0]}" == \
+-      "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}" ]] \
+-    && [[ "${governance_changes[1]}" == \
+       "${M4_RUN002_WRAPPER_RELATIVE}" ]] \
+-    && [[ "${governance_changes[2]}" == \
++    && [[ "${governance_changes[1]}" == \
+       "${M4_RUN002_GATE_RELATIVE}" ]] \
+-    && [[ "${governance_changes[3]}" == \
+-      "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}" ]] \
+-    && [[ "${governance_changes[4]}" == \
++    && [[ "${governance_changes[2]}" == \
+       "tests/test_experiment006_m4_run002_activation_gate.py" ]] \
+-    && [[ "${governance_changes[5]}" == \
+-      "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py" ]] \
+-    && [[ "${governance_changes[6]}" == \
++    && [[ "${governance_changes[3]}" == \
+       "tests/test_experiment006_m4_run002_wrapper.py" ]] \
+@@
+-  || die "Focused-test JUnit verification did not report exactly 276 all-pass tests."
++  || die "Focused-test JUnit verification did not report exactly 277 all-pass tests."
+*** Update File: wafer-qeq-m4/tests/test_experiment006_m4_run002_activation_gate.py
+@@
+ AMENDMENT_3_RECEIPT = (
+@@
+ )
++ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT = AMENDMENT_3_RECEIPT
+@@
+ def test_inactive_receipt_fails_without_any_future_or_dependency_file(
+@@
+         _validate(paths)
++
++
++def test_actual_repository_inactive_receipt_reaches_semantic_inactive_reason(
++    tmp_path: Path,
++) -> None:
++    actual = _record(ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT)
++    assert actual["bindings"]["preactivation_qualification"] == {
++        "path": GATE.INACTIVE_PREACTIVATION_RELATIVE,
++        "sha256": None,
++        "bytes": None,
++    }
++    assert GATE.PREACTIVATION_RELATIVE.endswith("preactivation_v2.json")
++    missing_q4 = tmp_path / "must-not-be-opened-q4.json"
++    with pytest.raises(ValueError, match="activation receipt is inactive"):
++        GATE.validate_activation(
++            ACTUAL_INACTIVE_AMENDMENT_3_RECEIPT,
++            tmp_path / "must-not-be-opened-amendment.md",
++            tmp_path / "must-not-be-opened-amendment2.json",
++            tmp_path / "must-not-be-opened-closure.json",
++            tmp_path / "must-not-be-opened-manifest.json",
++            missing_q4,
++            tmp_path / "must-not-be-opened-pe.csl",
++            tmp_path / "must-not-be-opened-addendum.md",
++            tmp_path / "must-not-be-opened-q3-closure.json",
++        )
+*** Update File: wafer-qeq-m4/tests/test_experiment006_m4_run002_wrapper.py
+@@
+-    assert "readonly EXPECTED_FOCUSED_TEST_COUNT=276" in SOURCE
++    assert "readonly EXPECTED_FOCUSED_TEST_COUNT=277" in SOURCE
+@@
+-    assert "exactly 276 all-pass tests" in SOURCE
++    assert "exactly 277 all-pass tests" in SOURCE
+@@
+     governance = custody[
+         custody.index("mapfile -t governance_changes") :
+         custody.index("mapfile -t activation_changes")
+     ]
+-    assert '[[ "${#governance_changes[@]}" -eq 7 ]]' in governance
+-    expected_g4_checks = (
+-        "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}",
++    assert '[[ "${#governance_changes[@]}" -eq 4 ]]' in governance
++    expected_g4r_checks = (
+         "${M4_RUN002_WRAPPER_RELATIVE}",
+         "${M4_RUN002_GATE_RELATIVE}",
+-        "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}",
+         "tests/test_experiment006_m4_run002_activation_gate.py",
+-        "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
+         "tests/test_experiment006_m4_run002_wrapper.py",
+     )
+-    for index, check in enumerate(expected_g4_checks):
++    for index, check in enumerate(expected_g4r_checks):
+         assert f'governance_changes[{index}]}}" == ' in governance
+         assert check in governance
+-    assert governance.count("governance_changes[") == 8
+-    assert "HEAD^^^^" in custody
++    assert governance.count("governance_changes[") == 5
++
++    g4 = custody[
++        custody.index("mapfile -t g4_changes") :
++        custody.index("mapfile -t governance_changes")
++    ]
++    assert '[[ "${#g4_changes[@]}" -eq 7 ]]' in g4
++    expected_g4_checks = (
++        "${M4_RUN002_CONTAINER_BIND_REPAIR_ADDENDUM_RELATIVE}",
++        "${M4_RUN002_WRAPPER_RELATIVE}",
++        "${M4_RUN002_GATE_RELATIVE}",
++        "${M4_RUN002_Q3_ATTEMPT001_FAILURE_CLOSURE_RELATIVE}",
++        "tests/test_experiment006_m4_run002_activation_gate.py",
++        "tests/test_experiment006_m4_run002_container_bind_repair_addendum.py",
++        "tests/test_experiment006_m4_run002_wrapper.py",
++    )
++    for index, check in enumerate(expected_g4_checks):
++        assert f'g4_changes[{index}]}}" == ' in g4
++        assert check in g4
++    assert g4.count("g4_changes[") == 8
++    assert "HEAD^^^^^" in custody
+     assert "33deff448d313e99e7e443aa8ea8cdb60d823c2a" in SOURCE
++    assert "508d5e5b5cc7264e90717f93d4123779162a56e9" in SOURCE
+*** End Patch

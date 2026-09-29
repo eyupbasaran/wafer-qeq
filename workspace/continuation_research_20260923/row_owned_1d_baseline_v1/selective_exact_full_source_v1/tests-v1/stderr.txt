@@ -1,0 +1,33 @@
+test_exact_gather_and_entire_resident_math_unchanged (__main__.SelectivePreview.test_exact_gather_and_entire_resident_math_unchanged) ... ok
+test_future_review_identity_and_honest_scope_if_present (__main__.SelectivePreview.test_future_review_identity_and_honest_scope_if_present) ... ok
+test_neumaier_body_exact_and_naive_single_counts (__main__.SelectivePreview.test_neumaier_body_exact_and_naive_single_counts) ... ok
+test_numeric_helpers_validation_timing_collectives_unchanged (__main__.SelectivePreview.test_numeric_helpers_validation_timing_collectives_unchanged) ... ok
+test_parent_layout_and_only_additive_preview (__main__.SelectivePreview.test_parent_layout_and_only_additive_preview) ... ok
+test_separately_rounded_nonexact_products_not_fma (__main__.SelectivePreview.test_separately_rounded_nonexact_products_not_fma) ... ERROR
+test_source_predicate_and_single_entry_snapshot (__main__.SelectivePreview.test_source_predicate_and_single_entry_snapshot) ... ok
+test_toy_cancellation_mixed_calls_and_reset_census (__main__.SelectivePreview.test_toy_cancellation_mixed_calls_and_reset_census) ... ok
+test_toy_rejects_mismatched_dispatch_before_model_call (__main__.SelectivePreview.test_toy_rejects_mismatched_dispatch_before_model_call) ... ok
+
+======================================================================
+ERROR: test_separately_rounded_nonexact_products_not_fma (__main__.SelectivePreview.test_separately_rounded_nonexact_products_not_fma)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\selective_exact_full_source_v1\test_source.py", line 116, in test_separately_rounded_nonexact_products_not_fma
+    result,counts=M.modeled_spmv(h,q,arm)
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\row_owned_1d_baseline_v1\fullrow_solver_screen_v1\model.py", line 20, in modeled_spmv
+    partials,counts=P.local_partials(h,q,arm,False,width=1,band=h.shape[1])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\parallel_checkpoint_screen_v1\compensation_local_v1\model.py", line 87, in local_partials
+    validate_matrix(h,q,width,band)
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\parallel_checkpoint_screen_v1\compensation_local_v1\model.py", line 78, in validate_matrix
+    need(sparse.isspmatrix_csr(h) and h.dtype==np.dtype('f4') and h.has_canonical_format
+  File "C:\Users\eyupa\Documents\Cerebras 2\continuation_research_20260923\parallel_checkpoint_screen_v1\compensation_local_v1\model.py", line 25, in need
+    if not bool(ok):raise ValueError(label)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Canonical square FP32 CSR
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.012s
+
+FAILED (errors=1)
