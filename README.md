@@ -1,12 +1,12 @@
 # QEq / Cerebras research
 
-This branch adds the [E3d local compact-controller design](RESEARCH_FOCUS.md).
-One shared continuation loop replaces repeated factor phase progression;
-79/80 source files and all global buffers remain unchanged. Eighteen top-level
-same-author source/control tests pass. **The candidate is uncompiled; no memory
-saving, native fit or speedup is measured.** This phase made no VM connection.
-The next proposal is one separately authorized full-image compile, not a run.
-The E3c link-memory failure and all older evidence remain unchanged.
+This branch records the [E3e compact-controller compile result](RESEARCH_FOCUS.md).
+**FAIL_LINK_MEMORY: one full-image compile, zero simulator sessions.** The shared
+controller does not make the frozen ABI31 integration fit. All 98 terminal
+receipt files are retrieved, verified and ACKed; nine adapter tests pass and
+602 predecessor evidence files remain exact. Verbose output is preserved but
+its interleaved symbol tables do not certify exact overflow or PE attribution.
+Stop this compact-controller attempt. The E3d design remains a historical snapshot.
 
 The preserved E2 CHO105 transfer and native-feasibility decision remains:
 288 independently accepted host endpoints, substantial H-work reduction, but
@@ -21,7 +21,10 @@ source snapshots and the limitations attached to every scientific claim.
 
 ## Start here / Buradan başlayın
 
-- [Latest E3d decision: one uncompiled design, next compile gate only](workspace/fsai_compact_control_design_20260929_v1/DECISION.md)
+- [Latest E3e negative result and research decision](workspace/fsai_compact_control_compile_20260929_v1/RESULT.md)
+- [Complete E3e custody audit](workspace/fsai_compact_control_compile_20260929_v1/terminal-audit-v1/result.json)
+- [E3e preserved evidence and safe local reproduction](workspace/fsai_compact_control_compile_20260929_v1/REPRODUCIBILITY.md)
+- [Historical E3d design decision before compilation](workspace/fsai_compact_control_design_20260929_v1/DECISION.md)
 - [Control-sharing design, complete buffer ledger and limitations](workspace/fsai_compact_control_design_20260929_v1/DESIGN.md)
 - [E3d reproducible local source tests and evidence](workspace/fsai_compact_control_design_20260929_v1/REPRODUCIBILITY.md)
 - [Preserved E3c link-memory failure and audited evidence](workspace/fsai_native_compile_20260929_v2/RESULT.md)
@@ -59,11 +62,11 @@ Eski raporlardaki “henüz tam çözüm yok” gibi ifadeler kendi tarihlerine 
 | Custom full-size speedup | **Not established**: no matched, accepted complete SDK control solve |
 | Publication-ready contribution or physical-WSE result | **Not established** |
 
-The long-solve research window ended at **2026-09-29 14:00 UTC**. Separate
-explicit one-shot compile windows authorized E3b and then E3c (21:32:15–23:02:15
-UTC maximum). Both allowances are consumed and both operations closed early.
-No further science, VM job, physical WSE action or weakened boundary is
-authorized by this archive.
+The long-solve research window ended at **2026-09-29 14:00 UTC**. The user later
+authorized research until **2026-09-30 05:00 UTC / 08:00 Istanbul**; see the
+[separate overnight scope](workspace/research_overnight_20260930_v1/WINDOW.md).
+The E3b, E3c and E3e one-shot compiler operations are consumed and closed.
+No new job, physical WSE action or weakened boundary is authorized by this archive.
 
 ## Where is everything?
 

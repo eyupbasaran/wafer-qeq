@@ -1,3 +1,29 @@
+# Compact factor controller compile failure
+
+The single E3e full-image compile failed PE-memory linking after 44.4899651009473
+seconds of orchestration. This is not a performance result. No simulator was run.
+The compact controller hypothesis did not pass its fit gate and this attempt is
+closed without another annotation or compiler-flag trial.
+
+- [Result and next research decision](workspace/fsai_compact_control_compile_20260929_v1/RESULT.md)
+- [Exact receipt and predecessor verification](workspace/fsai_compact_control_compile_20260929_v1/terminal-audit-v1/result.json)
+- [Preserved evidence and local audit reproduction](workspace/fsai_compact_control_compile_20260929_v1/REPRODUCIBILITY.md)
+- [Overnight authorization and unchanged claim limits](workspace/research_overnight_20260930_v1/WINDOW.md)
+
+All 98 receipt files were retrieved and ACKed. All 80 compiled sources match the
+frozen design; nine local adapter tests pass and 602 predecessor files verify.
+No ELF/object/map survived. Verbose symbol-table output is interleaved and cannot
+certify exact overflow or owner attribution. The 22:19:17 UTC observation found
+the pinned VM idle, all 128 jobs received and shutdown unarmed.
+
+The next local feasibility review is the selective-accumulation fallback, with
+ordinary, matched accurate and strongest selector-free accurate controls.
+No new campaign is admitted by this report. CHO frames already seen in earlier
+screens are development data, not independent holdouts. Native FSAI speedup,
+custom full-size speedup and publication readiness remain unestablished.
+
+## Preserved E3d focus before compilation
+
 # FSAI compact control design — E3d, 29 September 2026
 
 **LOCAL DESIGN ONLY: one uncompiled candidate; zero compiler, simulator or VM

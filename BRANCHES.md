@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/fsai-compact-control-compile-v1` | E3e: one shared-controller compile fails PE-memory linking; complete negative evidence, exact custody audit, no runtime |
 | `research/fsai-compact-control-design-v1` | E3d: local single-boundary factor continuation design, unchanged buffers, source tests and full resource obligations; UNCOMPILED, no VM action |
 | `research/fsai-native-compile-v2` | E3c: pointer-corrected ABI31 reaches linker, fails PE-memory gate; complete negative evidence and local resource-redesign proposal; no runtime |
 | `research/fsai-native-compile-v1` | E3b: ABI31 source, one failed compiler attempt, full retrieved evidence, minimal UNCOMPILED v2 pointer correction; zero runtime sessions |
