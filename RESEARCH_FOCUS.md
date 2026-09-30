@@ -1,5 +1,11 @@
 # Contribution review after the stronger controls
 
+The current [integrated technical draft](workspace/overnight_synthesis_20260930_v2/REPORT_DRAFT.md)
+separates the positive setup-inclusive host evidence from the still-unresolved
+native contribution and unseen-data claims. Its four new comparison rows are
+checked directly against preserved audits. Historical failed gates are not
+overwritten, and no future campaign is admitted by that report.
+
 ## Fixed standard library control: positive, not strongest-CPU proof
 
 The [MINRES KKT comparison](workspace/standard_minres_control_20260930_v1/RESULT.md)

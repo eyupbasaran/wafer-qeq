@@ -1,5 +1,11 @@
 # QEq / Cerebras research
 
+Start with the [updated technical synthesis](workspace/overnight_synthesis_20260930_v2/REPORT_DRAFT.md)
+for the full positive-and-negative story through 30 September 04:38 UTC. It
+incorporates the measured host benefits while retaining the native-fit failures,
+stronger arithmetic controls and publication gaps. It is a review draft, not a
+certified submission-ready paper. Previous frozen reports remain unchanged.
+
 The [fixed standard MINRES host control](workspace/standard_minres_control_20260930_v1/RESULT.md)
 now adds216 independently accepted endpoints. In a new paired campaign,
 dense-gather fixed FSAI has20.96% lower total-method median time on Water3000

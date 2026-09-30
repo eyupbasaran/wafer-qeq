@@ -1,5 +1,16 @@
 # Verified GitHub archival publication
 
+## Integrated report and verified MINRES Release receipt
+
+The `research/overnight-evidence-synthesis-v2` branch contains the
+[updated technical draft](workspace/overnight_synthesis_20260930_v2/REPORT_DRAFT.md),
+its table/link check and the [MINRES publication receipt](workspace/standard_minres_publication_20260930_v1/GITHUB_RECEIPT.json).
+The Release was verified at04:38:09 UTC: asset600045674 has the exact147,116,683
+bytes and SHA256 recorded below; its immutable tag and experiment branch point
+to4286d86a32707f80cbea4164468d57cb226d9712. All129 earlier remote references
+were unchanged. This synthesis branch adds documentation/receipts only, no new
+solver execution and no move of that Release tag.
+
 ## Standard MINRES host control
 
 Branch `research/standard-minres-host-control-v1` adds a
