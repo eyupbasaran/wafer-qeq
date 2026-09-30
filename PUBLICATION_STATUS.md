@@ -1,5 +1,20 @@
 # Verified GitHub archival publication
 
+## Standard MINRES host control
+
+Branch `research/standard-minres-host-control-v1` adds a
+[two-arm, three-repeat comparison](workspace/standard_minres_control_20260930_v1/RESULT.md)
+with216 accepted endpoints, exact prior dense-arm arrays and independently
+reconciled cost ledgers. A147,116,683-byte complete new-evidence ZIP holds222 NPZ
+members plus source/metadata,467 members in total plus its manifest. Every
+member and all216 cost records pass the portable stdlib archive checker.
+SHA256: `c539a95e9b7eaa2b993c5e4a4f4ca36cd42f08759301650f4e27386747f73971`.
+
+The [companion private Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-standard-minres-host-2026-09-30)
+does not duplicate historical E1/E2/dense-gather input/reference dependencies.
+Lower measured host costs versus this fixed standard control are not strongest
+CPU performance, novel-method acceptance, native speedup or publication readiness.
+
 ## Exact dense-gather host comparison
 
 The `research/fsai-dense-gather-host-v1` branch adds a

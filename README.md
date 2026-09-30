@@ -1,5 +1,15 @@
 # QEq / Cerebras research
 
+The [fixed standard MINRES host control](workspace/standard_minres_control_20260930_v1/RESULT.md)
+now adds216 independently accepted endpoints. In a new paired campaign,
+dense-gather fixed FSAI has20.96% lower total-method median time on Water3000
+and15.23% on CHO105 than the specified diagonal-preconditioned FP64 MINRES KKT
+implementation. Both registered consistency gates pass. This is an
+instrumented, setup-inclusive comparison on already-seen data, **not** a
+best-CPU, new-method or native speedup claim. The [complete new raw Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-standard-minres-host-2026-09-30)
+and [access guide](workspace/standard_minres_control_20260930_v1/README.md)
+preserve every repeat and the different recurrence/precision/timing limitations.
+
 The new [exact dense-gather construction experiment](workspace/fsai_dense_gather_20260930_v1/RESULT.md)
 provides a positive, bounded host result: all 324 endpoints are accepted, and
 total-method median savings versus matched Jacobi are **14.84% on Water3000**

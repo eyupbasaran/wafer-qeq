@@ -1,5 +1,17 @@
 # Contribution review after the stronger controls
 
+## Fixed standard library control: positive, not strongest-CPU proof
+
+The [MINRES KKT comparison](workspace/standard_minres_control_20260930_v1/RESULT.md)
+passes all216 independent original-equation endpoint checks. Exact dense-gather
+FSAI saves20.96% water/15.23% CHO total-method median host time against this
+fixed diagonal-preconditioned SciPy control, with all paired repeats faster.
+The control's FP64 KKT recurrence, tolerance, checkpoint schedule and tracing
+are explicit. There is no claim of optimal MINRES tuning, strongest CPU control,
+unseen generalization or native execution. The appropriate current framing is
+an auditable total-cost systems case study, not a submission-ready novel solver.
+All historical experiments and failed gates below remain unchanged.
+
 ## Positive host construction result with a memory tradeoff
 
 The [new matched construction experiment](workspace/fsai_dense_gather_20260930_v1/RESULT.md)
