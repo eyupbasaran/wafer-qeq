@@ -1,5 +1,14 @@
 # QEq / Cerebras research
 
+For executable saved-evidence review, use the
+[host replay dependency restoration guide](workspace/host_recurrence_dependencies_20260930_v1/README.md).
+A Git clone alone omits 949 raw dependencies, all already present in the E1/E2
+private Release ZIPs. The new small helper restores and hashes them without
+uploading another large archive. The restored tree passes the 1,638-source /
+648-record custody reconciliation and seven synthetic tests. This is local
+restoration, not another real arithmetic replay or external replication.
+Reading the reports in GitHub requires no binary download or large Pro upload.
+
 The latest [saved-host recurrence replay](workspace/host_recurrence_replay_20260930_v1/RESULT.md)
 closes a specific numerical evidence gap: all 216 repetition-zero E1/E2 host
 trajectories reproduce bitwise, including 4,551 H products and 2,142 G/GT

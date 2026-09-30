@@ -1,5 +1,18 @@
 # Verified GitHub archival publication
 
+## Host replay dependency restoration
+
+The `research/host-recurrence-dependencies-v1` branch adds 33 small files and
+[explicit retrieval/materialization instructions](workspace/host_recurrence_dependencies_20260930_v1/README.md).
+All 949 raw files absent from the Git-readable layer are covered by the existing
+E1/E2 Release ZIPs. A separately restored local tree passes the original
+1,638-source / 648-record reconciliation and all seven synthetic tests; nine
+new packaging tests pass. The initial repository-only missing-file failure is
+preserved. Whole ZIP and per-output hashes were verified locally, and remote
+asset size/digest/state were checked without another full download. No large
+archive was uploaded, no arithmetic campaign repeated and no scientific claim
+improved by this packaging repair. It is not an external fresh-clone test.
+
 ## Complete saved-host recurrence replay
 
 The `research/host-recurrence-replay-v1` branch adds

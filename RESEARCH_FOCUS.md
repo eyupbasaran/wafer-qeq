@@ -1,5 +1,14 @@
 # Contribution review after the stronger controls
 
+## Executable evidence access
+
+The [dependency restoration guide](workspace/host_recurrence_dependencies_20260930_v1/README.md)
+now connects the frozen replay to its raw files in existing private Releases.
+Git-only cloning is not full raw evidence retrieval. The locally restored tree
+passes custody reconciliation and synthetic tests; the complete real arithmetic
+replay remains the single historical run below. Packaging does not change the
+publication decision or performance gates, and no new large upload is needed.
+
 ## Later numerical evidence: complete saved-host recurrence
 
 The [new host replay](workspace/host_recurrence_replay_20260930_v1/RESULT.md)
