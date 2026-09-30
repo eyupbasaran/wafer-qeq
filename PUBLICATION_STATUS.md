@@ -1,5 +1,14 @@
 # Verified GitHub archival publication
 
+## 08:00 research-window closure
+
+The [closure record](workspace/research_window_closure_20260930_v1/FINAL_STATUS.md)
+and its raw observation preserve the05:00:23 UTC pinned VM census: guard idle,
+131 jobs received, shutdown unarmed, no matching scientific processes. No new
+science or shutdown was performed. Accepted host findings and limitations are
+retained; publication readiness is not certified. The existing heartbeat remains
+paused and no later research window is inferred.
+
 ## Subsequent source/record interpretation addendum
 
 [The stopping-scope review](workspace/minres_stopping_scope_20260930_v1/INTERPRETATION.md)

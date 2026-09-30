@@ -1,5 +1,11 @@
 # QEq / Cerebras research
 
+**Research window closed at30 September2026 05:00 UTC /08:00 Istanbul.**
+The [final closure record](workspace/research_window_closure_20260930_v1/FINAL_STATUS.md)
+preserves accepted findings, remaining publication gaps and the fresh pinned
+idle/unarmed VM observation. No later science window is inferred and no automatic
+shutdown was performed. The publishable-new-contribution goal remains unproved.
+
 **Important control limitation:** the [post-campaign stopping-scope review](workspace/minres_stopping_scope_20260930_v1/INTERPRETATION.md)
 shows that all108 MINRES runs stop at periodic checks, while FSAI can additionally
 check intermediate recursive candidates. The measured MINRES comparison has
