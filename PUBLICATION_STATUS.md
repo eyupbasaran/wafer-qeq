@@ -1,5 +1,16 @@
 # Verified GitHub archival publication
 
+## Retrospective host cost diagnostic
+
+The `research/host-cost-diagnostic-v1` branch adds 23 frozen files with
+[disjoint component accounting](workspace/host_cost_diagnostic_20260930_v1/RESULT.md)
+and the implementation, protocol, all 648 source-bound rows, six synthetic
+tests and separate Decimal verification. Both scripts and tests also passed
+from the local catalog copy; their non-execution result fields match the
+originals. No large array retrieval or scientific/timing run is required.
+The diagnosis locates observed cost offsets but does not establish why host
+execution rates varied. Existing failed gates and publication gaps remain.
+
 ## Host replay dependency restoration
 
 The `research/host-recurrence-dependencies-v1` branch adds 33 small files and

@@ -1,5 +1,14 @@
 # QEq / Cerebras research
 
+The [retrospective host cost diagnostic](workspace/host_cost_diagnostic_20260930_v1/RESULT.md)
+now explains why fewer H products did not yield robust total savings. On water,
+additional non-solve costs consume 81.74–84.87% of the solve saving, predominantly
+factor construction. CHO's favorable repetition also includes a large common
+preprocessing timing difference; its physical cause is unrecorded. All 648 raw
+cost records and six disjoint differences reconcile, including a separate
+Decimal check. Original timing gates still fail; hypothetical setup savings
+are not measurements or a new speedup. [Report addendum](workspace/host_cost_diagnostic_20260930_v1/REPORT_ADDENDUM.md).
+
 For executable saved-evidence review, use the
 [host replay dependency restoration guide](workspace/host_recurrence_dependencies_20260930_v1/README.md).
 A Git clone alone omits 949 raw dependencies, all already present in the E1/E2

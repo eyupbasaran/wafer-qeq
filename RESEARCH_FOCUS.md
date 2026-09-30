@@ -1,5 +1,16 @@
 # Contribution review after the stronger controls
 
+## Recorded cost offsets
+
+The [new cost diagnostic](workspace/host_cost_diagnostic_20260930_v1/RESULT.md)
+separates shorter solve time from total-method benefit. Additional preparation,
+especially first-factor construction, consumes most of water's solve savings.
+The favorable CHO repetition also has less common preprocessing time than its
+baseline, and missing telemetry prevents a causal explanation. Hypothetically
+removing only the extra operator-setup charge leaves both original full gates
+failed. This is a concrete implementation boundary, not a new timing result
+or evidence that setup-only optimization will produce a publishable method.
+
 ## Executable evidence access
 
 The [dependency restoration guide](workspace/host_recurrence_dependencies_20260930_v1/README.md)
