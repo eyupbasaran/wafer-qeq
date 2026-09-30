@@ -1,5 +1,14 @@
 # QEq / Cerebras research
 
+This branch adds [reference-free correction feasibility](workspace/charge_check_correction_20260930_v1/RESULT.md)
+and [projected CG controls](workspace/charge_check_pcg_20260930_v1/RESULT.md).
+Both FSAI variants provisionally validate all seven preserved endpoints and
+accept none of eight constructed stress vectors. Jacobi-CG cannot validate
+the endpoints within the fixed budget. Constants and arithmetic remain
+uncertified; this is not a certified stopping test or a speedup. All 300 saved
+states across the two studies pass separate implementation audits. Factor,
+inverse setup, additional H products and reductions remain charged.
+
 This branch adds an [exact-checked residual acceptance diagnostic](workspace/residual_charge_diagnostic_20260930_v1/RESULT.md).
 Constructed FP32 vectors pass the online residual and neutrality gates while
 missing the charge-error gate by 2.91 times on CHO105 and 9.93 times on water3000.

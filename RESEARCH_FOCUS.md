@@ -1,4 +1,27 @@
-# Residual acceptance and QEq charge accuracy
+# Reference free QEq charge checking feasibility
+
+The new [stationary correction study](workspace/charge_check_correction_20260930_v1/RESULT.md)
+and [projected CG controls](workspace/charge_check_pcg_20260930_v1/RESULT.md)
+test known error-correction methods on the same two exposed matrices. FSAI
+correction provisionally validates six CHO records in one update and the
+water record in three stationary updates or two CG updates. Neither accepts
+any of the eight constructed stress vectors. Jacobi-CG validates none in the
+fixed four-update budget. This does not mean the actual inputs are inaccurate.
+
+FSAI-CG needs five H products to validate water, compared with four for the
+stationary method; fewer updates are not a lower-cost claim. Both studies
+retain complete operation ledgers, all unsuccessful checkpoints and separate
+audits of all 300 saved states. The input charge reference is unavailable to
+the candidate, but its inverse-derived scalar constants remain uncertified.
+Rounding enclosures, stronger coverage, total cost, novelty and native fit are
+still unresolved. No native experiment or publication-ready method is claimed.
+
+- [Stationary fixed protocol](workspace/charge_check_correction_20260930_v1/PROTOCOL.md)
+- [CG fixed protocol and equal-H comparison](workspace/charge_check_pcg_20260930_v1/PROTOCOL.md)
+- [Stationary independent audit](workspace/charge_check_correction_20260930_v1/audit-v1/result.json)
+- [CG independent audit](workspace/charge_check_pcg_20260930_v1/audit-v1/result.json)
+
+## Residual acceptance and QEq charge accuracy
 
 The new [local diagnostic](workspace/residual_charge_diagnostic_20260930_v1/RESULT.md)
 shows that residual plus neutrality alone does not imply the frozen charge-error

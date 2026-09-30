@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/charge-check-correction-v1` | Reference-free stationary and projected-CG correction feasibility on two exposed matrices; all 300 saved states separately audited; constants uncertified, no native performance claim |
 | `research/residual-charge-gate-v1` | Two represented problems, eight fixed synthetic residual-only counterexamples, all fifteen gate classifications checked with exact arithmetic; seven actual endpoints remain accepted; no new solver run |
 | `research/sdk-free-endpoint-reader-v1` | Compact SDK-free verifier recalculates seven preserved raw endpoints, 35 selected transfers and fair cycle comparisons; 24 tests pass, no new simulation or publication claim |
 | `research/sdk-physical0-specialization-v1` | One full-size accurate SDK compile after legacy-only source pruning still fails PE-memory linking; complete negative evidence, no runtime |

@@ -1,5 +1,19 @@
 # Verified GitHub archival publication
 
+## Reference free correction feasibility
+
+The `research/charge-check-correction-v1` branch preserves two fixed local
+studies: [stationary correction](workspace/charge_check_correction_20260930_v1/RESULT.md)
+and [projected CG controls](workspace/charge_check_pcg_20260930_v1/RESULT.md).
+FSAI provisionally validates all seven actual endpoints without accepting
+any of eight stress vectors. Jacobi-CG does not validate them within the
+fixed budget. Complete ledgers expose the extra H, factor and reduction work;
+the lower CG update count is not a speedup. The candidate does not load
+reference charges, but its scalar bounds and arithmetic are uncertified.
+Two separate implementation audits verify 300 saved states. This strengthens
+feasibility only: novelty, rigorous bounds, generalization, total benefit and
+native resource fit remain unresolved. It is not publication ready.
+
 ## Residual and charge acceptance diagnostic
 
 The `research/residual-charge-gate-v1` branch adds the
