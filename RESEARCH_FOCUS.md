@@ -1,4 +1,26 @@
-# Ordinary FP32 removes the selective performance argument on CHO105
+# Accurate SDK physical0 specialization fails full size memory fit
+
+One new source-specialized 3000 row compile failed PE-memory linking after
+952.9044744590065 seconds of orchestration. Zero simulator sessions were run.
+All 1026 terminal receipt files are preserved, byte-verified and ACKed; the
+23:59:41 UTC census found the pinned VM idle and shutdown unarmed with all
+131 jobs received. One partial ELF does not establish complete image fit.
+
+- [Result and stopping decision](workspace/sdk_physical0_specialization_20260930_v1/RESULT.md)
+- [Exact closed evidence audit](workspace/sdk_physical0_specialization_20260930_v1/terminal-audit-v1/result.json)
+- [Frozen source and native diff](workspace/sdk_physical0_specialization_20260930_v1/candidate-v1/manifest.json)
+- [Reproduction and claim boundaries](workspace/sdk_physical0_specialization_20260930_v1/REPRODUCIBILITY.md)
+- [Remaining overnight admission limits](workspace/sdk_physical0_specialization_20260930_v1/FOLLOWUP_ADMISSION_LIMITS.md)
+- [Publication route screen](workspace/sdk_physical0_specialization_20260930_v1/PUBLICATION_ROUTE_SCREEN.md)
+
+Only one of 1009 source files changed. Nine legacy dispatch blocks, ten private
+ordered functions and their private state were removed; live parallel Neumaier
+arithmetic and the entire kernel stayed intact. Sixteen source tests and four
+adapter tests pass. The 11963 fewer source bytes do not measure machine-code
+savings. This consumes one concrete capacity hypothesis, not all possible SDK
+designs. No new simulator, full-size speedup or publication claim is admitted.
+
+## Preserved ordinary FP32 control result
 
 The new ordinary-control endpoint passes unchanged acceptance gates and uses
 3,492,203 common-root cycles. The preserved selective result is 3,492,173 cycles:

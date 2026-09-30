@@ -1,6 +1,13 @@
 # QEq / Cerebras research
 
-This branch records the [accepted ordinary FP32 control](RESEARCH_FOCUS.md).
+This branch records the [full-size accurate SDK physical0 specialization](RESEARCH_FOCUS.md).
+**The one complete-image compile still fails PE-memory linking; no simulator ran.**
+All 1026 terminal receipt files are verified and ACKed. Removing legacy ordered
+code is not sufficient for this integration; source byte savings are not a fit
+certificate. No custom full-size speedup or publication-ready contribution is
+established. Prior results below are preserved.
+
+The previous branch records the accepted ordinary FP32 control.
 **CHO105 ordinary passes at 3,492,203 root cycles; selective uses 3,492,173.**
 The difference is only 30 cycles (0.00085906%): no meaningful selective advantage
 over ordinary FP32 is established. The earlier 5.8279% accurate-control saving
@@ -28,6 +35,11 @@ source snapshots and the limitations attached to every scientific claim.
 
 ## Start here / Buradan başlayın
 
+- [Latest physical0 specialization result and stopping decision](workspace/sdk_physical0_specialization_20260930_v1/RESULT.md)
+- [Complete new compile custody audit](workspace/sdk_physical0_specialization_20260930_v1/terminal-audit-v1/result.json)
+- [Source-only removal and prospective gates](workspace/sdk_physical0_specialization_20260930_v1/PROTOCOL.md)
+- [Further native comparison admission limits](workspace/sdk_physical0_specialization_20260930_v1/FOLLOWUP_ADMISSION_LIMITS.md)
+- [Publication route screen and unresolved scientific requirements](workspace/sdk_physical0_specialization_20260930_v1/PUBLICATION_ROUTE_SCREEN.md)
 - [Latest ordinary control result and research decision](workspace/ordinary_control_20260930_v1/RESULT.md)
 - [Six accepted saved records and computed comparison](workspace/ordinary_control_20260930_v1/comparison-v1/result.json)
 - [Ordinary numerical and runtime custody join](workspace/ordinary_control_20260930_v1/terminal-join-v1/result.json)

@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/sdk-physical0-specialization-v1` | One full-size accurate SDK compile after legacy-only source pruning still fails PE-memory linking; complete negative evidence, no runtime |
 | `research/ordinary-control-v1` | One accepted CHO105 ordinary FP32 cold solve; only 30 cycles separate it from historical selective results, so no meaningful selective performance advantage is established |
 | `research/fsai-compact-control-compile-v1` | E3e: one shared-controller compile fails PE-memory linking; complete negative evidence, exact custody audit, no runtime |
 | `research/fsai-compact-control-design-v1` | E3d: local single-boundary factor continuation design, unchanged buffers, source tests and full resource obligations; UNCOMPILED, no VM action |

@@ -1,0 +1,2813 @@
+// GENERATED: layout-time only. DO NOT import this module in PE kernel code.
+// get_params is evaluated by layout with compile-time px/py, then its small
+// returned struct is passed to a PE param. No 1000-owner runtime table exists.
+// Source identity: 84d468d6dc0ca298ea7a91ef85a335599b6e397c1b2fc25d3a6c7b29a555abfc
+const WIDTH: u16 = 40;
+const HEIGHT: u16 = 25;
+const PHASES: u16 = 3;
+const NO_PHASE: u16 = 3;
+
+const Params = struct {
+    owner: u16,
+    source_owner: u16,
+    destination_owner: u16,
+    source_x: u16,
+    source_y: u16,
+    destination_x: u16,
+    destination_y: u16,
+    send_phase: u16,
+    receive_phase: u16,
+    local_copy: bool,
+};
+
+fn outgoing_phase(owner: u16) u16 {
+    @comptime_assert(owner < 1000);
+    if (owner < 500) {
+        if (owner < 250) {
+            if (owner < 125) {
+                if (owner < 62) {
+                    if (owner < 31) {
+                        if (owner < 15) {
+                            if (owner < 7) {
+                                if (owner < 3) {
+                                    if (owner < 1) {
+                                        return 3;
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 5) {
+                                        if (owner < 4) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 6) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 11) {
+                                    if (owner < 9) {
+                                        if (owner < 8) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 13) {
+                                        if (owner < 12) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 23) {
+                                if (owner < 19) {
+                                    if (owner < 17) {
+                                        if (owner < 16) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    return 0;
+                                }
+                            } else {
+                                if (owner < 27) {
+                                    if (owner < 25) {
+                                        if (owner < 24) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 26) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 29) {
+                                        if (owner < 28) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 46) {
+                            if (owner < 38) {
+                                if (owner < 34) {
+                                    return 0;
+                                } else {
+                                    if (owner < 36) {
+                                        if (owner < 35) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 37) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 42) {
+                                    if (owner < 40) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 44) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 54) {
+                                if (owner < 50) {
+                                    if (owner < 48) {
+                                        if (owner < 47) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 52) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 53) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 58) {
+                                    if (owner < 56) {
+                                        if (owner < 55) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 57) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    return 0;
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if (owner < 93) {
+                        if (owner < 77) {
+                            if (owner < 69) {
+                                if (owner < 65) {
+                                    if (owner < 63) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 64) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 67) {
+                                        if (owner < 66) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 68) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 73) {
+                                    if (owner < 71) {
+                                        if (owner < 70) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 72) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 75) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 85) {
+                                if (owner < 81) {
+                                    if (owner < 79) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 83) {
+                                        if (owner < 82) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 89) {
+                                    if (owner < 87) {
+                                        if (owner < 86) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 88) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 91) {
+                                        if (owner < 90) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 92) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 109) {
+                            if (owner < 101) {
+                                if (owner < 97) {
+                                    if (owner < 95) {
+                                        if (owner < 94) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 96) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    return 0;
+                                }
+                            } else {
+                                if (owner < 105) {
+                                    if (owner < 103) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 104) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 107) {
+                                        if (owner < 106) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 108) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 117) {
+                                if (owner < 113) {
+                                    return 0;
+                                } else {
+                                    if (owner < 115) {
+                                        if (owner < 114) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 121) {
+                                    if (owner < 119) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 120) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 123) {
+                                        if (owner < 122) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                if (owner < 187) {
+                    if (owner < 156) {
+                        if (owner < 140) {
+                            if (owner < 132) {
+                                if (owner < 128) {
+                                    return 0;
+                                } else {
+                                    if (owner < 130) {
+                                        if (owner < 129) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            } else {
+                                if (owner < 136) {
+                                    if (owner < 134) {
+                                        if (owner < 133) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 135) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 138) {
+                                        if (owner < 137) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 139) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 148) {
+                                if (owner < 144) {
+                                    if (owner < 142) {
+                                        if (owner < 141) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 143) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 146) {
+                                        if (owner < 145) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            } else {
+                                if (owner < 152) {
+                                    if (owner < 150) {
+                                        if (owner < 149) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 154) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 155) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 171) {
+                            if (owner < 163) {
+                                if (owner < 159) {
+                                    if (owner < 157) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 158) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 161) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 167) {
+                                    if (owner < 165) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 169) {
+                                        if (owner < 168) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 179) {
+                                if (owner < 175) {
+                                    if (owner < 173) {
+                                        if (owner < 172) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 174) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 177) {
+                                        if (owner < 176) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 183) {
+                                    if (owner < 181) {
+                                        if (owner < 180) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 185) {
+                                        if (owner < 184) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if (owner < 218) {
+                        if (owner < 202) {
+                            if (owner < 194) {
+                                if (owner < 190) {
+                                    return 0;
+                                } else {
+                                    if (owner < 192) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 193) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 198) {
+                                    if (owner < 196) {
+                                        if (owner < 195) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 200) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 201) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 210) {
+                                if (owner < 206) {
+                                    if (owner < 204) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 205) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 208) {
+                                        if (owner < 207) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 209) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 214) {
+                                    if (owner < 212) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    return 1;
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 234) {
+                            if (owner < 226) {
+                                if (owner < 222) {
+                                    if (owner < 220) {
+                                        if (owner < 219) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 221) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 224) {
+                                        if (owner < 223) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 225) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 230) {
+                                    if (owner < 228) {
+                                        if (owner < 227) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 232) {
+                                        if (owner < 231) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 233) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 242) {
+                                if (owner < 238) {
+                                    if (owner < 236) {
+                                        if (owner < 235) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 240) {
+                                        if (owner < 239) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 246) {
+                                    if (owner < 244) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 248) {
+                                        if (owner < 247) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 249) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            if (owner < 375) {
+                if (owner < 312) {
+                    if (owner < 281) {
+                        if (owner < 265) {
+                            if (owner < 257) {
+                                if (owner < 253) {
+                                    if (owner < 251) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 252) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 255) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 256) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 261) {
+                                    if (owner < 259) {
+                                        return 1;
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 263) {
+                                        if (owner < 262) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 273) {
+                                if (owner < 269) {
+                                    if (owner < 267) {
+                                        if (owner < 266) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 268) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 271) {
+                                        if (owner < 270) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            } else {
+                                if (owner < 277) {
+                                    if (owner < 275) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 276) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    return 1;
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 296) {
+                            if (owner < 288) {
+                                if (owner < 284) {
+                                    return 1;
+                                } else {
+                                    if (owner < 286) {
+                                        if (owner < 285) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 287) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 292) {
+                                    return 0;
+                                } else {
+                                    if (owner < 294) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 295) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 304) {
+                                if (owner < 300) {
+                                    if (owner < 298) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 299) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    return 0;
+                                }
+                            } else {
+                                if (owner < 308) {
+                                    return 0;
+                                } else {
+                                    if (owner < 310) {
+                                        if (owner < 309) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if (owner < 343) {
+                        if (owner < 327) {
+                            if (owner < 319) {
+                                if (owner < 315) {
+                                    if (owner < 313) {
+                                        return 1;
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 317) {
+                                        if (owner < 316) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            } else {
+                                if (owner < 323) {
+                                    if (owner < 321) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 325) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 335) {
+                                if (owner < 331) {
+                                    if (owner < 329) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 330) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 333) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 334) {
+                                            return 3;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 339) {
+                                    if (owner < 337) {
+                                        if (owner < 336) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 338) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 341) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 342) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 359) {
+                            if (owner < 351) {
+                                if (owner < 347) {
+                                    if (owner < 345) {
+                                        if (owner < 344) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 346) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 349) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 350) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 355) {
+                                    if (owner < 353) {
+                                        if (owner < 352) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 354) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 357) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 367) {
+                                if (owner < 363) {
+                                    if (owner < 361) {
+                                        if (owner < 360) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 365) {
+                                        if (owner < 364) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 371) {
+                                    if (owner < 369) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 370) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 373) {
+                                        if (owner < 372) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                if (owner < 437) {
+                    if (owner < 406) {
+                        if (owner < 390) {
+                            if (owner < 382) {
+                                return 0;
+                            } else {
+                                if (owner < 386) {
+                                    if (owner < 384) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 388) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 389) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 398) {
+                                if (owner < 394) {
+                                    if (owner < 392) {
+                                        if (owner < 391) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 393) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 396) {
+                                        if (owner < 395) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 402) {
+                                    if (owner < 400) {
+                                        if (owner < 399) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 401) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 404) {
+                                        if (owner < 403) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 405) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 421) {
+                            if (owner < 413) {
+                                if (owner < 409) {
+                                    if (owner < 407) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 408) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    return 1;
+                                }
+                            } else {
+                                if (owner < 417) {
+                                    return 0;
+                                } else {
+                                    if (owner < 419) {
+                                        return 1;
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 429) {
+                                if (owner < 425) {
+                                    if (owner < 423) {
+                                        if (owner < 422) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    return 1;
+                                }
+                            } else {
+                                if (owner < 433) {
+                                    return 0;
+                                } else {
+                                    if (owner < 435) {
+                                        if (owner < 434) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 436) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if (owner < 468) {
+                        if (owner < 452) {
+                            if (owner < 444) {
+                                if (owner < 440) {
+                                    if (owner < 438) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 439) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 442) {
+                                        if (owner < 441) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 448) {
+                                    if (owner < 446) {
+                                        if (owner < 445) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 450) {
+                                        if (owner < 449) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 460) {
+                                if (owner < 456) {
+                                    if (owner < 454) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 455) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 458) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                return 0;
+                            }
+                        }
+                    } else {
+                        if (owner < 484) {
+                            if (owner < 476) {
+                                if (owner < 472) {
+                                    if (owner < 470) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 471) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 474) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 475) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 480) {
+                                    if (owner < 478) {
+                                        return 1;
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 482) {
+                                        if (owner < 481) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 492) {
+                                if (owner < 488) {
+                                    if (owner < 486) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 487) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    return 0;
+                                }
+                            } else {
+                                if (owner < 496) {
+                                    if (owner < 494) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 495) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 498) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 499) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        if (owner < 750) {
+            if (owner < 625) {
+                if (owner < 562) {
+                    if (owner < 531) {
+                        if (owner < 515) {
+                            if (owner < 507) {
+                                return 1;
+                            } else {
+                                if (owner < 511) {
+                                    return 1;
+                                } else {
+                                    if (owner < 513) {
+                                        if (owner < 512) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 523) {
+                                if (owner < 519) {
+                                    if (owner < 517) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 518) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    return 1;
+                                }
+                            } else {
+                                if (owner < 527) {
+                                    if (owner < 525) {
+                                        if (owner < 524) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 529) {
+                                        if (owner < 528) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 530) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 546) {
+                            if (owner < 538) {
+                                if (owner < 534) {
+                                    return 1;
+                                } else {
+                                    if (owner < 536) {
+                                        if (owner < 535) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 537) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 542) {
+                                    if (owner < 540) {
+                                        return 1;
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 544) {
+                                        if (owner < 543) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 545) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 554) {
+                                if (owner < 550) {
+                                    if (owner < 548) {
+                                        if (owner < 547) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 552) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 553) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 558) {
+                                    if (owner < 556) {
+                                        if (owner < 555) {
+                                            return 1;
+                                        } else {
+                                            return 2;
+                                        }
+                                    } else {
+                                        if (owner < 557) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 560) {
+                                        if (owner < 559) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if (owner < 593) {
+                        if (owner < 577) {
+                            if (owner < 569) {
+                                if (owner < 565) {
+                                    return 0;
+                                } else {
+                                    if (owner < 567) {
+                                        if (owner < 566) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 568) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 573) {
+                                    if (owner < 571) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 575) {
+                                        if (owner < 574) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 585) {
+                                if (owner < 581) {
+                                    if (owner < 579) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 580) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 583) {
+                                        if (owner < 582) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 589) {
+                                    if (owner < 587) {
+                                        if (owner < 586) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 588) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 591) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 592) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 609) {
+                            if (owner < 601) {
+                                if (owner < 597) {
+                                    if (owner < 595) {
+                                        if (owner < 594) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 599) {
+                                        return 1;
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            } else {
+                                if (owner < 605) {
+                                    if (owner < 603) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 604) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 607) {
+                                        if (owner < 606) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 608) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 617) {
+                                if (owner < 613) {
+                                    if (owner < 611) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 612) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 615) {
+                                        if (owner < 614) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 621) {
+                                    if (owner < 619) {
+                                        if (owner < 618) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 620) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 623) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 624) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                if (owner < 687) {
+                    if (owner < 656) {
+                        if (owner < 640) {
+                            if (owner < 632) {
+                                return 0;
+                            } else {
+                                if (owner < 636) {
+                                    if (owner < 634) {
+                                        if (owner < 633) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 638) {
+                                        if (owner < 637) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 639) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 648) {
+                                if (owner < 644) {
+                                    if (owner < 642) {
+                                        if (owner < 641) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 646) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 647) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 652) {
+                                    if (owner < 650) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 654) {
+                                        return 1;
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 671) {
+                            if (owner < 663) {
+                                if (owner < 659) {
+                                    return 1;
+                                } else {
+                                    if (owner < 661) {
+                                        if (owner < 660) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 662) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 667) {
+                                    if (owner < 665) {
+                                        if (owner < 664) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 666) {
+                                            return 1;
+                                        } else {
+                                            return 3;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 669) {
+                                        return 1;
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 679) {
+                                if (owner < 675) {
+                                    return 0;
+                                } else {
+                                    return 1;
+                                }
+                            } else {
+                                if (owner < 683) {
+                                    return 1;
+                                } else {
+                                    if (owner < 685) {
+                                        if (owner < 684) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 686) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if (owner < 718) {
+                        if (owner < 702) {
+                            if (owner < 694) {
+                                if (owner < 690) {
+                                    if (owner < 688) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 689) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 692) {
+                                        if (owner < 691) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 693) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 698) {
+                                    if (owner < 696) {
+                                        if (owner < 695) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 700) {
+                                        return 1;
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 710) {
+                                if (owner < 706) {
+                                    if (owner < 704) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 705) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    return 0;
+                                }
+                            } else {
+                                if (owner < 714) {
+                                    return 0;
+                                } else {
+                                    if (owner < 716) {
+                                        if (owner < 715) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 717) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 734) {
+                            if (owner < 726) {
+                                if (owner < 722) {
+                                    if (owner < 720) {
+                                        if (owner < 719) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 724) {
+                                        if (owner < 723) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 730) {
+                                    if (owner < 728) {
+                                        if (owner < 727) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 732) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 742) {
+                                if (owner < 738) {
+                                    if (owner < 736) {
+                                        return 1;
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 740) {
+                                        if (owner < 739) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 746) {
+                                    if (owner < 744) {
+                                        return 1;
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 748) {
+                                        if (owner < 747) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 749) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            if (owner < 875) {
+                if (owner < 812) {
+                    if (owner < 781) {
+                        if (owner < 765) {
+                            if (owner < 757) {
+                                if (owner < 753) {
+                                    return 1;
+                                } else {
+                                    if (owner < 755) {
+                                        if (owner < 754) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 761) {
+                                    if (owner < 759) {
+                                        if (owner < 758) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 763) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 764) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 773) {
+                                if (owner < 769) {
+                                    if (owner < 767) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 768) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 771) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 777) {
+                                    if (owner < 775) {
+                                        if (owner < 774) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 779) {
+                                        if (owner < 778) {
+                                            return 2;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 780) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 796) {
+                            if (owner < 788) {
+                                if (owner < 784) {
+                                    if (owner < 782) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 783) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 786) {
+                                        if (owner < 785) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 787) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 792) {
+                                    if (owner < 790) {
+                                        if (owner < 789) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 794) {
+                                        if (owner < 793) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 795) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 804) {
+                                if (owner < 800) {
+                                    if (owner < 798) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 799) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 802) {
+                                        if (owner < 801) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 803) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 808) {
+                                    if (owner < 806) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 807) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 810) {
+                                        if (owner < 809) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 811) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if (owner < 843) {
+                        if (owner < 827) {
+                            if (owner < 819) {
+                                if (owner < 815) {
+                                    if (owner < 813) {
+                                        return 1;
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 817) {
+                                        if (owner < 816) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 818) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 823) {
+                                    if (owner < 821) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 822) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 825) {
+                                        if (owner < 824) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 835) {
+                                if (owner < 831) {
+                                    if (owner < 829) {
+                                        if (owner < 828) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 833) {
+                                        if (owner < 832) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 834) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 839) {
+                                    if (owner < 837) {
+                                        if (owner < 836) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 838) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    return 1;
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 859) {
+                            if (owner < 851) {
+                                if (owner < 847) {
+                                    return 1;
+                                } else {
+                                    if (owner < 849) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 855) {
+                                    if (owner < 853) {
+                                        if (owner < 852) {
+                                            return 2;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 857) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 867) {
+                                if (owner < 863) {
+                                    if (owner < 861) {
+                                        if (owner < 860) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 862) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 865) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 871) {
+                                    if (owner < 869) {
+                                        if (owner < 868) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 870) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 873) {
+                                        if (owner < 872) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 874) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                if (owner < 937) {
+                    if (owner < 906) {
+                        if (owner < 890) {
+                            if (owner < 882) {
+                                if (owner < 878) {
+                                    return 0;
+                                } else {
+                                    if (owner < 880) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 881) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 886) {
+                                    if (owner < 884) {
+                                        if (owner < 883) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 885) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 888) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 889) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 898) {
+                                if (owner < 894) {
+                                    if (owner < 892) {
+                                        if (owner < 891) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 896) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            } else {
+                                if (owner < 902) {
+                                    if (owner < 900) {
+                                        if (owner < 899) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    return 0;
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 921) {
+                            if (owner < 913) {
+                                if (owner < 909) {
+                                    return 1;
+                                } else {
+                                    return 0;
+                                }
+                            } else {
+                                if (owner < 917) {
+                                    if (owner < 915) {
+                                        if (owner < 914) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                } else {
+                                    if (owner < 919) {
+                                        if (owner < 918) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        if (owner < 920) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 929) {
+                                if (owner < 925) {
+                                    if (owner < 923) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 924) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 927) {
+                                        if (owner < 926) {
+                                            return 2;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 928) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 933) {
+                                    if (owner < 931) {
+                                        return 0;
+                                    } else {
+                                        if (owner < 932) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    return 0;
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if (owner < 968) {
+                        if (owner < 952) {
+                            if (owner < 944) {
+                                if (owner < 940) {
+                                    return 0;
+                                } else {
+                                    if (owner < 942) {
+                                        if (owner < 941) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            } else {
+                                if (owner < 948) {
+                                    if (owner < 946) {
+                                        if (owner < 945) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 947) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 950) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 960) {
+                                if (owner < 956) {
+                                    return 1;
+                                } else {
+                                    if (owner < 958) {
+                                        if (owner < 957) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            } else {
+                                if (owner < 964) {
+                                    if (owner < 962) {
+                                        if (owner < 961) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 966) {
+                                        if (owner < 965) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        if (owner < 967) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        if (owner < 984) {
+                            if (owner < 976) {
+                                if (owner < 972) {
+                                    if (owner < 970) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 971) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 974) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 975) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (owner < 980) {
+                                    if (owner < 978) {
+                                        if (owner < 977) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 1;
+                                    }
+                                } else {
+                                    if (owner < 982) {
+                                        return 0;
+                                    } else {
+                                        return 1;
+                                    }
+                                }
+                            }
+                        } else {
+                            if (owner < 992) {
+                                if (owner < 988) {
+                                    if (owner < 986) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 987) {
+                                            return 1;
+                                        } else {
+                                            return 0;
+                                        }
+                                    }
+                                } else {
+                                    if (owner < 990) {
+                                        if (owner < 989) {
+                                            return 0;
+                                        } else {
+                                            return 1;
+                                        }
+                                    } else {
+                                        return 0;
+                                    }
+                                }
+                            } else {
+                                if (owner < 996) {
+                                    return 0;
+                                } else {
+                                    if (owner < 998) {
+                                        return 1;
+                                    } else {
+                                        if (owner < 999) {
+                                            return 1;
+                                        } else {
+                                            return 3;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn get_params(px: u16, py: u16) Params {
+    @comptime_assert(px < WIDTH and py < HEIGHT);
+    const owner: u16 = WIDTH * py + px;
+    const source: u16 = HEIGHT * px + py;
+    const target: u16 = WIDTH * (owner % HEIGHT) + owner / HEIGHT;
+    return .{
+        .owner = owner,
+        .source_owner = source,
+        .destination_owner = target,
+        .source_x = source % WIDTH,
+        .source_y = source / WIDTH,
+        .destination_x = target % WIDTH,
+        .destination_y = target / WIDTH,
+        .send_phase = outgoing_phase(owner),
+        .receive_phase = outgoing_phase(source),
+        .local_copy = source == owner,
+    };
+}

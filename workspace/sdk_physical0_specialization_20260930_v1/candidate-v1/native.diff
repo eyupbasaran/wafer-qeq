@@ -1,0 +1,436 @@
+--- pruned-ABI28/hypersparse_spmv/pe.csl
++++ physical0-ABI28/hypersparse_spmv/pe.csl
+@@ -19,7 +19,7 @@
+ param q_column_bits: *[75]u32;
+ param output_bits: *[3]u32;
+ param native_status: *[24]u32;
+-var h_mode: u32 = 0; // 0 ordinary SDK association, 1 canonical Kahan
++const h_mode: u32 = 0; // Qualified parallel Neumaier physical transport only
+ 
+ 
+ param input_queues:[4]u16;
+@@ -635,13 +635,6 @@
+                     x_buf: *[local_vec_sz]f32,
+                     x_low_idx: u16,
+                     x_high_idx: u16) void {
+-    if (h_mode == 1) {
+-    // North-moving train arrives from higher y; copy only, never accumulate.
+-    gather_chunk(x_buf, x_low_idx);
+-    (native_status.*)[6] += 1;
+-
+-        return;
+-    }
+     // mat_bufs are stationary, y_bufs (sparse) are stationary, x_buf is shifting
+     // 1. locate local col idx >= xlow in mat_col_idx
+     // 2. until local col idx < xhigh, compute into local y_vals_buf
+@@ -674,13 +667,6 @@
+                     x_buf: *[local_vec_sz]f32,
+                     x_low_idx: u16,
+                     x_high_idx: u16) void {
+-    if (h_mode == 1) {
+-    // South-moving train arrives from lower y; copy only, never accumulate.
+-    gather_chunk(x_buf, x_low_idx);
+-    (native_status.*)[5] += 1;
+-
+-        return;
+-    }
+     // mat_bufs are stationary, y_bufs (sparse) are stationary, x_buf is shifting
+     // 1. locate local col idx >= xlow in mat_col_idx
+     // 2. until local col idx < xhigh, compute into local y_vals_buf
+@@ -802,23 +788,6 @@
+ // when a train ends, this is activated
+ // check if both trains have completely passed, then activate reduction process
+ fn compute_done() void {
+-    if (h_mode == 1) {
+-    if (!reduction_started and is_tx_north_reset_complete and is_tx_south_reset_complete and
+-        !is_north_train_running and !is_south_train_running and is_local_compute_done) {
+-        reduction_started = true;
+-        if (hq_phase != HQ_GATHER or (native_status.*)[3] != 0x01ffffff or
+-            (native_status.*)[4] != 1 or (native_status.*)[5] != @as(u32, prow_id) or
+-            (native_status.*)[6] != @as(u32, 24 - prow_id) or
+-            !is_rx_north_done or !is_rx_south_done) { hq_error(); }
+-        hq_phase = HQ_Q_READY;
+-        (native_status.*)[22] = hq_phase;
+-        (native_status.*)[9] += 1;
+-        // No native local transfer or reset remains live at this handoff.
+-        f_q_ready();
+-    }
+-
+-        return;
+-    }
+     if (!reduction_started and is_tx_north_reset_complete and is_tx_south_reset_complete and
+         !is_north_train_running and !is_south_train_running and is_local_compute_done) {
+         reduction_started = true;
+@@ -1134,16 +1103,6 @@
+ 
+ // rx for west-bound train from east
+ task rx_east_task() void {
+-    if (h_mode == 1) {
+-    if (hq_phase != HQ_WEST_RX or !hq_rx_armed) { hq_error(); return; }
+-    hq_rx_armed = false;
+-    (native_status.*)[15] += 1;
+-    (native_status.*)[21] += 1;
+-    if (hq_packet[0] != hq_tag(2, pcol_id + 1)) { hq_error(); }
+-    commit_and_return();
+-
+-        return;
+-    }
+     if (rx_east_count < 1) {
+         // nothing more to rx
+         rx_east_done();
+@@ -1240,17 +1199,6 @@
+ 
+ // rx for east-bound train from west
+ task rx_west_task() void {
+-    if (h_mode == 1) {
+-    // Completion only: exactly one fixed49 carry reception, with no polling.
+-    if (hq_phase != HQ_EAST_RX or !hq_rx_armed) { hq_error(); return; }
+-    hq_rx_armed = false;
+-    (native_status.*)[11] += 1;
+-    (native_status.*)[20] += 1;
+-    if (hq_packet[0] != hq_tag(1, pcol_id - 1)) { hq_error(); }
+-    compute_block();
+-
+-        return;
+-    }
+     if (rx_west_count < 1) {
+         // nothing more remains to rx
+         rx_west_done();
+@@ -1417,14 +1365,6 @@
+ 
+ // west-bound train data tx
+ task tx_west_task() void {
+-    if (h_mode == 1) {
+-    if (hq_phase != HQ_WEST_TX or !hq_tx_armed) { hq_error(); return; }
+-    hq_tx_armed = false;
+-    (native_status.*)[17] += 1;
+-    complete_hq();
+-
+-        return;
+-    }
+     if (tx_west_count < 1) {
+         // all tx has been completed, nothing more remains
+         tx_west_done();
+@@ -1525,15 +1465,6 @@
+ 
+ // east-bound train data tx
+ task tx_east_task() void {
+-    if (h_mode == 1) {
+-    // Only completed east TX may release this shared packet for west RX.
+-    if (hq_phase != HQ_EAST_TX or !hq_tx_armed) { hq_error(); return; }
+-    hq_tx_armed = false;
+-    (native_status.*)[14] += 1;
+-    begin_west_receive();
+-
+-        return;
+-    }
+     if (tx_east_count < 1) {
+         // all tx has been completed
+         tx_east_done();
+@@ -1634,15 +1565,6 @@
+ // local compute tasks
+ 
+ task compute_local_task() void {
+-    if (h_mode == 1) {
+-    if (is_local_compute_done) { return; }
+-    is_local_compute_done = true;
+-    gather_chunk(x_tx_buf, prow_id * local_vec_sz);
+-    (native_status.*)[4] += 1;
+-    compute_done();
+-
+-        return;
+-    }
+     if (is_local_compute_done) {
+         // if the other train did it, do not do again.
+         return;
+@@ -1769,26 +1691,6 @@
+ }
+ 
+ fn zero_out_flags_and_data() void {
+-    if (h_mode == 1) {
+-    // Reset only live vertical-train control. Legacy directional/owner data
+-    // buffers are neither copied nor numerically initialized for ordered Hq.
+-    is_rx_north_done = false;
+-    is_tx_north_done = false;
+-    is_rx_south_done = false;
+-    is_tx_south_done = false;
+-    is_tx_north_reset_complete = false;
+-    is_tx_south_reset_complete = false;
+-    reduction_started = false;
+-    is_compute_north_done = false;
+-    is_compute_south_done = false;
+-    is_local_compute_done = false;
+-    is_compute_north_started = false;
+-    is_compute_south_started = false;
+-    is_north_train_running = false;
+-    is_south_train_running = false;
+-
+-        return;
+-    }
+     // init all flags to false
+     is_rx_north_done = false;
+     is_tx_north_done = false;
+@@ -2162,63 +2064,12 @@
+     return true;
+ }
+ // ROWSCRATCH_END helpers
+-var arith_left = @zeros([1]f32);
+-var arith_right = @zeros([1]f32);
+-var arith_result = @zeros([1]f32);
+-const arith_left_dsd = @get_dsd(mem1d_dsd, .{
+-    .tensor_access = |i|{1} -> arith_left[i],
+-});
+-const arith_right_dsd = @get_dsd(mem1d_dsd, .{
+-    .tensor_access = |i|{1} -> arith_right[i],
+-});
+-const arith_result_dsd = @get_dsd(mem1d_dsd, .{
+-    .tensor_access = |i|{1} -> arith_result[i],
+-});
+-
+-fn sign_flip(value: f32) f32 {
+-    return @bitcast(f32, @bitcast(u32, value) ^ 0x80000000);
+-}
+-// ORDERED-HQ-BEGIN: fresh gather -> Q_READY -> east state carry -> west result.
++// Physical0 lifecycle and observed poison values remain live.
+ const HQ_RESET: u32 = 0;
+ const HQ_GATHER: u32 = 1;
+-const HQ_Q_READY: u32 = 2;
+-const HQ_EAST_RX: u32 = 3;
+-const HQ_COMPUTE: u32 = 4;
+-const HQ_EAST_TX: u32 = 5;
+-const HQ_WEST_RX: u32 = 6;
+-const HQ_WEST_TX: u32 = 7;
+ const HQ_DONE: u32 = 8;
+ const HQ_POISON: u32 = 0xdeadbeef;
+-var hq_epoch: u32 = 0;
+ var hq_phase: u32 = HQ_RESET;
+-var hq_rx_armed: bool = false;
+-var hq_tx_armed: bool = false;
+-var hq_packet = @zeros([241]u32); // tag, sum[120], correction[120]
+-
+-const hq_packet_east_dsd = @get_dsd(mem1d_dsd, .{
+-    .tensor_access = |i|{241} -> hq_packet[i],
+-});
+-const hq_packet_west_dsd = @get_dsd(mem1d_dsd, .{
+-    .tensor_access = |i|{121} -> hq_packet[i],
+-});
+-const hq_east_rx_dsd = @get_dsd(fabin_dsd, .{
+-    .extent = 241, .input_queue = @get_input_queue(RX_WEST_Q),
+-});
+-const hq_east_tx_dsd = @get_dsd(fabout_dsd, .{
+-    .extent = 241, .output_queue = @get_output_queue(TX_EAST_Q),
+-});
+-const hq_west_rx_dsd = @get_dsd(fabin_dsd, .{
+-    .extent = 121, .input_queue = @get_input_queue(RX_EAST_Q),
+-});
+-const hq_west_tx_dsd = @get_dsd(fabout_dsd, .{
+-    .extent = 121, .output_queue = @get_output_queue(TX_WEST_Q),
+-});
+-
+-// Explicit arithmetic DSRs share only temporally: Q_READY has completed and
+-// carry RX is complete; this PE has not issued its east TX or armed west RX.
+-const hq_dest_dsr = @get_dsr(dsr_dest, 2);
+-const hq_src0_dsr = @get_dsr(dsr_src0, 1);
+-const hq_src1_dsr = @get_dsr(dsr_src1, 3);
+ 
+ fn hq_error() void {
+     if ((native_status.*)[19] < 65535) { (native_status.*)[19] += 1; }
+@@ -2230,180 +2081,38 @@
+         (magnitude == 0 or magnitude >= 0x00800000);
+ }
+ 
+-fn hq_add(left: f32, right: f32) f32 {
+-    var left_snapshot: f32 = left;
+-    var right_snapshot: f32 = right;
+-    arith_left[0] = left_snapshot;
+-    arith_right[0] = right_snapshot;
+-    @load_to_dsr(hq_dest_dsr, arith_result_dsd);
+-    @load_to_dsr(hq_src0_dsr, arith_left_dsd);
+-    @load_to_dsr(hq_src1_dsr, arith_right_dsd);
+-    @fadds(hq_dest_dsr, hq_src0_dsr, hq_src1_dsr);
+-    const value: f32 = arith_result[0];
+-    (native_status.*)[23] += 1;
+-    if (!hq_regular(@bitcast(u32, value))) { hq_error(); }
+-    return value;
+-}
+-
+-fn hq_multiply(left: f32, right: f32) f32 {
+-    var left_snapshot: f32 = left;
+-    var right_snapshot: f32 = right;
+-    arith_right[0] = right_snapshot;
+-    @load_to_dsr(hq_dest_dsr, arith_result_dsd);
+-    @load_to_dsr(hq_src1_dsr, arith_right_dsd);
+-    @fmuls(hq_dest_dsr, left_snapshot, hq_src1_dsr);
+-    const value: f32 = arith_result[0];
+-    if (!hq_regular(@bitcast(u32, value))) { hq_error(); }
+-    return value;
+-}
+-
+-fn hq_tag(kind: u32, sender_x: u16) u32 {
+-    return (hq_epoch << 16) | (kind << 10) | (40 * @as(u32, prow_id) + @as(u32, sender_x));
+-}
++
++
++
++
++
+ 
+ fn reset_hq(epoch: u32) void {
+     for (@range(u16, 24)) |i| { (native_status.*)[i] = 0; }
+     for (@range(u16, 75)) |i| { (q_column_bits.*)[i] = HQ_POISON; }
+-    for (@range(u16, 241)) |i| { hq_packet[i] = HQ_POISON; }
+     for (@range(u16, 3)) |i| { (output_bits.*)[i] = HQ_POISON; }
+-    hq_epoch = epoch;
+     hq_phase = HQ_RESET;
+-    hq_rx_armed = false;
+-    hq_tx_armed = false;
+     (native_status.*)[0] = epoch;
+     (native_status.*)[1] = 1;
+ }
+ 
+-fn gather_chunk(chunk: *[local_vec_sz]f32, low: u16) void {
+-    if (hq_phase != HQ_GATHER or low > 72 or low % 3 != 0) { hq_error(); return; }
+-    const bit: u32 = @as(u32, 1) << @as(u32, low / 3);
+-    if (((native_status.*)[3] & bit) != 0) { hq_error(); }
+-    for (@range(u16, 3)) |i| {
+-        const bits: u32 = @bitcast(u32, (chunk.*)[i]);
+-        if (!hq_regular(bits) or (q_column_bits.*)[low + i] != HQ_POISON) { hq_error(); }
+-        (q_column_bits.*)[low + i] = bits;
+-    }
+-    (native_status.*)[3] |= bit;
+-}
+-
+-fn begin_carry() void {
+-    if (hq_phase != HQ_Q_READY or (native_status.*)[9] != 1 or
+-        (native_status.*)[3] != 0x01ffffff or hq_rx_armed or hq_tx_armed or
+-        !is_tx_north_reset_complete or !is_tx_south_reset_complete) { hq_error(); return; }
+-    (native_status.*)[10] += 1;
+-    if (pcol_id == 0) {
+-        for (@range(u16, 240)) |i| { hq_packet[i + 1] = 0; }
+-        compute_block();
+-    } else {
+-        hq_phase = HQ_EAST_RX;
+-        (native_status.*)[22] = hq_phase;
+-        hq_rx_armed = true;
+-        @load_to_dsr(rx_west_dsr, hq_east_rx_dsd, .{ .async = true, .activate = rx_west_task });
+-        @load_to_dsr(mem1d_rx_west_dsr, hq_packet_east_dsd);
+-        @mov32(mem1d_rx_west_dsr, rx_west_dsr, .{ .async = true });
+-    }
+-}
+-
+-fn compute_block() void {
+-    if (hq_rx_armed or hq_tx_armed or
+-        (hq_phase != HQ_Q_READY and hq_phase != HQ_EAST_RX) or
+-        (native_status.*)[12] != 0) { hq_error(); return; }
+-    hq_phase = HQ_COMPUTE;
+-    (native_status.*)[22] = hq_phase;
+-    (native_status.*)[12] += 1;
+-    // CSC columns are increasing. Across x=0..39 this is canonical CSR order
+-    // independently for every row, despite interleaving updates to other rows.
+-    var k: u16 = 0;
+-    while (k < (local_nnz_cols.*)[0]) : (k += 1) {
+-        const column: u16 = (mat_col_idx_buf.*)[k];
+-        const begin: u16 = (mat_col_loc_buf.*)[k];
+-        const length: u16 = (mat_col_len_buf.*)[k];
+-        var j: u16 = 0;
+-        while (j < length) : (j += 1) {
+-            const position: u16 = begin + j;
+-            const compressed_row: u16 = (mat_rows_buf.*)[position];
+-            const row: u16 = (y_rows_init_buf.*)[compressed_row];
+-            const coefficient: f32 = (mat_vals_buf.*)[position];
+-            const q_value: f32 = @bitcast(f32, (q_column_bits.*)[column]);
+-            const sum: f32 = @bitcast(f32, hq_packet[1 + row]);
+-            const correction: f32 = @bitcast(f32, hq_packet[121 + row]);
+-            const product: f32 = hq_multiply(coefficient, q_value);
+-            const adjusted: f32 = hq_add(product, sign_flip(correction));
+-            const updated: f32 = hq_add(sum, adjusted);
+-            const difference: f32 = hq_add(updated, sign_flip(sum));
+-            const next_correction: f32 = hq_add(difference, sign_flip(adjusted));
+-            hq_packet[1 + row] = @bitcast(u32, updated);
+-            hq_packet[121 + row] = @bitcast(u32, next_correction);
+-            (native_status.*)[13] += 1;
+-        }
+-    }
+-    if (pcol_id == 39) { commit_and_return(); return; }
+-    hq_packet[0] = hq_tag(1, pcol_id);
+-    hq_phase = HQ_EAST_TX;
+-    (native_status.*)[22] = hq_phase;
+-    hq_tx_armed = true;
+-    @load_to_dsr(tx_east_dsr, hq_east_tx_dsd, .{ .async = true, .activate = tx_east_task, .ut_id = @get_ut_id(3) });
+-    @load_to_dsr(mem1d_east_dsr, hq_packet_east_dsd);
+-    @mov32(tx_east_dsr, mem1d_east_dsr, .{ .async = true });
+-}
+-
+-fn begin_west_receive() void {
+-    // Called ONLY by east-send completion, after packet TX lifetime ends.
+-    if (hq_phase != HQ_EAST_TX or hq_tx_armed or hq_rx_armed or
+-        (native_status.*)[14] != 1) { hq_error(); return; }
+-    for (@range(u16, 121)) |i| { hq_packet[i] = HQ_POISON; }
+-    hq_phase = HQ_WEST_RX;
+-    (native_status.*)[22] = hq_phase;
+-    hq_rx_armed = true;
+-    @load_to_dsr(rx_east_dsr, hq_west_rx_dsd, .{ .async = true, .activate = rx_east_task });
+-    @load_to_dsr(mem1d_rx_east_dsr, hq_packet_west_dsd);
+-    @mov32(mem1d_rx_east_dsr, rx_east_dsr, .{ .async = true });
+-}
+-
+-fn commit_and_return() void {
+-    if (hq_rx_armed or hq_tx_armed or
+-        (hq_phase != HQ_COMPUTE and hq_phase != HQ_WEST_RX) or
+-        (native_status.*)[16] != 0) { hq_error(); return; }
+-    for (@range(u16, 3)) |i| {
+-        const bits: u32 = hq_packet[1 + 3 * pcol_id + i];
+-        if (!hq_regular(bits) or (output_bits.*)[i] != HQ_POISON) { hq_error(); }
+-        (output_bits.*)[i] = bits; // canonical Kahan final SUM ONLY
+-        (y_local_buf.*)[i] = @bitcast(f32, bits);
+-        (native_status.*)[16] += 1;
+-    }
+-    if (pcol_id == 0) { complete_hq(); return; }
+-    hq_packet[0] = hq_tag(2, pcol_id);
+-    hq_phase = HQ_WEST_TX;
+-    (native_status.*)[22] = hq_phase;
+-    hq_tx_armed = true;
+-    @load_to_dsr(tx_west_dsr, hq_west_tx_dsd, .{ .async = true, .activate = tx_west_task, .ut_id = @get_ut_id(2) });
+-    @load_to_dsr(mem1d_west_dsr, hq_packet_west_dsd);
+-    @mov32(tx_west_dsr, mem1d_west_dsr, .{ .async = true });
+-}
+-
+-fn complete_hq() void {
+-    if (hq_rx_armed or hq_tx_armed or (native_status.*)[18] != 0) { hq_error(); return; }
+-    if (
+-        (native_status.*)[12] != 1 or (native_status.*)[16] != 3 or
+-        (native_status.*)[13] != @as(u32, (local_nnz.*)[0]) or
+-        (native_status.*)[23] != 4 * @as(u32, (local_nnz.*)[0]) or
+-        (native_status.*)[11] != (if (pcol_id > 0) @as(u32, 1) else @as(u32, 0)) or
+-        (native_status.*)[14] != (if (pcol_id < 39) @as(u32, 1) else @as(u32, 0)) or
+-        (native_status.*)[15] != (if (pcol_id < 39) @as(u32, 1) else @as(u32, 0)) or
+-        (native_status.*)[17] != (if (pcol_id > 0) @as(u32, 1) else @as(u32, 0))) { hq_error(); }
+-    hq_phase = HQ_DONE;
+-    (native_status.*)[22] = hq_phase;
+-    (native_status.*)[18] += 1;
+-    // No local native transfer remains active before allreduce DSR handoff.
+-    f_callback();
+-}
+-// ORDERED-HQ-END
++
++
++
++
++
++
++
++
++
++
++
++// PHYSICAL0-LIFECYCLE-END
+ 
+ fn start_h(x: *[3]f32, y: *[3]f32, epoch: u32, mode: u32) void {
+-    if (mode > 1 or epoch == 0 or epoch > 65535 or
++    if (mode != 0 or epoch == 0 or epoch > 65535 or
+         (native_status.*)[0] != epoch or (native_status.*)[1] != 1 or
+         (native_status.*)[2] != 0 or hq_phase != HQ_RESET) { hq_error(); return; }
+-    h_mode = mode;
+     (native_status.*)[2] = 1;
+     hq_phase = HQ_GATHER;
+     (native_status.*)[22] = hq_phase;

@@ -1,0 +1,127 @@
+{
+  "status": "PASS_CLOSED_COMPILE_ONLY_EVIDENCE",
+  "compiler_invocations": 1,
+  "runtime_sessions": 0,
+  "numerical_acceptance_claimed": false,
+  "speedup_claimed": false,
+  "publication_claimed": false,
+  "classification": "LINK_MEMORY_FAILURE",
+  "operation": {
+    "status": "FAIL_COMPILE",
+    "compile_invocations": 1,
+    "runtime_sessions_requested": 0,
+    "performance_claimed": false,
+    "solver_accepted": false,
+    "initializer_replay_pending": true,
+    "automatic_retry": false,
+    "cleanup": false
+  },
+  "process": {
+    "status": "FAIL_COMMAND",
+    "args": [
+      "/home/ubuntu/software/cerebras/sdk/cs_sdk/cs_python",
+      "-B",
+      "/cb/toolchains/cslang/rel-sdk-2.10.0/202604012315-1813-1394a6ea/bin/cslc",
+      "--arch=wse3",
+      "./layout.csl",
+      "--params=local_out_vec_sz:3,local_vec_sz:3,max_local_nnz:1380,max_local_nnz_cols:75,max_local_nnz_rows:120,ncols:3000,nrows:3000,pcols:40,prows:25,y_pad_start_row_idx:120",
+      "--fabric-dims=47,27",
+      "--fabric-offsets=4,1",
+      "-o",
+      "/home/ubuntu/qeq-sdk3000-physical0-20260930-compile-v1/build",
+      "--memcpy",
+      "--channels",
+      "1",
+      "--width-west-buf=0",
+      "--width-east-buf=0",
+      "--max-parallelism=2"
+    ],
+    "returncode": 1,
+    "timeout": false,
+    "trace_limit_exceeded": false,
+    "simlog_limit_exceeded": false,
+    "simulator_fatal": null,
+    "hostlog_limit_exceeded": false,
+    "monitor_error": null,
+    "termination": null,
+    "spawn_error": null,
+    "descendants_after_leader_exit": [],
+    "known_terminated": true,
+    "wall_seconds": 952.9044744590065,
+    "scope": "Orchestration duration, not device performance; sampled trace cutoff may overshoot during shutdown"
+  },
+  "receipt_sha256": "03af9832d1636b5a31294c57681680ecb338dfea86439e282e365f8bf9bf5182",
+  "receipt_file_count": 1026,
+  "source_file_count": 1009,
+  "candidate_manifest_sha256": "c77b7995db2d84fbe3d45e6d20241cee379dc55ace4f1811c5706791e6854162",
+  "elf_file_count": 1,
+  "compiler_diagnostics_sha256": "e21219e0e92762dca07fca78cc417026b99885dffa32b449e5ea6c4bf228b16c",
+  "bootstrap": {
+    "pid": 83506,
+    "pgid": 83506,
+    "sid": 83506,
+    "start_ticks": 30167046,
+    "role": "detached-bootstrap"
+  },
+  "supervisor": {
+    "pid": 83507,
+    "pgid": 83507,
+    "sid": 83507,
+    "start_ticks": 30167046,
+    "role": "compile-supervisor"
+  },
+  "ack": {
+    "status": "PASS_EXACT_RECEIPT_ACKNOWLEDGED",
+    "job": "qeq-sdk3000-physical0-compile-v1-20260930",
+    "receipt_sha256": "03af9832d1636b5a31294c57681680ecb338dfea86439e282e365f8bf9bf5182",
+    "shutdown_requested": false,
+    "deadline_uptime": null,
+    "all_jobs_received": true,
+    "remote_evidence_modified": false
+  },
+  "closure": {
+    "status": "PASS_PINNED_IDLE_UNARMED_VM",
+    "observed_epoch": 1790726381.7921612,
+    "checked_utc": "2026-09-29T23:59:42.333228+00:00",
+    "instance_id": "i-05427334d0e0bf830",
+    "boot_id": "f8e6ec29-0289-483e-b26e-de0fb325fd54",
+    "received_jobs": 131,
+    "shutdown_requested": false,
+    "scientific_processes": [],
+    "remote_writes": 0,
+    "science_launched": false,
+    "process_scope": "Preserved /proc comm-name census, not arbitrary-process semantic proof"
+  },
+  "tests": [
+    {
+      "script": "test_source.py",
+      "identity": {
+        "bytes": 6663,
+        "sha256": "c04feddfd43920ee7ca56d86141e93c8d889a3d45227f1333abd8ffcb0fb740c"
+      },
+      "returncode": 0,
+      "seconds": 3.6089999999967404
+    },
+    {
+      "script": "test_compile_adapter.py",
+      "identity": {
+        "bytes": 1516,
+        "sha256": "c0a2d8eabba4c0afb5711632540bf1cba685c30d24957371c482d224afb2dd86"
+      },
+      "returncode": 0,
+      "seconds": 0.125
+    }
+  ],
+  "limitations": [
+    "Source semantics argument only; no machine equivalence proof",
+    "No simulator, endpoint or performance qualification",
+    "Root author review, not an independent external review",
+    "Temporary compiler files excluded from retrieval per pinned receipt"
+  ],
+  "elapsed_seconds": 4.296999999962281,
+  "observed_utc": "2026-09-29T23:59:46.740931+00:00",
+  "auditor": {
+    "bytes": 6570,
+    "sha256": "6eec9023c99a6b8216a6e87652ad6c6b352ee4345b38d2cdf43d0121d8086369"
+  }
+}
