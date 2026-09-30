@@ -1,4 +1,33 @@
-# Certified error bounds for represented QEq solutions
+# Charge certificate cost controls
+
+Two fixed local controls now constrain the certificate route. The
+[sparse sufficient-condition screen](workspace/sparse_certificate_screen_20260930_v1/RESULT.md)
+passes CHO105 but fails water3000. An exact integer reconstruction of water
+row 1108 alone proves the relevant infinity norm exceeds one. This is a
+failure of that sufficient condition, not proof of matrix indefiniteness or
+failure of every FSAI certificate. No tuning followed the result.
+
+The [direct validated-reference comparison](workspace/direct_reference_control_20260930_v1/RESULT.md)
+finds that, once the common expensive inverse certificate exists, dense direct
+reference checking is faster than stationary correction in every observed
+repeat on both fixed problems. Water incremental medians are 0.5808653 versus
+1.5101493 seconds. All 135 input decisions across three arms and three repeats
+pass; four distinct new reference vectors have separately recomputed rational
+residuals. The 45 correction decisions match previously audited terminal traces.
+
+Common certificate construction/audit and FSAI construction are outside this
+incremental timing boundary and remain charged to a full pipeline. This
+comparison grants neither a total-method speedup nor native performance.
+Two exposed matrices do not establish generalization. The current certificate
+is useful verification evidence but not a demonstrated publication-ready or
+economically superior reference-free method.
+
+- [Prospective matched cost protocol](workspace/direct_reference_control_20260930_v1/PROTOCOL.md)
+- [All raw repeated control results](workspace/direct_reference_control_20260930_v1/benchmark-v1/result.json)
+- [Independent control audit and operation ledgers](workspace/direct_reference_control_20260930_v1/audit-v1/result.json)
+- [Exact sparse-condition row witness](workspace/sparse_certificate_screen_20260930_v1/audit-v1/result.json)
+
+## Preserved represented QEq error certificates
 
 The [new enclosure study](workspace/charge_certificate_20260930_v1/RESULT.md)
 closes the preceding correction study's unverified-constant and residual

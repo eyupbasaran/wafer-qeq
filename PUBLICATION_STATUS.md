@@ -1,5 +1,21 @@
 # Verified GitHub archival publication
 
+## Certificate economic controls
+
+The `research/charge-certificate-cost-controls-v1` branch preserves a
+[negative full-size sparse certificate screen](workspace/sparse_certificate_screen_20260930_v1/RESULT.md)
+and [matched direct-reference controls](workspace/direct_reference_control_20260930_v1/RESULT.md).
+All 135 input classifications pass, but the dense direct-reference arm is
+faster than the stationary correction checker in all observed repeats on both
+fixed problems. The common expensive certificate is already available and
+excluded from these incremental timings; no full-pipeline or native speedup
+is claimed. FSAI factor construction is also excluded, favoring correction.
+
+These results rule against promoting this implemented reference-free route
+as the economical solution for the tested setting. The represented-system
+certificates remain valid under their documented assumptions. Their existence
+does not establish novelty, generalization, native fit or publication readiness.
+
 ## Represented QEq error certificates
 
 The `research/charge-error-certificate-v1` branch adds the

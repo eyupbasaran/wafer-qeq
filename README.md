@@ -1,6 +1,17 @@
 # QEq / Cerebras research
 
-This branch adds [certified charge-error enclosures for the represented QEq systems](workspace/charge_certificate_20260930_v1/RESULT.md).
+This branch adds two necessary negative controls: the
+[fixed sparse certificate condition fails on water3000](workspace/sparse_certificate_screen_20260930_v1/RESULT.md),
+and [a validated direct reference beats the correction checker](workspace/direct_reference_control_20260930_v1/RESULT.md)
+in the matched local incremental comparison. With the common certificate
+already available, water medians are 0.581 seconds for dense reference checking
+versus 1.510 seconds for stationary FSAI checking; every arm classifies all
+inputs correctly in all three repeats. Expensive common inverse certification
+and FSAI construction are not included in these incremental timings. This is
+not an end-to-end or native speedup. The implemented reference-free route has
+no demonstrated economic advantage here; publication readiness remains false.
+
+The preceding branch added [certified charge-error enclosures for the represented QEq systems](workspace/charge_certificate_20260930_v1/RESULT.md).
 Under explicit classical IEEE binary64 integer-dot assumptions, rational
 inverse-defect bounds certify all seven preserved endpoints below 1e-6 and
 all eight constructed stress vectors above it at their decisive checkpoints.
@@ -72,6 +83,9 @@ source snapshots and the limitations attached to every scientific claim.
 
 ## Start here / Buradan başlayın
 
+- [Latest direct-reference control and fair cost boundary](workspace/direct_reference_control_20260930_v1/RESULT.md)
+- [Sparse certificate screen and exact negative witness](workspace/sparse_certificate_screen_20260930_v1/RESULT.md)
+- [Independent control audit and all repeated timings](workspace/direct_reference_control_20260930_v1/audit-v1/result.json)
 - [Latest certified charge enclosures, costs and publication gaps](workspace/charge_certificate_20260930_v1/RESULT.md)
 - [Certificate assumptions and mathematical derivation](workspace/charge_certificate_20260930_v1/PROTOCOL.md)
 - [Independent exact decision audit](workspace/charge_certificate_20260930_v1/decision-audit-v1/result.json)
