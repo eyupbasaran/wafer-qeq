@@ -1,5 +1,23 @@
 # Verified GitHub archival publication
 
+## Represented QEq error certificates
+
+The `research/charge-error-certificate-v1` branch adds the
+[exact enclosure study](workspace/charge_certificate_20260930_v1/RESULT.md).
+Under explicit classical binary64 integer-dot assumptions, checked rational
+inverse bounds and exact residual arithmetic certify all seven preserved
+endpoints below the unchanged charge gate and eight constructed vectors above
+it. All full inverse-defect entries agree across two implementations; direct
+Fraction arithmetic independently reconstructs 30 decisive states, while all
+150 bound classifications are rechecked. This is same-author verification,
+not external replication, physical-model validation or formal software proof.
+
+The water setup costs 18.74 host seconds in one observation, solves 3,001
+right-hand sides and uses large dense storage. Total-cost benefit against a
+direct validated reference is untested. The mathematics is established; two
+exposed systems do not establish generalization. This is a stronger audit
+artifact, not yet a publication-ready contribution or native speedup.
+
 ## Reference free correction feasibility
 
 The `research/charge-check-correction-v1` branch preserves two fixed local

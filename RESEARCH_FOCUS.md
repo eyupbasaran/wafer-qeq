@@ -1,4 +1,33 @@
-# Reference free QEq charge checking feasibility
+# Certified error bounds for represented QEq solutions
+
+The [new enclosure study](workspace/charge_certificate_20260930_v1/RESULT.md)
+closes the preceding correction study's unverified-constant and residual
+rounding gap for the exact represented KKT system. Both fixed inverse defects
+are below one. Under the documented arithmetic assumptions, all seven native
+endpoints have certified charge-error upper bounds below 1e-6 at their earlier
+passing checkpoints. All eight deliberately constructed stress vectors have
+lower bounds above that gate after one correction. These are not newly
+observed solver failures or physical-model accuracy certificates.
+
+The full inverse defects and constants pass a separate implementation audit.
+All 150 FSAI states have exact enclosures; a separate direct-Fraction audit
+recomputes 30 decisive raw residuals and rechecks all 150 bound classifications.
+These are same-author independent implementations, not external replication.
+No saved charge reference is loaded by the certificate programs.
+
+Water setup takes 18.7398969 host seconds in one observation, including a
+3,001-right-hand-side dense inverse and four equivalent full digit products.
+Named persistent dense arrays occupy 360,192,032 bytes; this is not peak memory.
+The method is established verification theory, with no demonstrated total-cost
+benefit against a direct validated-reference control. Generalization, native
+fit, performance and publication quality remain unresolved.
+
+- [Prospective certificate protocol and proof assumptions](workspace/charge_certificate_20260930_v1/PROTOCOL.md)
+- [Full independent inverse audit](workspace/charge_certificate_20260930_v1/audit-v1/result.json)
+- [Independent decisive-state audit](workspace/charge_certificate_20260930_v1/decision-audit-v1/result.json)
+- [Frozen source and evidence manifest](workspace/charge_certificate_20260930_v1/SHA256_MANIFEST.json)
+
+## Preserved reference free correction feasibility
 
 The new [stationary correction study](workspace/charge_check_correction_20260930_v1/RESULT.md)
 and [projected CG controls](workspace/charge_check_pcg_20260930_v1/RESULT.md)
@@ -12,9 +41,11 @@ FSAI-CG needs five H products to validate water, compared with four for the
 stationary method; fewer updates are not a lower-cost claim. Both studies
 retain complete operation ledgers, all unsuccessful checkpoints and separate
 audits of all 300 saved states. The input charge reference is unavailable to
-the candidate, but its inverse-derived scalar constants remain uncertified.
-Rounding enclosures, stronger coverage, total cost, novelty and native fit are
-still unresolved. No native experiment or publication-ready method is claimed.
+the candidate. Its then-uncertified scalar constants and arithmetic are
+preserved as historical results; the new study above supplies represented-system
+enclosures under explicit assumptions. Stronger coverage, total cost, novelty
+and native fit remain unresolved. No native experiment or publication-ready
+method is claimed.
 
 - [Stationary fixed protocol](workspace/charge_check_correction_20260930_v1/PROTOCOL.md)
 - [CG fixed protocol and equal-H comparison](workspace/charge_check_pcg_20260930_v1/PROTOCOL.md)

@@ -1,11 +1,24 @@
 # QEq / Cerebras research
 
-This branch adds [reference-free correction feasibility](workspace/charge_check_correction_20260930_v1/RESULT.md)
+This branch adds [certified charge-error enclosures for the represented QEq systems](workspace/charge_certificate_20260930_v1/RESULT.md).
+Under explicit classical IEEE binary64 integer-dot assumptions, rational
+inverse-defect bounds certify all seven preserved endpoints below 1e-6 and
+all eight constructed stress vectors above it at their decisive checkpoints.
+The candidate loads no reference charge vector. A separate implementation
+checks the full inverse defects; direct rational arithmetic independently
+recomputes 30 decisive states and rechecks bound algebra for all 150 states.
+This does not certify the physical model or absent runtime matrix readback.
+The water certificate setup costs 18.74 host seconds and substantial dense
+storage in one observation. No total-cost advantage, new theorem, native
+speedup or publication-ready contribution is established.
+
+The preceding branch added [reference-free correction feasibility](workspace/charge_check_correction_20260930_v1/RESULT.md)
 and [projected CG controls](workspace/charge_check_pcg_20260930_v1/RESULT.md).
 Both FSAI variants provisionally validate all seven preserved endpoints and
 accept none of eight constructed stress vectors. Jacobi-CG cannot validate
 the endpoints within the fixed budget. Constants and arithmetic remain
-uncertified; this is not a certified stopping test or a speedup. All 300 saved
+uncertified in that historical study; the new certificate above closes only
+the represented-system enclosure gap. Neither study establishes a speedup. All 300 saved
 states across the two studies pass separate implementation audits. Factor,
 inverse setup, additional H products and reductions remain charged.
 
@@ -53,12 +66,15 @@ fails its native link-memory gate, and native performance is unmeasured**.
 The complete incremental E2 archive is only **26.3 MB**, separate from the large
 historical archive. The previous research catalog below is retained as history.
 
-Private, evidence-backed research archive. **Updated through 29 September 2026.**
+Private, evidence-backed research archive. **Updated through 30 September 2026.**
 This repository includes successes, negative results, failed compilations,
 source snapshots and the limitations attached to every scientific claim.
 
 ## Start here / Buradan başlayın
 
+- [Latest certified charge enclosures, costs and publication gaps](workspace/charge_certificate_20260930_v1/RESULT.md)
+- [Certificate assumptions and mathematical derivation](workspace/charge_certificate_20260930_v1/PROTOCOL.md)
+- [Independent exact decision audit](workspace/charge_certificate_20260930_v1/decision-audit-v1/result.json)
 - [Latest physical0 specialization result and stopping decision](workspace/sdk_physical0_specialization_20260930_v1/RESULT.md)
 - [Complete new compile custody audit](workspace/sdk_physical0_specialization_20260930_v1/terminal-audit-v1/result.json)
 - [Source-only removal and prospective gates](workspace/sdk_physical0_specialization_20260930_v1/PROTOCOL.md)

@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/charge-error-certificate-v1` | Exact represented-KKT error enclosures under explicit arithmetic assumptions; seven endpoint accepts and eight constructed violations certified; full inverse audit and 30 independent raw decisions, no speed or publication claim |
 | `research/charge-check-correction-v1` | Reference-free stationary and projected-CG correction feasibility on two exposed matrices; all 300 saved states separately audited; constants uncertified, no native performance claim |
 | `research/residual-charge-gate-v1` | Two represented problems, eight fixed synthetic residual-only counterexamples, all fifteen gate classifications checked with exact arithmetic; seven actual endpoints remain accepted; no new solver run |
 | `research/sdk-free-endpoint-reader-v1` | Compact SDK-free verifier recalculates seven preserved raw endpoints, 35 selected transfers and fair cycle comparisons; 24 tests pass, no new simulation or publication claim |

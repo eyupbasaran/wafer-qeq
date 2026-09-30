@@ -1,0 +1,10 @@
+{
+  "status": "PREEXECUTION_REJECTED_NO_CHILD",
+  "original_runner": "continuation_research_20260910/r1_1000_qeq_v1/local_once.py",
+  "requested_limit_seconds": 300,
+  "original_maximum_seconds": 180,
+  "exception": "ValueError: Invalid bounded script",
+  "inspection": "The limit guard runs before output.mkdir and subprocess.Popen; neither build-capture-v1 nor build-v1 exists after rejection.",
+  "science_processes_launched": 0,
+  "resolution": "Preserve the original runner. Use a separate scoped 300-second runner with the same single-thread and termination checks, in build-capture-v2. No numerical or uncertain-launch retry."
+}
