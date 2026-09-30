@@ -1,5 +1,13 @@
 # QEq / Cerebras research
 
+**Important control limitation:** the [post-campaign stopping-scope review](workspace/minres_stopping_scope_20260930_v1/INTERPRETATION.md)
+shows that all108 MINRES runs stop at periodic checks, while FSAI can additionally
+check intermediate recursive candidates. The measured MINRES comparison has
+equal final gates, **not equal stopping opportunities**. Its reported savings
+are implementation-specific and cannot isolate factor/algorithmic efficiency;
+an equal-trigger comparison remains unmeasured. The earlier Jacobi construction
+result and all numerical acceptances are unchanged.
+
 Start with the [updated technical synthesis](workspace/overnight_synthesis_20260930_v2/REPORT_DRAFT.md)
 for the full positive-and-negative story through 30 September 04:38 UTC. It
 incorporates the measured host benefits while retaining the native-fit failures,

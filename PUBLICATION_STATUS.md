@@ -1,5 +1,14 @@
 # Verified GitHub archival publication
 
+## Subsequent source/record interpretation addendum
+
+[The stopping-scope review](workspace/minres_stopping_scope_20260930_v1/INTERPRETATION.md)
+reads all216 saved records and the frozen sources, with zero new solves or H
+products. It makes unequal acceptance opportunities explicit for MINRES versus
+FSAI. Numerical results and Release bytes remain unchanged; strongest-CPU or
+isolated algorithmic speedup is not established. Its result and bounded capture
+are published alongside the report as a post-campaign qualification.
+
 ## Integrated report and verified MINRES Release receipt
 
 The `research/overnight-evidence-synthesis-v2` branch contains the

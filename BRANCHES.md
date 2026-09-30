@@ -6,7 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
-| `research/overnight-evidence-synthesis-v2` | Updated technical review integrating measured exact-construction and fixed-MINRES host benefits, retained native/verification negatives, publication gaps and verified Release receipts; no new science |
+| `research/overnight-evidence-synthesis-v2` | Integrated technical review and stopping-scope addendum: measured host benefits, unequal MINRES acceptance opportunities, retained native/verification negatives, publication gaps and verified Release receipts; no new solve in synthesis/addendum |
 | `research/standard-minres-host-control-v1` | 216 accepted endpoints against a fixed SciPy MINRES KKT host control; 20.96% water/15.23% CHO total-method median savings, complete incremental raw Release, no strongest-CPU/native/novelty claim |
 | `research/fsai-dense-gather-host-v1` | Exact same-factor host construction: 324 accepted endpoints, total-cost gate passes versus Jacobi on two exposed sequences; water fails versus original FSAI, O(N^2) host temporary, full incremental raw Release and no native/novelty claim |
 | `research/host-cost-diagnostic-v1` | Complete disjoint host cost offsets and preserved block order from 648 records; independent Decimal reconciliation, unchanged failed gates, no causal/native or new timing claim |

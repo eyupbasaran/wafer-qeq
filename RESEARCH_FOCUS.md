@@ -1,5 +1,12 @@
 # Contribution review after the stronger controls
 
+The [stopping-scope addendum](workspace/minres_stopping_scope_20260930_v1/INTERPRETATION.md)
+controls interpretation of the new MINRES result:108/108 endpoints use periodic
+acceptance; FSAI additionally has intermediate recursive-candidate triggers.
+Equal final accuracy is not an equal stopping schedule. The next stronger CPU
+control must address this asymmetry and KKT multiplier initialization, with all
+costs paid. No counterfactual runtime or adjusted speedup is inferred.
+
 The current [integrated technical draft](workspace/overnight_synthesis_20260930_v2/REPORT_DRAFT.md)
 separates the positive setup-inclusive host evidence from the still-unresolved
 native contribution and unseen-data claims. Its four new comparison rows are
