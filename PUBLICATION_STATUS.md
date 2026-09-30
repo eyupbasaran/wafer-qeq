@@ -1,5 +1,17 @@
 # Verified GitHub archival publication
 
+## Compact SDK free endpoint reader
+
+The `research/sdk-free-endpoint-reader-v1` branch adds a 13,290,546-byte
+[reviewer ZIP](workspace/endpoint_reader_20260930_v1/release-v1/QEQ_REVIEW_COMPACT_20260930_v1.zip)
+and [reproduction instructions](workspace/endpoint_reader_20260930_v1/RESULT.md).
+Seven raw endpoints were recalculated locally; all 24 tests also pass from
+the extracted copy. This is an explicitly selected subset, not a replacement
+for the complete archives below. No new simulator run, full-size speedup,
+public redistribution permission or publication-ready contribution is implied.
+
+## Earlier complete research archive
+
 The private [research snapshot release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-snapshot-2026-09-29)
 is complete: **24 assets / 19,162,656,646 uploaded bytes**, with every server-side
 SHA-256 digest and byte count matched to the locally verified asset manifest.

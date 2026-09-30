@@ -1,6 +1,14 @@
 # QEq / Cerebras research
 
-This branch records the [full-size accurate SDK physical0 specialization](RESEARCH_FOCUS.md).
+This branch adds an [SDK-free raw endpoint reader](RESEARCH_FOCUS.md).
+The [13.3 MB reviewer ZIP](workspace/endpoint_reader_20260930_v1/release-v1/QEQ_REVIEW_COMPACT_20260930_v1.zip)
+recomputes all seven preserved native endpoints using only Python and NumPy.
+It passed 24 tests both before and after extraction. Start with the
+[result and exact run command](workspace/endpoint_reader_20260930_v1/RESULT.md)
+and [claim boundaries](workspace/endpoint_reader_20260930_v1/bundle-v3/CLAIMS.md).
+It is a selected subset, not the full archive or a new publication-quality result.
+
+The preceding branch records the [full-size accurate SDK physical0 specialization](workspace/sdk_physical0_specialization_20260930_v1/RESULT.md).
 **The one complete-image compile still fails PE-memory linking; no simulator ran.**
 All 1026 terminal receipt files are verified and ACKed. Removing legacy ordered
 code is not sufficient for this integration; source byte savings are not a fit

@@ -1,4 +1,28 @@
-# Accurate SDK physical0 specialization fails full size memory fit
+# Raw QEq endpoint verification without the SDK
+
+Seven preserved endpoints now have a compact executable reader: one water3000
+dense solve and all six CHO105 ordinary/selective/accurate runs. The reader
+reconstructs both represented operators from initialization fixtures, rechecks
+the pinned references, and recalculates the fixed endpoint metrics and root
+cycles from 35 selected raw transfers. All 24 mutation tests pass, including
+from a separately extracted ZIP. No remote science was performed.
+
+- [Download the 13,290,546-byte private reviewer ZIP](workspace/endpoint_reader_20260930_v1/release-v1/QEQ_REVIEW_COMPACT_20260930_v1.zip)
+- [Exact SHA256 anchors, commands and result](workspace/endpoint_reader_20260930_v1/RESULT.md)
+- [Claim-to-evidence matrix and publication gaps](workspace/endpoint_reader_20260930_v1/bundle-v3/CLAIMS.md)
+- [Recomputed numerical results](workspace/endpoint_reader_20260930_v1/verify-result-v3.json)
+- [Relocated reader closure](workspace/endpoint_reader_20260930_v1/LOCAL_CLOSURE.json)
+- [Complete new evidence manifest, including development failures](workspace/endpoint_reader_20260930_v1/SHA256_MANIFEST.json)
+
+This is a selected endpoint evidence subset. It does not re-audit full native
+custody, every raw transfer, or the full recurrence. Water initial charge-vector
+readback and full runtime matrix readback remain absent. Saved broader audits
+are included as historical records, not newly rerun proofs. Private use only;
+public redistribution rights remain unreviewed. The ordinary/selective
+30-cycle result, missing matched full-size control, failed robust host-benefit
+gates and failed memory-fit attempts continue to constrain the research claim.
+
+## Preserved physical0 full size memory failure
 
 One new source-specialized 3000 row compile failed PE-memory linking after
 952.9044744590065 seconds of orchestration. Zero simulator sessions were run.
