@@ -1,5 +1,20 @@
 # Verified GitHub archival publication
 
+## Contribution review and technical report draft
+
+The `research/contribution-audit-v1` branch adds
+[seven scoped claim decisions](workspace/literature_claim_audit_20260930_v1/CLAIM_REVIEW.md),
+[primary-source boundaries](workspace/literature_claim_audit_20260930_v1/RELATED_WORK.md)
+and a [technical report draft](workspace/literature_claim_audit_20260930_v1/TECHNICAL_REPORT_DRAFT.md).
+Two local checks recompute selected saved-comparison arithmetic and preserve
+sixteen source identities. They are not new numerical replay, native execution,
+external replication or exhaustive novelty verification.
+
+This archive is useful and reviewable; publication readiness remains false.
+The next proposed research question is prediction of accepted complete cost
+and implementation fit on unseen cases, against strong selectors and models.
+It has not been implemented, validated or admitted as a new campaign.
+
 ## Certificate economic controls
 
 The `research/charge-certificate-cost-controls-v1` branch preserves a

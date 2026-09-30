@@ -1,4 +1,19 @@
-# Charge certificate cost controls
+# Contribution review after the stronger controls
+
+The [latest claim review](workspace/literature_claim_audit_20260930_v1/CLAIM_REVIEW.md)
+separates accepted numerical results, implementation feasibility, complete cost
+and scientific novelty. The [primary literature notes](workspace/literature_claim_audit_20260930_v1/RELATED_WORK.md)
+identify established methods and explicit full-text access gaps. They are a
+bounded review, not an exhaustive novelty search.
+
+The [technical report draft](workspace/literature_claim_audit_20260930_v1/TECHNICAL_REPORT_DRAFT.md)
+retains every consequential negative control. It is not submission ready.
+The [next-step decision](workspace/literature_claim_audit_20260930_v1/NEXT_STEP.md)
+rejects unqualified replacement science and defines a prospective prediction
+question that would require new matched controls and unexposed evaluation.
+That future campaign is neither implemented nor admitted in this window.
+
+## Preserved charge certificate cost controls
 
 Two fixed local controls now constrain the certificate route. The
 [sparse sufficient-condition screen](workspace/sparse_certificate_screen_20260930_v1/RESULT.md)

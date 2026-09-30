@@ -1,5 +1,15 @@
 # QEq / Cerebras research
 
+The latest [contribution review](workspace/literature_claim_audit_20260930_v1/README.md)
+connects seven candidate claims to their strong controls and nearest identified
+primary literature. A [technical report draft](workspace/literature_claim_audit_20260930_v1/TECHNICAL_REPORT_DRAFT.md)
+now explains the accepted results and negative findings together. Two local
+checks reconcile selected saved comparisons and identify sixteen source files;
+they do not repeat all numerical audits. This is a reviewable case study, **not
+a submission-ready paper or a newly demonstrated method**. No new science run
+or VM action was taken for this review. The proposed future predictive-cost
+question remains unvalidated and is not an admitted campaign.
+
 This branch adds two necessary negative controls: the
 [fixed sparse certificate condition fails on water3000](workspace/sparse_certificate_screen_20260930_v1/RESULT.md),
 and [a validated direct reference beats the correction checker](workspace/direct_reference_control_20260930_v1/RESULT.md)
