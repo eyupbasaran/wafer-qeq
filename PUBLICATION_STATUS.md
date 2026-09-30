@@ -1,5 +1,17 @@
 # Verified GitHub archival publication
 
+## Residual and charge acceptance diagnostic
+
+The `research/residual-charge-gate-v1` branch adds the
+[fixed local diagnostic](workspace/residual_charge_diagnostic_20260930_v1/RESULT.md)
+and [exact rational gate check](workspace/residual_charge_diagnostic_20260930_v1/exact-v1/result.json).
+Eight constructed vectors pass residual and neutrality but fail charge accuracy;
+four also pass the online residual threshold. Seven actual endpoints retain
+their original acceptance. The inverse sensitivity constants are diagnostics,
+not certified bounds, and the synthetic vectors are not observed solver iterates.
+This finding is useful for verification but does not establish methodological
+novelty, generalization, native performance or publication readiness.
+
 ## Compact SDK free endpoint reader
 
 The `research/sdk-free-endpoint-reader-v1` branch adds a 13,290,546-byte

@@ -1,5 +1,12 @@
 # QEq / Cerebras research
 
+This branch adds an [exact-checked residual acceptance diagnostic](workspace/residual_charge_diagnostic_20260930_v1/RESULT.md).
+Constructed FP32 vectors pass the online residual and neutrality gates while
+missing the charge-error gate by 2.91 times on CHO105 and 9.93 times on water3000.
+These are algebraic stress vectors, not native solver failures. All seven actual
+endpoints remain accepted. The result supports separate charge verification;
+it is not a new speedup or a publication-ready method.
+
 This branch adds an [SDK-free raw endpoint reader](RESEARCH_FOCUS.md).
 The [13.3 MB reviewer ZIP](workspace/endpoint_reader_20260930_v1/release-v1/QEQ_REVIEW_COMPACT_20260930_v1.zip)
 recomputes all seven preserved native endpoints using only Python and NumPy.

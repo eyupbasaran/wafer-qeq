@@ -1,4 +1,25 @@
-# Raw QEq endpoint verification without the SDK
+# Residual acceptance and QEq charge accuracy
+
+The new [local diagnostic](workspace/residual_charge_diagnostic_20260930_v1/RESULT.md)
+shows that residual plus neutrality alone does not imply the frozen charge-error
+gate, even at the stricter online residual threshold. The lower-target FP32
+counterexamples have charge errors 2.90937e-6 on CHO105 and 9.93276e-6 on
+water3000, exceeding the 1e-6 charge threshold. These are constructed stress
+vectors, not failures observed in native solver trajectories.
+
+- [Prospective fixed construction and gates](workspace/residual_charge_diagnostic_20260930_v1/PROTOCOL.md)
+- [Separate floating-point audit](workspace/residual_charge_diagnostic_20260930_v1/audit-v1/result.json)
+- [Exact represented gate classifications](workspace/residual_charge_diagnostic_20260930_v1/exact-v1/result.json)
+- [Complete frozen evidence manifest](workspace/residual_charge_diagnostic_20260930_v1/SHA256_MANIFEST.json)
+
+All seven actual endpoints remain accepted. A global inverse-norm bound is too
+conservative to validate them at the current residuals. No acceptance gate was
+changed. Exact arithmetic verifies the represented-input and saved-reference
+gate decisions, not the physical reference or runtime matrix memory. Standard
+residual-error theory and prior QEq tolerance work limit any novelty claim.
+No native run, full-size speedup or publication-ready result is established.
+
+## Raw QEq endpoint verification without the SDK
 
 Seven preserved endpoints now have a compact executable reader: one water3000
 dense solve and all six CHO105 ordinary/selective/accurate runs. The reader
