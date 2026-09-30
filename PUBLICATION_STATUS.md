@@ -1,5 +1,24 @@
 # Verified GitHub archival publication
 
+## Exact dense-gather host comparison
+
+The `research/fsai-dense-gather-host-v1` branch adds a
+[matched three-arm construction comparison](workspace/fsai_dense_gather_20260930_v1/RESULT.md)
+with 324 accepted endpoints, full trace/factor byte equality and separately
+reconciled cost gates. Water and CHO pass versus matched Jacobi; water fails
+the 10% gate versus original FSAI. This does not establish native acceleration,
+new-method novelty, unseen performance or publication readiness.
+
+The companion private Release
+[`research-fsai-dense-gather-host-2026-09-30`](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-fsai-dense-gather-host-2026-09-30)
+holds the 397,992,530-byte incremental ZIP. Its inventory contains all 726 new
+source/evidence members, including 336 NPZ files omitted from Git, every repeat,
+the zero-solve disk failure and the audit schema repair. Git retains the small
+source/record layer and full SHA-256 inventory. The portable archive checker
+verifies every member and recomputes all four cost gates without extraction.
+Historical dependencies stay in the existing E1/E2 Releases; this is disclosed
+in the [access guide](workspace/fsai_dense_gather_20260930_v1/README.md).
+
 ## Retrospective host cost diagnostic
 
 The `research/host-cost-diagnostic-v1` branch adds 23 frozen files with

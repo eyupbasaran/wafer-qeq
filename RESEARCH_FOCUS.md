@@ -1,5 +1,22 @@
 # Contribution review after the stronger controls
 
+## Positive host construction result with a memory tradeoff
+
+The [new matched construction experiment](workspace/fsai_dense_gather_20260930_v1/RESULT.md)
+changes only extraction of local factor matrices: one paid dense FP64 copy replaces
+repeated sparse slicing. All 36 qualification factors and all 324 solver traces
+match the prior arithmetic. Dense-gather FSAI passes the full total-cost gate
+against Jacobi on both exposed sequences (14.84% water, 11.15% CHO median saving).
+It passes against original FSAI on CHO, but water's 7.56% is below the required
+10%. All repetitions, whole-sequence costs and failures are retained.
+
+This is a conventional host implementation optimization with O(N^2) temporary
+memory, not a native fit solution or a new preconditioning method. It makes the
+construction-cost question concrete, but does not close novelty, unseen-cohort,
+production CPU baseline or matched native full-solve gaps. A future time/memory
+construction policy would require prospective prediction and unseen evaluation;
+neither is demonstrated or newly authorized by this result.
+
 ## Recorded cost offsets
 
 The [new cost diagnostic](workspace/host_cost_diagnostic_20260930_v1/RESULT.md)

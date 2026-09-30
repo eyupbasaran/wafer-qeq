@@ -1,5 +1,17 @@
 # QEq / Cerebras research
 
+The new [exact dense-gather construction experiment](workspace/fsai_dense_gather_20260930_v1/RESULT.md)
+provides a positive, bounded host result: all 324 endpoints are accepted, and
+total-method median savings versus matched Jacobi are **14.84% on Water3000**
+and **11.15% on CHO105**. Both pass the registered three-repeat consistency gate.
+Every saved solver trace remains identical to its earlier fully replayed
+counterpart. Against original FSAI, water saves 7.56% and does **not** pass the
+10% condition. The intervention trades a paid 72 MB dense temporary for cheaper
+construction; it is not a novel solver, native speedup or submission-ready paper.
+The [access guide](workspace/fsai_dense_gather_20260930_v1/README.md) links the
+complete new raw evidence in its private Release. Old results and failed gates
+below remain unchanged; do not compare clocks across separate campaigns.
+
 The [retrospective host cost diagnostic](workspace/host_cost_diagnostic_20260930_v1/RESULT.md)
 now explains why fewer H products did not yield robust total savings. On water,
 additional non-solve costs consume 81.74–84.87% of the solve saving, predominantly

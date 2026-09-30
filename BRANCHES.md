@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/fsai-dense-gather-host-v1` | Exact same-factor host construction: 324 accepted endpoints, total-cost gate passes versus Jacobi on two exposed sequences; water fails versus original FSAI, O(N^2) host temporary, full incremental raw Release and no native/novelty claim |
 | `research/host-cost-diagnostic-v1` | Complete disjoint host cost offsets and preserved block order from 648 records; independent Decimal reconciliation, unchanged failed gates, no causal/native or new timing claim |
 | `research/host-recurrence-dependencies-v1` | Safe hash-pinned restoration of the host replay dependencies from existing E1/E2 Releases; local restored custody/synthetic tests pass, no new large upload or science |
 | `research/host-recurrence-replay-v1` | All 216 repetition-zero host PCG/H/G/GT traces bitwise replayed; 432 repeat traces array-matched; complete 648-record custody/count reconciliation, unchanged timing/native-fit and publication limits |
