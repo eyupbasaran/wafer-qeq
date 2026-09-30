@@ -1,5 +1,17 @@
 # Contribution review after the stronger controls
 
+## Later numerical evidence: complete saved-host recurrence
+
+The [new host replay](workspace/host_recurrence_replay_20260930_v1/RESULT.md)
+recomputes every saved H/G/GT product and PCG dependency edge in all 216
+repetition-zero trajectories. The other 432 repetition traces match arraywise,
+and all 648 input/history records pass a separate coverage reconciliation.
+This updates the host-replay limitation in the earlier technical draft;
+[the addendum](workspace/host_recurrence_replay_20260930_v1/REPORT_ADDENDUM.md)
+keeps native recurrence, runtime readback, generalization and method novelty
+gaps explicit. The original robust timing and native-fit gates remain failed.
+Audit elapsed time is not solver performance; no real-data solver was rerun.
+
 The [latest claim review](workspace/literature_claim_audit_20260930_v1/CLAIM_REVIEW.md)
 separates accepted numerical results, implementation feasibility, complete cost
 and scientific novelty. The [primary literature notes](workspace/literature_claim_audit_20260930_v1/RELATED_WORK.md)

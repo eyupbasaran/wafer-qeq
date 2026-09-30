@@ -1,5 +1,17 @@
 # Verified GitHub archival publication
 
+## Complete saved-host recurrence replay
+
+The `research/host-recurrence-replay-v1` branch adds
+[216 bitwise host recurrence replays](workspace/host_recurrence_replay_20260930_v1/RESULT.md)
+and arraywise equivalence checks for 432 further repetition traces. All 648
+input/history bindings, complete population and original counts are separately
+reconciled. Thirty-eight additive files retain the protocol, frozen sources,
+synthetic failed/passing captures, one real-data replay and scoped reconciliation.
+This is same-author numerical evidence, not external replication or native
+replay. Earlier timing failures remain; scientific publication readiness is not
+established. See the [scope update](workspace/host_recurrence_replay_20260930_v1/REPORT_ADDENDUM.md).
+
 ## Contribution review and technical report draft
 
 The `research/contribution-audit-v1` branch adds

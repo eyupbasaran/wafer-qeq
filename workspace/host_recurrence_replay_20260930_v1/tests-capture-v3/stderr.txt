@@ -1,0 +1,24 @@
+test_baseline_and_factors (__main__.Tests.test_baseline_and_factors) ... ok
+test_initial_return (__main__.Tests.test_initial_return) ... ERROR
+test_mutations (__main__.Tests.test_mutations) ... ok
+test_predictor (__main__.Tests.test_predictor) ... ok
+test_restarts (__main__.Tests.test_restarts) ... ok
+test_scalar_row_oracle (__main__.Tests.test_scalar_row_oracle) ... ok
+test_signed_zero (__main__.Tests.test_signed_zero) ... ok
+
+======================================================================
+ERROR: test_initial_return (__main__.Tests.test_initial_return)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\host_recurrence_replay_20260930_v1\test_replay.py", line 57, in test_initial_return
+    for f in (False,True):self.assertEqual(r.replay_trace(*fixture(factor=f,start_at_solution=True))['updates'],0)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\host_recurrence_replay_20260930_v1\replay.py", line 186, in replay_trace
+    need(rec['counts']['H32_krylov']==updates and rec['counts']['H32_checkpoint']==cp_index,'H purpose accounting')
+         ~~~~~~~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'H32_krylov'
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.022s
+
+FAILED (errors=1)

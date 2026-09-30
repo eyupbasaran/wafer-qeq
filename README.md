@@ -1,5 +1,15 @@
 # QEq / Cerebras research
 
+The latest [saved-host recurrence replay](workspace/host_recurrence_replay_20260930_v1/RESULT.md)
+closes a specific numerical evidence gap: all 216 repetition-zero E1/E2 host
+trajectories reproduce bitwise, including 4,551 H products and 2,142 G/GT
+products; 432 further repetition traces match arraywise. A separate check binds
+all 648 records to their inputs/history and 1,638 source identities. This is
+same-author host replay, not a new solver, native replay or external replication.
+The [report addendum](workspace/host_recurrence_replay_20260930_v1/REPORT_ADDENDUM.md)
+updates the older replay limitation. Failed timing/native-fit gates and the
+unestablished publication contribution are unchanged.
+
 The latest [contribution review](workspace/literature_claim_audit_20260930_v1/README.md)
 connects seven candidate claims to their strong controls and nearest identified
 primary literature. A [technical report draft](workspace/literature_claim_audit_20260930_v1/TECHNICAL_REPORT_DRAFT.md)

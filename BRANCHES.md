@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/host-recurrence-replay-v1` | All 216 repetition-zero host PCG/H/G/GT traces bitwise replayed; 432 repeat traces array-matched; complete 648-record custody/count reconciliation, unchanged timing/native-fit and publication limits |
 | `research/contribution-audit-v1` | Seven evidence-backed claim decisions, bounded primary-literature review and technical report draft; selected saved-ledger checks, no new science or submission-ready claim |
 | `research/charge-certificate-cost-controls-v1` | Fixed sparse certificate condition fails water; dense validated-reference control beats stationary checking in a matched local incremental comparison; all 135 decisions pass, no total/native speed or publication claim |
 | `research/charge-error-certificate-v1` | Exact represented-KKT error enclosures under explicit arithmetic assumptions; seven endpoint accepts and eight constructed violations certified; full inverse audit and 30 independent raw decisions, no speed or publication claim |

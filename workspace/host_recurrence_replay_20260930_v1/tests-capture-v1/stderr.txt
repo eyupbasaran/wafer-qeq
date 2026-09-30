@@ -1,0 +1,26 @@
+test_baseline_and_factors (__main__.Tests.test_baseline_and_factors) ... ok
+test_initial_return (__main__.Tests.test_initial_return) ... ok
+test_mutations (__main__.Tests.test_mutations) ... ok
+test_predictor (__main__.Tests.test_predictor) ... ok
+test_restarts (__main__.Tests.test_restarts) ... ERROR
+test_scalar_row_oracle (__main__.Tests.test_scalar_row_oracle) ... ok
+test_signed_zero (__main__.Tests.test_signed_zero) ... ok
+
+======================================================================
+ERROR: test_restarts (__main__.Tests.test_restarts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\host_recurrence_replay_20260930_v1\test_replay.py", line 59, in test_restarts
+    args=fixture(n=65);out=r.replay_trace(*args)
+         ^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\host_recurrence_replay_20260930_v1\test_replay.py", line 24, in fixture
+    r.need(stop['status']=='ONLINE_CANDIDATE_RETURNED','synthetic fixture converged')
+  File "C:\Users\eyupa\Documents\Cerebras 2\host_recurrence_replay_20260930_v1\replay.py", line 32, in need
+    if not bool(ok): raise ValueError(label)
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: synthetic fixture converged
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.044s
+
+FAILED (errors=1)
