@@ -1,11 +1,22 @@
 # QEq / Cerebras research
 
+## Independent Pro review
+
+Start with the [new Turkish review prompt](reviews/2026-10-01-pro/PROMPT_TR.md)
+and [small source packet](reviews/2026-10-01-pro/README.md). They ask for an
+independent continue, reframe, pivot or stop decision, including the strongest
+counterarguments and a conditional 24-hour plan. The packet works without
+private GitHub access and distinguishes selected reports from full raw evidence.
+The scientific snapshot is `5272cc8678edba025f5a361977e10d5410e6d853`; this handoff
+adds no experiment and does not authorize a new research window.
+
 **Research window closed: 1 October 2026 at 09:00 UTC / 12:00 Istanbul. No later window is authorized.**
 
 The [closure and next decisive study](workspace/window_closure_20261001_v1/HANDOFF.md)
 preserve the supported engineering result and remaining publication gates.
-Final byte custody passes; the post-boundary pinned VM census is idle with
-shutdown unarmed. The VM remains running and can be stopped when idle.
+Final byte custody passed; at 12:00 Istanbul the pinned VM census was idle with
+shutdown unarmed. The VM was left running, not stopped. This handoff does not
+perform a new live VM check; the recorded state must not be treated as current.
 No new solve, cross-runtime audit or remote science was launched in closure.
 Publication readiness remains unestablished; the September heartbeat is paused.
 

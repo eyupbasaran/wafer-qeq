@@ -1,6 +1,19 @@
 # Evidence retrieval and integrity
 
-All assets belong to the private release
+## Current compact review and later evidence
+
+For the 1 October decision, start with the [Pro reading packet](reviews/2026-10-01-pro/README.md).
+It includes complete selected reports with hashes, not raw numerical arrays.
+The latest combined component and solver evidence is in the separate private
+[lattice Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-lattice-certified-integration-2026-10-01).
+The [restoration guide](workspace/lattice_restoration_20261001_v1/README.md)
+documents its required small qualification supplement and same-host limits.
+Other incremental Releases and receipts are indexed in PUBLICATION_STATUS.md.
+Git-only access is not full binary-evidence retrieval.
+
+## Initial archival snapshot from 29 September
+
+The initial snapshot assets below belong to the private release
 [`research-snapshot-2026-09-29`](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-snapshot-2026-09-29).
 Authenticated repository access is required. The repository visibility has not
 been changed, and no data has been copied into a public repository.

@@ -1,5 +1,15 @@
 # Verified GitHub archival publication
 
+## Independent Pro review handoff
+
+The [review prompt and reading packet](reviews/2026-10-01-pro/README.md) collect
+the current claim boundaries, stronger-control negatives, all five integration
+timing signs, failed prospective source work and restoration limitations. The
+selected report bytes are verified against scientific snapshot
+`5272cc8678edba025f5a361977e10d5410e6d853`; the packet is not all raw evidence.
+This documentation update also preserves final closure publication receipts.
+No experiment, numerical result, resource state or research deadline is changed.
+
 ## Noon-window closure
 
 The [closure record](workspace/window_closure_20261001_v1/CLOSURE.json) is based

@@ -8,7 +8,15 @@ rewritten to match later outcomes.
 
 | Topic | Evidence | Scope |
 |---|---|---|
-| Latest E2 CHO transfer | [DECISION.md](workspace/fsai_cho_feasibility_20260929_v1/DECISION.md) | 288 accepted host endpoints; 69 vs 351 H with extra factor cost; all robust host gates fail. |
+| Current independent review | [Pro prompt](reviews/2026-10-01-pro/PROMPT_TR.md) | Self-contained critical review and curated small packet; no new science. |
+| Current closure and decision | [HANDOFF.md](workspace/window_closure_20261001_v1/HANDOFF.md) | Noon window closed; supported mechanism and missing publication gates. |
+| Contract and novelty boundary | [REVIEW.md](workspace/stopping_contract_review_20261001_v1/REVIEW.md) | Project FP32 neutrality is not upstream LAMMPS stopping. |
+| Exact predicate component | [RESULT.md](workspace/lattice_exact_filter_20261001_v1/RESULT.md) | 1,828 exact decisions, prospective synthetic only, component timings. |
+| Full host integration | [RESULT.md](workspace/lattice_solver_integration_20261001_v1/RESULT.md) | 840 accepted endpoints, 21 saved H only on exposed AuO, one timing pair per case. |
+| Strong five-case controls | [RESULT.md](workspace/lattice_endpoint_controls_20261001_v1/RESULT.md) | 2,100 accepted endpoints; FSAI general superiority criterion fails. |
+| Prospective source failure | [RESULT.md](workspace/prospective_neutrality_20261001_v1/RESULT.md) | Disk-floor stop; no qualified new-seed candidate endpoints. |
+| Full local restoration | [RESULT.md](workspace/lattice_restoration_20261001_v1/RESULT.md) | Same-host rechecks plus required small fixture supplement; not external replication. |
+| Historical E2 CHO transfer | [DECISION.md](workspace/fsai_cho_feasibility_20260929_v1/DECISION.md) | 288 accepted host endpoints; 69 vs 351 H with extra factor cost; all robust host gates fail. |
 | E2 independent review | [FINAL_REVIEW.md](workspace/fsai_cho_feasibility_20260929_v1/FINAL_REVIEW.md) | Saved-action/endpoint audit and complete cost reconciliation; not full recurrence replay. |
 | E2 native feasibility | [TOPOLOGY_AND_DECISION_ADDENDUM_V1.md](workspace/fsai_cho_feasibility_20260929_v1/native_feasibility/TOPOLOGY_AND_DECISION_ADDENDUM_V1.md) | 440 phases in an unimplemented serial G/GT proposal; not a device lower bound or cycle result. |
 | E1 Water reuse screen | [DECISION.md](workspace/fsai_reuse_decision_20260929_v1/DECISION.md) | 360 accepted host endpoints; robust timing gate failed. |

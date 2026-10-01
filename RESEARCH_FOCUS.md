@@ -1,4 +1,23 @@
-# Contribution review after the stronger controls
+# Current contribution question and historical reviews
+
+## Current focus as of 1 October 2026
+
+The current defensible hypothesis is low-overhead certified evaluation of a
+declared represented-FP32 neutrality contract. It has component correctness and
+complete host integration evidence, but no demonstrated general QEq or native
+Cerebras speedup, unseen-chemistry generalization or publication-quality novelty.
+Read the [contract review](workspace/stopping_contract_review_20261001_v1/REVIEW.md)
+and [noon handoff](workspace/window_closure_20261001_v1/HANDOFF.md) before the
+historical favorable FSAI comparisons below. The complete stronger-control study
+fails the registered FSAI superiority condition on all five cases.
+
+The [independent Pro prompt](reviews/2026-10-01-pro/PROMPT_TR.md) asks whether this
+is an application-worthy correctness mechanism or primarily a repair of our
+own acceptance rule. It requests a falsifiable decision, not endorsement. No
+new experiment or time extension is implied. Current evidence is preserved on
+the default branch; large raw data remain in versioned private Releases.
+
+## Historical contribution review after the stronger controls
 
 The [stopping-scope addendum](workspace/minres_stopping_scope_20260930_v1/INTERPRETATION.md)
 controls interpretation of the new MINRES result:108/108 endpoints use periodic
