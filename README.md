@@ -1,6 +1,15 @@
 # QEq / Cerebras research
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
+The [new chemistry source qualification](workspace/new_chemistry_sources_20261001_v1/RESULT.md)
+adds all 48 prescribed frames from AuO960, FeOH3-105 and ZnOH2-105. Nine source
+runs pass exact stock/exporter and repeated-export equality, numerical source
+checks and separate represented-H32 reference construction. All evidence is
+retrieved and receipt-acknowledged; no case is discarded. Candidate performance
+on these systems is not yet measured, and no physical chemistry or publication
+readiness claim is implied. Raw evidence is preserved in a separate private
+[Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-new-chemistry-sources-2026-10-01).
+
 The [strong library-control comparison](workspace/library_controls_20261001_v1/RESULT.md)
 adds **900 independently accepted endpoints**. All 360 frozen PCG traces remain
 bitwise equal after hoisting adapter preparation. Water FSAI takes 8.522 seconds

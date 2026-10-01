@@ -1,0 +1,181 @@
+LAMMPS (4 Jul 2026 - Development - )
+# Prescribed new chemistry source qualification; not a performance run.
+units real
+atom_style charge
+boundary p p p
+read_data ${source_dir}/data.ZnOH2
+read_data /home/ubuntu/qeq-newchem-znoh2-20261001-v1/inputs/data.ZnOH2
+Reading data file ...
+  orthogonal box = (0 0 0) to (25 25 25)
+  1 by 1 by 1 MPI processor grid
+  reading atoms ...
+  105 atoms
+  read_data CPU = 0.000 seconds
+pair_style reaxff ${source_dir}/lmp_control
+pair_style reaxff /home/ubuntu/qeq-newchem-znoh2-20261001-v1/inputs/lmp_control
+pair_coeff * * ${source_dir}/ffield.reax.ZnOH H O Zn
+pair_coeff * * /home/ubuntu/qeq-newchem-znoh2-20261001-v1/inputs/ffield.reax.ZnOH H O Zn
+Reading potential file /home/ubuntu/qeq-newchem-znoh2-20261001-v1/inputs/ffield.reax.ZnOH with DATE: 2011-02-18
+WARNING: Changed valency_val to valency_boc for X (../reaxff_ffield.cpp:302)
+neighbor 2 bin
+neigh_modify every 1 delay 0 check yes
+velocity all create 500.0 20261001 mom yes rot yes dist gaussian
+fix integrator all nve
+fix thermostat all temp/berendsen 500.0 500.0 100.0
+fix qeq_pre all qeq/reaxff 1 0.0 10.0 1e-12 ${source_dir}/param.qeq maxiter 1000
+fix qeq_pre all qeq/reaxff 1 0.0 10.0 1e-12 /home/ubuntu/qeq-newchem-znoh2-20261001-v1/inputs/param.qeq maxiter 1000
+timestep 0.25
+thermo 25
+thermo_style custom step atoms temp pe etotal press f_qeq_pre
+run 100
+
+CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE
+
+Your simulation uses code contributions which should be cited:
+
+- pair reaxff command: https://doi.org/10.1016/j.parco.2011.08.005
+
+@Article{Aktulga12,
+ author = {H. M. Aktulga and J. C. Fogarty and S. A. Pandit and A. Y. Grama},
+ title = {Parallel Reactive Molecular Dynamics: {N}umerical Methods and Algorithmic Techniques},
+ journal = {Parallel Computing},
+ year =    2012,
+ volume =  38,
+ number =  {4--5},
+ pages =   {245--259}
+}
+
+- fix qeq/reaxff command: https://doi.org/10.1016/j.parco.2011.08.005
+
+@Article{Aktulga12,
+ author = {H. M. Aktulga and J. C. Fogarty and S. A. Pandit and A. Y. Grama},
+ title = {Parallel Reactive Molecular Dynamics: {N}umerical Methods and Algorithmic Techniques},
+ journal = {Parallel Computing},
+ year =    2012,
+ volume =  38,
+ pages =   {245--259}
+}
+
+CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE
+
+Neighbor list info ...
+  update: every = 1 steps, delay = 0 steps, check = yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 12
+  ghost atom cutoff = 12
+  binsize = 6, bins = 5 5 5
+  2 neighbor lists, perpetual/occasional/extra = 2 0 0
+  (1) pair reaxff, perpetual
+      attributes: half, newton off, ghost
+      pair build: half/bin/ghost/newtoff
+      stencil: full/ghost/bin/3d
+      bin: standard
+  (2) fix qeq/reaxff, perpetual, copy from (1)
+      attributes: half, newton off
+      pair build: copy
+      stencil: none
+      bin: none
+Per MPI rank memory allocation (min/avg/max) = 16.3 | 16.3 | 16.3 Mbytes
+   Step        Atoms         Temp          PotEng         TotEng         Press        f_qeq_pre   
+         0         105   500           -7900.2668     -7745.2647      513.5484       35.5         
+        25         105   408.04208     -7870.4957     -7744.001       463.67579      21.5         
+        50         105   330.31837     -7843.5695     -7741.1694      222.41591      22           
+        75         105   358.36573     -7849.6795     -7738.5846      376.13196      21           
+       100         105   376.53338     -7852.9001     -7736.1731     -547.60292      22           
+Loop time of 0.056119 on 1 procs for 100 steps with 105 atoms
+
+Performance: 38.490 ns/day, 0.624 hours/ns, 1781.928 timesteps/s, 187.102 katom-step/s
+99.8% CPU use with 1 MPI tasks x no OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 0.033475   | 0.033475   | 0.033475   |   0.0 | 59.65
+Neigh   | 0.00063076 | 0.00063076 | 0.00063076 |   0.0 |  1.12
+Comm    | 0.00021642 | 0.00021642 | 0.00021642 |   0.0 |  0.39
+Output  | 2.8825e-05 | 2.8825e-05 | 2.8825e-05 |   0.0 |  0.05
+Modify  | 0.021694   | 0.021694   | 0.021694   |   0.0 | 38.66
+Other   |            | 7.374e-05  |            |       |  0.13
+
+Nlocal:            105 ave         105 max         105 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Nghost:            652 ave         652 max         652 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Neighs:           3853 ave        3853 max        3853 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+
+Total # of neighbors = 3853
+Ave neighs/atom = 36.695238
+Neighbor list builds = 1
+Dangerous builds = 0
+unfix qeq_pre
+reset_timestep 0
+fix qeq all qeq/reaxff 1 0.0 10.0 1e-12 ${source_dir}/param.qeq maxiter 1000
+fix qeq all qeq/reaxff 1 0.0 10.0 1e-12 /home/ubuntu/qeq-newchem-znoh2-20261001-v1/inputs/param.qeq maxiter 1000
+thermo 1
+thermo_style custom step atoms temp pe etotal press f_qeq
+dump capture all custom 1 state.dump id type x y z q
+dump_modify capture sort id format line "%d %d %.17g %.17g %.17g %.17g"
+run 15
+Neighbor list info ...
+  update: every = 1 steps, delay = 0 steps, check = yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 12
+  ghost atom cutoff = 12
+  binsize = 6, bins = 5 5 5
+  2 neighbor lists, perpetual/occasional/extra = 2 0 0
+  (1) pair reaxff, perpetual
+      attributes: half, newton off, ghost
+      pair build: half/bin/ghost/newtoff
+      stencil: full/ghost/bin/3d
+      bin: standard
+  (2) fix qeq/reaxff, perpetual, copy from (1)
+      attributes: half, newton off
+      pair build: copy
+      stencil: none
+      bin: none
+Per MPI rank memory allocation (min/avg/max) = 16.3 | 16.3 | 16.3 Mbytes
+   Step        Atoms         Temp          PotEng         TotEng         Press          f_qeq     
+         0         105   376.53338     -7852.9001     -7736.1731     -547.60292      36           
+         1         105   385.93681     -7855.7389     -7736.0969     -544.23128      36.5         
+         2         105   394.92871     -7858.4574     -7736.0279     -533.77624      36           
+         3         105   402.81345     -7860.8381     -7735.9642     -516.6605       29           
+         4         105   408.98742     -7862.6916     -7735.9038     -493.47591      22           
+         5         105   412.98634     -7863.8715     -7735.844      -464.97864      21.5         
+         6         105   414.52382     -7864.2866     -7735.7824     -432.08614      21.5         
+         7         105   413.51887     -7863.9092     -7735.7166     -395.81485      21.5         
+         8         105   410.1098      -7862.7804     -7735.6447     -357.29488      21.5         
+         9         105   404.65224     -7861.0089     -7735.565      -317.76411      21.5         
+        10         105   397.69956     -7858.7656     -7735.4771     -278.35271      21.5         
+        11         105   389.96459     -7856.2717     -7735.381      -240.1742       22           
+        12         105   382.26284     -7853.7811     -7735.278      -204.28239      21.5         
+        13         105   375.44024     -7851.5583     -7735.1702     -171.63049      22           
+        14         105   370.29053     -7849.8519     -7735.0603     -143.0611       22           
+        15         105   367.47052     -7848.8689     -7734.9515     -119.30699      21.5         
+Loop time of 0.0105312 on 1 procs for 15 steps with 105 atoms
+
+Performance: 30.766 ns/day, 0.780 hours/ns, 1424.343 timesteps/s, 149.556 katom-step/s
+100.0% CPU use with 1 MPI tasks x no OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 0.0052417  | 0.0052417  | 0.0052417  |   0.0 | 49.77
+Neigh   | 0          | 0          | 0          |   0.0 |  0.00
+Comm    | 3.057e-05  | 3.057e-05  | 3.057e-05  |   0.0 |  0.29
+Output  | 0.0018462  | 0.0018462  | 0.0018462  |   0.0 | 17.53
+Modify  | 0.0033993  | 0.0033993  | 0.0033993  |   0.0 | 32.28
+Other   |            | 1.341e-05  |            |       |  0.13
+
+Nlocal:            105 ave         105 max         105 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Nghost:            652 ave         652 max         652 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Neighs:           3825 ave        3825 max        3825 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+
+Total # of neighbors = 3825
+Ave neighs/atom = 36.428571
+Neighbor list builds = 0
+Dangerous builds = 0
+Total wall time: 0:00:00

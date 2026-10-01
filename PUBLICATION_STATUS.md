@@ -1,5 +1,23 @@
 # Verified GitHub archival publication
 
+## Three new chemistry sources on 1 October
+
+The [source qualification](workspace/new_chemistry_sources_20261001_v1/RESULT.md)
+qualifies all 48 prospectively prescribed AuO, FeOH3 and ZnOH2 frames. All nine
+LAMMPS source runs terminate successfully; stock and both exporters have exact
+whole-state equality, and both exported trajectories are byte-identical.
+Independent source and represented-H32 references pass, with no case discarded.
+There are zero new candidate performance runs in this source study.
+
+The [complete private Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-new-chemistry-sources-2026-10-01)
+contains every new source file, capture, raw export and separate reference:
+387 members plus its manifest, 410,529,712 bytes, SHA256
+`1368578adc420fd95b87671515751271aa68e122c1339317ed36cd2db6e0e41a`.
+Every archive member is hash-verified. Small records and source code are in Git;
+150 large or binary members are in the Release. This is numerical source
+qualification, not physical chemistry validation, native acceleration or
+publication readiness. Earlier negative and failed results remain unchanged.
+
 ## Strong standard library controls on 1 October
 
 The [new standard-library comparison](workspace/library_controls_20261001_v1/RESULT.md)
@@ -18,8 +36,10 @@ including 910 raw NPZ files. SHA256:
 Every archive member and all 900 paid timing ledgers are verified. The failed
 monolithic water audit is retained; two disjoint bounded audits plus a complete
 reconciliation replace neither its failure status nor any solver result.
-New AuO/FeOH3/ZnOH2 source metadata is preparation only, not new accepted
-chemistry. Publication readiness remains unestablished.
+That earlier study contained only AuO/FeOH3/ZnOH2 source metadata preparation.
+The later source qualification above supplies the numerical source evidence;
+it does not retroactively add candidate performance to the earlier study.
+Publication readiness remains unestablished.
 
 ## Every update host controls on 1 October
 
