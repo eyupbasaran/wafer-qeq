@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "accepted-unchanged-endpoints",
+      "title": "3.600 sonuç kabul edildi; sayısal izler değişmedi",
+      "queries": [{
+        "id": "independent-acceptance",
+        "source": {
+          "label": "Yaşam süresi müdahalesi denetimi",
+          "files": [{"label":"SUMMARY.json"},{"label":"legacy/PARENT_COMPARISON.json"},{"label":"release/PARENT_COMPARISON.json"},{"label":"LEDGER_CHECK.json"}],
+          "links": [{"label":"Sonuç ve sınırlar","url":"https://github.com/eyupbasaran/wafer-qeq/blob/a4e8aa073e9fe28d2488b708ccd167d43dbb1729/workspace/controller_lifecycle_intervention_20261001_v1/RESULT.md"}],
+          "filters": ["Önceden görülmüş water3000 ve AuO960 örnekleri", "Beş yöntem, iki yaşam süresi politikası, on sabit dengeli sıra"],
+          "caveats": ["Tam kütüphane yinelemeleri yeniden yürütülmedi ve her ara H çarpımı yeniden hesaplanmadı.","Tekrarlı sonuçlar bağımsız kimya örnekleri değildir."],
+          "evidenceFlow": [{"kind":"validation","title":"Bağımsız kontroller","detail":"3.600 bağımsız kabul, 7.600 kayıtlı ara-kontrol skaler denetimi, 38.880 tam eşit ham dizi karşılaştırması ve tüm tamsayı maliyet kayıtları geçti."}]
+        },
+        "columns": [{"field":"accepted","label":"Kabul edilen sonuç"},{"field":"array_comparisons","label":"Tam eşit dizi karşılaştırması"},{"field":"scalar_checks","label":"Ara-kontrol skaler denetimi"}],
+        "rows": [{"accepted":3600,"array_comparisons":38880,"scalar_checks":7600}],
+        "preview": {"kind":"aggregate","note":"Tüm kampanyanın denetim toplamları; bağımsız kimya örneği sayısı değildir."}
+      }]
+    },
+    {
+      "id":"retention-and-timing",
+      "title":"Nesne tutulması giderildi; belirgin hız kazancı yok",
+      "queries":[{
+        "id":"paired-lifecycle-results",
+        "source":{
+          "label":"Eşleştirilmiş yaşam süresi ve zaman ölçümleri",
+          "files":[{"label":"ANALYSIS_CHECK.json"},{"label":"COST_SCOPE_ADDENDUM.json"},{"label":"CLOCK_QUALIFICATION.json"}],
+          "links":[{"label":"Bağımsız aritmetik kontrolü","url":"https://github.com/eyupbasaran/wafer-qeq/blob/a4e8aa073e9fe28d2488b708ccd167d43dbb1729/workspace/controller_lifecycle_publication_20261001_v1/ANALYSIS_CHECK.json"}],
+          "metricDefinitions":[{"label":"Dönüşte canlı kalan nesneler","definition":"Eski politikada 1.800 dönüşün tamamında izlenen geçici nesneler canlı kaldı; açık referans bırakma müdahalesinde hiçbirinde kalmadı. Son çöp toplamasından sonra iki politikada da izlenen nesneler serbestti."},{"label":"Tüm parça duvar süresi","definition":"Tüm parça duvar süresi yöntemleri, kanıt yazımını, orkestrasyonu ve son temizliği kapsar; süreç başlatma/kapatma ile son kayıt yazımı ayrı gözetmen ölçümündedir."}],
+          "filters":["Her örnek için on eşleştirilmiş tekrarın tamamı", "Hiçbir tekrar silinmedi"],
+          "caveats":["İşaretleri karışık süre farkları algoritmik üstünlük veya istatistiksel anlamlılık kanıtı değildir.","Kayıtlı yöntem toplamı bazı otomatik çöp toplama sürelerini dışarıda bırakır; tüm parça ölçümü ayrı destekleyici ölçümdür, sonradan seçilmiş yeni bir üstünlük testi değildir.","Dengeli sıra rastgele atanmadı; sıra ilişkili süre farklarının nedeni belirlenmedi.","İşlemci saatinin gözlenen pozitif artımı 15,625 ms olduğundan küçük CPU bileşenleri nicemlenebilir."],
+          "evidenceFlow":[{"kind":"validation","title":"Yeniden hesaplama","detail":"Bağımsız kontrol, ham tamsayı zamanlarından 60 eşleştirilmiş ve sıra karşılaştırmasını tekrar hesaplayarak doğruladı."}]
+        },
+        "columns":[{"field":"case","label":"Örnek"},{"field":"median_wall_saving_percent","label":"Medyan tüm-parça süre tasarrufu (%)"},{"field":"positive_pairs","label":"Pozitif çift / 10"},{"field":"legacy_retained","label":"Eski politikada tutulan dönüş"},{"field":"release_retained","label":"Müdahalede tutulan dönüş"}],
+        "rows":[{"case":"water3000","median_wall_saving_percent":-0.10631382123778336,"positive_pairs":4,"legacy_retained":1000,"release_retained":0},{"case":"AuO960","median_wall_saving_percent":0.6301927360763957,"positive_pairs":6,"legacy_retained":800,"release_retained":0}],
+        "methods":[{"language":"calculation","code":"Her çift için tasarruf = (eski süre - müdahale süresi) / eski süre. Raporlanan medyan, on çiftin tasarruflarının medyanıdır; ayrı politika medyanlarının oranı değildir."}],
+        "preview":{"kind":"aggregate","note":"Her satır on çiftin tamamını özetler. Tam değerler ve aralıklar sonuç raporunda korunur."}
+      }]
+    }
+  ]
+}
