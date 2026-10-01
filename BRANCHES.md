@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/pro-status-review-20261002-v1` | Current Turkish Pro prompt, 30-source compact packet and byte-identical local plan/arithmetic check; application-need gate still open, no new solver/MD/benchmark, old refs preserved |
 | `research/pro-review-handoff-20261001-v1` | Independent Turkish Pro prompt, compact hash-pinned report packet and current navigation; additive documentation only, also advanced to main without rewriting history |
 | `research/noon-window-closure-v1` | Final byte custody, post-deadline pinned idle/unarmed VM census and explicit publication/contribution gaps; no new science or inferred extension |
 | `research/lattice-restoration-v1` | Complete9,306-file local restoration,1,828 original component arithmetic rechecks and840 saved-output reconciliation; explicit missing-fixture supplement and both failure/repair records; no new solve, fresh-runtime/external replication or new performance claim |

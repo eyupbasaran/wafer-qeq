@@ -2,15 +2,20 @@
 
 ## Independent Pro review
 
-Start with the [new Turkish review prompt](reviews/2026-10-01-pro/PROMPT_TR.md)
-and [small source packet](reviews/2026-10-01-pro/README.md). They ask for an
-independent continue, reframe, pivot or stop decision, including the strongest
-counterarguments and a conditional 24-hour plan. The packet works without
-private GitHub access and distinguishes selected reports from full raw evidence.
-The scientific snapshot is `5272cc8678edba025f5a361977e10d5410e6d853`; this handoff
-adds no experiment and does not authorize a new research window.
+Start with the [2 October Turkish review prompt](reviews/2026-10-02-pro/PROMPT_TR.md)
+and [small source packet](reviews/2026-10-02-pro/README.md). The
+[latest snapshot](reviews/2026-10-02-pro/SNAPSHOT.md) adds the preserved local
+application-need plan and bounded arithmetic check to the unchanged completed
+experiments. E1 application need remains unestablished; no new solver, benchmark
+or MD result is added. The prompt asks for a decisive continue, reframe, pivot
+or stop judgment and a conditional 24-hour plan. It does not authorize science
+or extend any window. The [1 October review](reviews/2026-10-01-pro/README.md)
+remains preserved. Selected text is not full raw evidence.
 
-**Research window closed: 1 October 2026 at 09:00 UTC / 12:00 Istanbul. No later window is authorized.**
+**Historical window closure: 1 October 2026 at 09:00 UTC / 12:00 Istanbul.**
+The separately preserved [2 October local plan](workspace/research_noon_20261002_v1/PLAN_TR.md)
+records a later bounded follow-up ending 2 October at 09:00 UTC / 12:00 Istanbul.
+This handoff does not renew that deadline or assert a current VM state.
 
 The [closure and next decisive study](workspace/window_closure_20261001_v1/HANDOFF.md)
 preserve the supported engineering result and remaining publication gates.

@@ -1,6 +1,17 @@
 # Current contribution question and historical reviews
 
-## Current focus as of 1 October 2026
+## Current focus as of 2 October 2026
+
+The [updated Pro review](reviews/2026-10-02-pro/PROMPT_TR.md) makes application
+need the first decision gate. The [latest local analytical record](workspace/research_noon_20261002_v1/PRO_ARITHMETIC_CHECK.json)
+checks a raw-word boundary witness, capacity and schedule arithmetic; it is not
+a solver or performance study. No same-contract independent consumer is yet
+documented in the follow-up records. The [snapshot](reviews/2026-10-02-pro/SNAPSHOT.md)
+separates this open gate from the unchanged completed results below. The new
+conditional plan is preserved with its own recorded deadline, not extended by
+this documentation update.
+
+## Completed evidence through 1 October 2026
 
 The current defensible hypothesis is low-overhead certified evaluation of a
 declared represented-FP32 neutrality contract. It has component correctness and
@@ -11,7 +22,7 @@ and [noon handoff](workspace/window_closure_20261001_v1/HANDOFF.md) before the
 historical favorable FSAI comparisons below. The complete stronger-control study
 fails the registered FSAI superiority condition on all five cases.
 
-The [independent Pro prompt](reviews/2026-10-01-pro/PROMPT_TR.md) asks whether this
+The [earlier Pro prompt](reviews/2026-10-01-pro/PROMPT_TR.md) asks whether this
 is an application-worthy correctness mechanism or primarily a repair of our
 own acceptance rule. It requests a falsifiable decision, not endorsement. No
 new experiment or time extension is implied. Current evidence is preserved on

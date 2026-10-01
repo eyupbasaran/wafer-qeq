@@ -1,5 +1,16 @@
 # Verified GitHub archival publication
 
+## Current Pro status review
+
+The [2 October review](reviews/2026-10-02-pro/README.md) preserves the latest
+three local plan/analytical files without changing their bytes and combines
+them with full selected reports and implementation sources in a small packet.
+Its manifest distinguishes the old scientific snapshot, the parent Git commit,
+new explanatory text and preserved follow-up output. Application need and
+publication-quality novelty remain unresolved. No new solver, MD, benchmark,
+live VM check or raw-data recollection occurs in this handoff. The earlier
+review, all failed/negative studies and private Releases remain unchanged.
+
 ## Independent Pro review handoff
 
 The [review prompt and reading packet](reviews/2026-10-01-pro/README.md) collect

@@ -2,8 +2,10 @@
 
 ## Current compact review and later evidence
 
-For the 1 October decision, start with the [Pro reading packet](reviews/2026-10-01-pro/README.md).
-It includes complete selected reports with hashes, not raw numerical arrays.
+For the latest review, start with the [2 October Pro reading packet](reviews/2026-10-02-pro/README.md).
+It includes complete selected reports, JSON and implementation source plus the
+preserved local follow-up plan/arithmetic check, not all raw numerical arrays.
+The [1 October packet](reviews/2026-10-01-pro/README.md) remains unchanged.
 The latest combined component and solver evidence is in the separate private
 [lattice Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-lattice-certified-integration-2026-10-01).
 The [restoration guide](workspace/lattice_restoration_20261001_v1/README.md)

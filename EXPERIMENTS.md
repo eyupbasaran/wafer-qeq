@@ -8,8 +8,9 @@ rewritten to match later outcomes.
 
 | Topic | Evidence | Scope |
 |---|---|---|
-| Current independent review | [Pro prompt](reviews/2026-10-01-pro/PROMPT_TR.md) | Self-contained critical review and curated small packet; no new science. |
-| Current closure and decision | [HANDOFF.md](workspace/window_closure_20261001_v1/HANDOFF.md) | Noon window closed; supported mechanism and missing publication gates. |
+| Current independent review | [Pro prompt](reviews/2026-10-02-pro/PROMPT_TR.md) | Updated critical review, local analytical delta and compact full-text packet; no new solver/MD/benchmark. |
+| Current local follow-up | [Snapshot](reviews/2026-10-02-pro/SNAPSHOT.md) | Application-need gate not established; one bounded arithmetic check and conditional plan, not an executed performance campaign. |
+| Historical closure and decision | [HANDOFF.md](workspace/window_closure_20261001_v1/HANDOFF.md) | 1 October noon window closed; supported mechanism and missing publication gates. |
 | Contract and novelty boundary | [REVIEW.md](workspace/stopping_contract_review_20261001_v1/REVIEW.md) | Project FP32 neutrality is not upstream LAMMPS stopping. |
 | Exact predicate component | [RESULT.md](workspace/lattice_exact_filter_20261001_v1/RESULT.md) | 1,828 exact decisions, prospective synthetic only, component timings. |
 | Full host integration | [RESULT.md](workspace/lattice_solver_integration_20261001_v1/RESULT.md) | 840 accepted endpoints, 21 saved H only on exposed AuO, one timing pair per case. |
