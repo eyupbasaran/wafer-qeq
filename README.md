@@ -2,6 +2,18 @@
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
 
+The [low-overhead exact filter and complete solver integration](workspace/lattice_solver_integration_20261001_v1/RESULT.md)
+now preserve **1,828 exact component decisions and 840 accepted solver endpoints**.
+Every certified noncertificate numerical array (4,536 arrays across420 endpoints)
+matches the prior interval-certified own-history run. All420 exposed real
+vectors use a proven exact-FP64 fast path; five-repeat predicate-call ratios
+are roughly0.09–0.20 versus the original interval certificate. Wide-exponent
+synthetic groups can be slower. Full five-method case timing remains a single
+pair: AuO is10.1967% shorter, but two cases are longer and reliable complete
+solver speedup is not established. The exactness argument is established
+arithmetic, not new mathematics. Full raw evidence is in the separate
+`research/lattice-certified-integration-v1` branch and private Release.
+
 The [own-accepted-history qualification](workspace/certified_own_history_20261001_v1/RESULT.md)
 now accepts all **840 endpoints**, using each policy's own last four accepted
 charges on all five existing sequences. AuO avoids twenty corrections and

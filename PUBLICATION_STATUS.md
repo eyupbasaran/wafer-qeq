@@ -1,5 +1,37 @@
 # Verified GitHub archival publication
 
+## Exponent-span exact filter and equivalent full solver integration
+
+The [component](workspace/lattice_exact_filter_20261001_v1/RESULT.md) agrees
+with independent exact arithmetic on all1828 vectors:420 exposed real,
+640 exposed synthetic and768 prospective synthetic. All420 real vectors take
+the exact-FP64 fast path. Five paired component repetitions preserve every
+group, including overhead in broad-exponent synthetic cases. Their ratios
+are not application latency. The proof uses known exact-representability
+principles; novelty is not asserted.
+
+The [complete integration](workspace/lattice_solver_integration_20261001_v1/RESULT.md)
+accepts all840 endpoints, checks1700 scalar gates and matches4536 legacy
+arrays plus4536 certified noncertificate arrays to their separate preserved
+parents. Certified recurrence counts and decisions are identical to the
+previous interval-certified own-history run. AuO still avoids20 corrections
+and21 H products; no other case saves H. Single paired five-control case
+brackets change by-3.7889% water,-0.3055% CHO,-10.1967% AuO,+2.0088% FeOH3
+and+1.3160% ZnOH2. These do not establish replicated fastest-method superiority,
+chemical generalization, native benefit or publication-quality novelty.
+
+The [dedicated private Release destination](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-lattice-certified-integration-2026-10-01)
+contains9306 logical files and8450 unique blobs in a634684801-byte lossless
+archive, SHA256`5e45caf309e1e15302beeaca8af7c8679cb9dd74368c809b638b8de7e76a3b4e`.
+It includes both complete studies, all frozen dependencies/inputs/references,
+legacy and interval-certified comparison evidence, independent audits,
+terminal receipts, a preserved syntax-only post-processing failure/repair,
+and the earlier remote source failure. Portable checking verifies every byte
+and complete joins, not fresh arithmetic; full restore is not rerun. Remote
+size/digest/manifest/private visibility and prior-ref preservation are recorded
+after success in `workspace/lattice_solver_publication_20261001_v1/GITHUB_RECEIPT.json`.
+The new-seed source gap remains open; its failed run is not retried.
+
 ## Own-accepted-history propagation qualification
 
 The [complete five-case study](workspace/certified_own_history_20261001_v1/RESULT.md)
