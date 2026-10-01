@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "unchanged-charge-decisions",
+      "title": "Aynı 420 yük vektöründe toplama yöntemi kabul kararını değiştiriyor",
+      "queries": [{
+        "id": "complete-policy-census",
+        "source": {
+          "label": "Sabit vektör nötrlük deneyi",
+          "files": [{"label": "SUMMARY.json"}, {"label": "FREEZE.json"}, {"label": "ARCHIVE_VERIFICATION.json"}],
+          "links": [{"label": "Tam sonuç raporu", "url": "https://github.com/eyupbasaran/wafer-qeq/blob/7c248c5b8c19f16a49271d35351ab5fae4b573fa/workspace/neutrality_reduction_decisions_20261001_v1/RESULT.md"}],
+          "metricDefinitions": [{"label": "Yanlış ret", "definition": "Yanlış ret, aynı FP32 yük vektörü kesin rasyonel nötrlük sınırı 2^-24'ü sağlarken yuvarlamalı kabul testinin onu reddetmesidir."}],
+          "filters": ["Beş kimyasal örneğin tamamı", "Beş yöntemin tekrar sıfırdaki 420 düzeltilmemiş çıktısı", "Yükler bit düzeyinde değişmez", "Altı sabit toplama politikası"],
+          "caveats": ["420 kayıt 171 benzersiz vektör içerir; kayıtlar bağımsız fiziksel örnekler değildir.", "Gerçek vektörlerin tamamı kesin nötrlüğü sağlar. Kesin-negatif örnek olmadığı için gerçek yanlış-kabul oranı hesaplanamaz.", "Bu sonuçlar önceden görülmüş verilerdendir; yeni QEq çözümü, H çarpımı, hızlanma veya genel doğruluk kanıtı değildir."],
+          "evidenceFlow": [{"kind": "validation", "title": "Eksiksiz ayrı denetim", "detail": "Sekiz çalışma ve sekiz ayrı denetim süreci tamamlandı. Bütün seri, Kahan ve ikili ağaç sonuçları bağımsız tamsayı aritmetiğiyle yeniden üretildi. NumPy toplamı, L1 ve oranı korunmuş tarihi değerlerle bit düzeyinde eşleşti; iç NumPy ağacı bağımsız yeniden oynatılmadı."}]
+        },
+        "columns": [{"field": "policy", "label": "Politika"}, {"field": "correct_accept", "label": "Doğru kabul / 420"}, {"field": "false_reject", "label": "Yanlış ret / 420"}],
+        "rows": [
+          {"policy": "Tarihi NumPy FP32", "correct_accept": 400, "false_reject": 20},
+          {"policy": "Sırayla FP32", "correct_accept": 369, "false_reject": 51},
+          {"policy": "Kahan FP32", "correct_accept": 420, "false_reject": 0},
+          {"policy": "Sabit ikili ağaç FP32", "correct_accept": 420, "false_reject": 0},
+          {"policy": "Doğru toplanmış FP64", "correct_accept": 420, "false_reject": 0},
+          {"policy": "Kesin rasyonel karar", "correct_accept": 420, "false_reject": 0}
+        ],
+        "preview": {"kind": "aggregate", "note": "2.520 politika kararının tamamı. NumPy'nin 20 yanlış reddi AuO'da; seri FP32'nin 50'si AuO ve biri CHO'da."}
+      }]
+    },
+    {
+      "id": "rounded-boundary-counterexample",
+      "title": "Çift duyarlıklı toplam bile sınırda yanlış kabul verebiliyor",
+      "queries": [{
+        "id": "exact-boundary-witness",
+        "source": {
+          "label": "Sentetik kesin sınır örneği",
+          "files": [{"label": "QUALIFICATION.json"}, {"label": "integer_audit.py"}, {"label": "policies.py"}],
+          "links": [{"label": "Nitelendirme kayıtları", "url": "https://github.com/eyupbasaran/wafer-qeq/blob/7c248c5b8c19f16a49271d35351ab5fae4b573fa/workspace/neutrality_reduction_decisions_20261001_v1/QUALIFICATION.json"}],
+          "metricDefinitions": [{"label": "Sınır örneği", "definition": "u=2^-24 ve d=2^-149 için q=[1,u,-(1-u),d] sonlu FP32 vektörü tam nötrlük sınırının hemen dışındadır."}],
+          "caveats": ["Beş yuvarlamalı politika bu tek kurulu örneği yanlış kabul etti; kesin karar reddetti. Bu, kimyasal vakalarda hata sıklığı tahmini değildir.", "Sentetik örnek genel güvenlik iddiasını çürütür; tek başına yayınlanabilir yenilik oluşturmaz."],
+          "evidenceFlow": [{"kind": "calculation", "title": "Kesin eşitsizlik", "detail": "S=2u+d, L1=2+d ve S-u L1=(1-u)d>0. FP64 yuvarlaması S'yi 2u'ya, L1'i 2'ye getirerek oranı u yapar. Bağımsız tamsayı denetleyici tüm kayıtlı kararları doğruladı."}]
+        }
+      }]
+    },
+    {
+      "id": "next-contribution-boundary",
+      "title": "Olası katkı kesin toplamanın kendisi değil, QEq üzerindeki doğrulanmış etkisi",
+      "queries": [{
+        "id": "primary-literature-screen",
+        "source": {
+          "label": "Birincil literatür sınırı",
+          "files": [{"label": "RELATED_WORK.md"}, {"label": "NEXT_GATE.md"}],
+          "links": [
+            {"label": "Shewchuk adaptif kesin kararlar", "url": "https://www.cs.cmu.edu/~quake/robust.html"},
+            {"label": "Rump Ogita Oishi kesin toplam işareti", "url": "https://epubs.siam.org/doi/10.1137/07068816X"},
+            {"label": "Neal kesin süperakümülatör toplamı", "url": "https://arxiv.org/abs/1505.05571"}
+          ],
+          "caveats": ["Bu odaklı tarama kapsamlı bir yenilik araştırması değildir; SIAM ve Neal kaynaklarında özet kapsamı kullanıldı.", "Hata sınırıyla hızlı karar ve belirsizlikte kesin aritmetiğe dönüş yerleşik bir yaklaşımdır. QEq'ye özgü fayda, ödenmiş maliyet ve görülmemiş vakalarla ayrıca gösterilmelidir."],
+          "evidenceFlow": [{"kind": "source", "title": "İddia sınırı", "detail": "Yazar sayfası adaptif kesin kararları; SIAM özeti kesin toplam işaretini; Neal özeti sıra-bağımsız kesin toplamı zaten tanımlar. Bu nedenle sıradaki prototip genel bir yeni toplama algoritması olarak sunulmayacak."}]
+        }
+      }]
+    }
+  ]
+}
