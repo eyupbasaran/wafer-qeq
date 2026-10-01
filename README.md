@@ -2,6 +2,16 @@
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
 
+The [stopping-contract review and next contribution gate](workspace/stopping_contract_review_20261001_v1/REVIEW.md)
+separate our represented-FP32 acceptance policy from the pinned upstream
+LAMMPS double-precision QEq path. The observed reduction-dependent rejections
+are not evidence of a LAMMPS production bug. The defensible hypothesis is
+low-overhead certified stopping for a declared mixed-precision contract;
+new chemistry, repeated complete cost, practical exact controls and native
+benefit remain unestablished. No additional solve campaign fits the remaining
+registered bounds. This source-only review is preserved separately in
+`research/stopping-contract-scope-v1`; all original numerical evidence is unchanged.
+
 The [low-overhead exact filter and complete solver integration](workspace/lattice_solver_integration_20261001_v1/RESULT.md)
 now preserve **1,828 exact component decisions and 840 accepted solver endpoints**.
 Every certified noncertificate numerical array (4,536 arrays across420 endpoints)

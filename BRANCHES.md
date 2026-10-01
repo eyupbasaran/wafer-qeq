@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/stopping-contract-scope-v1` | Pinned upstream/project stopping-contract distinction,14 source/table checks and all25 saved method pairs; conditional contribution gates, no LAMMPS bug/native speed/publication-readiness claim and no new solve |
 | `research/lattice-certified-integration-v1` | 1828 exact predicate decisions including768 prospective synthetic inputs;840 accepted full own-history solver endpoints with4536 certified numerical arrays identical to prior interval policy; full raw Release, component benefit and single-pair application observations, no replicated best-method/new-chemistry/native/novelty claim |
 | `research/certified-own-history-v1` | All840 endpoints accepted with each policy's own last-four history; AuO saves20 corrections and21 H, 42 changed initials audited, no H benefit in four other cases; full lossless Release, no new-seed/MD-feedback/replicated-speed/native/novelty claim |
 | `research/certified-gate-timing-v1` | Three complete fixed-start host repetitions, 2,520 accepted endpoints, consistent observed AuO case-bracket benefit but overhead in four other cases; full raw Release also preserves the new-seed source disk-floor failure with zero candidate endpoints; no general/native/own-history/novelty claim |

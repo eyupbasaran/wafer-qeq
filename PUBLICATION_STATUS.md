@@ -1,5 +1,17 @@
 # Verified GitHub archival publication
 
+## Stopping-contract and contribution boundary
+
+The [scoped source review](workspace/stopping_contract_review_20261001_v1/REVIEW.md)
+preserves the exact upstream LAMMPS revision and license, fourteen source/table
+consistency checks and all25 saved method-cost pairs. It separates the project's
+represented-FP32 neutrality predicate from upstream double-precision CG and
+charge assembly. No upstream bug, fresh numerical replay, binary equivalence
+or external replication is claimed. The next gate requires a justified contract,
+prospective chemistry, repeated complete cost and practical exact controls;
+publication readiness is still unestablished. No solve or VM write occurred in
+this review. Its branch publication preserves all162 prior remote refs.
+
 ## Exponent-span exact filter and equivalent full solver integration
 
 The [component](workspace/lattice_exact_filter_20261001_v1/RESULT.md) agrees
