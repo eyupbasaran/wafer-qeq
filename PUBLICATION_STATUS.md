@@ -1,5 +1,19 @@
 # Verified GitHub archival publication
 
+## Separate CONP/ME lead and latest review
+
+The [new local feasibility](workspace/conp_neutrality_feasibility_20261002_v1/DECISION.md)
+is classified **LEAD ONLY**. On pinned upstream example input charges, a
+post-treatment unconditional epsilon addition changes exact totals above the
+same source's earlier branch threshold. Same-host independent arithmetic
+reconciles these scalar effects; no native, MPI, solver, MD, VM or benchmark
+ran. Physical significance and publication novelty remain unestablished.
+The older-plugin finding is not attributed to current LAMMPS ELECTRODE.
+The [revised Pro prompt](reviews/2026-10-02-pro-v2/PROMPT_TR.md) asks whether
+this warrants more than an engineering regression. Complete small source/data
+and diagnostic evidence are in Git; old Releases and all prior packets remain
+unchanged. The original FP32 E1 did not pass and no new campaign is admitted.
+
 ## Current Pro status review
 
 The [2 October review](reviews/2026-10-02-pro/README.md) preserves the latest

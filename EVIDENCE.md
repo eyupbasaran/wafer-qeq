@@ -1,5 +1,16 @@
 # Evidence retrieval and integrity
 
+## Latest CONP/ME local evidence
+
+The [revised review packet](reviews/2026-10-02-pro-v2/README.md) includes the
+previous compact packet plus the new source-scoped decision, scalar results,
+independent arithmetic reconciliation and partial source excerpts. All twelve
+small upstream files, both full example inputs, original GPL license, local
+protocol and diagnostic code are preserved under
+[`workspace/conp_neutrality_feasibility_20261002_v1/`](workspace/conp_neutrality_feasibility_20261002_v1/DECISION.md).
+They do not require a new large Release. The old raw Releases are unchanged.
+Source identity does not establish a production/MD failure or publication novelty.
+
 ## Current compact review and later evidence
 
 For the latest review, start with the [2 October Pro reading packet](reviews/2026-10-02-pro/README.md).

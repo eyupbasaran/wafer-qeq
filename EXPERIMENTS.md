@@ -8,6 +8,9 @@ rewritten to match later outcomes.
 
 | Topic | Evidence | Scope |
 |---|---|---|
+| Latest Pro request | [Revised prompt](reviews/2026-10-02-pro-v2/PROMPT_TR.md) | Includes separate CONP lead, old E1 no-go and full prior context; conditional plan only. |
+| CONP/ME local feasibility | [DECISION.md](workspace/conp_neutrality_feasibility_20261002_v1/DECISION.md) | Pinned older-plugin source and two input datasets; independently reconciled scalar bias after neutrality treatment, no compiled/MPI/MD/physical/novelty result. |
+| Original FP32 application gate | [E1_DECISION.md](workspace/research_noon_20261002_v1/E1_DECISION.md) | No same-contract consumer established in reviewed scope; E2/new campaign not admitted. |
 | Current independent review | [Pro prompt](reviews/2026-10-02-pro/PROMPT_TR.md) | Updated critical review, local analytical delta and compact full-text packet; no new solver/MD/benchmark. |
 | Current local follow-up | [Snapshot](reviews/2026-10-02-pro/SNAPSHOT.md) | Application-need gate not established; one bounded arithmetic check and conditional plan, not an executed performance campaign. |
 | Historical closure and decision | [HANDOFF.md](workspace/window_closure_20261001_v1/HANDOFF.md) | 1 October noon window closed; supported mechanism and missing publication gates. |

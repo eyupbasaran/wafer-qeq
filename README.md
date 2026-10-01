@@ -1,5 +1,17 @@
 # QEq / Cerebras research
 
+## Latest: CONP/ME feasibility and revised Pro prompt
+
+Use the [current Turkish Pro prompt](reviews/2026-10-02-pro-v2/PROMPT_TR.md)
+and [compact reading packet](reviews/2026-10-02-pro-v2/README.md). The
+[separate local study](workspace/conp_neutrality_feasibility_20261002_v1/DECISION.md)
+finds a post-neutrality unconditional epsilon mutation in a pinned older
+CONP/ME plugin and reconciles its effect on supplied input charges. It is a
+software-consistency lead, not a compiled/MPI/MD result, physical failure,
+speedup or publication-ready contribution. The [original FP32 E1 gate](workspace/research_noon_20261002_v1/E1_DECISION.md)
+did not pass within the reviewed scope. Old experiments and packets remain
+unchanged; no new long experiment is admitted.
+
 ## Independent Pro review
 
 Start with the [2 October Turkish review prompt](reviews/2026-10-02-pro/PROMPT_TR.md)

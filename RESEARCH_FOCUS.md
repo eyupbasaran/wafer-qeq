@@ -1,5 +1,16 @@
 # Current contribution question and historical reviews
 
+## Latest separate lead, after the original E1 gate
+
+The [FP32 application-need decision](workspace/research_noon_20261002_v1/E1_DECISION.md)
+does not pass E1. A separately authorized [CONP/ME local feasibility](workspace/conp_neutrality_feasibility_20261002_v1/DECISION.md)
+finds a possible mismatch between neutrality post-treatment and a later charge
+mutation. Its source and scalar-input evidence are concrete; physical relevance,
+native reproduction and a contribution beyond a small software repair are not.
+The [latest Pro request](reviews/2026-10-02-pro-v2/PROMPT_TR.md) asks for a
+decisive bug-report/research/stop judgment before any additional experiment.
+It does not revive the old exact-filter speed claim or extend a research window.
+
 ## Current focus as of 2 October 2026
 
 The [updated Pro review](reviews/2026-10-02-pro/PROMPT_TR.md) makes application
