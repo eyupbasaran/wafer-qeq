@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "certified-filter-qualification",
+      "title": "Kesin karar filtresi: 1.060 girdide sıfır yanlış karar",
+      "queries": [{
+        "id": "full-independent-census",
+        "source": {
+          "label": "Sertifikalı nötrlük bileşeni",
+          "files": [{"label": "SUMMARY.json"}, {"label": "FREEZE.json"}, {"label": "QUALIFICATION.json"}],
+          "links": [{"label": "Tam sonuç ve sınırlar", "url": "https://github.com/eyupbasaran/wafer-qeq/blob/4260d65eccc62f9df7eb3d5c4f74052ff4d62c0a/workspace/certified_neutrality_filter_20261001_v1/RESULT.md"}],
+          "metricDefinitions": [{"label": "Kesin nötrlük", "definition": "Sonlu FP32 yüklerin kesin toplamı ve L1 normu için |sum(q)| × 2^24 ≤ sum(|q|) eşitsizliği test edilir; belirsiz aralıklar kesin tamsayı hesabına yönlendirilir."}],
+          "filters": ["420 önceden görülmüş gerçek yük vektörü", "Önceden dondurulmuş üreteçten 640 sentetik girdi", "Vektör uzunluğu 1–3000", "Yük değerleri değiştirilmez"],
+          "caveats": ["420 gerçek kayıt 171 benzersiz vektör içerir ve tamamı kesin-pozitiftir; gerçek yanlış-kabul oranı tahmin edilemez.", "640 sentetik girdi 619 benzersiz vektör içerir. Yüzde 17,5 kesin hesaba dönüş oranı bu sınır-ağırlıklı karışıma özeldir; üretim yükü tahmini değildir.", "Bağımsız kod denetimi aynı araştırma içinde yapılmıştır; dış replikasyon veya resmi derleyici/donanım kanıtı değildir.", "Bu bir host bileşenidir; yeni QEq çözümü, WSE uygulaması veya hızlanma sonucu değildir."],
+          "evidenceFlow": [{"kind": "validation", "title": "Ayrı aritmetik yeniden oynatımı", "detail": "16 çalışma ve 16 denetim parçası tamamlandı. Fraction tabanlı ayrı denetleyici bütün aralık ağacı düğümlerini, 3.847.304 alt-ağaç kapsamasını, nihai kararları ve kesin dönüş toplamlarını doğruladı. Sıfır yanlış kabul ve sıfır yanlış ret bulundu."}]
+        },
+        "columns": [{"field": "population", "label": "Küme"}, {"field": "n", "label": "Girdi"}, {"field": "accept", "label": "Aralıkla kabul"}, {"field": "reject", "label": "Aralıkla ret"}, {"field": "fallback", "label": "Kesin hesap"}, {"field": "zero", "label": "Sıfır kısayolu"}],
+        "rows": [{"population": "Gerçek", "n": 420, "accept": 420, "reject": 0, "fallback": 0, "zero": 0}, {"population": "Sentetik", "n": 640, "accept": 128, "reject": 392, "fallback": 112, "zero": 8}],
+        "preview": {"kind": "aggregate", "note": "1.060 girdinin tamamının karar dalları; aynı verilerden bağımsız örneklem veya üretim hata oranı çıkarılmaz."}
+      }]
+    },
+    {
+      "id": "preserved-publication-and-gap",
+      "title": "Tam kanıt korundu; çözücü üzerindeki fayda henüz gösterilmedi",
+      "queries": [{
+        "id": "release-and-next-gate",
+        "source": {
+          "label": "Özel GitHub kanıt arşivi",
+          "files": [{"label": "GITHUB_RECEIPT.json"}, {"label": "ARCHIVE_VERIFICATION.json"}, {"label": "NEXT_GATE.md"}],
+          "links": [{"label": "Kanıt Release'i", "url": "https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-certified-neutrality-filter-2026-10-01"}, {"label": "Bir sonraki bilimsel kapı", "url": "https://github.com/eyupbasaran/wafer-qeq/blob/4260d65eccc62f9df7eb3d5c4f74052ff4d62c0a/workspace/certified_neutrality_filter_20261001_v1/NEXT_GATE.md"}],
+          "caveats": ["Aralık filtresi ve kesin aritmetiğe dönüş yerleşik tekniklerdir. Yayınlanabilir katkı için QEq'ye özgü sonuç ve kontrolün tüm maliyetinin ödendiği karşılaştırma gerekir.", "Arşiv denetleyicisi hashleri, girdileri ve kesin karar sayımını doğrular; yeni bir aritmetik yeniden oynatımı yapmaz. Tam arşivi yeni dizine geri yükleme bu çalışmada tekrarlanmadı."],
+          "evidenceFlow": [{"kind": "validation", "title": "Uzak arşiv doğrulaması", "detail": "3.889 mantıksal dosya ve 3.531 benzersiz blob içeren 119.494.126 baytlık arşivin GitHub boyutu ve SHA256 özeti yerelle eşleşti. Uzak manifest, özel görünürlük ve önceki 152 referansın değişmeden korunduğu doğrulandı."}]
+        },
+        "capturedAt": "2026-10-01T06:15:07.931421+00:00"
+      }]
+    }
+  ]
+}
