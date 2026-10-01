@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/controller-release-qualification-v1` | Paid common callback-cycle release preserves420 accepted endpoints and4,536 raw arrays; all owned-object liveness checks pass; complete2,100-record cost diagnosis and synthetic mechanism probe; no historical GC-causality, timing superiority or novelty claim |
 | `research/lattice-qualified-controls-v1` | Complete five-case, five-control comparison: 2,100 independently accepted endpoints after separate 420-endpoint qualification; all common correction costs paid, no registered FSAI superiority over fastest-median alternatives; all raw evidence and failed development retained, no native/novelty claim |
 | `research/bounded-neutralization-controls-v1` | Common paid endpoint correction repairs three AuO returns but fails at frame13; exact P1 two-cycle/P2 fixed point, 914 records, 1,186 unrun, all 900 completed water/CHO traces identical to parent and independently accepted; complete raw Release, no native or novelty claim |
 | `research/matched-projected-controls-v1` | Matched FP64 projected-CG engine and constrained inverse, 900 accepted water/CHO endpoints, partial five-case failure at AuO frame6, exact neutrality diagnosis and all failed/raw evidence; 1,193 unrun endpoints, no native/novelty claim |

@@ -1,5 +1,26 @@
 # Verified GitHub archival publication
 
+## Paid controller-release qualification and timing diagnosis
+
+All [420 lifecycle-qualified endpoints](workspace/controller_release_qualification_20261001_v1/RESULT.md)
+pass independent acceptance and match all 4,536 original raw trace arrays.
+Explicit callback-edge release frees the controller, H64 and FP32 operator
+at every recorded boundary; its real cost is included in the method ledger.
+The separate full-control diagnosis reconciles 2,100 existing records and
+100 paired cost decompositions. No one-repeat performance or GC-causality
+claim is made, and no former failed superiority gate is changed.
+
+The [incremental private Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-controller-release-qualification-2026-10-01)
+contains 2,267 members plus its manifest, 325,409,502 compressed bytes, SHA256
+`a08d751840736b7928dedeef622d4f075e5d9bc5a856d91ef412040cb0eec95b`.
+It includes all new qualification traces, the original 420-endpoint qualification,
+frozen sources/inputs/references, synthetic probe and full diagnostic outputs.
+Rerunning the retrospective diagnosis also requires the preceding complete-control
+Release's 2,100 records and manifest; these are not new observations here.
+The portable checker verifies members, complete record/audit census and all
+thirteen-component ledgers, not numerical recurrence replay. Remote confirmation
+is recorded in `workspace/controller_release_publication_20261001_v1/GITHUB_RECEIPT.json`.
+
 ## Complete qualified five-case control comparison
 
 The [balanced comparison](workspace/lattice_endpoint_controls_20261001_v1/RESULT.md)
