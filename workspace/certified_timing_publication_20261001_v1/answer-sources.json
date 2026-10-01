@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "repeated-gate-measurements",
+      "title": "2.520 kabul edilmiş uç nokta ve vakaya bağlı maliyet sonucu",
+      "queries": [{
+        "id": "complete-three-repeat-census",
+        "source": {
+          "label": "Üç tekrarlı nötrlük kapısı ölçümü",
+          "files": [{"label": "SUMMARY.json"}, {"label": "PROTOCOL.md"}, {"label": "TIMING_PLAN.json"}],
+          "links": [{"label": "Tam sonuç raporu", "url": "https://github.com/eyupbasaran/wafer-qeq/blob/3c8c6ede57066d5887f1e2a0a649d9b7a32df296/workspace/certified_gate_timing_20261001_v1/RESULT.md"}],
+          "metricDefinitions": [{"label": "Eşleştirilmiş süre farkı", "definition": "Her vaka dilimi beş kontrolün tamamını, kurulumunu, kanıt yazımını ve son temizliğini kapsar; yorumlayıcı açılışı ve son durum kaydı ayrı üst süreç ölçümündedir. Yüzde değişim sertifikalı sürenin eşleştirilmiş eski süreye oranından hesaplanır; pozitif değer daha uzun süre demektir."}],
+          "filters": ["Beş tarihsel vakadaki 84 çerçeve", "Beş çözücü kontrolü ve iki politika", "Her vaka ve politika için üç ayrı süreç", "Sabit ortak tarihsel başlangıç yükleri"],
+          "caveats": ["Bunlar aynı girdilerin tekrarlarıdır; yeni kimya örneklemi veya kendi geçmişini kullanan akış değildir.", "AuO yüzdesi beş kontrolü birlikte içeren vaka dilimine aittir; tek bir üretim çözücüsünün gecikmesi değildir. Üç tekrardan genel veya native hızlanma sonucu çıkarılmaz.", "Her tekrarda önlenen 20 düzeltme, aynı dört AuO çerçevesindeki beş yöntemin sonuçlarıdır. Üç tekrar 60 bağımsız keşif değildir.", "Tam kütüphane yinelemeleri ve bütün H çarpımları yeniden oynatılmadı. Filtre maliyeti ve iz üretimi ölçüme dahildir; sıra, önbellek ve ortak bilgisayar yükü etkileri tamamen giderilmiş değildir."],
+          "evidenceFlow": [{"kind": "validation", "title": "Eksiksiz sayısal ve iz denetimi", "detail": "30 ölçüm ve 12 denetim süreci tamamlandı. 2.520 çıktı bağımsız kalite ve kesin Fraction nötrlük testini geçti; 5.100 skaler kapı kontrol edildi. 13.608 eski-yol dizisi ebeveynle ve 26.344 tekrar dizisi ilk tekrarla bit düzeyinde eşleşti. Ortak iz ayrışması yok; 1.260 sertifika hızlı aralık kabulü kullandı."}]
+        },
+        "columns": [{"field": "case", "label": "Vaka"}, {"field": "r0", "label": "Tekrar 0 değişim (%)"}, {"field": "r1", "label": "Tekrar 1 değişim (%)"}, {"field": "r2", "label": "Tekrar 2 değişim (%)"}, {"field": "median", "label": "Medyan değişim (%)"}, {"field": "avoided_h", "label": "Tekrarda önlenen H"}],
+        "rows": [
+          {"case": "water3000", "r0": 1.59606844677127, "r1": 5.86305183636626, "r2": 2.19414460940788, "median": 2.19414460940788, "avoided_h": 0},
+          {"case": "CHO105", "r0": 4.36447513271332, "r1": 8.68820351439301, "r2": 7.52370034078176, "median": 7.52370034078176, "avoided_h": 0},
+          {"case": "AuO960", "r0": -4.35141216224012, "r1": -3.98539935841155, "r2": -5.14193214701028, "median": -4.35141216224012, "avoided_h": 20},
+          {"case": "FeOH3-105", "r0": 8.07486601976428, "r1": 8.16601627062392, "r2": 6.06912098553762, "median": 8.07486601976428, "avoided_h": 0},
+          {"case": "ZnOH2-105", "r0": 7.54660474878381, "r1": 9.22946638158801, "r2": 10.67300656300334, "median": 9.22946638158801, "avoided_h": 0}
+        ],
+        "preview": {"kind": "aggregate", "note": "Önceden belirlenen beş vakanın ve on beş eşleştirilmiş vaka ölçümünün tamamı; istatistiksel üstünlük testi değil."}
+      }]
+    },
+    {
+      "id": "prospective-source-resource-failure",
+      "title": "Yeni veri denemesi disk sınırında durdu; başarısızlık kanıtı korundu",
+      "queries": [{
+        "id": "terminal-resource-custody",
+        "source": {
+          "label": "Yeni seed kaynak denemesinin terminal denetimi",
+          "files": [{"label": "SOURCE_FAILURE_AUDIT.json"}, {"label": "operation.json"}, {"label": "retrieval-manifest.json"}],
+          "links": [{"label": "Başarısızlığın tam raporu", "url": "https://github.com/eyupbasaran/wafer-qeq/blob/3c8c6ede57066d5887f1e2a0a649d9b7a32df296/workspace/prospective_neutrality_20261001_v1/RESULT.md"}],
+          "caveats": ["Bu kaynak yetersizliği sayısal aday reddi değildir. Yeni seed üzerinde sıfır aday uç noktası vardır; eksik çerçeveler alternatif veri kümesi olarak kullanılmadı.", "VM gözlemi komut-adı sayımına dayanır; her olası sürecin anlamını kanıtlamaz. Korunmuş veri silinmedi, kaynak büyütülmedi, disk sınırı düşürülmedi ve başarısız koşu tekrarlanmadı."],
+          "evidenceFlow": [{"kind": "validation", "title": "Terminal süreç ve makbuz doğrulaması", "detail": "Stock tamamlandı, exporter A 8 GiB boş alan sınırında sahipliği doğrulanarak durduruldu. İki süreç grubu terminal; 41 kayıtlı dosyanın tümü indirilip hash kontrolünden geçti. Tam makbuz bir kez onaylandı. Sonraki exporter ve iki kimya başlatılmadı. Son salt okunur kontrolde 135 job alınmış, VM boşta ve kapanma kapalıydı; boş alan 8.583.839.744 bayt, gereken sınır 8.589.934.592 bayttı."}]
+        }
+      }]
+    },
+    {
+      "id": "complete-private-archive",
+      "title": "Yeni ölçümler ve kaynak başarısızlığı ayrı GitHub kaydında",
+      "queries": [{
+        "id": "lossless-private-release",
+        "source": {
+          "label": "Özel GitHub araştırma arşivi",
+          "files": [{"label": "ARCHIVE_VERIFICATION.json"}, {"label": "GITHUB_RECEIPT.json"}],
+          "links": [{"label": "Kayıpsız kanıt Release'i", "url": "https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-certified-gate-timing-2026-10-01"}],
+          "caveats": ["Arşiv denetimi tüm baytları ve sonuç-denetim eşleşmelerini kontrol eder; sayısal işlemleri yeniden çalıştırmaz. Tam geri yükleme yeniden denenmedi.", "GitHub'da kanıtların yayımlanması, bilimsel yayın kabulü veya katkının yayınlanabilirliğinin kanıtı değildir."],
+          "evidenceFlow": [{"kind": "validation", "title": "Kayıpsız dosya denetimi", "detail": "Arşiv 7.236 mantıksal dosya ve 4.791 benzersiz veri bloğu içerir; boyutu 518.664.832 bayttır. Yeni zamanlama sonuçları, ham izler, tüm dondurulmuş bağımlılıklar, girdiler ve referanslar ile başarısız kaynak denemesinin tam dosyaları korunur."}]
+        }
+      }]
+    }
+  ]
+}
