@@ -2,6 +2,16 @@
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
 
+The [own-accepted-history qualification](workspace/certified_own_history_20261001_v1/RESULT.md)
+now accepts all **840 endpoints**, using each policy's own last four accepted
+charges on all five existing sequences. AuO avoids twenty corrections and
+twenty-one H products (2134 to 2113); the extra saved H is one fewer FSAI update
+after history propagation. Forty-two predicted initials change, all within
+AuO; independent correctness remains satisfied. The other four cases save no
+H. This is exposed-data solver-history qualification, not MD feedback, new-seed
+evidence, replicated timing superiority or publication-ready novelty. Complete
+evidence is in `research/certified-own-history-v1` and its dedicated private Release.
+
 The [three-repeat gate measurements](workspace/certified_gate_timing_20261001_v1/RESULT.md)
 now preserve **2,520 independently accepted endpoints**. AuO's five-control
 whole-case bracket is shorter in all three pairs (median 4.3514%); the other

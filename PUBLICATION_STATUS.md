@@ -1,5 +1,31 @@
 # Verified GitHub archival publication
 
+## Own-accepted-history propagation qualification
+
+The [complete five-case study](workspace/certified_own_history_20261001_v1/RESULT.md)
+accepts all 840 endpoints, independently checks 1,700 saved scalar gates and
+matches all 4,536 legacy numerical arrays to the historical parent. Each
+policy/method uses only its own accepted last-four history; 420 certified
+decisions take the fast-accept path. All final vectors pass exact neutrality.
+AuO saves 20 corrections and 21 H products (2134 to 2113), including one fewer
+FSAI update after propagation. Forty-two initial/history vectors and 29 final
+vectors differ from legacy; all changes are in AuO and remain independently
+accepted. The other four cases save no H. One timing pair per case is
+descriptive only; fixed H/chi source sequences do not implement MD feedback.
+
+The [dedicated private Release destination](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-certified-own-history-2026-10-01)
+contains 4,991 logical files and 3,672 unique blobs in a 519,893,927-byte archive,
+SHA256 `a7f4b1037a7af8d784f3b707a49edb1debb4d3e55fcc67fef0d90c618117d55f`.
+Every new result, trace, audit and terminal capture, frozen source/input/reference,
+historical parent record, fixed-start comparison source and preserved failed
+new-seed source record is included. Portable verification checks all bytes
+and record joins; full extraction and fresh arithmetic replay are not rerun.
+Remote verification is recorded separately in
+`workspace/certified_own_history_publication_20261001_v1/GITHUB_RECEIPT.json`
+after size, digest, manifest, private visibility and unchanged prior refs pass.
+The new-seed resource failure, broader generalization, practical low-overhead
+certification, native benefit and publication novelty remain open.
+
 ## Repeated certified gate measurements and preserved source failure
 
 The [complete repeated study](workspace/certified_gate_timing_20261001_v1/RESULT.md)

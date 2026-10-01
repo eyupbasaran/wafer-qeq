@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/certified-own-history-v1` | All840 endpoints accepted with each policy's own last-four history; AuO saves20 corrections and21 H, 42 changed initials audited, no H benefit in four other cases; full lossless Release, no new-seed/MD-feedback/replicated-speed/native/novelty claim |
 | `research/certified-gate-timing-v1` | Three complete fixed-start host repetitions, 2,520 accepted endpoints, consistent observed AuO case-bracket benefit but overhead in four other cases; full raw Release also preserves the new-seed source disk-floor failure with zero candidate endpoints; no general/native/own-history/novelty claim |
 | `research/certified-gate-integration-v1` | 840 independently accepted fixed-start endpoints across five controls, 20 AuO corrections/H checks avoided and all common traces preserved; exposed-data qualification with full raw evidence, no replicated speedup/own-history/native/novelty claim |
 | `research/certified-neutrality-filter-v1` | 420 exposed real plus 640 prospective synthetic inputs, zero exact decision mismatches, 112 synthetic fallbacks and 3,847,304 independently replayed subtree enclosures; complete lossless evidence, host component only, no solver speedup/native/novelty claim |
