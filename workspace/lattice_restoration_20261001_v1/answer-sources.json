@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "complete-local-restoration",
+      "title": "Tam geri yükleme doğrulandı; tek küçük bağımlılık eki gerekiyor",
+      "queries": [
+        {
+          "id": "full-restoration-with-explicit-supplement",
+          "source": {
+            "label": "Tam yerel geri yükleme ve açık fixture eki",
+            "files": [
+              {
+                "label": "RESULT_V3.json"
+              },
+              {
+                "label": "SUPPLEMENT.json"
+              },
+              {
+                "label": "QUALIFICATION_DIFF_CLASSIFICATION.json"
+              },
+              {
+                "label": "SUPPLEMENT_TESTS.json"
+              }
+            ],
+            "links": [
+              {
+                "label": "Sonuç ve sınırlar",
+                "url": "https://github.com/eyupbasaran/wafer-qeq/blob/72427e0e3c89488bf87ed204fc197e9be5ecad1d/workspace/lattice_restoration_20261001_v1/RESULT.md"
+              },
+              {
+                "label": "Yeniden kullanım talimatları",
+                "url": "https://github.com/eyupbasaran/wafer-qeq/blob/72427e0e3c89488bf87ed204fc197e9be5ecad1d/workspace/lattice_restoration_20261001_v1/README.md"
+              }
+            ],
+            "caveats": [
+              "Bu aynı makine ve aynı kurulu Python/NumPy/SciPy ortamında bir yeniden denetimdir; dış bağımsız tekrar veya temiz ortam kurulumu değildir. Mutlak Windows SciPy kaynak yollarının başka ortama taşınması sınanmadı.",
+              "Çözücü adımları ve bütün H çarpımları yeniden yürütülmedi. Tam kayıt mutabakatı, son nötrlük ve saklı dizi eşitlikleri yeniden kontrol edildi. Yeni performans veya kimya kanıtı üretilmedi.",
+              "Başlangıç yeterlilik betiği için temel arşiv tek başına yeterli değildi. Önceki doğrulanmış paketten alınan 26.819 baytlık tek fixture eki ayrıca gerekiyor; başarısız ilk deneme korunuyor.",
+              "Son karşılaştırmanın ilk sürümü iç içe süre alanlarını da sabit kabul ettiği için durdu. Dokuz farkın yalnızca yeniden çalıştırılan yeterlilik testinin süre alanları olduğu kaydedildi; sayısal alanlar değiştirilmedi."
+            ],
+            "evidenceFlow": [
+              {
+                "kind": "validation",
+                "title": "Tam dosya kimliği ve hesap kontrolleri",
+                "detail": "9.306 özgün dosyanın toplam843.825.370 baytı manifest ile eşleşti ve denetimler sonunda değişmeden kaldı. Geri yüklenen bilimsel verilerle1.828 bağımsız bileşen kontrolü,840 kesin son-nötrlük kontrolü ve her tarihsel ebeveyne karşı4.536 dizi eşitliği yeniden geçti."
+              },
+              {
+                "kind": "validation",
+                "title": "Eksik bağımlılığın açık onarımı",
+                "detail": "Tek eksik fixture önceki Release’in tüm-arşiv ve dosya SHA-256 kimlikleriyle alındı. Ardından21 fixture,5 geçiş testi,7 geçersiz giriş reddi ve5 bozulma reddi geçti. Ekleme aracının doğru-manifest, üzerine-yazmama ve yanlış-manifest kontrolleri de geçti."
+              },
+              {
+                "kind": "validation",
+                "title": "Erişim ve GitHub kaydı",
+                "detail": "Üç doğrulama sürecinde özgün bilimsel çalışma dizininden okuma sıfır; kurulu sayısal çalışma zamanı dosyaları izinli. Yeni kanıtlar ve küçük ek ayrı araştırma dalında doğrulandı; önceki163 Git referansı değişmedi."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
