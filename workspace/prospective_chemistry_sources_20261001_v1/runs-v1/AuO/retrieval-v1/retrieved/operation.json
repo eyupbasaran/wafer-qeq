@@ -1,0 +1,90 @@
+{
+  "status": "FAILED_OR_PARTIAL",
+  "case": "AuO",
+  "job": "qeq-prospective-neutrality-auo-20261001-v1",
+  "runs": [
+    {
+      "arm": "stock",
+      "command": [
+        "/home/ubuntu/waferqeq-tools/lammps-c4fe7a5b/src/lmp_serial",
+        "-var",
+        "source_dir",
+        "/home/ubuntu/qeq-prospective-neutrality-auo-20261001-v1/inputs",
+        "-in",
+        "/home/ubuntu/qeq-prospective-neutrality-auo-20261001-v1/inputs/stock.in",
+        "-log",
+        "log.lammps"
+      ],
+      "environment": {
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/home/ubuntu",
+        "LANG": "C",
+        "LC_ALL": "C",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "wall_bound_seconds": 180,
+      "cpu_bound_seconds": 170,
+      "utc_epoch": 1790837092.6858487,
+      "known_terminated": true,
+      "returncode": 0,
+      "owner": {
+        "pid": 104575,
+        "pgid": 104575,
+        "sid": 104575,
+        "start_ticks": 41341405,
+        "state": "R"
+      },
+      "wall_seconds": 7.531310281017795,
+      "failure": null,
+      "ended_utc_epoch": 1790837100.221175
+    },
+    {
+      "arm": "exporter-a",
+      "command": [
+        "/home/ubuntu/waferqeq-tools/lammps-export-c4fe/src/lmp_serial",
+        "-var",
+        "source_dir",
+        "/home/ubuntu/qeq-prospective-neutrality-auo-20261001-v1/inputs",
+        "-in",
+        "/home/ubuntu/qeq-prospective-neutrality-auo-20261001-v1/inputs/exporter.in",
+        "-log",
+        "log.lammps"
+      ],
+      "environment": {
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/home/ubuntu",
+        "LANG": "C",
+        "LC_ALL": "C",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "WAFERQEQ_EXPORT_DIR": "/home/ubuntu/qeq-prospective-neutrality-auo-20261001-v1/exporter-a/raw"
+      },
+      "wall_bound_seconds": 180,
+      "cpu_bound_seconds": 170,
+      "utc_epoch": 1790837100.225675,
+      "known_terminated": true,
+      "returncode": -15,
+      "owner": {
+        "pid": 104576,
+        "pgid": 104576,
+        "sid": 104576,
+        "start_ticks": 41342159,
+        "state": "R"
+      },
+      "wall_seconds": 9.29655766102951,
+      "failure": "ValueError('Disk floor while source runs')",
+      "ended_utc_epoch": 1790837109.5262218
+    }
+  ],
+  "failure": {
+    "error": "ValueError('Source child failed; no subsequent arm')",
+    "traceback": "Traceback (most recent call last):\n  File \"<stdin>\", line 124, in <module>\n  File \"<stdin>\", line 15, in need\nValueError: Source child failed; no subsequent arm\n"
+  },
+  "all_groups_terminal": true,
+  "source_calls_requested": 2,
+  "wall_seconds": 17.121916680014692,
+  "utc_epoch": 1790837109.5303955,
+  "compile_invocations": 0,
+  "cerebras_runtime_sessions": 0
+}

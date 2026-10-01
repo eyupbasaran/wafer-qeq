@@ -2,6 +2,17 @@
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
 
+The [three-repeat gate measurements](workspace/certified_gate_timing_20261001_v1/RESULT.md)
+now preserve **2,520 independently accepted endpoints**. AuO's five-control
+whole-case bracket is shorter in all three pairs (median 4.3514%); the other
+four cases are longer in every pair and save no H products. These are exposed
+fixed-start host measurements, not a general or native speedup. The [new-seed
+own-history attempt](workspace/prospective_neutrality_20261001_v1/RESULT.md)
+stopped at the unchanged remote disk floor; its complete partial evidence is
+preserved and it produced zero new-seed candidate endpoints. No old data was
+deleted, resources resized, or failed launch retried. Both outcomes are kept in
+the dedicated `research/certified-gate-timing-v1` branch and private Release.
+
 The [fixed-start solver integration](workspace/certified_gate_integration_20261001_v1/RESULT.md)
 now preserves **840 independently accepted endpoints** across two neutrality
 policies and all five controls. Certified neutrality avoids twenty prefix

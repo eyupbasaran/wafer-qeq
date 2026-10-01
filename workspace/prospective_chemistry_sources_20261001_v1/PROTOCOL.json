@@ -1,0 +1,78 @@
+{
+  "schema": "prospective-three-chemistry-seed-20261002-v1",
+  "purpose": "Prescribed unseen source sequences for own-history legacy versus certified neutrality gate comparison; same chemistry families are exposed, this seed is not.",
+  "cases": [
+    "AuO",
+    "FeOH3",
+    "ZnOH2"
+  ],
+  "eligibility": "Prescribed official example, exact known type mapping, complete finite all-atom neutral data, periodic cell with all lengths above20, exact binary/source identities, source CG convergence, exact stock/exporter charges and deterministic exporter repeat, SPD represented H and independent reference checks. Preserve every failed or ineligible case.",
+  "recipe": {
+    "units": "real",
+    "atom_style": "charge",
+    "boundary": "p p p",
+    "velocity_temperature": 500.0,
+    "seed": 20261002,
+    "timestep": 0.25,
+    "burn_in_steps": 100,
+    "production_steps": 15,
+    "frames": 16,
+    "neighbor": "every1 delay0 check yes",
+    "qeq_parameters": "original explicit param.qeq file",
+    "qeq_interval": 1,
+    "qeq_cutoffs": [
+      0.0,
+      10.0
+    ],
+    "qeq_tolerance": 1e-12,
+    "qeq_maxiter": 1000,
+    "production_predictor": "new fix with zero histories after reset_timestep0"
+  },
+  "arms_per_case": [
+    "stock",
+    "exporter-a",
+    "exporter-b"
+  ],
+  "arm_order": "listed order, serial; two exporters are prospectively planned repeatability tests, never retries",
+  "limits": {
+    "child_wall_seconds": 180,
+    "child_cpu_seconds": 170,
+    "termination_seconds": 10,
+    "case_operation_seconds": 650,
+    "remote_transport_seconds": 700,
+    "publication_seconds": 60,
+    "retrieval_seconds": 180,
+    "local_validation_reserve_seconds": 180,
+    "ack_seconds": 90,
+    "all_case_and_closure_admission_seconds": 7800,
+    "address_space_bytes": 3221225472,
+    "file_bytes": 67108864,
+    "evidence_bytes": 536870912,
+    "archive_bytes": 268435456,
+    "minimum_disk_free_bytes": 8589934592
+  },
+  "deadline_utc": "2026-10-01T09:00:00Z",
+  "remote_owner": "root only; existing pinned VM; no WSE or compiler; no new or resized resources",
+  "custody": "Fresh managed job per case; begin disarms, finish only after every requested child is known terminal; retrieve and hash every listed file before receipt acknowledgement; immediately cancel any acknowledgement shutdown request and verify unarmed state; never retry an uncertain launch",
+  "comparison_before_candidate_outputs": "All five preserved solver controls; legacy and certified neutrality policies; each policy has its own accepted-charge predictor history; same residual and quality gates, 200 updates and 400 H caps; 16 frames per chemistry. No source selection or parameter tuning after outcomes. All results and failures retained. One paired run is diagnostic, not replicated speed evidence.",
+  "source_reference_gate": "Both upstream CG counts below1000, original double linear residuals and constrained charge construction consistent with source tolerance; positive definite H; independent represented-H32 reference for candidate evaluation built separately, not source charge silently reused as FP32 reference",
+  "not_claimed": [
+    "new cohorts already accepted",
+    "real chemistry validated",
+    "publication-ready result",
+    "novel projected CG or FSAI",
+    "native speedup",
+    "public redistribution permission"
+  ],
+  "full_workflow_bounds_seconds": {
+    "three_source_launch_retrieval_ack_validation": 3450,
+    "preparation_and_synthetic_qualification": 600,
+    "six_solver_shards": 1080,
+    "six_audit_shards": 1080,
+    "publication": 600,
+    "closure": 600,
+    "slack": 390,
+    "total": 7800
+  },
+  "scope": "Three original chemical families, a new prescribed velocity seed; not independent chemistry or external replication. No water/CHO source generation in this bounded extension."
+}

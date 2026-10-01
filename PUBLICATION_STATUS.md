@@ -1,5 +1,35 @@
 # Verified GitHub archival publication
 
+## Repeated certified gate measurements and preserved source failure
+
+The [complete repeated study](workspace/certified_gate_timing_20261001_v1/RESULT.md)
+accepts all 2,520 endpoints, checks 5,100 saved scalar gates, matches 13,608
+legacy arrays to the historical parent and 26,344 repeated numerical arrays
+to repetition zero. AuO avoids twenty corrections and H checks per repeat;
+its five-control whole-case bracket has a median paired reduction of 4.3514%.
+All twelve pairs in the other four cases are longer with no H reduction.
+These are descriptive instrumented host measurements, not general speedup.
+
+The separately prescribed [new-seed own-history source attempt](workspace/prospective_neutrality_20261001_v1/RESULT.md)
+hit the unchanged 8 GiB free-disk floor. Stock completed, exporter A was safely
+terminated, remaining arms/cases were not launched, and all 41 receipt-listed
+files were retrieved and verified before exact acknowledgement. There are
+zero new-seed candidate endpoints. The pinned VM was verified idle with all
+135 jobs received and shutdown unarmed. This failure is not omitted or called
+a numerical rejection; no deletion, resize, lowered floor or retry occurred.
+
+The [dedicated private Release destination](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-certified-gate-timing-2026-10-01)
+contains 7,236 logical files and 4,791 unique blobs in a 518,664,832-byte archive,
+SHA256 `1502f27218f23dcf04ec3d28895ac86da56c5c7ab4cbbc4570f2c4992fa5c4cf`.
+It includes every new result, trace, audit, capture, frozen dependency/input/reference,
+420 complete historical record/trace pairs, all failed-source files and the
+prepared but unexecuted own-history adaptation. Portable verification checks
+all bytes and complete census joins, not fresh arithmetic replay. Full restore
+is not rerun. The separate `workspace/certified_timing_publication_20261001_v1/GITHUB_RECEIPT.json`
+is appended only after remote digest, size, manifest, visibility and preserved
+refs verify. Publication-quality novelty, new-seed own-history effectiveness
+and native benefits remain unestablished.
+
 ## Fixed-start certified-gate solver integration
 
 All [840 returned endpoints](workspace/certified_gate_integration_20261001_v1/RESULT.md)

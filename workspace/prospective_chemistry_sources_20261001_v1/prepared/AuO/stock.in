@@ -1,0 +1,25 @@
+# Prescribed new chemistry source qualification; not a performance run.
+units real
+atom_style charge
+boundary p p p
+read_data ${source_dir}/data.AuO
+pair_style reaxff ${source_dir}/lmp_control
+pair_coeff * * ${source_dir}/ffield.reax.AuO O Au
+neighbor 2 bin
+neigh_modify every 1 delay 0 check yes
+velocity all create 500.0 20261002 mom yes rot yes dist gaussian
+fix integrator all nve
+fix thermostat all temp/berendsen 500.0 500.0 100.0
+fix qeq_pre all qeq/reaxff 1 0.0 10.0 1e-12 ${source_dir}/param.qeq maxiter 1000
+timestep 0.25
+thermo 25
+thermo_style custom step atoms temp pe etotal press f_qeq_pre
+run 100
+unfix qeq_pre
+reset_timestep 0
+fix qeq all qeq/reaxff 1 0.0 10.0 1e-12 ${source_dir}/param.qeq maxiter 1000
+thermo 1
+thermo_style custom step atoms temp pe etotal press f_qeq
+dump capture all custom 1 state.dump id type x y z q
+dump_modify capture sort id format line "%d %d %.17g %.17g %.17g %.17g"
+run 15
