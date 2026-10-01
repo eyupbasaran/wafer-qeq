@@ -1,5 +1,23 @@
 # Verified GitHub archival publication
 
+## Bounded correction and the AuO fixed point
+
+The [bounded-correction study](workspace/neutralized_controls_20261001_v1/RESULT.md)
+preserves all 914 recorded endpoints, including the unchanged AuO frame13 rejection,
+and marks 1,186 endpoints unrun. All 900 completed water/CHO outputs pass independent
+audits and exactly match the preceding saved traces. A one-pass projection alternates
+between two states; its two-pass composition cannot change this rejected vector.
+This rules out more identical projection retries, not other correction mechanisms.
+
+The [complete private archive](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-bounded-neutralization-controls-2026-10-01)
+contains 2,276 members plus the manifest, 531,704,811 compressed bytes, SHA256
+`c39a7d587bfc1fc3f953951fb06b4022e4d83b194699ccb8b001b94e429662d1`.
+Its local verifier checks every member, all record identities, paid ledgers and
+reported comparisons; it is not a full numerical recurrence replay. Remote upload
+verification is recorded separately in the publication receipt. All previous
+experiments, refs and numerical gates remain unchanged. No native speedup,
+completed new-chemistry comparison or publication readiness is implied.
+
 ## Matched projected controls and retained AuO rejection
 
 The [partial matched study](workspace/matched_projected_controls_20261001_v1/RESULT.md)

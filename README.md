@@ -1,6 +1,16 @@
 # QEq / Cerebras research
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
+The [bounded endpoint-correction follow-up](workspace/neutralized_controls_20261001_v1/RESULT.md)
+repairs exposed AuO frame 6 but fails at frame 13: its two-pass projection is
+a bitwise fixed point, so more identical retries cannot help. Of 2,100 planned
+endpoints, 914 were recorded (913 online passes and one rejection); 1,186 were
+not run. All 900 completed water/CHO traces independently pass and are byte-identical
+to the preceding study. Their timing differences are not an algorithmic benefit
+of correction. [Complete evidence access](workspace/neutralized_controls_20261001_v1/README.md)
+preserves the failure and exact cycle witness. Neither full new-chemistry coverage
+nor publication-ready method novelty is established.
+
 The [matched projected-CG study](workspace/matched_projected_controls_20261001_v1/RESULT.md)
 now preserves **900 independently accepted water/CHO endpoints** and a known
 AuO frame-6 online rejection. The five-case campaign stopped: 907 of 2,100
