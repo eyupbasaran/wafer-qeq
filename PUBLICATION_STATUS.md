@@ -1,5 +1,28 @@
 # Verified GitHub archival publication
 
+## Fixed-start certified-gate solver integration
+
+All [840 returned endpoints](workspace/certified_gate_integration_20261001_v1/RESULT.md)
+pass independent quality and exact final-neutrality checks. All 4,536 legacy
+trace arrays match the parent and all 4,116 paired shared arrays match. Twenty
+AuO prefix corrections and twenty extra H checks are avoided; there is no H
+reduction on the other four cases. The study uses fixed shared historical
+starts, exposed data and one process pair per case, so no deployment timing,
+general speedup or publication-ready contribution is claimed.
+
+The [dedicated private Release destination](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-certified-gate-integration-2026-10-01)
+contains a lossless archive of 3,500 logical files and 2,833 unique blobs:
+351,434,524 bytes, SHA256
+`afd9a36b4fb4bc861421ea5faff33d0a2e667c6f5d9c9269ba84c258af1646d4`.
+It includes every integration result, raw trace, certificate, audit, capture,
+frozen source/input/reference, all 420 matching parent record/trace pairs and
+the fresh pinned-VM read-only census. Wider historical factor/evaluation
+context remains in preceding named Releases. The portable package checker
+verifies all bytes and the complete audit/census joins, not arithmetic replay.
+Full archive restoration was not rerun. Remote confirmation is appended in
+`workspace/certified_integration_publication_20261001_v1/GITHUB_RECEIPT.json`
+only after digest, manifest, private visibility and preserved refs verify.
+
 ## Certified neutrality filter qualification
 
 The [complete component qualification](workspace/certified_neutrality_filter_20261001_v1/RESULT.md)

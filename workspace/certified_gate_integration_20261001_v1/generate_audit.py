@@ -1,0 +1,20 @@
+"""Explicit narrow modifications of the independently implemented parent audit."""
+from common import *
+def replace(s,a,b):
+    need(s.count(a)==1,'Unique audit anchor '+a[:80]);return s.replace(a,b)
+s=(PARENT/'audit.py').read_text()
+s=replace(s,"OUT=HERE/'evidence-v1'","OUT=None\nchecker=load('integration_independent_tree_audit',ROOT/'certified_neutrality_filter_20261001_v1/checker.py')")
+s=replace(s,'def run(case,part):','def run(case,part,policy):\n    global OUT\n    need(policy in POLICIES,\'Closed audit policy\');OUT=HERE/policy/\'evidence-v1\'')
+s=replace(s,"out=HERE/f'audit-{case}-p{part}-v1'","out=HERE/f'audit-{policy}-{case}-p{part}-v1'")
+s=replace(s,"cap=HERE/f'capture-{case}-r{rep}/result.json'","cap=HERE/f'capture-{policy}-{case}-r{rep}/result.json'")
+s=replace(s,"tp=OUT/f'{case}-r{rep}/terminal.json'","tp=OUT/f'{case}-r{rep}/terminal.json'")
+s=replace(s,"previous['xi']>2**-24","(previous['xi']>2**-24 if policy=='legacy' else not r['neutrality_certificates'][previous['certificate_index']]['decision']['accepted'])")
+s=replace(s,"need(accepted==c['accepted'] and accepted==(j==len(cq)-1),'First recorded accepted gate')", "need(accepted==c['legacy_accepted'] and c['neutrality_policy']==policy,'Preserved original rounded decision')\n                    if policy=='certified' and eta<=np.float32(5e-7):\n                        ix=c['certificate_index'];ce=r['neutrality_certificates'][ix];need(ce['checkpoint']==j,'Certificate checkpoint identity')\n                        pre=f'cert_{j}_';decision=checker.check(cq[j],ce['decision'],{k[len(pre):]:t[k] for k in t.files if k.startswith(pre)})\n                        accepted=bool(decision['accepted'])\n                    else:need(c['certificate_index'] is None,'No unneeded certificate')\n                    need(accepted==c['accepted'] and accepted==(j==len(cq)-1),'First accepted policy gate')")
+s=replace(s,"need(len(r['neutrality_repair'])==max(0,len(labels)-2),'No hidden successful-run correction searches')", "need(len(r['neutrality_repair'])==max(0,len(labels)-2),'No hidden successful-run correction searches')\n                expected_cert=[j for j,c in enumerate(r['checkpoints']) if policy=='certified' and c['eta']<=float(np.float32(5e-7))]\n                need([c['checkpoint'] for c in r['neutrality_certificates']]==expected_cert,'All and only needed certificates')\n                need(all(k.startswith(tuple(f'cert_{i}_' for i in expected_cert)) for k in t.files if k.startswith('cert_')),'No unaccounted certificate trace')")
+s=replace(s,"history=[];steps=[];factor_ids=set()","factor_ids=set()")
+s=replace(s,"exact(t['history_incoming'],np.stack(history) if history else np.empty((0,n),dtype=np.float32),'Only own accepted history')\n                    need(r['history_steps']==steps,'History provenance');history=(history+[t['final_q'].copy()])[-4:];steps=(steps+[r['step']])[-4:]", "fixed=HERE/'starts-v1'/case/arm/f\"frame-{r['step']}.npz\";pin(fixed,freeze['files'][fixed.relative_to(ROOT).as_posix()])\n                    with np.load(fixed,allow_pickle=False) as f:\n                        exact(t['history_incoming'],f['history_incoming'],'Fixed common parent history')\n                        exact(t['q_initial'],f['q_initial'],'Fixed common parent start')\n                        need(r['history_steps']==f['history_steps'].tolist(),'Fixed history provenance')")
+s=replace(s,"case=case,part=part,","case=case,part=part,policy=policy,")
+s=replace(s,"v=p.parse_args();run(v.case,v.part)","p.add_argument('policy',choices=POLICIES);v=p.parse_args();run(v.case,v.part,v.policy)")
+with (HERE/'audit.py').open('x',encoding='utf8') as f:f.write(s)
+save(HERE/'AUDIT_GENERATION.json',dict(parent_sha256=sha(PARENT/'audit.py'),generated_sha256=sha(HERE/'audit.py')))
+print('AUDIT_GENERATED')

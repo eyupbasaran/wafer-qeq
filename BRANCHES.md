@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/certified-gate-integration-v1` | 840 independently accepted fixed-start endpoints across five controls, 20 AuO corrections/H checks avoided and all common traces preserved; exposed-data qualification with full raw evidence, no replicated speedup/own-history/native/novelty claim |
 | `research/certified-neutrality-filter-v1` | 420 exposed real plus 640 prospective synthetic inputs, zero exact decision mismatches, 112 synthetic fallbacks and 3,847,304 independently replayed subtree enclosures; complete lossless evidence, host component only, no solver speedup/native/novelty claim |
 | `research/neutrality-reduction-decisions-v1` | 420 unchanged vectors, six policies and 2,520 independently audited decisions; 20 NumPy/51 serial FP32 false rejections, FP64 synthetic false-accept witness, complete raw evidence; no new solver, speedup or novelty claim |
 | `research/fixed-neutrality-simple-controls-v1` | 420 saved endpoints and 2,100 audited fixed-rule classifications; prefix passes20/20 eligible legacy gates vs mean5/20 and scalar0/20, but every uncorrected baseline already passes independent quality; nine vectors/four exposed AuO frames, full lossless evidence and preparation failures, no accuracy/speed/novelty claim |
