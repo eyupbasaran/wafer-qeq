@@ -2,6 +2,15 @@
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
 
+The [certified neutrality predicate](workspace/certified_neutrality_filter_20261001_v1/RESULT.md)
+now passes all **420 exposed real vectors and 640 prospective synthetic inputs**,
+with zero false acceptances or rejections against exact arithmetic. Every real
+vector takes certified interval acceptance; 112 synthetic boundary cases require
+exact integer fallback. An independently implemented checker verifies 3,847,304
+subtree enclosures. This is a qualified host component, not a new solver, native
+WSE implementation, speedup or general numerical-method novelty. The [next gate](workspace/certified_neutrality_filter_20261001_v1/NEXT_GATE.md)
+requires a fully paid solver integration and a consequential QEq benefit.
+
 The [unchanged-vector reduction diagnostic](workspace/neutrality_reduction_decisions_20261001_v1/RESULT.md)
 now verifies all **420 vectors and 2,520 policy decisions**. Exact neutrality
 accepts every real vector; historical NumPy FP32 falsely rejects 20 and serial
@@ -10,9 +19,9 @@ the oracle on this exposed set, but all five rounded policies falsely accept a
 constructed boundary witness. There are 171 distinct real vectors and no
 exact-negative real examples, so a real false-acceptance rate is not estimable.
 This isolates gate arithmetic without changing charges or performing an H product.
-The [prospective next gate](workspace/neutrality_reduction_decisions_20261001_v1/NEXT_GATE.md)
-is a certified decision filter with exact fallback, an established technique
-whose QEq-specific value and publication novelty still need demonstration.
+Its [prospectively specified follow-up](workspace/neutrality_reduction_decisions_20261001_v1/NEXT_GATE.md)
+was the certified decision filter now qualified above. This is an established
+technique whose QEq-specific value and publication novelty still need demonstration.
 
 The [fixed simple-neutrality control comparison](workspace/neutralization_simple_controls_20261001_v1/RESULT.md)
 now covers all **420 saved endpoints and 2,100 rule classifications**. Prefix

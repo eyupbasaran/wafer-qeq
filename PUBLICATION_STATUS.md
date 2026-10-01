@@ -1,5 +1,26 @@
 # Verified GitHub archival publication
 
+## Certified neutrality filter qualification
+
+The [complete component qualification](workspace/certified_neutrality_filter_20261001_v1/RESULT.md)
+preserves 420 exposed real endpoints and 640 newly generated synthetic fixtures.
+All 1,060 decisions match exact arithmetic; 112 synthetic boundary inputs use
+exact fallback, and all 420 real inputs use certified interval acceptance.
+Independent arithmetic replay checks 3,847,304 subtree enclosures. No solver
+speed, native implementation, new chemical holdout or publication readiness is claimed.
+
+The [private Release destination](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-certified-neutrality-filter-2026-10-01)
+holds the lossless archive: 3,889 logical files, 3,531 unique blobs, 119,494,126
+bytes, SHA256 `3be9df82275e041d3905645bdda5b87375b02a68fb81932abaece499ad1dc6c8`.
+It retains all new sources, fixtures, interval traces, results, audits and
+captures, plus all 420 complete parent records and traces. Wider matrix/reference
+dependencies remain in preceding named Releases and are not consumed by this
+component diagnostic. The portable `workspace/certified_filter_publication_20261001_v1/package.py check <archive>`
+checks every blob, frozen input and complete exact decision census; it does not
+rerun interval arithmetic. Full archive restoration was not rerun. The separate
+`GITHUB_RECEIPT.json` is appended only after remote private visibility, digest,
+size, manifest and preserved refs have verified.
+
 ## Unchanged vector reduction decisions
 
 The [complete diagnostic](workspace/neutrality_reduction_decisions_20261001_v1/RESULT.md)
