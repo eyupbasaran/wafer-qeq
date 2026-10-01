@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "solver-integration-result",
+      "title": "840 çıktı kabul edildi; AuO'da 20 düzeltme ve 20 H kontrolü önlendi",
+      "queries": [{
+        "id": "complete-paired-integration",
+        "source": {
+          "label": "Sabit başlangıçlı çözücü entegrasyonu",
+          "files": [{"label": "SUMMARY.json"}, {"label": "FREEZE.json"}, {"label": "PROTOCOL.md"}],
+          "links": [{"label": "Tam sonuç raporu", "url": "https://github.com/eyupbasaran/wafer-qeq/blob/ff86e0b9d8419c6e4a0b444c41101c6a975e4a8c/workspace/certified_gate_integration_20261001_v1/RESULT.md"}],
+          "metricDefinitions": [{"label": "Önlenen iş", "definition": "İki nötrlük politikası aynı tarihsel başlangıç yükleriyle çalıştırılır. H sayısı, çözücü ve FP32 kabul kontrollerinin tüm H çağrılarını kapsar; WSE çevrimi değildir."}],
+          "filters": ["Önceden görülmüş beş vakadaki 84 çerçeve", "Beş çözücü kontrolü", "İki politika için toplam 840 çıktı", "Her vaka ve politika için bir süreç"],
+          "caveats": ["20 önlenen düzeltme, beş yöntemin aynı dört AuO çerçevesindeki sonuçlarıdır; 20 bağımsız kimyasal örnek değildir.", "Yeni çıktılar sonraki başlangıçlara beslenmez. Sonuç gerçek kendi-geçmişli kullanım akışını veya görülmemiş kimyayı ölçmez.", "Tam SciPy yinelemeleri ve bütün H çarpımları bağımsız olarak yeniden oynatılmadı; doğrulama çıktılar, ortak ham izler, skaler kabul hesapları ve sertifika ağaçlarını kapsar."],
+          "evidenceFlow": [{"kind": "validation", "title": "Tam bağımsız çıktı ve iz denetimi", "detail": "On çalışma ve on iki denetim süreci hatasız sonlandı. 840 çıktı bağımsız denklem ve yük-hatası sınırlarını, ayrıca kesin nötrlük testini geçti. Eski yolun 4.536 ham dizisi ebeveynle; iki yolun 4.116 ortak dizisi birbiriyle bit düzeyinde eşleşti. Ortak iz ayrışması yok."}]
+        },
+        "columns": [{"field": "case", "label": "Vaka"}, {"field": "pairs", "label": "Eşleştirilmiş çıktı"}, {"field": "legacy_h", "label": "Eski H sayısı"}, {"field": "certified_h", "label": "Sertifikalı H sayısı"}, {"field": "avoided", "label": "Önlenen düzeltme"}],
+        "rows": [{"case": "Water3000", "pairs": 100, "legacy_h": 3635, "certified_h": 3635, "avoided": 0}, {"case": "CHO105", "pairs": 80, "legacy_h": 2003, "certified_h": 2003, "avoided": 0}, {"case": "AuO960", "pairs": 80, "legacy_h": 2134, "certified_h": 2114, "avoided": 20}, {"case": "FeOH3-105", "pairs": 80, "legacy_h": 1305, "certified_h": 1305, "avoided": 0}, {"case": "ZnOH2-105", "pairs": 80, "legacy_h": 1207, "certified_h": 1207, "avoided": 0}],
+        "preview": {"kind": "aggregate", "note": "420 eşleştirilmiş karşılaştırmanın tamamı; toplam 840 ayrı çalıştırma çıktısı."}
+      }]
+    },
+    {
+      "id": "timing-and-contribution-limit",
+      "title": "Bu henüz genel hızlanma veya yayınlanabilir yenilik değil",
+      "queries": [{
+        "id": "whole-shard-costs",
+        "source": {
+          "label": "Tam süreç içi maliyet kaydı",
+          "files": [{"label": "SUMMARY.json"}, {"label": "NEXT_GATE.md"}],
+          "links": [{"label": "Maliyet ve sonraki araştırma kapısı", "url": "https://github.com/eyupbasaran/wafer-qeq/blob/ff86e0b9d8419c6e4a0b444c41101c6a975e4a8c/workspace/certified_gate_integration_20261001_v1/NEXT_GATE.md"}],
+          "metricDefinitions": [{"label": "Tam parça süresi", "definition": "Veri yükleme, başlangıç kestirimi, önkoşullandırıcı, çözücü, sertifika, kanıt yazımı ve son temizliği içerir; yorumlayıcı açılış/kapanışı ve son durum dosyası yazımı ayrı üst süreç kaydındadır."}],
+          "caveats": ["Vaka başına tek eşleştirilmiş ölçüm vardır; süre farkları hız üstünlüğü kanıtı değildir.", "Sertifikalı yol tek ölçümde AuO'da daha düşük, diğer dört vakada daha yüksek süre gösterdi. İz üretimi, sıra, önbellek ve ortak bilgisayar yükü sınırlamaları korunur.", "Filtreli kesin kararlar yerleşik yöntemlerdir. Yayın katkısı için görülmemiş veri, kendi geçmişinden başlatılan akış ve tüm maliyetlerin ödendiği tekrarlı karşılaştırma gerekir."],
+          "evidenceFlow": [{"kind": "validation", "title": "Ölçüm kapsamı korundu", "detail": "Her satırın tamsayı zaman kayıtları parça toplamlarına ve ayrık kanıt/temizlik/orkestrasyon kalemlerine tam olarak uzlaştırıldı. Daha dar bileşen toplamı sonradan bir üstünlük ölçütüne dönüştürülmedi."}]
+        },
+        "columns": [{"field": "case", "label": "Vaka"}, {"field": "legacy_s", "label": "Eski yol, saniye"}, {"field": "certified_s", "label": "Sertifikalı yol, saniye"}],
+        "rows": [{"case": "Water3000", "legacy_s": 45.9484001, "certified_s": 46.7351422}, {"case": "CHO105", "legacy_s": 0.7215402, "certified_s": 0.7705701}, {"case": "AuO960", "legacy_s": 6.1237798, "certified_s": 5.8288691}, {"case": "FeOH3-105", "legacy_s": 0.6675647, "certified_s": 0.7136638}, {"case": "ZnOH2-105", "legacy_s": 0.6434806, "certified_s": 0.7024126}],
+        "preview": {"kind": "aggregate", "note": "Önceden belirlenen tek-tekrar nitelendirme ölçümlerinin tamamı; istatistiksel hızlanma testi değildir."}
+      }]
+    },
+    {
+      "id": "component-qualified",
+      "title": "Önceki bileşen denetimi: 1.060 girdide sıfır yanlış karar",
+      "queries": [{
+        "id": "interval-filter-component",
+        "source": {
+          "label": "Kesin nötrlük filtresi",
+          "files": [{"label": "SUMMARY.json"}, {"label": "CORRECTNESS.md"}],
+          "links": [{"label": "Bileşen raporu", "url": "https://github.com/eyupbasaran/wafer-qeq/blob/4260d65eccc62f9df7eb3d5c4f74052ff4d62c0a/workspace/certified_neutrality_filter_20261001_v1/RESULT.md"}],
+          "caveats": ["420 gerçek girdi önceden görülmüştür; 640 yeni sentetik girdi fiziksel kimya örneklemi değildir.", "Bağımsız uygulama denetimi dış replikasyon veya resmi derleyici/donanım kanıtı değildir. Bu bileşen host FP64 ve tamsayı aritmetiği kullanır, native WSE uygulaması değildir."],
+          "evidenceFlow": [{"kind": "validation", "title": "Kesin aritmetik çapraz kontrolü", "detail": "420 gerçek ve 640 sentetik girdinin tamamı kesin rasyonel kararlarla eşleşti. 112 sentetik sınır girdisi kesin hesaba döndü. Ayrı denetleyici 3.847.304 alt-ağaç kapsamasını doğruladı."}]
+        }
+      }]
+    }
+  ]
+}
