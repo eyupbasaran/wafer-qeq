@@ -1,5 +1,22 @@
 # Verified GitHub archival publication
 
+## Every update host controls on 1 October
+
+The [new comparison](workspace/equal_stop_controls_20261001_v1/RESULT.md)
+preserves all 576 online results and the independent census: 568 accepted,
+eight CHO MINRES charge-error rejections. Water has a positive FSAI host result;
+CHO direct Cholesky supplies a faster accepted control. The report explicitly
+retains paid PCG adapter-construction overhead, instrumentation, exposed-data
+and non-native limits. A publication-ready new contribution remains unestablished.
+
+All new raw traces are in the [private Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-equal-stop-host-controls-2026-10-01).
+The local archive is 677,067,538 bytes, with SHA256
+`9900bb970692b004f8de051d0d0b5c34175a4a2cc5e6b90fcf7c473aadb0e6c3`.
+Its portable verifier checks every member, all 576 timing ledgers and the eight
+recorded rejections, not numerical recurrence replay. Source and small evidence
+remain readable in this branch; old raw dependencies stay in their original
+Releases. The renewed authorization ends at 09:00 UTC /12:00 Istanbul.
+
 ## 08:00 research-window closure
 
 The [closure record](workspace/research_window_closure_20260930_v1/FINAL_STATUS.md)
@@ -7,7 +24,8 @@ and its raw observation preserve the05:00:23 UTC pinned VM census: guard idle,
 131 jobs received, shutdown unarmed, no matching scientific processes. No new
 science or shutdown was performed. Accepted host findings and limitations are
 retained; publication readiness is not certified. The existing heartbeat remains
-paused and no later research window is inferred.
+paused. That historical closure inferred no extension; the 1 October window
+above is separately authorized and does not alter the preserved closure evidence.
 
 ## Subsequent source/record interpretation addendum
 

@@ -1,17 +1,30 @@
 # QEq / Cerebras research
 
-**Research window closed at30 September2026 05:00 UTC /08:00 Istanbul.**
+**Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
+The [every-update control comparison](workspace/equal_stop_controls_20261001_v1/RESULT.md)
+adds 576 online endpoints: 568 independently accepted, eight rejected CHO
+MINRES endpoints (two frames repeated four times). All iterative arms now get
+the same paid acceptance opportunity after every update. Water FSAI is faster
+than the three tested host controls; CHO direct Cholesky is the fastest accepted
+arm. This is an instrumented diagnostic, not strongest-CPU or native speedup:
+PCG adapter construction is still paid inside each solve, and every-update
+checking is deliberately expensive. No publication-ready new method is claimed.
+The [access guide](workspace/equal_stop_controls_20261001_v1/README.md) links
+all source, audits, failed outcomes and the complete raw-evidence Release.
+
+**Previous window closed at30 September2026 05:00 UTC /08:00 Istanbul.**
 The [final closure record](workspace/research_window_closure_20260930_v1/FINAL_STATUS.md)
 preserves accepted findings, remaining publication gaps and the fresh pinned
-idle/unarmed VM observation. No later science window is inferred and no automatic
-shutdown was performed. The publishable-new-contribution goal remains unproved.
+idle/unarmed VM observation. No automatic shutdown was performed. The new window
+above is separately user-authorized. The publishable-new-contribution goal remains unproved.
 
 **Important control limitation:** the [post-campaign stopping-scope review](workspace/minres_stopping_scope_20260930_v1/INTERPRETATION.md)
 shows that all108 MINRES runs stop at periodic checks, while FSAI can additionally
 check intermediate recursive candidates. The measured MINRES comparison has
 equal final gates, **not equal stopping opportunities**. Its reported savings
 are implementation-specific and cannot isolate factor/algorithmic efficiency;
-an equal-trigger comparison remains unmeasured. The earlier Jacobi construction
+an equal-trigger comparison was then unmeasured. The new every-update study above
+addresses that specific gap with its own limitations. The earlier Jacobi construction
 result and all numerical acceptances are unchanged.
 
 Start with the [updated technical synthesis](workspace/overnight_synthesis_20260930_v2/REPORT_DRAFT.md)
