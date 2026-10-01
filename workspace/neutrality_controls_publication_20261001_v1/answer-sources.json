@@ -1,0 +1,49 @@
+{
+  "schemaVersion":1,
+  "items":[
+    {
+      "id":"fixed-control-coverage",
+      "title":"Beş sabit düzeltme kuralının eksiksiz karşılaştırması",
+      "queries":[{
+        "id":"joint-acceptance-counts",
+        "source":{
+          "label":"Sabit nötrlük kontrolleri",
+          "files":[{"label":"SUMMARY.json"},{"label":"PROTOCOL.json"},{"label":"ARCHIVE_VERIFICATION.json"}],
+          "links":[{"label":"Sonuç raporu","url":"https://github.com/eyupbasaran/wafer-qeq/blob/e99dc917ef95b101c768a4b1c843514ef31e812a/workspace/neutralization_simple_controls_20261001_v1/RESULT.md"}],
+          "metricDefinitions":[{"label":"Birleşik kabul","definition":"Birleşik kabul hem değişmeyen özgün FP32 çevrimiçi kontrolü hem ayrı temsil edilen denklem, yük hatası ve nötrlük denetimini gerektirir."}],
+          "filters":["Beş örneğin tamamında 420 korunmuş başlangıç sonucu", "Düzeltme yalnızca artık kontrolünü geçip nötrlük kontrolünde reddedilen 20 sonuca uygulanır", "Beş sabit kural; sonuç gördükten sonra yöntem veya koordinat seçilmez"],
+          "caveats":["20 uygun kayıt, dört önceden görülmüş AuO geometrisinde dokuz benzersiz vektörden gelir; 20 bağımsız kimya örneği değildir.","Bu çalışma yeni QEq çözümü veya native simülasyon değildir; yeni H çarpımları bağımsız olarak bit düzeyinde yeniden hesaplanmamıştır.","Prefix'in özgün kontrolü daha sık geçmesi daha yüksek bağımsız doğruluk veya yayınlanabilir yenilik kanıtı değildir."],
+          "evidenceFlow":[{"kind":"validation","title":"Tam kapsam","detail":"Sekiz çalışma süreci ve sekiz ayrı denetim süreci normal sonlandı; tüm 420 başlangıç, 2.100 kural sınıflandırması ve 520 Kahan H kontrolü uzlaştırıldı. Arşiv doğrulayıcı tüm dosya karmalarını ve sınıflandırmaları kontrol etti."}]
+        },
+        "columns":[{"field":"rule","label":"Kural"},{"field":"joint_all","label":"Birleşik kabul / 420"},{"field":"joint_eligible","label":"Uygun grupta birleşik kabul / 20"},{"field":"quality_eligible","label":"Uygun grupta bağımsız doğruluk / 20"}],
+        "rows":[
+          {"rule":"Prefix","joint_all":420,"joint_eligible":20,"quality_eligible":20},
+          {"rule":"Doğru toplanmış ortalama çıkarma","joint_all":405,"joint_eligible":5,"quality_eligible":20},
+          {"rule":"İlk koordinat telafisi","joint_all":400,"joint_eligible":0,"quality_eligible":0},
+          {"rule":"Son koordinat telafisi","joint_all":400,"joint_eligible":0,"quality_eligible":0},
+          {"rule":"İlk en-büyük-mutlak koordinat telafisi","joint_all":400,"joint_eligible":0,"quality_eligible":0}
+        ],
+        "preview":{"kind":"aggregate","note":"Tüm kural kayıtlarının toplamları. 400 başlangıç zaten kabul edilmiştir ve her kuralda değiştirilmeden korunmuştur."}
+      }]
+    },
+    {
+      "id":"gate-versus-accuracy",
+      "title":"Özgün FP32 kontrolünün reddi, bağımsız doğruluk başarısızlığı değil",
+      "queries":[{
+        "id":"unique-vector-mechanism",
+        "source":{
+          "label":"Korunmuş vektörlerin sonradan mekanizma incelemesi",
+          "files":[{"label":"POSTHOC_DIAGNOSIS.json"},{"label":"audit-AuO-p0-v1/result.json"}],
+          "links":[{"label":"Sonradan vektör incelemesi","url":"https://github.com/eyupbasaran/wafer-qeq/blob/e99dc917ef95b101c768a4b1c843514ef31e812a/workspace/neutralization_simple_controls_20261001_v1/POSTHOC_DIAGNOSIS.json"}],
+          "metricDefinitions":[{"label":"Bağımsız doğruluk","definition":"Ayrı temsil edilen H32 denkleminde artık ≤1e-6, en büyük yük hatası ≤1e-6 ve ölçeklenmiş nötrlük ≤2^-24 birlikte denetlenir."}],
+          "filters":["AuO adımları 6, 11, 12 ve 13", "Her adımda beş yöntem; başlangıçlar bit düzeyinde korunmuştur"],
+          "caveats":["Mekanizma incelemesi sonuçlar görüldükten sonra yapıldı; yeni öneri veya H çarpımı çalıştırılmadı.","Özgün çevrimiçi rejections tarihsel deneylerde değiştirilmedi. Daha doğru toplama ile yeni bir kabul politikası henüz bu çalışmada yürütülmedi.","Bu ayrım genel üstünlük veya yeni bir yöntem kanıtı değildir; toplama doğruluğu ve korunumluluk projeksiyonunun önceki literatürü vardır."],
+          "evidenceFlow":[{"kind":"validation","title":"Başlangıç ve düzeltme ayrımı","detail":"Reddedilen 20 başlangıç vektörü bağımsız doğrulukta20/20 geçer. Ortalama çıkarma20/20 bağımsız geçer, fakat özgün FP32 nötrlük kontrolü15 tanesini reddeder. Üç tek-koordinat kontrolünün her biri20/20 artık başarısızlığı üretir."}]
+        },
+        "columns":[{"field":"step","label":"AuO adımı"},{"field":"records","label":"Yöntem kaydı"},{"field":"unique_vectors","label":"Benzersiz başlangıç vektörü"}],
+        "rows":[{"step":6,"records":5,"unique_vectors":2},{"step":11,"records":5,"unique_vectors":2},{"step":12,"records":5,"unique_vectors":3},{"step":13,"records":5,"unique_vectors":2}],
+        "preview":{"kind":"aggregate","note":"20 uygun kaydın tamamının geometri ve vektör çeşitliliği; bağımsız örneklem büyüklüğü varsayılmaz."}
+      }]
+    }
+  ]
+}
