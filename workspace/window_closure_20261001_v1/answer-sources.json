@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "bounded-window-closure",
+      "title": "Araştırma penceresi kapandı; kanıtlar korundu",
+      "queries": [
+        {
+          "id": "closure-custody",
+          "source": {
+            "label": "Pencere kapanışı ve son dosya denetimi",
+            "files": [
+              {
+                "label": "CLOSURE.json"
+              },
+              {
+                "label": "PRESERVATION.json"
+              }
+            ],
+            "links": [
+              {
+                "label": "Kapanış ve sonraki karar ölçütleri",
+                "url": "https://github.com/eyupbasaran/wafer-qeq/blob/research/noon-window-closure-v1/workspace/window_closure_20261001_v1/HANDOFF.md"
+              }
+            ],
+            "caveats": [
+              "VM durumu kapanış anındaki salt okunur süreç-adı taramasıdır; sonraki durum için sürekli izleme iddiası içermez. Makine kapatılmadı.",
+              "Son denetim dosya kimliği denetimidir; yeni çözüm, H çarpımı, sayısal tekrar veya ikinci çalışma ortamı doğrulaması değildir."
+            ],
+            "evidenceFlow": [
+              {
+                "kind": "validation",
+                "title": "Korunmuş dosyalar",
+                "detail": "Birleşik arşivin SHA-256 kimliği, manifestteki bütün özgün dosyalar, açık fixture eki ve önceki iki yayın makbuzunun Git dosyaları eşleşti."
+              },
+              {
+                "kind": "validation",
+                "title": "Süre sonu VM durumu",
+                "detail": "Saat 09:00 UTC sonrasındaki kimliği sabitlenmiş kontrolde işler teslim alınmış, bilimsel süreç listesi boş ve otomatik kapatma kurulu değil. Eski Eylül heartbeat kaydı PAUSED. Kapanışta uzak yazma veya yeni bilimsel iş yok."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "publication-boundary",
+      "title": "Umut vadeden mühendislik mekanizması var; yayın katkısı henüz tamamlanmadı",
+      "queries": [
+        {
+          "id": "scope-and-handoff",
+          "source": {
+            "label": "Kesin filtre, çözücü entegrasyonu ve katkı sınırı",
+            "links": [
+              {
+                "label": "Çözücü bulguları ve sınırlar",
+                "url": "https://github.com/eyupbasaran/wafer-qeq/blob/research/noon-window-closure-v1/workspace/lattice_solver_integration_20261001_v1/RESULT.md"
+              },
+              {
+                "label": "Durdurma sözleşmesi ve katkı değerlendirmesi",
+                "url": "https://github.com/eyupbasaran/wafer-qeq/blob/research/noon-window-closure-v1/workspace/stopping_contract_review_20261001_v1/REVIEW.md"
+              },
+              {
+                "label": "Geri yükleme ve zorunlu küçük ek",
+                "url": "https://github.com/eyupbasaran/wafer-qeq/blob/research/noon-window-closure-v1/workspace/lattice_restoration_20261001_v1/RESULT.md"
+              }
+            ],
+            "caveats": [
+              "Projedeki temsil edilen FP32 nötrlük kuralı, upstream LAMMPS durdurma kuralı değildir. LAMMPS üretim hatası veya yeni toplama matematiği iddiası desteklenmiyor.",
+              "Yeni kimyasal genelleme, tekrarlı toplam maliyet üstünlüğü, temiz ortam/dış tekrar ve native Cerebras faydası henüz gösterilmedi. Tek eşleştirilmiş uygulama gözlemi güvenilir genel hızlanma değildir.",
+              "Geri yükleme aynı makinededir ve bir küçük fixture eki gerektirir; bütün çözücü adımları yeniden yürütülmedi."
+            ],
+            "evidenceFlow": [
+              {
+                "kind": "result",
+                "title": "Desteklenen yön",
+                "detail": "Tanımlı karma-hassasiyetli nötrlük kuralını kesin ve düşük maliyetle değerlendiren mekanizma, saklı kesin aritmetik denetimleri ve tam host entegrasyonuyla destekleniyor. Sonraki çalışma yeni veri, güçlü kesin kontroller, önceden belirlenmiş tekrarlı toplam maliyet ve taşınabilir yeniden üretim gerektiriyor."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

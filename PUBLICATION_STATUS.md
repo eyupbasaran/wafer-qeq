@@ -1,5 +1,16 @@
 # Verified GitHub archival publication
 
+## Noon-window closure
+
+The [closure record](workspace/window_closure_20261001_v1/CLOSURE.json) is based
+on a post-09:00 UTC pinned read-only VM census. All 135 jobs remain received,
+the VM is idle except its own observer, and shutdown is unarmed. The existing
+combined archive, all 9,306 materialized manifest files, the explicit supplement
+and 106 receipt-listed Git files pass the final byte-custody check. No numerical
+experiment was rerun. The proposed second-runtime audit was not admitted.
+The [handoff](workspace/window_closure_20261001_v1/HANDOFF.md) states the evidence,
+limits and conditional next study. No later research window is inferred.
+
 ## Complete local restoration and explicit dependency supplement
 
 The [fresh-directory check](workspace/lattice_restoration_20261001_v1/RESULT.md)
