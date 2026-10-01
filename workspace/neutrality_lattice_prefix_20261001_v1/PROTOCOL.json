@@ -1,0 +1,12 @@
+{
+  "schema": "exposed-monotone-prefix-lattice-probe-v1",
+  "question": "Does distributing at most one adjacent FP32 step per coordinate escape all four exposed AuO neutrality rejections?",
+  "source": "The same fourteen first library-return vectors as the fully preserved single-coordinate probe. All exposed, no new solves.",
+  "candidate_rule": "After residual pass and neutrality failure, visit each coordinate once in storage order. Try one nextafter step opposite the sign of the current math.fsum charge. Keep a change only if absolute accurate total charge strictly decreases. Stop at the first resulting vector satisfying both accurate neutrality and the unchanged original FP32 sum/L1 threshold. At most N visits, each coordinate changes by at most one adjacent representable step. Perform exactly one extra full Kahan-H gate on the chosen vector; a residual failure is final. No repeated candidates or gate changes.",
+  "gates": "Original H32 Kahan, original residual P2, eta<=float32(5e-7), original FP32 neutrality<=2^-24; separate original-equation residual and max charge error<=1e-6, exact neutrality<=2^-24",
+  "distinction": "The original return received P2. Prefix correction is directly full-gate checked without a further P2(q), which could undo the correction. No reduction reordering, threshold relaxation, reference-assisted choice or relabeling old rejections.",
+  "validation": "Every saved H product independently row-major Kahan replayed bitwise; exact Fraction verifies final total-charge decrease and neutrality; every changed component checked to be one neighbor; separate reference loading only after all proposals. Unsuccessful intermediate prefix states retained through deterministic step indices and counts.",
+  "limits": {"inner_seconds":100,"outer_seconds":150,"max_vectors":28,"max_H":28,"max_coordinate_visits_per_source":960,"deadline_utc":"2026-10-01T09:00:00Z"},
+  "exposure": "Follows one-coordinate probe failure on already exposed frame13. Development evidence, not held-out confirmation.",
+  "not_claimed": ["new method theory", "new accepted solver run", "performance benefit", "native qualification", "publication readiness"]
+}

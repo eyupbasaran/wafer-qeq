@@ -1,0 +1,14 @@
+{
+  "schema": "exposed-saved-vector-lattice-probe-v1",
+  "question": "Can a single adjacent FP32 charge change reduce accurate total-charge error and pass the unchanged original gate at the four exposed AuO return rejections?",
+  "source": "All fourteen first library-return vectors in neutralized_controls_20261001_v1 AuO projected-Jacobi repetition zero, including passing vectors; no new solves",
+  "candidate_rule": "Only after original residual pass and neutrality fail: scan indices in storage order, one nextafter step opposite the sign of math.fsum(q). Select the first finite neighbor with strictly lower absolute fsum charge, accurate neutrality <=2^-24, and original FP32 sum/L1 neutrality <=2^-24. Do not reorder the reduction or change either threshold. At most N neighbor scans and one extra full Kahan H check. If no neighbor qualifies, or its full residual fails, record failure without a second candidate.",
+  "original_q_projection": "Original return already received the preserved two-pass FP32 projection. The new local neighbor is evaluated directly, without another uniform projection that would undo it. Gradient/residual projection and denominator remain the original P2 operations. This is a distinct prospective endpoint correction, not replay of the old correction policy.",
+  "accurate_sum": "math.fsum used only to propose a reference-free candidate. Fraction arithmetic independently verifies all selected changes, exact charge-error decrease and exact neutrality. No replacement of the original online gate.",
+  "full_gate": "Original FP32 Kahan H, eta <= float32(5e-7), xi <= 2^-24; independent original-equation residual <=1e-6, max charge error <=1e-6 and exact scaled neutrality <=2^-24",
+  "paid_work": "Record every scan, accurate sum, FP32 sum and L1 evaluation, every original and repaired full H evaluation; report probe wall time only, not solver speedup",
+  "validation": "Independent CSR row-major batched Kahan replay for every full H product; independent residual and scalar arithmetic; exact Fraction charge sums; separate references read only after candidate generation; original arrays and rejections remain unchanged",
+  "limits": {"inner_seconds": 100, "outer_seconds": 150, "maximum_states": 28, "maximum_H": 28, "maximum_neighbor_scans_per_state": 960, "deadline_utc": "2026-10-01T09:00:00Z"},
+  "exposure": "All input vectors are already exposed. This is development evidence, neither held-out validation nor a newly accepted solver campaign.",
+  "not_claimed": ["new numerical theory", "native qualification", "performance improvement", "full solver replay", "publication readiness"]
+}
