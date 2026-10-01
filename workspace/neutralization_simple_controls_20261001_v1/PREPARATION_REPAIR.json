@@ -1,0 +1,28 @@
+{
+  "status": "KNOWN_TERMINATED_SYNTHETIC_AUDIT_FAILURE_V1",
+  "explanation": "Old rational prefix replay assumed fsum decision totals remain exact. Extreme FP32 dynamic range disproves that assumption: a subnormal adjustment can improve the exact rational sum but disappear in its binary64 rounding. New independent replay explicitly rounds each decision total and L1 to binary64; proposal algorithm and all real-case gates are unchanged.",
+  "source_sha256": {
+    "check_proposals.py": "d57eb9b550db82c0fec25ef280b6b0e9a48d6ea122819a2711fe891b793e72cf",
+    "check_proposals_v2.py": "1e66c8692d1e0a58f926e82d1b9f3a4fac22027ebd12c3c877dec486f87f9709",
+    "qualify.py": "ac0eafbc5ed4b776487f26307397848ce7457b94af63d7c21682f645fe1a8a81",
+    "qualify_v2.py": "b25bf07e9f07840c0b922e183d198252df1adc0b0b814a4f7e49c462f17b0098",
+    "proposals.py": "d01aba277b9938074b78bf50f6a08ed06904f7f86d08f0f24bb71936d9392a09"
+  },
+  "failed_capture": {
+    "command": [
+      "C:\\Users\\eyupa\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-B",
+      "C:\\Users\\eyupa\\Documents\\Cerebras 2\\neutralization_simple_controls_20261001_v1\\qualify.py"
+    ],
+    "processes": 1,
+    "limit_seconds": 180.0,
+    "known_terminated": true,
+    "failure": null,
+    "returncode": 1,
+    "cpu_seconds": 0.390625,
+    "wall_seconds": 0.4235564000555314,
+    "passed": false
+  },
+  "real_case_proposals": 0,
+  "qualification_scope": "Adversarial finite FP32 vectors, including overflow; not evidence of a failure on the prior accepted QEq vectors. Exact rational neutrality is audited separately from rounded proposal decisions."
+}

@@ -2,6 +2,18 @@
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
 
+The [fixed simple-neutrality control comparison](workspace/neutralization_simple_controls_20261001_v1/RESULT.md)
+now covers all **420 saved endpoints and 2,100 rule classifications**. Prefix
+passes the frozen joint gate in 20/20 eligible records, accurate mean subtraction
+in 5/20, and three scalar compensation rules in 0/20. Crucially, all twenty
+uncorrected baselines and all twenty mean-subtracted vectors already satisfy
+independent accuracy. The advantage is compatibility with the original FP32
+gate, not greater mathematical accuracy. These are nine unique vectors from
+four exposed AuO frames, not twenty independent chemistry samples. All raw
+evidence and preparation failures are retained in the [access guide](workspace/neutralization_simple_controls_20261001_v1/README.md).
+Reliable finite-precision acceptance is a candidate research direction; no
+solver speedup or publication-ready novelty is established.
+
 The [matched lifecycle intervention](workspace/controller_lifecycle_intervention_20261001_v1/RESULT.md)
 now preserves **3,600 independently accepted endpoints** across 40 fresh processes.
 All 38,880 raw-array comparisons to the parent are exact. Explicit callback-edge

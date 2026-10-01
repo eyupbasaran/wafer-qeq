@@ -1,5 +1,30 @@
 # Verified GitHub archival publication
 
+## Fixed neutrality controls and the acceptance-arithmetic distinction
+
+The [saved-endpoint comparison](workspace/neutralization_simple_controls_20261001_v1/RESULT.md)
+preserves all 420 baseline records, 2,100 fixed-rule classifications and 520
+original Kahan H checks. Prefix joint coverage is 420/420, accurate mean
+subtraction 405/420, and each scalar compensation 400/420. All 420 uncorrected
+baselines pass independent represented-equation quality; only twenty fail the
+original FP32 online neutrality gate. Accurate mean subtraction passes
+independent quality on all twenty eligible returns but the original gate on
+only five. This is compatibility evidence, not a more-accurate-solver result.
+The twenty returns contain nine unique vectors on four exposed AuO frames.
+
+The [new private Release destination](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-fixed-neutrality-simple-controls-2026-10-01)
+holds the locally verified lossless archive of 2,173 logical files and 1,877
+unique blobs, 235,172,539 compressed bytes, SHA256
+`f8fbaf774892e237549430ea6a31e5e9b8d49930dd09fc8c2dafd3a2c422dd1c`.
+It includes all new outcomes, both preparation repairs, the complete matching
+420 parent trace/record set, frozen numerical sources/inputs and separate
+references. Earlier parent factor context remains in its preceding Release.
+The checker verifies all blob identities and classifications, not full
+recurrence or independent bitwise new-H replay. Upload confirmation is appended
+after successful publication as
+`workspace/neutrality_controls_publication_20261001_v1/GITHUB_RECEIPT.json`;
+local verification does not itself confirm a remote upload.
+
 ## Matched lifecycle intervention: all 3,600 endpoints accepted
 
 The [complete intervention](workspace/controller_lifecycle_intervention_20261001_v1/RESULT.md)
