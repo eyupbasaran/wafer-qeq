@@ -1,5 +1,25 @@
 # Verified GitHub archival publication
 
+## Matched projected controls and retained AuO rejection
+
+The [partial matched study](workspace/matched_projected_controls_20261001_v1/RESULT.md)
+contains 900 independently accepted completed-case endpoints and seven partial
+AuO records, including one unchanged online neutrality rejection. The registered
+stop policy leaves 1,193 planned endpoints unrun. FSAI passes against matched
+Jacobi/MINRES on CHO, but direct Cholesky is faster; water iterative comparisons
+fail the registered consistency criterion. Exact rational saved-vector checks
+demonstrate an FP32 neutrality false rejection relative to the independent gate,
+not an accepted repaired solver or a native result.
+
+The [incremental complete private archive](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-matched-projected-controls-2026-10-01)
+retains all 2,276 members plus its manifest, including all prepared case inputs,
+separate references, raw callbacks, rejected output, failed audit, successful
+completed-case audits and post-hoc diagnoses. The portable checker reconciles
+every member, all 907 record/trace identities and paid cost ledgers. It is not a
+complete numerical recurrence replay. Archive hash/size and verified upload
+status are recorded in the publication receipt. Publication readiness remains
+unestablished; earlier frozen results and all existing refs remain preserved.
+
 ## Three new chemistry sources on 1 October
 
 The [source qualification](workspace/new_chemistry_sources_20261001_v1/RESULT.md)

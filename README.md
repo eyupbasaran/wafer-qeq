@@ -1,12 +1,24 @@
 # QEq / Cerebras research
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
+The [matched projected-CG study](workspace/matched_projected_controls_20261001_v1/RESULT.md)
+now preserves **900 independently accepted water/CHO endpoints** and a known
+AuO frame-6 online rejection. The five-case campaign stopped: 907 of 2,100
+planned endpoints were recorded, and FeOH3/ZnOH2 performance was not run.
+FSAI passes the CHO consistency criterion against matched Jacobi and MINRES,
+but direct Cholesky is faster; water iterative comparisons fail consistency
+despite favorable medians. Exact saved-vector analysis attributes the AuO
+neutrality disagreement to FP32 projection/summation; the original rejection
+is unchanged. [Complete evidence access](workspace/matched_projected_controls_20261001_v1/README.md)
+retains the failed audit and all post-hoc limitations. No native speedup or
+publication readiness is established.
+
 The [new chemistry source qualification](workspace/new_chemistry_sources_20261001_v1/RESULT.md)
 adds all 48 prescribed frames from AuO960, FeOH3-105 and ZnOH2-105. Nine source
 runs pass exact stock/exporter and repeated-export equality, numerical source
 checks and separate represented-H32 reference construction. All evidence is
-retrieved and receipt-acknowledged; no case is discarded. Candidate performance
-on these systems is not yet measured, and no physical chemistry or publication
+retrieved and receipt-acknowledged; no case is discarded. This source study
+contains no candidate performance; the later partial comparison is above. No physical chemistry or publication
 readiness claim is implied. Raw evidence is preserved in a separate private
 [Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-new-chemistry-sources-2026-10-01).
 

@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/matched-projected-controls-v1` | Matched FP64 projected-CG engine and constrained inverse, 900 accepted water/CHO endpoints, partial five-case failure at AuO frame6, exact neutrality diagnosis and all failed/raw evidence; 1,193 unrun endpoints, no native/novelty claim |
 | `research/new-chemistry-sources-v1` | All 48 prescribed AuO960, FeOH3-105 and ZnOH2-105 frames qualified; nine stock/exporter runs, exact repeatability, separate represented-H32 references and complete raw Release; no candidate performance, physical chemistry or native claim |
 | `research/library-host-controls-v1` | 900 accepted endpoints against standard library-return MINRES/projected CG and direct Cholesky; exact PCG preparation hoist, FSAI median ordering loses to stronger controls, full raw Release and all validation failures preserved; no native/novelty claim |
 | `research/equal-stop-host-controls-v1` | Every-update acceptance for three iterative host methods plus direct Cholesky; 576 online returns, 568 independently accepted, eight CHO MINRES rejections; complete raw Release, paid adapter/instrumentation limits, no native or novelty claim |
