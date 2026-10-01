@@ -1,0 +1,349 @@
+{
+  "status": "PASS_SCOPED_SOURCE_AND_COST_CONSISTENCY",
+  "upstream_commit": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+  "upstream": {
+    "fix_qeq_reaxff.cpp": {
+      "url": "https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/src/REAXFF/fix_qeq_reaxff.cpp",
+      "bytes": 32320,
+      "sha256": "4b73d235c90459b562a5844f6a03313c4a63619a0e496a6e3dda7d1b822edf03"
+    },
+    "LICENSE": {
+      "url": "https://raw.githubusercontent.com/lammps/lammps/c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf/LICENSE",
+      "bytes": 17712,
+      "sha256": "be38e38d9482c2beae35408e413045b4363e0e067b0d9f31549047948637a7ed"
+    }
+  },
+  "local": {
+    "waferqeq-lammps-export/README.md": {
+      "bytes": 4265,
+      "sha256": "a4afbba85992009a25bb9041e38f5ca660fa6f35c451e07daa327c4616be5226"
+    },
+    "waferqeq-lammps-export/src/REAXFF/fix_qeq_reaxff_export.cpp": {
+      "bytes": 9922,
+      "sha256": "c651e5e6fee3725a83ea79109aa5603f097bfa47beb10c0cb5bd29c33a404568"
+    },
+    "library_controls_20261001_v1/engines.py": {
+      "bytes": 4959,
+      "sha256": "5ba826b143a0c2d2bdf0778cee8a0e54c2934b6b76f74a318583d1e5f2ff522b"
+    },
+    "matched_projected_controls_20261001_v1/engines.py": {
+      "bytes": 2282,
+      "sha256": "96d6b3a06b211d4103ea3057652eed6f71314cabee8ce3556776b7007f9f8f50"
+    },
+    "lattice_solver_integration_20261001_v1/engines.py": {
+      "bytes": 2794,
+      "sha256": "f02181eb811d411619d7b071d7ae648dd347466ede6034db6be811a78fcfff3a"
+    },
+    "lattice_solver_integration_20261001_v1/PROTOCOL.md": {
+      "bytes": 2796,
+      "sha256": "bdebeadd68feed72f7e67fc4405cb02eb779d59ee0b15bbebfe18376ed44117d"
+    },
+    "lattice_solver_integration_20261001_v1/SUMMARY.json": {
+      "bytes": 372378,
+      "sha256": "a8fb391de859c426fefee2284715b2e9e94736567d3f1ec9009a0f46c39e6cb8"
+    },
+    "lattice_solver_integration_20261001_v1/METHOD_COSTS.json": {
+      "bytes": 163965,
+      "sha256": "09feb2deb851cd8dcee3527a122d58ae2a1c44413c1d3edb9582f38ee706f930"
+    },
+    "lattice_exact_filter_20261001_v1/candidate.py": {
+      "bytes": 1399,
+      "sha256": "57d8f77db94075f5c67545278fffd31895617558d90b625721c7054107bfa063"
+    },
+    "lattice_exact_filter_20261001_v1/CORRECTNESS.md": {
+      "bytes": 3272,
+      "sha256": "5cc9bf2da0c8cbb32db066c79c09908d6b49606cd18dc93c70a443e572ddcd59"
+    }
+  },
+  "upstream_functions": {
+    "CG": {
+      "first_line": 764,
+      "last_line": 816
+    },
+    "calculate_Q": {
+      "first_line": 851,
+      "last_line": 880
+    },
+    "init": {
+      "first_line": 412,
+      "last_line": 471
+    }
+  },
+  "checks": {
+    "double_cg_arguments": true,
+    "preconditioned_residual_stop": true,
+    "double_charge_pointer": true,
+    "two_rhs_sums": true,
+    "ratio_and_charge_assembly": true,
+    "initial_net_charge_warning": true,
+    "upstream_warning_constant": true,
+    "no_project_fp32_scaled_gate_in_reviewed_functions": true,
+    "custom_library_tolerance": true,
+    "custom_certificate_only_after_residual_pass": true,
+    "custom_neutrality_threshold": true,
+    "qualified_filter_import": true,
+    "complete_five_case_five_method_table": true,
+    "same_observed_H_savings": true
+  },
+  "method_rows": [
+    {
+      "case": "water",
+      "method": "projected-jacobi",
+      "frames": 20,
+      "legacy_ns": 5718791300,
+      "certified_ns": 5337194100,
+      "ratio": 0.9332731026571996,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "water",
+      "method": "constrained-jacobi",
+      "frames": 20,
+      "legacy_ns": 7124971100,
+      "certified_ns": 6701834100,
+      "ratio": 0.940612109991576,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "water",
+      "method": "constrained-fsai",
+      "frames": 20,
+      "legacy_ns": 6384702400,
+      "certified_ns": 5909492000,
+      "ratio": 0.9255704698154764,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "water",
+      "method": "minres-kkt",
+      "frames": 20,
+      "legacy_ns": 6909003500,
+      "certified_ns": 6452514200,
+      "ratio": 0.9339283443697778,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "water",
+      "method": "direct-cholesky",
+      "frames": 20,
+      "legacy_ns": 15440316100,
+      "certified_ns": 15388564600,
+      "ratio": 0.9966482875308492,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "cho",
+      "method": "projected-jacobi",
+      "frames": 16,
+      "legacy_ns": 59771000,
+      "certified_ns": 56874700,
+      "ratio": 0.9515433906074853,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "cho",
+      "method": "constrained-jacobi",
+      "frames": 16,
+      "legacy_ns": 58436500,
+      "certified_ns": 56886300,
+      "ratio": 0.9734720594149204,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "cho",
+      "method": "constrained-fsai",
+      "frames": 16,
+      "legacy_ns": 49851800,
+      "certified_ns": 48528000,
+      "ratio": 0.9734452918450287,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "cho",
+      "method": "minres-kkt",
+      "frames": 16,
+      "legacy_ns": 55809600,
+      "certified_ns": 53346600,
+      "ratio": 0.9558678076889997,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "cho",
+      "method": "direct-cholesky",
+      "frames": 16,
+      "legacy_ns": 41601500,
+      "certified_ns": 40396500,
+      "ratio": 0.9710346982680913,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "AuO",
+      "method": "projected-jacobi",
+      "frames": 16,
+      "legacy_ns": 1262081100,
+      "certified_ns": 1024649300,
+      "ratio": 0.8118727869389692,
+      "H_saved": 4,
+      "corrections_saved": 4
+    },
+    {
+      "case": "AuO",
+      "method": "constrained-jacobi",
+      "frames": 16,
+      "legacy_ns": 1311769200,
+      "certified_ns": 1182660200,
+      "ratio": 0.901576435854722,
+      "H_saved": 4,
+      "corrections_saved": 4
+    },
+    {
+      "case": "AuO",
+      "method": "constrained-fsai",
+      "frames": 16,
+      "legacy_ns": 641792800,
+      "certified_ns": 589197300,
+      "ratio": 0.9180490962192159,
+      "H_saved": 5,
+      "corrections_saved": 4
+    },
+    {
+      "case": "AuO",
+      "method": "minres-kkt",
+      "frames": 16,
+      "legacy_ns": 621848600,
+      "certified_ns": 566615200,
+      "ratio": 0.9111787016968439,
+      "H_saved": 4,
+      "corrections_saved": 4
+    },
+    {
+      "case": "AuO",
+      "method": "direct-cholesky",
+      "frames": 16,
+      "legacy_ns": 728428500,
+      "certified_ns": 669015200,
+      "ratio": 0.9184363324609073,
+      "H_saved": 4,
+      "corrections_saved": 4
+    },
+    {
+      "case": "FeOH3",
+      "method": "projected-jacobi",
+      "frames": 16,
+      "legacy_ns": 49535600,
+      "certified_ns": 49818500,
+      "ratio": 1.0057110441783284,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "FeOH3",
+      "method": "constrained-jacobi",
+      "frames": 16,
+      "legacy_ns": 48849400,
+      "certified_ns": 49485400,
+      "ratio": 1.0130196072009072,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "FeOH3",
+      "method": "constrained-fsai",
+      "frames": 16,
+      "legacy_ns": 47266000,
+      "certified_ns": 50483400,
+      "ratio": 1.0680700715101765,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "FeOH3",
+      "method": "minres-kkt",
+      "frames": 16,
+      "legacy_ns": 50087500,
+      "certified_ns": 50985200,
+      "ratio": 1.0179226353880708,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "FeOH3",
+      "method": "direct-cholesky",
+      "frames": 16,
+      "legacy_ns": 40671700,
+      "certified_ns": 40725800,
+      "ratio": 1.001330163233895,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "ZnOH2",
+      "method": "projected-jacobi",
+      "frames": 16,
+      "legacy_ns": 45099100,
+      "certified_ns": 44879700,
+      "ratio": 0.9951351579078075,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "ZnOH2",
+      "method": "constrained-jacobi",
+      "frames": 16,
+      "legacy_ns": 43087400,
+      "certified_ns": 45798700,
+      "ratio": 1.0629255884550937,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "ZnOH2",
+      "method": "constrained-fsai",
+      "frames": 16,
+      "legacy_ns": 45359800,
+      "certified_ns": 47286500,
+      "ratio": 1.042475936842755,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "ZnOH2",
+      "method": "minres-kkt",
+      "frames": 16,
+      "legacy_ns": 45986900,
+      "certified_ns": 47095300,
+      "ratio": 1.0241025161513388,
+      "H_saved": 0,
+      "corrections_saved": 0
+    },
+    {
+      "case": "ZnOH2",
+      "method": "direct-cholesky",
+      "frames": 16,
+      "legacy_ns": 38744400,
+      "certified_ns": 40124100,
+      "ratio": 1.0356103075541239,
+      "H_saved": 0,
+      "corrections_saved": 0
+    }
+  ],
+  "science_launched": false,
+  "new_H": 0,
+  "VM_actions": 0,
+  "posthoc": true,
+  "utc": "2026-10-01T08:17:49.934422+00:00",
+  "limitations": [
+    "Lexical source checks and full saved-table arithmetic only; not a formal proof or an upstream runtime test.",
+    "No certified strongest-method or replicated full-latency advantage is inferred from these single paired observations."
+  ]
+}
