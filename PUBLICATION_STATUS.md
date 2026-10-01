@@ -14,6 +14,15 @@ this warrants more than an engineering regression. Complete small source/data
 and diagnostic evidence are in Git; old Releases and all prior packets remain
 unchanged. The original FP32 E1 did not pass and no new campaign is admitted.
 
+The subsequent [targeted paper and materiality review](workspace/conp_neutrality_feasibility_20261002_v1/materiality_review_v1/MATERIALITY.md)
+does not upgrade that decision. The paper's constrained-versus-unconstrained
+comparison does not establish the significance of the observed roundoff-scale
+effect. Final-state source ordering also shows why a better earlier sum alone
+cannot certify the delivered charges. A qualified native endpoint, correction
+weights and an application error requirement remain missing. No new numerical
+experiment or compiler installation occurred. This addendum follows the frozen
+Pro packet; its original bytes and manifest remain unchanged.
+
 ## Current Pro status review
 
 The [2 October review](reviews/2026-10-02-pro/README.md) preserves the latest
