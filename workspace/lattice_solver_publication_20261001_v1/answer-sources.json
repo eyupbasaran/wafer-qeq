@@ -1,0 +1,227 @@
+{
+  "items": [
+    {
+      "id": "exact-low-overhead-component",
+      "queries": [
+        {
+          "id": "complete-component-census",
+          "source": {
+            "caveats": [
+              "Ger\u00e7ek420 \u00f6rnek171 benzersiz vekt\u00f6rd\u00fcr ve kesin-negatif ger\u00e7ek \u00f6rnek yoktur. Yeni sentetik \u00f6rnekler yeni kimya kan\u0131t\u0131 de\u011fildir.",
+              "Ger\u00e7ek gruplarda kap\u0131 \u00e7a\u011fr\u0131s\u0131n\u0131n medyan s\u00fcre oran\u0131 eski aral\u0131k sertifikas\u0131n\u0131n yakla\u015f\u0131k0,09\u20130,20\u2019sidir; bu tam \u00e7\u00f6z\u00fcc\u00fc h\u0131zlanmas\u0131 de\u011fildir. Geni\u015f \u00fcstel aral\u0131kl\u0131 sentetik gruplarda kontrol ek y\u00fck getirir.",
+              "\u00c7a\u011fr\u0131 s\u00fcresi sertifika \u00fcretimini i\u00e7erir; y\u00fckleme, sonradan do\u011frulama, dosyaya yazma ve d\u00f6nen izlerin yok edilmesi hari\u00e7tir. Bu, \u00f6l\u00e7\u00fcml\u00fc ortak bilgisayar bile\u015fen kar\u015f\u0131la\u015ft\u0131rmas\u0131d\u0131r.",
+              "Kesin temsil ve daha geni\u015f ak\u00fcm\u00fclat\u00f6r ilkeleri yeni matematik de\u011fildir; burada uygulama katk\u0131s\u0131n\u0131n yay\u0131n niteli\u011fi hen\u00fcz kan\u0131tlanmam\u0131\u015ft\u0131r."
+            ],
+            "evidenceFlow": [
+              {
+                "detail": "1.828 karar\u0131n tamam\u0131 ba\u011f\u0131ms\u0131z Fraction aritmeti\u011fiyle e\u015fle\u015fti; yanl\u0131\u015f kabul veya ret yok. 420 ger\u00e7ek vekt\u00f6r\u00fcn tamam\u0131 tam FP64 yolunda. Yeni sentetik768 girdinin54\u2019\u00fc bu yolda kabul,207\u2019si ret;499\u2019u eski aral\u0131k yolunda ve8\u2019i s\u0131f\u0131r dal\u0131nda. Geri d\u00f6n\u00fc\u015flerde eski ba\u011f\u0131ms\u0131z denet\u00e7i b\u00fct\u00fcn aral\u0131k d\u00fc\u011f\u00fcmlerini denetledi.",
+                "kind": "validation",
+                "title": "Ba\u011f\u0131ms\u0131z kesinlik kontrol\u00fc"
+              },
+              {
+                "detail": "16 grubun be\u015fer \u00e7ifti, toplam80 e\u015fle\u015ftirme ve18.280 \u00e7a\u011fr\u0131 sakland\u0131. T\u00fcm ger\u00e7ek gruplar be\u015f g\u00f6zlemde de daha k\u0131sa; rastgele geni\u015f-aral\u0131k, iptal \u00e7iftleri ve pozitif geni\u015f-aral\u0131k gruplar\u0131 eski ve yeni sentetik n\u00fcfuslarda her g\u00f6zlemde daha uzun.",
+                "kind": "validation",
+                "title": "Maliyet kapsam\u0131"
+              }
+            ],
+            "files": [
+              {
+                "label": "PROTOCOL.md"
+              },
+              {
+                "label": "CORRECTNESS.md"
+              },
+              {
+                "label": "SUMMARY.json"
+              },
+              {
+                "label": "BENCHMARK.json"
+              }
+            ],
+            "filters": [
+              "420 \u00f6nceden g\u00f6r\u00fclm\u00fc\u015f ger\u00e7ek y\u00fck vekt\u00f6r\u00fc",
+              "640 \u00f6nceden g\u00f6r\u00fclm\u00fc\u015f sentetik vekt\u00f6r",
+              "768 yeni sabit-tohumlu sentetik vekt\u00f6r",
+              "16 tam grupta be\u015f e\u015fle\u015ftirilmi\u015f tekrar"
+            ],
+            "label": "\u00dcstel aral\u0131kla tam FP64 sertifikas\u0131",
+            "links": [
+              {
+                "label": "Bile\u015fen sonucu",
+                "url": "https://github.com/eyupbasaran/wafer-qeq/blob/1e0a88b7c70ae365500bd6556aa6a0915b9a4120/workspace/lattice_exact_filter_20261001_v1/RESULT.md"
+              },
+              {
+                "label": "Geni\u015f ak\u00fcm\u00fclat\u00f6rle toplama: \u00f6nceki \u00e7al\u0131\u015fma",
+                "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2002/5662.html"
+              }
+            ]
+          }
+        }
+      ],
+      "title": "1.828 kesin karar ve daha ucuz ortak yol"
+    },
+    {
+      "id": "equivalent-complete-solver",
+      "queries": [
+        {
+          "columns": [
+            {
+              "field": "case",
+              "label": "Vaka"
+            },
+            {
+              "field": "legacy_H",
+              "label": "Eski H"
+            },
+            {
+              "field": "certified_H",
+              "label": "Sertifikal\u0131 H"
+            },
+            {
+              "field": "legacy_seconds",
+              "label": "Eski s\u00fcre (s)"
+            },
+            {
+              "field": "certified_seconds",
+              "label": "Sertifikal\u0131 s\u00fcre (s)"
+            },
+            {
+              "field": "observed_change_percent",
+              "label": "Tek g\u00f6zlem fark\u0131 (%)"
+            }
+          ],
+          "id": "full-solver-census",
+          "preview": {
+            "kind": "aggregate",
+            "note": "Be\u015f vakan\u0131n tamam\u0131; her vaka be\u015f y\u00f6ntemi i\u00e7erir, yaln\u0131zca tek e\u015fle\u015ftirme."
+          },
+          "rows": [
+            {
+              "case": "water",
+              "certified_H": 3635,
+              "certified_seconds": 44.9104418,
+              "legacy_H": 3635,
+              "legacy_seconds": 46.6790544,
+              "observed_change_percent": -3.788878379678573
+            },
+            {
+              "case": "cho",
+              "certified_H": 2003,
+              "certified_seconds": 0.6227072,
+              "legacy_H": 2003,
+              "legacy_seconds": 0.6246151,
+              "observed_change_percent": -0.30545210962719116
+            },
+            {
+              "case": "AuO",
+              "certified_H": 2113,
+              "certified_seconds": 5.2789028,
+              "legacy_H": 2134,
+              "legacy_seconds": 5.8782948,
+              "observed_change_percent": -10.196698539174998
+            },
+            {
+              "case": "FeOH3",
+              "certified_H": 1305,
+              "certified_seconds": 0.591127,
+              "legacy_H": 1305,
+              "legacy_seconds": 0.5794864,
+              "observed_change_percent": 2.0087788082688407
+            },
+            {
+              "case": "ZnOH2",
+              "certified_H": 1207,
+              "certified_seconds": 0.5713193,
+              "legacy_H": 1207,
+              "legacy_seconds": 0.5638982,
+              "observed_change_percent": 1.3160354120655082
+            }
+          ],
+          "source": {
+            "caveats": [
+              "Bir \u00e7ift g\u00fcvenilir h\u0131z \u00fcst\u00fcnl\u00fc\u011f\u00fc g\u00f6stermez. AuO\u2019nun yakla\u015f\u0131k%10,2 daha k\u0131sa g\u00f6zlemi tek bir \u00fcretim \u00e7\u00f6z\u00fcc\u00fcs\u00fcn\u00fcn gecikmesi de\u011fil, be\u015f y\u00f6ntemin toplam vaka dilimidir.",
+              "Su ve CHO\u2019da H kazanc\u0131 yok; iki di\u011fer vaka daha uzundur. Bile\u015fen oranlar\u0131 tam \u00e7\u00f6z\u00fcm oran\u0131 olarak kullan\u0131lamaz.",
+              "Kaynak H/chi dizileri sabittir; MD geri beslemesi ve yeni kimya kan\u0131t\u0131 yoktur. Tam k\u00fct\u00fcphane yinelemeleri ve b\u00fct\u00fcn H \u00fcr\u00fcnleri yeniden hesaplanmad\u0131."
+            ],
+            "evidenceFlow": [
+              {
+                "detail": "840 \u00e7\u0131kt\u0131 ba\u011f\u0131ms\u0131z kalite ve kesin son-n\u00f6trl\u00fck denetimini ge\u00e7ti. 1.700 skaler kap\u0131 denetlendi. 420 sertifikal\u0131 u\u00e7 noktadaki4.536 sertifika-d\u0131\u015f\u0131 say\u0131sal dizi \u00f6nceki aral\u0131k-sertifikal\u0131 kendi-ge\u00e7mi\u015fi ko\u015fusuyla birebir e\u015fle\u015fti; eski yolun4.536 dizisi de tarihsel ebeveyniyle e\u015fle\u015fti. \u00c7\u00f6z\u00fcc\u00fc say\u0131mlar\u0131 ve kabul kararlar\u0131 de\u011fi\u015fmedi.",
+                "kind": "validation",
+                "title": "E\u015fde\u011ferlik ve kalite"
+              }
+            ],
+            "files": [
+              {
+                "label": "PROTOCOL.md"
+              },
+              {
+                "label": "SUMMARY.json"
+              },
+              {
+                "label": "METHOD_COSTS.json"
+              }
+            ],
+            "filters": [
+              "Be\u015f mevcut kaynak dizisinin84 \u00e7er\u00e7evesi",
+              "Be\u015f y\u00f6ntem ve iki politika",
+              "Her y\u00f6ntem ve politika kendi son d\u00f6rt kabul edilmi\u015f y\u00fck\u00fcn\u00fc kullan\u0131r",
+              "Her vaka/politika i\u00e7in bir s\u00fcre\u00e7"
+            ],
+            "label": "Tam kendi-ge\u00e7mi\u015fi entegrasyonu",
+            "links": [
+              {
+                "label": "Tam \u00e7\u00f6z\u00fcc\u00fc sonucu",
+                "url": "https://github.com/eyupbasaran/wafer-qeq/blob/1e0a88b7c70ae365500bd6556aa6a0915b9a4120/workspace/lattice_solver_integration_20261001_v1/RESULT.md"
+              }
+            ],
+            "metricDefinitions": [
+              {
+                "definition": "Vaka dilimi be\u015f y\u00f6ntemin tamam\u0131n\u0131, so\u011fuk kurulumu, kan\u0131t yaz\u0131m\u0131n\u0131, y\u00fcr\u00fctme y\u00f6netimini ve son temizli\u011fi kapsar; yorumlay\u0131c\u0131 a\u00e7\u0131l\u0131\u015f\u0131 ve son durum kayd\u0131 ayr\u0131 \u00fcst s\u00fcre\u00e7 \u00f6l\u00e7\u00fcm\u00fcndedir.",
+                "label": "Vaka dilimi"
+              }
+            ]
+          }
+        }
+      ],
+      "title": "840 kabul edilmi\u015f \u00e7\u00f6z\u00fcm; say\u0131sal izler korunuyor"
+    },
+    {
+      "id": "complete-evidence-custody",
+      "queries": [
+        {
+          "id": "private-release-verification",
+          "source": {
+            "caveats": [
+              "Ar\u015fiv do\u011frulamas\u0131 b\u00fct\u00fcn baytlar\u0131 ve kay\u0131t e\u015fle\u015fmelerini kapsar; yeni aritmetik tekrar veya tam \u00e7\u0131karma yap\u0131lmad\u0131. GitHub kayd\u0131 bilimsel yay\u0131n kabul\u00fc de\u011fildir.",
+              "\u00d6nceki yeni-seed kaynak denemesinin disk s\u0131n\u0131r\u0131 ba\u015far\u0131s\u0131zl\u0131\u011f\u0131 ve maliyet-tablo beti\u011finin s\u00fcr\u00fcml\u00fc yaz\u0131m hatas\u0131/d\u00fczeltmesi korundu. Bilimsel ko\u015fular tekrarlanmad\u0131."
+            ],
+            "evidenceFlow": [
+              {
+                "detail": "9306 mant\u0131ksal dosya ve8450 veri blo\u011fu do\u011fruland\u0131. 634684801 baytl\u0131k uzak dosya sha256:5e45caf309e1e15302beeaca8af7c8679cb9dd74368c809b638b8de7e76a3b4e \u00f6zetiyle yerel ar\u015five e\u015fle\u015fti. Depo \u00f6zel; \u00f6nceki160 referans de\u011fi\u015fmedi.",
+                "kind": "validation",
+                "title": "Uzak dosya ve ge\u00e7mi\u015fin korunmas\u0131"
+              }
+            ],
+            "files": [
+              {
+                "label": "ARCHIVE_VERIFICATION.json"
+              },
+              {
+                "label": "GITHUB_RECEIPT.json"
+              }
+            ],
+            "label": "\u00d6zel ara\u015ft\u0131rma Release\u2019i",
+            "links": [
+              {
+                "label": "Do\u011frulanm\u0131\u015f Release",
+                "url": "https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-lattice-certified-integration-2026-10-01"
+              }
+            ]
+          }
+        }
+      ],
+      "title": "\u0130ki deneyin tam kan\u0131tlar\u0131 GitHub\u2019da korundu"
+    }
+  ],
+  "schemaVersion": 1
+}
