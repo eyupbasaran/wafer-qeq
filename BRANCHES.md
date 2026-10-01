@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/library-host-controls-v1` | 900 accepted endpoints against standard library-return MINRES/projected CG and direct Cholesky; exact PCG preparation hoist, FSAI median ordering loses to stronger controls, full raw Release and all validation failures preserved; no native/novelty claim |
 | `research/equal-stop-host-controls-v1` | Every-update acceptance for three iterative host methods plus direct Cholesky; 576 online returns, 568 independently accepted, eight CHO MINRES rejections; complete raw Release, paid adapter/instrumentation limits, no native or novelty claim |
 | `research/overnight-evidence-synthesis-v2` | Integrated technical review and stopping-scope addendum: measured host benefits, unequal MINRES acceptance opportunities, retained native/verification negatives, publication gaps and verified Release receipts; no new solve in synthesis/addendum |
 | `research/standard-minres-host-control-v1` | 216 accepted endpoints against a fixed SciPy MINRES KKT host control; 20.96% water/15.23% CHO total-method median savings, complete incremental raw Release, no strongest-CPU/native/novelty claim |

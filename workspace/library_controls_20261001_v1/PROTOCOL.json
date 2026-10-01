@@ -1,0 +1,23 @@
+{
+  "schema": "strong-library-control-development-diagnostic-v1",
+  "scope": "Host-only, already exposed water3000 and CHO105 sequences; not unseen evaluation or native speedup",
+  "questions": ["Does FSAI retain a setup-inclusive host advantage against standard library controls that do not buy every-update FP32 checks?", "Can repeated PCG adapter construction be hoisted without changing any numerical trace?"],
+  "arms": ["jacobi-pcg", "fsai-pcg", "minres-kkt", "projected-cg", "direct-cholesky"],
+  "repeats": 5,
+  "order": "Five cyclic balanced rotations per case, serial fresh process per repeat",
+  "planned_endpoints": 900,
+  "inputs": "Inherited exact water steps997..1016 and CHO steps0..15, source identities frozen before campaign",
+  "history": "Each arm's own last up-to-four online-accepted FP32 q endpoints, existing cubic predictor; zero cold start",
+  "pcg": "Exact prior every-update FP32 checked recurrence. Source generation and compile charged once per arm/sequence in solver_prepare. No guessed cost subtraction.",
+  "fsai": "Unchanged first-frame degree32 dense-gather factor, construction and all uses paid, reused within sequence",
+  "projected_cg": "SciPy FP64 CG on A=PHP+11^T/n with M=P diag(H)^-1 P+11^T/n, rtol1e-10, atol0, maxiter200; initial q projected in FP64; no early callback gate",
+  "minres": "SciPy FP64 KKT MINRES, rtol1e-10/maxiter200/check=True, diagonal inverse preconditioner, paid least-squares multiplier from initial Hq; no early callback gate",
+  "direct": "Preserved FP64 dense Cholesky, two RHS, fresh factor each required frame",
+  "online_gate": "Original H32 Kahan after FP32 cast and two-pass charge projection: eta<=float32(5e-7), xi<=2^-24. Initial and return for library/direct, every update for PCG. Library nonzero info is rejected even if FP32 gate passes.",
+  "independent_gate": "Original equations residual<=1e-6, max charge error<=1e-6, scaled neutrality<=2^-24; unchanged. Full sequence eligible only if every endpoint passes.",
+  "limits": {"shards":10,"inner_seconds_each":150,"outer_seconds_each":180,"updates_each":200,"actual_H_each":400,"sampled_rss_bytes":2147483648,"evidence_bytes_each":2147483648,"minimum_free_disk_bytes":8589934592,"latest_admission_utc":"2026-10-01T08:00:00Z","deadline_utc":"2026-10-01T09:00:00Z","closure_reserve_seconds":1200},
+  "timing": "Sum of 11 disjoint paid components including input/permutation/factor/library operator conversion/preparation/history/solve; evidence serialization separate, all retained. Single-thread environment. Traces and precision differ; practical control comparison, NOT equal-stopping or isolated preconditioner causal effect.",
+  "decision": "Descriptive median, paired savings, all pairs faster + max candidate<min baseline + median saving>=10%; no inferential confidence interval. Reject comparison if either entire sequence has an independent accuracy failure.",
+  "failure_policy": "No automatic retries, fallbacks, threshold changes or failed-arm exclusions. Known failed shard stops later launches and all partial evidence is retained.",
+  "not_claimed": ["novel projected CG", "optimal CPU code", "publication-ready result", "physical WSE result", "native acceleration", "unseen generalization", "full library recurrence replay"]
+}

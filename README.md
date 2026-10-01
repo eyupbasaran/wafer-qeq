@@ -1,13 +1,25 @@
 # QEq / Cerebras research
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
+The [strong library-control comparison](workspace/library_controls_20261001_v1/RESULT.md)
+adds **900 independently accepted endpoints**. All 360 frozen PCG traces remain
+bitwise equal after hoisting adapter preparation. Water FSAI takes 8.522 seconds
+per sequence at the median, versus 6.774 for library-return MINRES and 6.940 for
+projected CG; the MINRES-versus-FSAI water consistency gate fails because one
+paired repeat reverses the ordering. CHO direct Cholesky is fastest. These
+controls narrow the earlier FSAI claim: fewer H products do not establish best
+CPU performance. Precision and stopping policies differ, and no native or novel
+method speedup is established. The [access guide](workspace/library_controls_20261001_v1/README.md)
+links complete raw evidence, including failed validation/observation captures.
+
+**Earlier every-update diagnostic in this window:**
 The [every-update control comparison](workspace/equal_stop_controls_20261001_v1/RESULT.md)
 adds 576 online endpoints: 568 independently accepted, eight rejected CHO
-MINRES endpoints (two frames repeated four times). All iterative arms now get
+MINRES endpoints (two frames repeated four times). In that study all iterative arms get
 the same paid acceptance opportunity after every update. Water FSAI is faster
 than the three tested host controls; CHO direct Cholesky is the fastest accepted
 arm. This is an instrumented diagnostic, not strongest-CPU or native speedup:
-PCG adapter construction is still paid inside each solve, and every-update
+PCG adapter construction was paid inside each solve, and every-update
 checking is deliberately expensive. No publication-ready new method is claimed.
 The [access guide](workspace/equal_stop_controls_20261001_v1/README.md) links
 all source, audits, failed outcomes and the complete raw-evidence Release.

@@ -1,0 +1,26 @@
+{
+  "schema": "source-metadata-qualified-cohort-preparation-v1",
+  "state": "SOURCE_METADATA_ONLY_NO_NEW_EXPORTS",
+  "source_head": "c4fe7a5bcf91f6b1ee634b1f79c55d671fa0badf",
+  "evidence": "metadata-v2/metadata.json and vm-observation.json",
+  "prespecified_cases": [
+    {"case":"AuO","atoms_from_header":960,"type_to_element":["O","Au"],"input_forcefield":"ffield.reax.AuO","box_lengths":[26.15618,21.54252,24.00246]},
+    {"case":"FeOH3","atoms_from_header":105,"type_to_element":["H","O","Fe"],"input_forcefield":"ffield.reax.Fe_O_C_H","box_lengths":[25,25,25]},
+    {"case":"ZnOH2","atoms_from_header":105,"type_to_element":["H","O","Zn"],"input_forcefield":"ffield.reax.ZnOH","box_lengths":[25,25,25]}
+  ],
+  "common_input_metadata": "real units, charge atom style, all-atom qeq/reax with explicit param.qeq, 0..10 cutoff, nve and 500K temperature control, 0.25 timestep",
+  "holdout_scope": "New chemical systems relative to water/CHO solver evaluations, but source headers and recipe metadata are already inspected. No solver outcomes, exports or SPD qualification exist yet.",
+  "required_before_science": [
+    "Read complete original data and forcefield bytes with identities; verify atom counts/types/initial charge sum and valid element mapping, not just headers.",
+    "Freeze an identical prospective trajectory recipe and exact source-QEq settings for each eligible case. Do not reuse the old 1e-6 reference tolerance as a trusted high-accuracy charge reference.",
+    "Reverify pinned exporter and stock binary/overlay identities, current VM boot, process census and unarmed guard; register a fresh bounded single remote job with evidence custody.",
+    "Qualify base versus exporter endpoint charge equivalence and export repeatability under fixed recipe; preserve source warnings, failures and ineligible cases.",
+    "Rebuild each original H and check exact symmetry, finite values, positive definiteness, source CG convergence, independent KKT charge/neutrality and stable atom/PBC identities.",
+    "Freeze candidate/control arithmetic, preparation/reuse/stopping policy and fair comparison before evaluating new-system solver outputs. No case exclusion based on a poor speedup.",
+    "Carry source licensing notices and keep data in the authorized private repository/release; no public redistribution decision is inferred."
+  ],
+  "next_algorithmic_test_candidate_not_yet_authorized_by_this_file": "After the library-control diagnostic, compare diagonal versus FSAI within the SAME standard FP64 projected-CG implementation and SAME library stopping, using the same constrained inverse formula B - (B1)(B1)^T/(1^T B1) on the neutral subspace. Pay construction and every use; separately label the new arithmetic as a host control, not the frozen FP32/native candidate.",
+  "publication_test": "A claim needs a falsifiable paid-reuse regime that survives strong matched controls and prospectively selected chemical systems. More accepted endpoints, classical projection formulas, repeatability or code hoisting alone do not establish novelty.",
+  "remote_science_launched": false,
+  "window_deadline_utc": "2026-10-01T09:00:00Z"
+}

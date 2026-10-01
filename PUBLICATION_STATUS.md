@@ -1,5 +1,26 @@
 # Verified GitHub archival publication
 
+## Strong standard library controls on 1 October
+
+The [new standard-library comparison](workspace/library_controls_20261001_v1/RESULT.md)
+contains 900 independently accepted endpoints and all 360 PCG traces bitwise
+matched to preserved evidence. FSAI loses the median ordering to standard
+MINRES/projected CG on water and to all three practical controls on CHO.
+Water MINRES versus FSAI fails the registered consistency gate despite its
+lower median; CHO direct Cholesky passes against all methods. This is a
+development diagnostic with explicitly unequal precision and stopping, not
+an isolated preconditioner effect or native speedup.
+
+The [complete private Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-library-host-controls-2026-10-01)
+contains a 917,075,036-byte archive with 1,947 members plus its manifest,
+including 910 raw NPZ files. SHA256:
+`f3d3590d728fdfe1829b06c4e6e7fca1188f0cf4a30cb866be8011e60387d78e`.
+Every archive member and all 900 paid timing ledgers are verified. The failed
+monolithic water audit is retained; two disjoint bounded audits plus a complete
+reconciliation replace neither its failure status nor any solver result.
+New AuO/FeOH3/ZnOH2 source metadata is preparation only, not new accepted
+chemistry. Publication readiness remains unestablished.
+
 ## Every update host controls on 1 October
 
 The [new comparison](workspace/equal_stop_controls_20261001_v1/RESULT.md)

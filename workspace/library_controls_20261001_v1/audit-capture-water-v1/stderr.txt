@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\library_controls_20261001_v1\audit.py", line 126, in <module>
+    p=argparse.ArgumentParser();p.add_argument('case',choices=['water','cho']);run(p.parse_args().case)
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\library_controls_20261001_v1\audit.py", line 117, in run
+    verify();guard()
+             ^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\library_controls_20261001_v1\audit.py", line 10, in guard
+    def guard():need(time.perf_counter()-started<150 and (DEADLINE-datetime.now(timezone.utc)).total_seconds()>600,'Audit bounds')
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\fsai_dense_gather_20260930_v1\common.py", line 17, in need
+    if not bool(ok): raise ValueError(label)
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Audit bounds
