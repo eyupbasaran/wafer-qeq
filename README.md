@@ -2,6 +2,18 @@
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
 
+The [unchanged-vector reduction diagnostic](workspace/neutrality_reduction_decisions_20261001_v1/RESULT.md)
+now verifies all **420 vectors and 2,520 policy decisions**. Exact neutrality
+accepts every real vector; historical NumPy FP32 falsely rejects 20 and serial
+FP32 falsely rejects 51. Kahan, fixed pairwise FP32 and accurate FP64 agree with
+the oracle on this exposed set, but all five rounded policies falsely accept a
+constructed boundary witness. There are 171 distinct real vectors and no
+exact-negative real examples, so a real false-acceptance rate is not estimable.
+This isolates gate arithmetic without changing charges or performing an H product.
+The [prospective next gate](workspace/neutrality_reduction_decisions_20261001_v1/NEXT_GATE.md)
+is a certified decision filter with exact fallback, an established technique
+whose QEq-specific value and publication novelty still need demonstration.
+
 The [fixed simple-neutrality control comparison](workspace/neutralization_simple_controls_20261001_v1/RESULT.md)
 now covers all **420 saved endpoints and 2,100 rule classifications**. Prefix
 passes the frozen joint gate in 20/20 eligible records, accurate mean subtraction

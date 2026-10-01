@@ -1,5 +1,30 @@
 # Verified GitHub archival publication
 
+## Unchanged vector reduction decisions
+
+The [complete diagnostic](workspace/neutrality_reduction_decisions_20261001_v1/RESULT.md)
+retains all 420 real vectors, 2,520 decisions, 18 synthetic witnesses and separate
+integer arithmetic audits. Historical NumPy FP32 has 20 false rejections,
+serial FP32 has 51, and the other four policies have none on these exposed
+exact-positive vectors. A synthetic exact-negative boundary example is falsely
+accepted by every rounded policy, including FP64. No new solve, H product,
+charge correction, generalized safety or publication-ready contribution is claimed.
+
+The [private Release destination](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-neutrality-reduction-decisions-2026-10-01)
+contains the locally checked lossless archive: 1,033 logical files, 998 unique
+blobs, 98,925,670 bytes, SHA256
+`365e427e34343a93b08f23695fa58e684f7a6e44ca99697b6d156b88604ef9a8`.
+It contains every new source, capture, result and audit, all 420 complete parent
+records/raw traces, and earlier independent quality reports. Matrix/reference
+and wider solver-history dependencies remain in the preceding named Releases;
+the reduction diagnostic does not consume them. Use
+`workspace/reduction_decisions_publication_20261001_v1/package.py check <archive>`
+for the portable hash/census check and its `restore.py` for a fresh-directory
+restoration. Full archive restoration was not rerun in this study.
+Remote upload confirmation is appended as
+`workspace/reduction_decisions_publication_20261001_v1/GITHUB_RECEIPT.json` only
+after private visibility, asset size/digest, manifest and preserved refs verify.
+
 ## Fixed neutrality controls and the acceptance-arithmetic distinction
 
 The [saved-endpoint comparison](workspace/neutralization_simple_controls_20261001_v1/RESULT.md)
