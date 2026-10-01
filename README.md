@@ -2,6 +2,15 @@
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
 
+The [complete local restoration check](workspace/lattice_restoration_20261001_v1/RESULT.md)
+now verifies every original file of the combined archive, repeats all1,828
+component arithmetic checks, and reconciles all840 saved solver outputs from
+restored scientific data. It discovered one missing26,819-byte development
+fixture; the exact prior-Release file is supplied as a small additive supplement.
+With that supplement the original qualification passes. Both the initial missing
+dependency and a timing-metadata comparison repair are preserved. This closes
+the same-host restoration gap, not fresh-machine or external replication.
+
 The [stopping-contract review and next contribution gate](workspace/stopping_contract_review_20261001_v1/REVIEW.md)
 separate our represented-FP32 acceptance policy from the pinned upstream
 LAMMPS double-precision QEq path. The observed reduction-dependent rejections

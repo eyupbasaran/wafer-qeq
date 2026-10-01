@@ -1,0 +1,971 @@
+{
+  "status": "PASS_SYNTHETIC_INTEGER_AUDIT",
+  "scalar_pairs": 19979,
+  "scalar_tests": "add/subtract and nonzero-denominator division",
+  "vectors": [
+    {
+      "name": "zero",
+      "bits": [
+        0
+      ],
+      "truth": {
+        "accepted": true,
+        "sum_units": "0",
+        "l1_units": "0",
+        "margin_units": "0"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 0,
+          "ratio_bits": 0
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 0,
+          "ratio_bits": 0
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 0,
+          "ratio_bits": 0
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 0,
+          "ratio_bits": 0
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_hex": "0x0.0p+0",
+          "l1_hex": "0x0.0p+0",
+          "ratio_hex": "0x0.0p+0"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_rational": "0",
+          "l1_rational": "0"
+        }
+      }
+    },
+    {
+      "name": "negative_zero",
+      "bits": [
+        2147483648
+      ],
+      "truth": {
+        "accepted": true,
+        "sum_units": "0",
+        "l1_units": "0",
+        "margin_units": "0"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 0,
+          "ratio_bits": 0
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 0,
+          "ratio_bits": 0
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 0,
+          "ratio_bits": 0
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 2147483648,
+          "l1_bits": 0,
+          "ratio_bits": 0
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_hex": "0x0.0p+0",
+          "l1_hex": "0x0.0p+0",
+          "ratio_hex": "0x0.0p+0"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_rational": "0",
+          "l1_rational": "0"
+        }
+      }
+    },
+    {
+      "name": "mixed_zero",
+      "bits": [
+        0,
+        2147483648
+      ],
+      "truth": {
+        "accepted": true,
+        "sum_units": "0",
+        "l1_units": "0",
+        "margin_units": "0"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 0,
+          "ratio_bits": 0
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 0,
+          "ratio_bits": 0
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 0,
+          "ratio_bits": 0
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 0,
+          "ratio_bits": 0
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_hex": "0x0.0p+0",
+          "l1_hex": "0x0.0p+0",
+          "ratio_hex": "0x0.0p+0"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_rational": "0",
+          "l1_rational": "0"
+        }
+      }
+    },
+    {
+      "name": "cancel",
+      "bits": [
+        1065353216,
+        3212836864
+      ],
+      "truth": {
+        "accepted": true,
+        "sum_units": "0",
+        "l1_units": "1427247692705959881058285969449495136382746624",
+        "margin_units": "1427247692705959881058285969449495136382746624"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 1073741824,
+          "ratio_bits": 0
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 1073741824,
+          "ratio_bits": 0
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 1073741824,
+          "ratio_bits": 0
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 1073741824,
+          "ratio_bits": 0
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_hex": "0x0.0p+0",
+          "l1_hex": "0x1.0000000000000p+1",
+          "ratio_hex": "0x0.0p+0"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_rational": "0",
+          "l1_rational": "2"
+        }
+      }
+    },
+    {
+      "name": "lost_small",
+      "bits": [
+        1065353216,
+        864026624,
+        3212836864
+      ],
+      "truth": {
+        "accepted": true,
+        "sum_units": "42535295865117307932921825928971026432",
+        "l1_units": "1427247735241255746175593902371321065353773056",
+        "margin_units": "713623888888275805646450917646573497162399744"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 1073741824,
+          "ratio_bits": 0
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 1073741824,
+          "ratio_bits": 0
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 864026624,
+          "l1_bits": 1073741824,
+          "ratio_bits": 855638016
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 1073741824,
+          "ratio_bits": 0
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_hex": "0x1.0000000000000p-24",
+          "l1_hex": "0x1.0000008000000p+1",
+          "ratio_hex": "0x1.ffffff0000008p-26"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_rational": "1/16777216",
+          "l1_rational": "33554433/16777216"
+        }
+      }
+    },
+    {
+      "name": "subnormal_cancel",
+      "bits": [
+        1,
+        2147483649
+      ],
+      "truth": {
+        "accepted": true,
+        "sum_units": "0",
+        "l1_units": "2",
+        "margin_units": "2"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 2,
+          "ratio_bits": 0
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 2,
+          "ratio_bits": 0
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 2,
+          "ratio_bits": 0
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 0,
+          "l1_bits": 2,
+          "ratio_bits": 0
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_hex": "0x0.0p+0",
+          "l1_hex": "0x1.0000000000000p-148",
+          "ratio_hex": "0x0.0p+0"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_rational": "0",
+          "l1_rational": "1/356811923176489970264571492362373784095686656"
+        }
+      }
+    },
+    {
+      "name": "subnormal_nonneutral",
+      "bits": [
+        1,
+        1,
+        2147483649
+      ],
+      "truth": {
+        "accepted": false,
+        "sum_units": "1",
+        "l1_units": "3",
+        "margin_units": "-16777213"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_bits": 1,
+          "l1_bits": 3,
+          "ratio_bits": 1051372203
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_bits": 1,
+          "l1_bits": 3,
+          "ratio_bits": 1051372203
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_bits": 1,
+          "l1_bits": 3,
+          "ratio_bits": 1051372203
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_bits": 1,
+          "l1_bits": 3,
+          "ratio_bits": 1051372203
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_hex": "0x1.0000000000000p-149",
+          "l1_hex": "0x1.8000000000000p-148",
+          "ratio_hex": "0x1.5555555555555p-2"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_rational": "1/713623846352979940529142984724747568191373312",
+          "l1_rational": "3/713623846352979940529142984724747568191373312"
+        }
+      }
+    },
+    {
+      "name": "tie_even",
+      "bits": [
+        1065353216,
+        864026624
+      ],
+      "truth": {
+        "accepted": false,
+        "sum_units": "713623888888275805646450917646573497162399744",
+        "l1_units": "713623888888275805646450917646573497162399744",
+        "margin_units": "-11972621413014714170628721032303857575195470421032960"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_bits": 1065353216,
+          "l1_bits": 1065353216,
+          "ratio_bits": 1065353216
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_bits": 1065353216,
+          "l1_bits": 1065353216,
+          "ratio_bits": 1065353216
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_bits": 1065353216,
+          "l1_bits": 1065353216,
+          "ratio_bits": 1065353216
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_bits": 1065353216,
+          "l1_bits": 1065353216,
+          "ratio_bits": 1065353216
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_hex": "0x1.0000010000000p+0",
+          "l1_hex": "0x1.0000010000000p+0",
+          "ratio_hex": "0x1.0000000000000p+0"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_rational": "16777217/16777216",
+          "l1_rational": "16777217/16777216"
+        }
+      }
+    },
+    {
+      "name": "tie_odd",
+      "bits": [
+        1065353217,
+        864026624
+      ],
+      "truth": {
+        "accepted": false,
+        "sum_units": "713623973958867535881066783490225355104452608",
+        "l1_units": "713623973958867535881066783490225355104452608",
+        "margin_units": "-11972622840262321805996871855973961181038748861726720"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_bits": 1065353218,
+          "l1_bits": 1065353218,
+          "ratio_bits": 1065353216
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_bits": 1065353218,
+          "l1_bits": 1065353218,
+          "ratio_bits": 1065353216
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_bits": 1065353218,
+          "l1_bits": 1065353218,
+          "ratio_bits": 1065353216
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_bits": 1065353218,
+          "l1_bits": 1065353218,
+          "ratio_bits": 1065353216
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_hex": "0x1.0000030000000p+0",
+          "l1_hex": "0x1.0000030000000p+0",
+          "ratio_hex": "0x1.0000000000000p+0"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_rational": "16777219/16777216",
+          "l1_rational": "16777219/16777216"
+        }
+      }
+    },
+    {
+      "name": "padded_tree",
+      "bits": [
+        1065353216,
+        3212836864,
+        1
+      ],
+      "truth": {
+        "accepted": true,
+        "sum_units": "1",
+        "l1_units": "1427247692705959881058285969449495136382746625",
+        "margin_units": "1427247692705959881058285969449495136365969409"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 1,
+          "l1_bits": 1073741824,
+          "ratio_bits": 0
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 1,
+          "l1_bits": 1073741824,
+          "ratio_bits": 0
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 1,
+          "l1_bits": 1073741824,
+          "ratio_bits": 0
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 1,
+          "l1_bits": 1073741824,
+          "ratio_bits": 0
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_hex": "0x1.0000000000000p-149",
+          "l1_hex": "0x1.0000000000000p+1",
+          "ratio_hex": "0x1.0000000000000p-150"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_rational": "1/713623846352979940529142984724747568191373312",
+          "l1_rational": "1427247692705959881058285969449495136382746625/713623846352979940529142984724747568191373312"
+        }
+      }
+    },
+    {
+      "name": "exact_boundary",
+      "bits": [
+        1065353216,
+        864026624,
+        3212836863
+      ],
+      "truth": {
+        "accepted": true,
+        "sum_units": "85070591730234615865843651857942052864",
+        "l1_units": "1427247692705959881058285969449495136382746624",
+        "margin_units": "0"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 864026624,
+          "l1_bits": 1073741824,
+          "ratio_bits": 855638016
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 864026624,
+          "l1_bits": 1073741824,
+          "ratio_bits": 855638016
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 872415232,
+          "l1_bits": 1073741824,
+          "ratio_bits": 864026624
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 864026624,
+          "l1_bits": 1073741824,
+          "ratio_bits": 855638016
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_hex": "0x1.0000000000000p-23",
+          "l1_hex": "0x1.0000000000000p+1",
+          "ratio_hex": "0x1.0000000000000p-24"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_rational": "1/8388608",
+          "l1_rational": "2"
+        }
+      }
+    },
+    {
+      "name": "above_boundary_minsub",
+      "bits": [
+        1065353216,
+        864026624,
+        3212836863,
+        1
+      ],
+      "truth": {
+        "accepted": false,
+        "sum_units": "85070591730234615865843651857942052865",
+        "l1_units": "1427247692705959881058285969449495136382746625",
+        "margin_units": "-16777215"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 864026624,
+          "l1_bits": 1073741824,
+          "ratio_bits": 855638016
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 864026624,
+          "l1_bits": 1073741824,
+          "ratio_bits": 855638016
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 872415232,
+          "l1_bits": 1073741824,
+          "ratio_bits": 864026624
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 864026624,
+          "l1_bits": 1073741824,
+          "ratio_bits": 855638016
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_hex": "0x1.0000000000000p-23",
+          "l1_hex": "0x1.0000000000000p+1",
+          "ratio_hex": "0x1.0000000000000p-24"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": false,
+          "sum_rational": "85070591730234615865843651857942052865/713623846352979940529142984724747568191373312",
+          "l1_rational": "1427247692705959881058285969449495136382746625/713623846352979940529142984724747568191373312"
+        }
+      }
+    },
+    {
+      "name": "below_boundary_minsub",
+      "bits": [
+        1065353216,
+        864026624,
+        3212836863,
+        2147483649
+      ],
+      "truth": {
+        "accepted": true,
+        "sum_units": "85070591730234615865843651857942052863",
+        "l1_units": "1427247692705959881058285969449495136382746625",
+        "margin_units": "16777217"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 864026624,
+          "l1_bits": 1073741824,
+          "ratio_bits": 855638016
+        },
+        "serial32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 864026624,
+          "l1_bits": 1073741824,
+          "ratio_bits": 855638016
+        },
+        "kahan32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 872415232,
+          "l1_bits": 1073741824,
+          "ratio_bits": 864026624
+        },
+        "pairwise32": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_bits": 864026624,
+          "l1_bits": 1073741824,
+          "ratio_bits": 855638016
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_hex": "0x1.0000000000000p-23",
+          "l1_hex": "0x1.0000000000000p+1",
+          "ratio_hex": "0x1.0000000000000p-24"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_rational": "85070591730234615865843651857942052863/713623846352979940529142984724747568191373312",
+          "l1_rational": "1427247692705959881058285969449495136382746625/713623846352979940529142984724747568191373312"
+        }
+      }
+    },
+    {
+      "name": "overflow_cancellation",
+      "bits": [
+        2139095039,
+        2139095039,
+        4286578687,
+        4286578687
+      ],
+      "truth": {
+        "accepted": true,
+        "sum_units": "0",
+        "l1_units": "971334388216819916801633241626266948977249492891077427805624185140660138646039429120",
+        "margin_units": "971334388216819916801633241626266948977249492891077427805624185140660138646039429120"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_intermediate"
+        },
+        "serial32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_intermediate"
+        },
+        "kahan32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_intermediate"
+        },
+        "pairwise32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_intermediate"
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_hex": "0x0.0p+0",
+          "l1_hex": "0x1.fffffe0000000p+129",
+          "ratio_hex": "0x0.0p+0"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_rational": "0",
+          "l1_rational": "1361129386554115439246816733938067701760"
+        }
+      }
+    },
+    {
+      "name": "overflow_L1",
+      "bits": [
+        2139095039,
+        4286578687
+      ],
+      "truth": {
+        "accepted": true,
+        "sum_units": "0",
+        "l1_units": "485667194108409958400816620813133474488624746445538713902812092570330069323019714560",
+        "margin_units": "485667194108409958400816620813133474488624746445538713902812092570330069323019714560"
+      },
+      "policies": {
+        "numpy32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_intermediate"
+        },
+        "serial32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_intermediate"
+        },
+        "kahan32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_intermediate"
+        },
+        "pairwise32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_intermediate"
+        },
+        "fsum64": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_hex": "0x0.0p+0",
+          "l1_hex": "0x1.fffffe0000000p+128",
+          "ratio_hex": "0x0.0p+0"
+        },
+        "rational": {
+          "status": "FINITE",
+          "accepted": true,
+          "sum_rational": "0",
+          "l1_rational": "680564693277057719623408366969033850880"
+        }
+      }
+    },
+    {
+      "name": "positive_inf",
+      "bits": [
+        2139095040
+      ],
+      "truth": null,
+      "policies": {
+        "numpy32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "serial32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "kahan32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "pairwise32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "fsum64": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "rational": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        }
+      }
+    },
+    {
+      "name": "negative_inf",
+      "bits": [
+        4286578688
+      ],
+      "truth": null,
+      "policies": {
+        "numpy32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "serial32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "kahan32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "pairwise32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "fsum64": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "rational": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        }
+      }
+    },
+    {
+      "name": "nan",
+      "bits": [
+        2143289345
+      ],
+      "truth": null,
+      "policies": {
+        "numpy32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "serial32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "kahan32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "pairwise32": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "fsum64": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        },
+        "rational": {
+          "status": "INVALID",
+          "accepted": false,
+          "reason": "nonfinite_input"
+        }
+      }
+    }
+  ],
+  "numpy": "2.4.4",
+  "python": "3.11.7 (tags/v3.11.7:fa7a6f2, Dec  4 2023, 19:24:49) [MSC v.1937 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "wall_seconds": 0.35999999998603016,
+  "files": {
+    "audit.py": "92c08eac2146740385b59b89b91c69156adace1102fc1c61aace6f2a506219a4",
+    "common.py": "d19f58b7ba9679cbd2595f80f69fe81795cdda6bfa0848fe3af8d360cf50bd77",
+    "driver.py": "b4dc985139bffd0867a8ab850dfcf0a520168f3ae3dc47c1395a189a9c37b79d",
+    "freeze.py": "16afe161235c5179dd1af241c1672563559aa53d104b69d20256da4c510ebaf4",
+    "integer_audit.py": "882a63d9c4e3fc19198965e54747c17ce6caaf5d96ac3849366c1ecf84b25d2f",
+    "policies.py": "0e1b2fbdeae6ee94a37e742f49efb7ce2ba1c6ede00a45ce01c46176bb5e4a79",
+    "qualify.py": "0d638595e127bce4bed039c19584c31e624f9a75ba681f10c2905e5f09479062",
+    "reconcile.py": "c06923f79cdfc5158de849b94b3e05bc028ff779bd14408dc55918e257097249",
+    "worker.py": "1518d08de3b7b7e29a76c178fc8143222166ba2f1b3e07e0588da735a1cc6422"
+  }
+}

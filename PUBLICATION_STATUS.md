@@ -1,5 +1,23 @@
 # Verified GitHub archival publication
 
+## Complete local restoration and explicit dependency supplement
+
+The [fresh-directory check](workspace/lattice_restoration_20261001_v1/RESULT.md)
+verifies all9,306 original files and843,825,370 payload bytes, reruns all1,828
+component decision audits, and repeats complete saved-solver reconciliation:
+840 exact final-neutrality checks and4,536 arrays matched to each preserved
+parent. Original scientific-workspace reads are blocked during these rechecks.
+All numerical/nontiming results match; no solve or H product is repeated.
+
+Development qualification initially fails because a26,819-byte historical
+fixture is missing from the base archive. Its hash-pinned prior-Release copy is
+now supplied with a no-overwrite application tool; qualification then passes.
+The failure and subsequent timing-metadata comparator correction remain
+preserved. Every original materialized file stays unchanged, with exactly this
+one declared addition. The base archive alone is not claimed to reproduce
+development qualification. This is same-host/runtime restoration, not a fresh
+environment, full solver recurrence replay, external replication or new science.
+
 ## Stopping-contract and contribution boundary
 
 The [scoped source review](workspace/stopping_contract_review_20261001_v1/REVIEW.md)
