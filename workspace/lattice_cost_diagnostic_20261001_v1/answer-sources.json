@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "release-qualification",
+      "title": "Nesne ömrü düzeltmesi sayısal sonucu değiştirmedi",
+      "queries": [{
+        "id": "release-evidence",
+        "source": {
+          "label": "Controller release qualification",
+          "files": [{"label": "SUMMARY.json"}, {"label": "PARENT_COMPARISON.json"}, {"label": "PROTOCOL.json"}],
+          "metricDefinitions": [{"label": "Doğrulama kapsamı", "definition": "Beş vaka ve beş yöntem üzerindeki tek tekrarlı doğrulamada bütün uç noktalar bağımsız kabulden geçti; ham sayısal diziler önceki kabul edilmiş sonuçlarla karşılaştırıldı."}],
+          "filters": ["Tüm 420 uç nokta dahil", "Beş yöntemin tamamı aynı serbest-bırakma sınırını kullanıyor"],
+          "caveats": ["Bu tek tekrarlı aşama performans karşılaştırması veya yayın özgünlüğü kanıtı değildir.", "Ham dizi eşitliği bütün kütüphane yinelemesinin bağımsız yeniden yürütülmesi değildir."],
+          "evidenceFlow": [{"kind": "validation", "title": "Gözlenen kontrol", "detail": "420 uç nokta bağımsız sayısal kabulden geçti; 4.536 ham iz dizisi bit düzeyinde eşleşti ve her uç noktada izlenen üç nesnenin zayıf referansları boştu."}]
+        },
+        "columns": [{"field": "accepted", "label": "Kabul edilmiş uç nokta"}, {"field": "arrays", "label": "Eşleşen ham iz dizisi"}, {"field": "released", "label": "Nesnelerin serbest kaldığı uç nokta"}],
+        "rows": [{"accepted": 420, "arrays": 4536, "released": 420}],
+        "reportingPeriod": "1 Ekim 2026 yaşam-döngüsü doğrulaması"
+      }]
+    },
+    {
+      "id": "cost-diagnosis",
+      "title": "Toplam maliyet ve sıra etkisi ayrı sorunlar",
+      "queries": [{
+        "id": "all-record-diagnosis",
+        "source": {
+          "label": "Complete-control cost diagnosis",
+          "files": [{"label": "RESULT.json"}, {"label": "CHECK.json"}, {"label": "analyze.py"}, {"label": "check.py"}],
+          "metricDefinitions": [{"label": "Eşleşmiş kazanım", "definition": "Her vakada FSAI toplam yöntem süresi, aynı tekrardaki en düşük medyanlı alternatifin toplam yöntemiyle karşılaştırılır; tüm kurulum maliyetleri dahildir."}],
+          "filters": ["Önceki deneyin tüm 2.100 kaydı dahil", "Her vaka için beş eşleşmiş tekrar", "Alternatif aynı veri üzerinde medyanla geriye dönük seçildi"],
+          "caveats": ["Süreler instrumente edilmiş host uygulamasına aittir; native cycle veya üretim performansı değildir.", "Sıra ilişkisi GC, cache veya termal nedenselliği kanıtlamaz.", "Maliyet ayrıştırması eski başarı ölçütlerini değiştirmez."],
+          "evidenceFlow": [{"kind": "validation", "title": "Bağımsız hesap", "detail": "Ayrı uygulama 2.100 ham kaydı okuyarak 100 eşleşmiş maliyet ayrıştırmasını ve 25 sıra karşılaştırmasını Decimal aritmetiğiyle yeniden hesapladı."}]
+        },
+        "columns": [{"field": "case", "label": "Vaka"}, {"field": "alternative", "label": "En düşük medyanlı alternatif"}, {"field": "wins", "label": "FSAI kazanımı / 5"}],
+        "rows": [
+          {"case": "Water3000", "alternative": "MINRES", "wins": 4},
+          {"case": "CHO105", "alternative": "Direct Cholesky", "wins": 0},
+          {"case": "AuO960", "alternative": "Projected Jacobi", "wins": 2},
+          {"case": "FeOH3-105", "alternative": "Direct Cholesky", "wins": 0},
+          {"case": "ZnOH2-105", "alternative": "Direct Cholesky", "wins": 0}
+        ],
+        "preview": {"kind": "aggregate", "note": "2.100 ham kayıt üzerinden vaka düzeyinde toplulaştırma.", "totalRows": 2100},
+        "reportingPeriod": "1 Ekim 2026 tamamlanmış beş tekrarlı kontrol deneyi"
+      }]
+    }
+  ]
+}
