@@ -1,0 +1,12 @@
+{
+  "question": "Does bounded repeated two-pass FP32 charge projection restore the unchanged complete online gate on the preserved AuO rejection?",
+  "scope": "Post-hoc qualification on one exposed saved endpoint, not a new QEq solve or performance study",
+  "source_study": "matched_projected_controls_20261001_v1",
+  "source_trace_sha256": "0d5b6a3945d73340937d50dee06bcb3b0f828b679ccf32958bee02692bf42d3b",
+  "states": "All nine preserved states from zero through eight additional P2 applications, plus the raw library FP32 cast; no selected subset",
+  "online": "Original canonical-row FP32 Kahan H, original FP32 scalar/projection operations, residual<=float32(5e-7) and scaled neutrality<=2^-24",
+  "independent_replay": "Separate row-major batch Kahan implementation; compare all ten H products bitwise and independently reconstruct every scalar gate",
+  "candidate_correction_hypothesis": "At library/direct return only, if residual passes but neutrality fails, at most two additional P2-plus-full-H checkpoints, stopping at the first full gate pass; same rule for every arm; initial gate and thresholds unchanged",
+  "limits": {"wall_seconds": 90, "outer_seconds": 120, "H_products": 10, "candidate_solves": 0},
+  "not_claimed": ["repair of original campaign", "unseen validation", "new solver acceptance", "speedup", "novelty", "native execution"]
+}
