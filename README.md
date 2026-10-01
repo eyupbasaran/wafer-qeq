@@ -1,6 +1,19 @@
 # QEq / Cerebras research
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
+
+The [complete qualified five-case comparison](workspace/lattice_endpoint_controls_20261001_v1/RESULT.md)
+now contains **2,100 independently accepted endpoints**, after a separate
+420-endpoint correctness qualification. A common, fully paid adjacent-FP32
+endpoint correction resolves the AuO coverage barrier without changing gates.
+FSAI satisfies the registered superiority criterion against the fastest-median
+alternative in **none of the five cases**. All inputs, raw traces, preceding
+repair probes and preparation failures are preserved in the [complete evidence
+access guide](workspace/lattice_endpoint_controls_20261001_v1/README.md).
+This completes host comparison coverage; it establishes neither general
+FSAI speedup, native qualification nor publication-ready novelty. Earlier
+failures below retain their original outcomes.
+
 The [bounded endpoint-correction follow-up](workspace/neutralized_controls_20261001_v1/RESULT.md)
 repairs exposed AuO frame 6 but fails at frame 13: its two-pass projection is
 a bitwise fixed point, so more identical retries cannot help. Of 2,100 planned

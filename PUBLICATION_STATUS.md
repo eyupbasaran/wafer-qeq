@@ -1,5 +1,28 @@
 # Verified GitHub archival publication
 
+## Complete qualified five-case control comparison
+
+The [balanced comparison](workspace/lattice_endpoint_controls_20261001_v1/RESULT.md)
+preserves all 2,100 independently accepted endpoints, with a separate 420-endpoint
+correctness qualification. All five controls share the same paid endpoint repair;
+100 balanced returns require it, all on AuO. No FSAI comparison against a case's
+fastest-median alternative passes the registered superiority criterion. Host
+correctness coverage is complete; native qualification and publication novelty
+are not established.
+
+The [incremental complete private archive](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-lattice-qualified-controls-2026-10-01)
+contains 5,774 members plus its manifest, 710,833,934 compressed bytes, SHA256
+`a34edeffe4fd960f2eabd5831c0790d60990cb2470d1ac2e8c5620eb72570d95`.
+The v2 checker verifies all member hashes, the full 2,520-record census,
+audit summaries, method ledgers and correction accounting. It does not replay
+the full numerical recurrence. A separate post-timing audit checks all 2,100
+trace identities and independently replays 40 before/after repair H products.
+The failed v1 archive checker assumed wrong water frame IDs; its sources,
+capture and container identity are retained, with no changed numerical results.
+See [access and verification limits](workspace/lattice_endpoint_controls_20261001_v1/README.md).
+Remote upload confirmation is recorded separately in
+`workspace/lattice_controls_publication_20261001_v2/GITHUB_RECEIPT.json`.
+
 ## Bounded correction and the AuO fixed point
 
 The [bounded-correction study](workspace/neutralized_controls_20261001_v1/RESULT.md)

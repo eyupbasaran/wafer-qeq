@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/lattice-qualified-controls-v1` | Complete five-case, five-control comparison: 2,100 independently accepted endpoints after separate 420-endpoint qualification; all common correction costs paid, no registered FSAI superiority over fastest-median alternatives; all raw evidence and failed development retained, no native/novelty claim |
 | `research/bounded-neutralization-controls-v1` | Common paid endpoint correction repairs three AuO returns but fails at frame13; exact P1 two-cycle/P2 fixed point, 914 records, 1,186 unrun, all 900 completed water/CHO traces identical to parent and independently accepted; complete raw Release, no native or novelty claim |
 | `research/matched-projected-controls-v1` | Matched FP64 projected-CG engine and constrained inverse, 900 accepted water/CHO endpoints, partial five-case failure at AuO frame6, exact neutrality diagnosis and all failed/raw evidence; 1,193 unrun endpoints, no native/novelty claim |
 | `research/new-chemistry-sources-v1` | All 48 prescribed AuO960, FeOH3-105 and ZnOH2-105 frames qualified; nine stock/exporter runs, exact repeatability, separate represented-H32 references and complete raw Release; no candidate performance, physical chemistry or native claim |
