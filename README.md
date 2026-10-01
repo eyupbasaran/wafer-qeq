@@ -2,6 +2,17 @@
 
 **Current window: 1 October 2026 until 09:00 UTC /12:00 Istanbul.**
 
+The [matched lifecycle intervention](workspace/controller_lifecycle_intervention_20261001_v1/RESULT.md)
+now preserves **3,600 independently accepted endpoints** across 40 fresh processes.
+All 38,880 raw-array comparisons to the parent are exact. Explicit callback-edge
+release removes observed return-time retention (1,800/1,800 legacy returns vs
+0/1,800 release returns), but does not remove position-associated timing variation.
+Whole-shard median wall savings are -0.1063% on water and +0.6302% on AuO, with
+mixed signs; no algorithmic or statistical superiority is claimed. Read the
+[cost-scope limitation and complete evidence guide](workspace/controller_lifecycle_intervention_20261001_v1/README.md).
+The lossless private Release retains every original pathname, including failures,
+while storing identical bytes once. Publication readiness remains unestablished.
+
 The [controller-release qualification](workspace/controller_release_qualification_20261001_v1/RESULT.md)
 now preserves **420 independently accepted, numerically unchanged endpoints**:
 4,536 raw trace arrays match the original qualification, and all three observed
@@ -10,7 +21,7 @@ diagnosis](workspace/lattice_cost_diagnostic_20261001_v1/RESULT.md) separates
 small-case direct-control losses from larger-case position-associated timing
 variation. A synthetic callback-cycle witness supplies a concrete mechanism
 to test, not proof of the historical timing cause. The lifecycle change is
-qualified; a paired timing intervention is not yet run. No new algorithmic
+qualified; the later paired timing intervention is summarized above. No new algorithmic
 speedup, native deployment or publication readiness is claimed.
 
 The [complete qualified five-case comparison](workspace/lattice_endpoint_controls_20261001_v1/RESULT.md)

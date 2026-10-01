@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "C:\Users\eyupa\Documents\Cerebras 2\controller_lifecycle_intervention_20261001_v1\qualify_pipeline.py", line 68, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "C:\Users\eyupa\Documents\Cerebras 2\controller_lifecycle_intervention_20261001_v1\qualify_pipeline.py", line 67, in main
+    save(HERE/'QUALIFICATION.json',dict(status='PASS_SYNTHETIC_LIFECYCLE_AND_NUMERICAL_EQUIVALENCE',tests=tests,synthetic_endpoints=30,trace_arrays=arrays,engine_tests=15,real_candidate_solves=0,wall_seconds=time.monotonic()-start,files={p.name:sha(p) for p in HERE.glob('*.py')}))
+  File "C:\Users\eyupa\Documents\Cerebras 2\controller_lifecycle_intervention_20261001_v1\common.py", line 17, in save
+    with Path(p).open('x',encoding='utf8') as f:json.dump(v,f,indent=2,allow_nan=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\eyupa\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1044, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileExistsError: [Errno 17] File exists: 'C:\\Users\\eyupa\\Documents\\Cerebras 2\\controller_lifecycle_intervention_20261001_v1\\QUALIFICATION.json'

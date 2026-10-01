@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "parent_files": {
+    "engines.py": "8b1b49bc8cc2fc888c68d5b42d08e4b07b943df2cc34de4270b13c53be2cc5b9",
+    "candidate.py": "dce07059a949d73fee707114cfe934c5acab2997aebb26325d90807d64906e80",
+    "repair_audit.py": "459b9dca09b29601f9ab6df696d591b58915a8ab8baf6fdf8711f27ab299a284",
+    "io_contract.py": "38f7b5bf0a714085cefdfc187b75f0e55953675e70b53b011c59cdede8f15141",
+    "qualify.py": "49de490942ea79edf14c235463e2a7df8f45b47acb31495ad34d9c6f406b2f2f",
+    "audit.py": "5098a5bc62f8bf28f160e12fe17dd830caf6c920afa4d1cbd916b11220992bb9"
+  },
+  "auditor_replacements": [
+    [
+      "def run(case,part):",
+      "def run(case,part,policy):\n    global OUT\n    need(policy in POLICIES,'Closed policy');OUT=HERE/policy/'evidence-v1'"
+    ],
+    [
+      "out=HERE/f'audit-{case}-p{part}-v1'",
+      "out=HERE/policy/f'audit-{case}-p{part}-v1'"
+    ],
+    [
+      "cap=HERE/f'capture-{case}-r{rep}/result.json'",
+      "cap=HERE/policy/f'capture-{case}-r{rep}/result.json'"
+    ],
+    [
+      "need(r['lifetime_after_release']==dict(controller=False,H64=False,fp32_operator=False),'Recorded owned-object release')",
+      "need(set(r['lifetime_after_release'])=={'controller','H64','fp32_operator'} and all(type(v) is bool for v in r['lifetime_after_release'].values()),'Liveness schema')\n            if policy=='release':need(not any(r['lifetime_after_release'].values()),'Recorded owned-object release')"
+    ],
+    [
+      "case=case,part=part,",
+      "case=case,part=part,policy=policy,"
+    ],
+    [
+      "v=p.parse_args();run(v.case,v.part)",
+      "p.add_argument('policy',choices=POLICIES);v=p.parse_args();run(v.case,v.part,v.policy)"
+    ]
+  ]
+}

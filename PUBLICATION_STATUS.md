@@ -1,5 +1,29 @@
 # Verified GitHub archival publication
 
+## Matched lifecycle intervention: all 3,600 endpoints accepted
+
+The [complete intervention](workspace/controller_lifecycle_intervention_20261001_v1/RESULT.md)
+preserves 40 fresh-process shards, 3,600 independently accepted endpoints, 38,880
+exact parent trace-array comparisons, 7,600 checkpoint scalar checks and all
+integer cost/lifetime ledgers. Explicit release removes transient callback-cycle
+retention without numerical changes. Whole-shard costs have mixed paired signs;
+large position associations persist. No solver speedup or publication-ready
+contribution is established. The registered method aggregate's incomplete GC
+scope remains explicit, and no new superiority criterion is substituted.
+
+The [dedicated private Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/research-controller-lifecycle-intervention-2026-10-01)
+is the destination for the locally verified lossless content-addressed archive:
+8,483 logical files, 4,708 unique blobs, 236,768,265 compressed bytes, SHA256
+`60f0527bcec2bd02b2d5b06b412b8fc65e66889d84c5bcb04477514f9ba7567e`.
+It includes all new raw returns, telemetry, failed/successful preparation,
+independent audits, frozen sources/inputs/references and matching 180 parent
+endpoints. The older full 420-endpoint parent Release remains a dependency for
+its wider history. The portable checker verifies every blob and complete census,
+not full library recurrence. Restore safety was tested on a small fixture, not
+by fully restoring and rerunning this archive. Remote upload confirmation is
+appended separately in `workspace/controller_lifecycle_publication_20261001_v1/GITHUB_RECEIPT.json`
+after successful publication; local verification alone does not confirm upload.
+
 ## Paid controller-release qualification and timing diagnosis
 
 All [420 lifecycle-qualified endpoints](workspace/controller_release_qualification_20261001_v1/RESULT.md)
