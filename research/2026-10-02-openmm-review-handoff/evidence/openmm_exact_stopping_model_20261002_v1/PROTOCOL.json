@@ -1,0 +1,27 @@
+{
+  "registration_timestamp": "The actual preexecution UTC time and protocol hash are recorded in ADMISSION.json; no earlier timestamp is inferred.",
+  "kind": "Exact arithmetic explanatory model, not an additional OpenMM experiment",
+  "question": "Does a direction-image success test depend on scalar preconditioner normalization even when the constrained exact charge trajectory does not?",
+  "arithmetic": "Python Fraction, no floating-point solver arithmetic",
+  "scope": "Source-inspired exact recurrence on deliberately constructed small SPD systems; no PME, MD, native binary, VM or optimized platform",
+  "source_file": "openmm_upstream_review_20261002_v1/CURRENT_ReferenceConstantPotential.cpp",
+  "source_sha256": "9d7b8c42dd25aff5e5be9680696038862f0d5a5976fb397eccf725514014ee47",
+  "source_commit": "5ee2cba0ccbfe5e11cd9f814470aa2b454180927",
+  "predictions": [
+    "Normalized diagonal preconditioning falsely accepts zero for A=I4, v=(-3,-3,3,3)/100 and tau=1/100; projected residual squared divided by tau squared is 9.",
+    "The same system without scalar preconditioner normalization reaches an exact solution in one update.",
+    "Normalized inverse diagonal preconditioning falsely accepts zero for A=diag(1,2,3,4), v=(-2,-1,1,2)/100; residual squared ratio is 5/2 and direction-image squared ratio is 11304/15625.",
+    "Unpreconditioned CG also falsely accepts zero for A=I4/10 and v=(-3,-3,3,3)/100; therefore disabling preconditioning is not a general repair.",
+    "Replacing secondary success by an explicit positive-curvature breakdown guard makes all three constructed systems reach their true residual gate.",
+    "For eight deterministic constrained SPD fixtures, scaling the full constrained preconditioning operator by 1/64, 1, and 64 leaves all exact charge iterates unchanged and rescales the directions and alpha reciprocally when the unsafe exit is disabled."
+  ],
+  "fixtures": "Four-dimensional or six-dimensional deterministic integer SPD matrices G^T G + I; seed indices 0 through 7; inverse diagonal preconditioning with an explicit constraint denominator",
+  "success_contract": "Acceptance only if projected true residual squared is at most N*tau^2; an unsafe exit is recorded distinctly even though the source marks it converged",
+  "qualifications": [
+    "The general scaling statement applies to the full constrained preconditioning operator, not to changing stored normalized weights without changing its constraint denominator.",
+    "Eight constructed fixtures are executable checks of an algebraic argument, not empirical generalization or independent library defects.",
+    "No production repair qualification or new numerical-method claim is made."
+  ],
+  "bound_seconds": 60,
+  "window_deadline_utc": "2026-10-02T09:00:00Z"
+}

@@ -1,5 +1,22 @@
 # Verified GitHub archival publication
 
+## Critical review and exact model checkpoint
+
+The [current review handoff](research/2026-10-02-openmm-review-handoff/README.md)
+contains all 31 payloads of the 129,888-byte review packet, with explicit
+dependency and omission boundaries. All were restored and hash-checked;
+the restored exact model passed nine unit tests. A separate implementation
+checked 102 saved rational trace rows. This adds no OpenMM endpoint or
+external replication. The [previous experimental upload receipt](research/2026-10-02-openmm-disorder-and-repair/PUBLICATION_RECEIPT.json)
+is now in the catalog; the new private Release has its own post-upload receipt.
+
+The packet contains the unchanged manuscript, updated Pro review prompt,
+small official-API witness and an unsubmitted maintainer report draft. PDF
+compilation is still unverified. The scientific-publication judgment remains
+open; private GitHub custody is not peer review or public upstream contact.
+The research window ends at 09:00 UTC on 2 October 2026, with no later window
+inferred by this predeadline checkpoint.
+
 ## Disordered geometry and repair diagnosis checkpoint
 
 The [current report](research/2026-10-02-openmm-disorder-and-repair/README.md)

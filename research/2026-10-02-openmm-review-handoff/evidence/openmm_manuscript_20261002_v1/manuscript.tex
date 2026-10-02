@@ -1,0 +1,568 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newtheorem{proposition}{Proposition}
+\newcommand{\RMS}[1]{\operatorname{RMS}\!\left(#1\right)}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\unitpot}{\mathrm{kJ\,mol^{-1}\,e^{-1}}}
+\title{False Convergence in Constant-Potential Charge Solves:\\
+Size Prediction, Exact Witnesses, and Gauge Sensitivity}
+\author{Internal draft for technical review}
+\date{2 October 2026}
+
+\begin{document}
+\maketitle
+\begin{center}
+\small This is an evidence-backed working draft, not a submission, accepted
+paper, production patch, or claim of established priority.
+\end{center}
+
+\begin{abstract}
+We examine disagreement between a documented potential-gradient tolerance
+and a secondary successful-exit condition in the OpenMM 8.6.1 Reference
+constant-potential charge solver. A normalized preconditioner makes this
+condition sensitive to system size even when an exact preconditioned CG
+trajectory would be invariant to scalar rescaling. A source-derived boundary
+predicts all twelve registered method--size--repetition outcomes at two
+previously unexecuted sizes. Exact, one-sided charge-vector witnesses avoid
+dependence on a second electrostatic implementation. Native PME evaluation
+of 504 distinct static response endpoints finds 44 tolerance violations;
+exact integer aggregation reconciles every saved-gradient decision.
+Common potential shifts also expose unpreconditioned CG failures. A bounded
+diagnostic attributes a poor first step to common-mode contamination of a
+rounded projection. Removing the incorrect secondary success exit lets both
+shifted diagnostic cases reach tolerance in four updates; an additional
+projected-gradient numerator gives one-update results. A prospective
+three-geometry displacement challenge does not reproduce the retained-history
+identical-vector witness and fails five of six charge-comparison controls.
+A separate, post-negative cold-start test on those exposed geometries returns
+exactly zero at eight times tolerance in all three cases. Thus exact lattice
+symmetry is not necessary for false acceptance, while generalization of the
+nonzero-bias response remains unestablished. These observations support a
+software-verification case study, not a new CG algorithm or a
+qualified production repair. All results are static and Reference-only on
+one host; independent reproduction and application-level materiality remain
+unestablished.
+\end{abstract}
+
+\section{Question and scope}
+Numerical software may return successfully while failing the accuracy
+condition exposed to its caller. The relevant question is not whether every
+internal norm is small, but whether the returned state satisfies the stated
+contract. Here the contract is supplied by an existing library: OpenMM's
+\texttt{ConstantPotentialForce} exposes an RMS electrode-potential error
+tolerance in potential units~\cite{api}. We retain its default
+$\tau=10^{-4}\,\unitpot$ throughout the principal tests.
+
+The investigation targets the Reference implementation at source commit
+\texttt{b399af4725573963b46d6c1083fdcf7a37615857} and the unmodified official
+8.6.1 wheel. Reference is intended as a clear implementation baseline, not
+as the usual high-performance production platform~\cite{platforms}.
+OpenMM also uses Reference in platform-validation comparisons~\cite{validation}.
+This creates a concrete software-quality use for a trustworthy reference
+result, without implying that an observed error has corrupted production
+trajectories.
+
+Our contribution candidate is a documented defect case study with an
+explanatory prediction, exact restricted witnesses, and controlled causal
+tests. The mathematics of constrained CG, residual stopping, exact summation,
+and metamorphic testing is established. We do not propose these as new
+general techniques. Neither a large artifact inventory nor a working
+counterexample by itself establishes sufficient novelty for a research paper.
+
+\section{External contract and exact witnesses}
+At fixed particle positions, write the electrode objective as
+\begin{equation}
+ E(q;v)=\tfrac12 q^T A q-(b+v)^Tq,
+ \qquad \one^Tq=Q.
+\end{equation}
+The fixed charges and any applied field contribute to $b$. With
+$P=I-\one\one^T/N$, the constrained stationarity residual is
+\begin{equation}
+ r(q;v)=P(Aq-b-v),\qquad
+ \RMS{r}=\|r\|_2/\sqrt N.
+\end{equation}
+The pinned implementation uses a projected gradient for its principal
+initial and iterative residual checks~\cite{solver}. Neutrality alone is
+not a residual certificate. The charge-solver tolerance is also distinct
+from the separate PME discretization setting; no exact-electrostatics or
+rigorous force-error guarantee is inferred from that setting~\cite{theory}.
+
+\begin{proposition}[Identical-vector inconsistency witness]
+Suppose positions, operator, fixed charges, and charge constraint are
+unchanged between two solves. If the complete returned charge vectors are
+identical and
+\begin{equation}
+ \frac{\|P(v_2-v_1)\|_2}{\sqrt N}>2\tau,
+ \label{eq:pair}
+\end{equation}
+then at least one returned state violates the residual tolerance.
+\end{proposition}
+\begin{proof}
+For the common vector $q$, $r(q;v_2)-r(q;v_1)=-P(v_2-v_1)$.
+If both residual RMS values were at most $\tau$, the triangle inequality
+would contradict~\eqref{eq:pair}.
+\end{proof}
+
+The artifact requires equality of every binary64 charge word, not equality
+of a rounded plate mean. It evaluates the represented target separation
+with rational arithmetic. This is a one-sided falsification tool: it does
+not identify the invalid member or certify unequal output vectors. It also
+does not need a matrix inverse, a reference charge solution, or a second
+electrostatic operator. When no fixed charges or applied field are present,
+an exactly zero output supplies the simpler witness $r=-Pv$.
+
+These statements are elementary consequences of the contract, not new
+mathematical theorems. They instantiate established metamorphic-testing
+principles~\cite{mt}. Scientific-software applications of such principles
+already exist; for example, domain-derived relations have been used to
+detect a defect in tidal analysis software~\cite{ocean}. The present
+question is what these relations expose in this particular charge solver.
+
+\section{A scale-sensitive successful exit}
+Before applying a CG update, the pinned solver can also declare success when
+\begin{equation}
+ \|Ap\|_2^2\leq N\tau^2,
+ \label{eq:secondary}
+\end{equation}
+where $p$ is the search direction. A small image of a direction can indicate
+breakdown, but does not imply that the current residual satisfies the
+requested tolerance.
+
+For identical diagonal coefficients, the Reference preconditioner is
+normalized to $I/N$. Scalar rescaling of a preconditioner leaves exact PCG
+charge iterates unchanged, with a compensating change in step length.
+Condition~\eqref{eq:secondary} is not invariant to that rescaling.
+To see the distinction, let a fixed positive preconditioner inverse $B$
+be replaced by $sB$, $s>0$. In exact PCG, $z=Br$ and each direction $p$
+are multiplied by $s$, the numerator $r^Tz$ is multiplied by $s$, and
+$p^TAp$ by $s^2$. Thus the step length is divided by $s$ and the charge
+update is unchanged; the recurrence coefficient is also unchanged.
+In contrast, the left-hand side of~\eqref{eq:secondary} is multiplied by
+$s^2$ while its threshold stays fixed. This elementary invariance argument
+isolates the stopping decision from convergence of the underlying iteration;
+it is not a new preconditioner or a floating-point invariance theorem.
+In a uniform neutral two-plane mode of curvature $\lambda>0$, a zero-start
+residual of RMS $|u|$ has a first preconditioned direction image of RMS
+$\lambda|u|/N$. The simplified false-success region is therefore
+\begin{equation}
+ \tau<|u|\leq \frac{N\tau}{\lambda}.
+ \label{eq:boundary}
+\end{equation}
+For a retained-history start, replace $u$ by the remaining modal residual.
+For unpreconditioned CG, replace $N$ by one in this restricted prediction.
+This argument does not purport to describe every nonuniform or rounded
+transition.
+
+\subsection{Prospective boundary test}
+Using the earlier geometry-C curvature
+$\lambda=2312.764540453786$ and an $8\tau$ half-potential change gives a
+critical size $N=8\lambda=18502.1163$. Before executing either size, we
+registered $N=18432$ and $N=20000$, three separate process repetitions,
+warm PCG, warm CG, and a cold PCG control. Each repetition uses three
+Contexts and five charge calls. No integrator is stepped.
+
+\begin{table}[htbp]
+\centering
+\caption{Previously unexecuted boundary sizes. Each entry represents three
+same-host process repetitions, not independent chemical samples.}
+\begin{tabular}{rlll}
+\toprule
+$N$ & Predicted warm PCG & Observed warm PCG & Warm CG \\
+\midrule
+18432 & Charge vector changes & Changes in 3/3 & Changes in 3/3 \\
+20000 & Identical charge words & Contradiction in 3/3 & Changes in 3/3 \\
+\bottomrule
+\end{tabular}
+\label{tab:boundary}
+\end{table}
+
+All twelve method--size--repetition classifications match. Each positive
+pair's squared separation relative to the $2\tau$ radius is approximately
+16. All six prescribed cold-control charge comparisons pass, and each
+group's charge words repeat exactly across processes. The 30 endpoints
+are separate from the native-readback cohort below. Only the two sizes
+were prospective: geometry, amplitudes, software, and mechanism were
+already exposed. Different output words at $N=18432$ are not an acceptance
+certificate, and no native residual is reported for either new size.
+
+\subsection{A failed extension beyond exact lattice symmetry}
+We subsequently registered three previously unexecuted electrode geometries
+at $N=20000$. Each Cartesian coordinate received a seeded uniform displacement
+within $\pm0.03\times0.288$ nm. All represented positions were saved before
+execution; seeds 20261002, 91357, and 271828 were neither screened nor replaced.
+The official API used one-percent unequal electrode widths, the same default
+tolerance and $8\tau$ target step, and warm PCG, warm CG, and cold PCG controls.
+
+All nine groups completed, giving fifteen endpoints in nine Contexts and zero
+integration steps. Contrary to the registered prediction, all three PCG
+pairs changed charge words, by at most $4.62$--$4.72\times10^{-7}\,e$.
+The within-sheet charge ranges were $0.0123$--$0.0140\,e$, confirming nonuniform
+returned states. Five of the six frozen $10^{-7}$ scaled charge-comparison
+gates failed; their maximum differences ranged from $1.01\times10^{-7}$ to
+$2.69\times10^{-7}$. The remaining comparison was $1.23\times10^{-8}$.
+
+The same-vector witness is inapplicable to these outputs, and no native
+residual was obtained at the altered positions. The failed controls do not
+themselves establish a potential-residual violation. We therefore make no
+acceptance classification for these fifteen endpoints and do not add them
+to the cohort in Table~\ref{tab:cohort}. The study does not establish that
+exact symmetry is necessary for every failure, but it does fail to demonstrate
+the proposed generalization of this witness. The negative prediction and
+all failed controls remain part of the evidence.
+
+\subsection{A distinct cold-start violation on the same disordered sheets}
+After the negative retained-history result, we registered a separate
+mechanistic test on the same three, now exposed, geometries. We did not
+change coordinates or replace seeds. Each fresh Context received a small
+half-potential $u=8\tau=0.0008\,\unitpot$, with zero fixed charges, zero
+applied field, and total charge zero. PCG returned exactly zero at every
+electrode particle for all three geometries. At this state the quadratic
+charge terms contribute zero gradient, so $r=-Pv$ and $\RMS{r}/\tau=8$
+exactly for the represented targets. Each endpoint separately violates the
+documented default tolerance, independently of the geometry or a second
+electrostatic implementation.
+
+For each seed, unpreconditioned CG at the same target and PCG at a ten-times
+larger target returned nonzero vectors. These six controls confirm a response,
+not residual acceptance. The nine calls use nine Contexts and no integration
+steps. A preceding harness attempt made one charge call but failed a
+unit-bearing API comparison before serializing its vector; that call is
+preserved as an unclassified missing endpoint, and a separately named
+recovery fixes only unit extraction and performs the check before solving.
+
+The positive result rules out a requirement for exact lattice symmetry in
+\emph{this cold-zero-start failure}. It does not repair the failed prospective
+warm-pair prediction. The tested half-potential is only about 8.29 microvolts;
+the result is neither production materiality nor an independent chemical
+sample. These nine endpoints are not included in the native-response counts.
+
+\section{Residual evidence and state history}
+The response experiments use fixed ideal-vacuum electrode positions,
+unchanged default tolerance, and small potential changes near a nonzero
+operating bias. They compare retained-history and cold starts, CG and PCG,
+and original and causally modified source builds. A separate official-wheel
+challenge changes Gaussian widths, bias sign, and common potential offset.
+These are deliberately chosen verification fixtures, not a random sample
+from production workloads.
+
+Every saved vector in the principal response cohort is evaluated by unchanged
+native Reference PME derivative function bodies. A test-only friend
+declaration exposes that reader; the binary links one copy of the source
+unit, does not call a charge solver, and checks that input charge words stay
+unchanged. Three small Matrix vectors and six analytic zero vectors qualify
+the reader. Every gradient component is saved.
+
+\begin{table}[htbp]
+\centering
+\caption{Distinct response endpoints evaluated by native PME. Diagnostic
+replays, readback qualifications, repeated size-boundary calls, and
+counterfactuals are not pooled into these counts.}
+\begin{tabular}{lrrr}
+\toprule
+Cohort & Endpoints & Pass & Violate \\
+\midrule
+Source-built response comparison & 324 & 309 & 15 \\
+Initial official-wheel challenge & 108 & 91 & 17 \\
+New official factorial corners & 72 & 60 & 12 \\
+\midrule
+Total & 504 & 460 & 44 \\
+\bottomrule
+\end{tabular}
+\label{tab:cohort}
+\end{table}
+
+The 15 source-built violations all occur in original warm PCG. The repaired
+PCG and original CG response groups pass. The official challenge additionally
+finds warm CG failures under a common potential shift. Every reported
+violation exceeds $1.01\tau$; none lies in $(\tau,1.01\tau]$. Acceptance
+remains at $\tau$: the one-percent band is a conservative reporting margin,
+not a relaxed success condition.
+
+An initial independent direct-Ewald readback found the same 15 source-built
+violations, but differed from native PME by an operator-discretization
+effect of about $0.2111\tau$ at the 1 V bias. It is not substituted for the
+actual implementation's residual. The native reader addresses this
+operator mismatch, while the exact pair witness avoids dependence on a
+second operator altogether.
+
+\subsection{Exact audit of computed gradient words}
+For saved binary64 components $g_i$, choose a common power of two and write
+$g_i=I_i2^{-k}$ with integers $I_i$. Their exact projected mean square is
+\begin{equation}
+ R^2=\frac{N\sum_i I_i^2-(\sum_i I_i)^2}{N^2 2^{2k}}.
+\end{equation}
+Integer cross-products compare this value to the exact represented
+$\tau^2$, without a rounded square root. This separately implemented
+aggregation verifies all 504 classifications over 10,543,104 components.
+It certifies the aggregation of the computed words, not the native derivative
+arithmetic, exact electrostatics, or independent-machine reproduction.
+
+One original raw readback contained 31120 rather than 32768 entries and was
+rejected. A separately named readback of the same nine saved vectors matched
+all eight previously complete records. The discrepancy is exactly one
+missing 32768-byte block; its writer cause remains unresolved. Both raw
+versions and the failed analysis are preserved. No charge solver was rerun
+to recover that readback.
+
+\subsection{Numerical response rather than measured chemistry}
+At $N=32768$, a large probe changes the plate-to-plate potential by about
+16.5828 microvolts around a 1 V half-bias. Original warm PCG can return
+zero or roughly twice the expected small charge increment. In the qualified
+uniform-mode diagnostic, two tolerance-valid endpoints would allow a
+normalized secant error of at most $2\tau/|\Delta u|=0.25$; the eight
+observed secants exceed that bound.
+
+The largest earlier mean-mode charge error is only about
+$3.46\times10^{-7}\,e$ per electrode particle, or
+$8.30\times10^{-6}$ relative at the operating bias. Large relative error
+in a tiny finite difference is not large absolute charge error. We have
+not measured electrolyte capacitance, energy drift, chemical observables,
+or trajectory effects.
+
+\section{Common-potential shifts and a second diagnostic}
+At fixed total charge, adding a common potential changes the objective by
+a constant and leaves its exact constrained minimizer unchanged. A four-corner
+test at $N=32768$ varies a $\pm1$ V half-bias and a common 10 V offset,
+with Gaussian widths differing by one percent.
+
+\begin{table}[htbp]
+\centering
+\caption{Native violations among nine warm endpoints per corner. All 72
+cold endpoints of this four-corner comparison pass.}
+\begin{tabular}{rrrr}
+\toprule
+Half-bias (V) & Common offset (V) & PCG violations & CG violations \\
+\midrule
+1 & 0 & 4 & 0 \\
+-1 & 0 & 4 & 0 \\
+1 & 10 & 7 & 1 \\
+-1 & 10 & 8 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two warm CG violations have native residuals of
+$8.698371568\tau$ and $7.251491643\tau$ at the first changed target.
+Disabling preconditioning is consequently not a universal remedy even for
+these tested configurations. Reversing the bias while retaining the same
+index convention does not mirror the whole warm history.
+
+\subsection{Rounded projection and the step numerator}
+A diagnostic reimplements scalar operations in source order, using the
+existing native derivative reader. Three of four final-state comparisons
+pass the frozen charge and residual correspondence gates. The positive
+shifted replay misses the residual-difference gate:
+$1.165\times10^{-8}>10^{-8}$, despite passing the charge gate. It remains
+unqualified. None of these replays is an in-process official execution trace.
+
+The source step numerator is $-p^Tg$, with a gradient $g$ retaining a large
+common mode. Its rounded projected direction is not exactly neutral.
+For the four recorded initial states, let $c$ be the source's rounded mean,
+$\mu$ the exact mean of the gradient words, $\delta=c-\mu$, and
+$R^2=N^{-1}\sum_i(g_i-\mu)^2$. In these particular words the projection
+subtractions have zero remainder, and exact arithmetic gives
+\begin{equation}
+ -p^Tg=N(R^2-\mu\delta).
+ \label{eq:contamination}
+\end{equation}
+The dimensionless term $\mu\delta/R^2$ is 1.08732 in the positive shifted
+case, reversing the numerator's sign, and 0.90645 in the negative shifted
+case. The unshifted terms are of order $10^{-9}$ to $10^{-8}$.
+Equation~\eqref{eq:contamination} is an exact identity for represented
+diagnostic data, not a general worst-case rounding bound or proof of the
+official trajectory's bitwise behavior.
+
+Changing only the first numerator to $-p^Tg_{\mathrm{proj}}$, while preserving
+the recorded direction, curvature, operator, target, and neutrality adjustment,
+gives all four counterfactual states a native residual below
+$3.50\times10^{-11}\,\unitpot$. This supports the diagnostic mechanism;
+it does not resolve the failed positive-shifted replay comparison.
+
+\subsection{Removing the secondary exit versus changing the numerator}
+A subsequent registered eight-arm diagnostic distinguishes the two
+interventions. The guarded-exit arm replaces the secondary success test
+with failure only for nonpositive or nonfinite direction norm or curvature,
+matching the earlier native causal patch. The other arm also changes the
+alpha numerator to the projected-gradient form. Neither arm adds a restart
+or true-residual replacement; final native residuals are checked separately.
+
+\begin{table}[htbp]
+\centering
+\caption{Exposed-fixture diagnostic, not official patched-library execution.
+All eight final native residuals and cold-charge comparison gates pass.}
+\begin{tabular}{lrrrr}
+\toprule
+Case & \multicolumn{2}{c}{Guarded exit} & \multicolumn{2}{c}{Also projected alpha} \\
+& Updates & RMS/$\tau$ & Updates & RMS/$\tau$ \\
+\midrule
+Positive, unshifted & 1 & $2.53\cdot10^{-7}$ & 1 & $2.52\cdot10^{-7}$ \\
+Negative, unshifted & 1 & $2.45\cdot10^{-7}$ & 1 & $1.59\cdot10^{-7}$ \\
+Positive, shifted & 4 & 0.746174 & 1 & $3.15\cdot10^{-7}$ \\
+Negative, shifted & 4 & 0.700911 & 1 & $3.49\cdot10^{-7}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All initial and first-direction gradient words match the prior replay.
+The unchanged-numerator first step matches its old state exactly; the
+projected-numerator first step matches the preserved counterfactual.
+A separate audit checks all 38 native records and exactly classifies the
+eight final gradient vectors. The two shifted guarded-exit cases encounter
+very small positive curvature and large intermediate alpha and beta values
+before recovering.
+
+Thus, the numerator change is \emph{not necessary} to obtain a valid endpoint
+in these four diagnostic fixtures after the erroneous success exit is
+removed. It prevents the poor initial step and extra iterations here.
+This distinction prevents an unsupported claim that two independent
+production fixes are both required. Update counts are not runtime speedup,
+and the positive-shifted replay's earlier qualification failure still applies.
+
+\section{Repair evidence and unresolved safety}
+An earlier compiled one-file causal patch corrects thirteen exact-zero
+failures while leaving 119 other endpoint numerical records unchanged,
+including 36 stronger controls. Its repaired retained-history response
+cohort passes native readback. An additional 34 selected upstream static
+function calls per original and repaired build all pass, with zero attempted
+integration steps. This is neither the full upstream suite nor all-platform
+or dynamic qualification.
+
+Upstream discussion explains that the secondary condition was retained to
+avoid rare breakdowns and NaN charges, especially in lower
+precision~\cite{discussion}. Removing it is therefore not a justified
+universal recommendation. A maintained implementation needs an explicit
+successful-return contract, a safe breakdown/restart policy, and tests of
+the numerical formats and platforms it supports. PETSc's distinction among
+norm choices and convergence reasons illustrates an established design
+principle, not a newly proposed algorithm or a claim about PETSc defects~\cite{petsc}.
+
+Windows Application Control blocked the optimized CPU plugin before any CPU
+Context and separately blocked a newly compiled water-response program before
+it executed. The latter produced zero of 288 planned endpoints and zero
+qualification solves. Existing static upstream water reference-charge tests
+do not fill that missing response experiment. No policy bypass, renaming,
+unblocking, replacement binary, VM reopening, or MD was performed.
+
+\section{Threats to validity and research interpretation}
+The principal limitations are substantive rather than archival:
+\begin{enumerate}
+\item All successful runtime evidence is from one Windows host and Reference.
+There is no independent reproduction or demonstrated optimized-platform effect.
+\item The fixtures are synthetic and largely exposed. Held-out sizes test a
+specific prediction, not broad chemistry or statistical generalization.
+The registered disordered-geometry extension fails to reproduce the exact
+same-vector witness and fails five of six comparison controls.
+Its later successful cold-zero test uses exposed geometries and a different
+small-target regime, not a held-out rescue of that prediction.
+\item Native readback checks the actual operator but is not independent
+electrostatics. Exact aggregation proves statements about saved words only.
+\item Replay correspondence is numerical, not bitwise official tracing; one
+positive-shifted correspondence gate fails and remains failed.
+\item The absolute charge errors are small. No application observable or
+trajectory consequence has been established.
+\item Selected static regressions and diagnostic interventions do not
+qualify a universally safe library patch.
+\end{enumerate}
+
+A read-only check at 05:58 UTC on 2 October found release 8.6.1 current and
+the tested solver body unchanged at default-branch commit
+\texttt{5ee2cba0ccbfe5e11cd9f814470aa2b454180927}, after newline normalization.
+That current head was not executed. Targeted searches found no obvious
+equivalent report, but were not exhaustive and establish no priority.
+No public issue, pull request, or maintainer message has been submitted.
+
+The strongest supported statement is that a maintained Reference charge
+solver can disagree with its documented tolerance in predictable, reproducible
+ways, and that contract-specific witnesses and isolated interventions expose
+why. This is a plausible numerical software-verification case study. The
+case for a full research paper still needs external novelty and usefulness
+assessment. Independent execution of the small artifact and maintained-platform
+repair review would be more decisive than further packaging or additional
+counts from the same exposed geometry.
+
+\section{Artifact availability and custody}
+The private repository is
+\href{https://github.com/eyupbasaran/wafer-qeq}{eyupbasaran/wafer-qeq}.
+The current published checkpoint branch is
+\texttt{research/openmm-gauge-boundary-20261002-v1}; its Release tag has the
+same suffix without \texttt{research/}. A 7,657-byte minimal ZIP contains
+the public-API warm-pair reproducer and review files. It needs an existing
+OpenMM 8.6.1 environment, not a compiler or a large source archive.
+The reproducer never steps its integrator.
+
+The complete twelve-study follow-up ZIP is 190,259,302 bytes and contains
+6,359 logical files, including failures and raw components. All were restored
+to a new directory and hash-checked. Restored Python code passed ten unit
+tests and produced the same complete official-API output under the existing
+wheel. Earlier source, wheel, toolchain, and experiment dependencies remain
+in two preserved private Releases. This is same-host restoration, not a fresh
+environment or external replication. The later guarded-gauge diagnostic and
+the two disordered-geometry studies, and this manuscript are additive follow-up evidence, not retroactively inserted
+into that frozen archive.
+
+A second small standalone artifact reconstructs the frozen disordered
+geometry by seed and verifies its represented-position hash before calling
+the official API. Separate same-host qualification of all three seeds gives
+all nine preserved full-vector hashes, with seven pure-Python witness tests
+passing. These nine artifact calls are not counted as additional independent
+scientific endpoints. The minimal scripts never install dependencies or
+step an integrator; their local qualification uses explicit process and
+memory bounds.
+
+\section*{Drafting and automation disclosure}
+Experiment drivers, analysis scripts, evidence checks, and this draft were
+prepared with a Codex AI coding assistant under the user's direction.
+Automated checks and separately implemented same-author audits are not
+independent scholarly review. Human author review of the argument, code,
+citations, authorship, and venue requirements remains pending. No statement
+here asserts that such review, editorial acceptance, or external replication
+has already occurred.
+
+\section{Conclusion}
+The observed false acceptance is supported by an external numerical contract,
+official API calls, exact restricted witnesses, native residual readback,
+source-derived predictions, and bounded causal tests. Preconditioner scaling
+and common-mode projection error enter through different parts of the
+algorithm but interact with the same unsafe successful exit. The result
+justifies focused technical review and a careful regression report. It does
+not establish a new Krylov method, production chemistry damage, a general
+performance advantage, or guaranteed publication readiness.
+
+\begin{thebibliography}{10}
+\bibitem{api} OpenMM contributors.
+\emph{ConstantPotentialForce API contract}, pinned source header.
+\href{https://github.com/openmm/openmm/blob/b399af4725573963b46d6c1083fdcf7a37615857/openmmapi/include/openmm/ConstantPotentialForce.h}{Source link}.
+\bibitem{solver} OpenMM contributors.
+\emph{ReferenceConstantPotential.cpp}, pinned Reference solver.
+\href{https://github.com/openmm/openmm/blob/b399af4725573963b46d6c1083fdcf7a37615857/platforms/reference/src/SimTKReference/ReferenceConstantPotential.cpp}{Source link}.
+\bibitem{theory} OpenMM contributors.
+\emph{Standard Forces: ConstantPotentialForce}, OpenMM 8.6 user guide.
+\href{https://docs.openmm.org/latest/userguide/theory/02_standard_forces.html#constantpotentialforce}{Documentation link}.
+\bibitem{platforms} OpenMM contributors.
+\emph{Introduction: Platforms}, OpenMM 8.6 user guide.
+\href{https://docs.openmm.org/latest/userguide/library/01_introduction.html#platforms}{Documentation link}.
+\bibitem{validation} OpenMM contributors.
+\emph{Testing and Validation of OpenMM}, OpenMM 8.6 user guide.
+\href{https://docs.openmm.org/latest/userguide/library/07_testing_validation.html}{Documentation link}.
+\bibitem{mt} T. Y. Chen, S. C. Cheung, and S. M. Yiu.
+\emph{Metamorphic Testing: A New Approach for Generating Next Test Cases}.
+Technical Report HKUST-CS98-01; archived as arXiv:2002.12543 (2020).
+\href{https://arxiv.org/abs/2002.12543}{Author archive}.
+\bibitem{ocean} Q.-H. Luu, H. Liu, T. Y. Chen, and H. L. Vu.
+\emph{Testing Ocean Software with Metamorphic Testing}.
+7th International Workshop on Metamorphic Testing, 2022.
+DOI: 10.1145/3524846.3527341.
+\href{https://arxiv.org/html/2206.05457v1}{Author manuscript}.
+\bibitem{discussion} OpenMM constant-potential implementation discussion,
+pull request 4870, July 2025 comment on convergence checks.
+\href{https://github.com/openmm/openmm/pull/4870#issuecomment-3058939014}{Discussion link}.
+\bibitem{petsc} PETSc developers.
+\emph{KSPConvergedDefault}, developer documentation, accessed 2 October 2026.
+\href{https://petsc.org/main/manualpages/KSP/KSPConvergedDefault/}{Documentation link}.
+\end{thebibliography}
+\end{document}

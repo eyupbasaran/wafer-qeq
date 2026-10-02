@@ -1,5 +1,22 @@
 # QEq / Cerebras research
 
+## Current critical review handoff
+
+The [review handoff](research/2026-10-02-openmm-review-handoff/README.md)
+provides a **129,888-byte compact packet**, an updated
+[Turkish Pro prompt](research/2026-10-02-openmm-review-handoff/evidence/openmm_review_handoff_20261002_v1/PRO_REVIEW_TR.md),
+and an unsubmitted maintainer report draft. Its exact rational companion
+checks three constructed stopping failures and scalar invariance on eight
+SPD systems; nine tests and a separate 102-row arithmetic audit pass.
+These are explanatory checks, not new OpenMM endpoints or a new algorithm.
+
+The supported direction is a short numerical software verification case
+study, not guaranteed publication readiness. External reproduction,
+maintainer and production-platform review, and practical materiality remain
+open. The failed disordered 1 V warm prediction and the later three exact
+cold-zero violations remain distinct. No MD, public contact or submission
+has occurred, and the authorized window ends at noon Istanbul on 2 October.
+
 ## Latest OpenMM disordered geometry and repair diagnosis
 
 The [current checkpoint](research/2026-10-02-openmm-disorder-and-repair/README.md)

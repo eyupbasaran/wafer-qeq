@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/openmm-review-handoff-20261002-v1` | Exact rational explanation with nine tests and 102 audited trace rows, 129,888-byte critical-review packet, updated Turkish Pro prompt and unsubmitted maintainer draft; no new OpenMM endpoints, external reproduction, public contact or publication-readiness claim |
 | `research/openmm-disorder-and-repair-20261002-v1` | Three exact cold-zero violations on exposed disordered geometries, failed prospective 1 V warm prediction, eight-arm guarded-exit diagnosis, small official-API artifact, complete restored 310-file increment and manuscript source; no external, production, MD or publication-readiness claim |
 | `research/openmm-gauge-boundary-20261002-v1` | Native PME and exact-word reconciliation of 504 response endpoints, prospective held-out size boundary, gauge-sensitive CG diagnosis, retained replay miss, complete restored twelve-study evidence and small public API artifact; no external/production/MD/publication-readiness claim |
 | `research/openmm-stopping-contract-20261002-v1` | Current Reference stopping-contract counterexamples, qualified isolated repair, planar size prediction, official replication, static history response, full-vector independent readback and small reproducer; no MD, production-platform, new-method or publication-readiness claim |
