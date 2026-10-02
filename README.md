@@ -1,6 +1,18 @@
 # QEq / Cerebras research
 
-## Latest: native constant-potential verification, 2 October
+## Latest: size and history dependent false convergence, 2 October
+
+The [new OpenMM stopping-contract checkpoint](research/2026-10-02-openmm-contract/README.md)
+adds a qualified native causal repair, non-overlapping planar counterexamples,
+official Reference replication and a static response consequence around 1 V.
+All 324 response endpoints have separate full-vector readback; fifteen violate
+that direct model, all in original warm PCG. Twenty overlapping identical-charge
+pairs give robust oracle-free contradictions in two sequences. A small three-case
+reproducer needs no compiler or NumPy. These are Reference-only, same-host static
+findings, not production MD impact, a new numerical method or guaranteed publication.
+The full eight-study evidence is separate from the compact readable Git subset.
+
+## Previous checkpoint: native constant-potential verification, 2 October
 
 The [new native checkpoint](research/2026-10-02-native-conp/README.md) adds
 compiled legacy CONP/ME stopping tests, independently reconciled static bonded

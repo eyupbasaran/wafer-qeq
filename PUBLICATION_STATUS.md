@@ -1,5 +1,20 @@
 # Verified GitHub archival publication
 
+## OpenMM stopping contract and static response checkpoint
+
+The [new checkpoint](research/2026-10-02-openmm-contract/README.md) completes the
+previously in-progress isolated native repair and adds official planar
+replication, state-history response and independent full-vector readback.
+It has 13,731 logical files in a lossless complete archive and an explicitly
+selected 1,120-file readable subset. The original wheel and toolchain remain
+dependencies of the prior complete Release. Remote completion requires the
+separate publication receipt; local byte checks alone do not establish it.
+
+There is a concrete maintained-library API-contract violation, but no new
+algorithm, production-platform validation, MD impact or guaranteed publishable
+contribution. The optimized CPU plugin was blocked before any CPU Context and
+was not bypassed. All original failures, controls and earlier refs are preserved.
+
 ## Native constant-potential checkpoint, 2 October
 
 The [native verification report](research/2026-10-02-native-conp/README.md)

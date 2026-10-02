@@ -1,0 +1,15 @@
+{
+  "registered_before_execution":true,
+  "stage_deadline_utc":"2026-10-02T07:30:00Z",
+  "overall_deadline_utc":"2026-10-02T09:00:00Z",
+  "purpose":"Replicate the newly exposed planar Reference size-dependent false-success with the official unmodified wheel, and prospectively test the optimized CPU implementation with equal and slightly unequal Gaussian widths. Reference and CPU are separate implementations/precision paths; source similarity alone is not an execution claim.",
+  "source":"Previously byte-verified official OpenMM8.6.1 Windows wheel. Only Reference and explicit OpenMMCPU/OpenMMPME DLLs loaded. No OpenCL or GPU plugins, VM or installation.",
+  "prior":"Native Reference planar study found3 exact zero-return failures at N8192, all explained by the small-Ap branch and corrected by the guarded-exit patch. Those homogeneous Reference inputs are exposed replication cases, not independent discovery. Heterogeneous widths and CPU outcomes below are prospective.",
+  "geometries":[{"id":"A","a":0.246,"gap":0.34,"width":0.04},{"id":"B","a":0.246,"gap":1.0,"width":0.04},{"id":"C","a":0.288,"gap":0.288,"width":0.08}],
+  "grid":{"second_plane_width_factor":[1.0,1.01],"n":[32,64],"u_over_tol":[1.25,2.0],"methods":["cg","pcg"],"platforms":["Reference","CPU"],"tol_kj_mol_e":0.0001,"matrix_n":4,"matrix_u_over_tol":1.25,"alpha_nm_inverse":6,"cutoff_nm":0.4,"mesh":"[4*n,4*n,128]","CPU_threads":1},
+  "count":"96 iterative fresh contexts plus12 n4 Matrix contexts=108. Same ideal static planar capacitor geometry and cold q0 as the previous study. Zero integration steps, no solvent, LJ or chemistry claim.",
+  "native_failures":"If OpenMM returns its own numerical/nonconvergence exception, preserve that outcome explicitly as rejected/no endpoint, never as success. Unexpected Python, loading or process failure stops the cohort. Do not retry uncertain operations.",
+  "analysis":"All-zero accepted charges at u>tol are exact projected-RMS violations independent of discretization/precision. Finite nonzero endpoints are compared against same-platform n4 Matrix controls, independent primitive-lattice curvature and uniform-plane qualification; oracle cutoffs and1e-10 convergence,1e-4 relative matrix agreement remain unchanged. CPU floating arithmetic is not silently equated to Reference. Preserve source differences: CPU automatically disables its requested preconditioner for equal self-energy coefficients; unequal widths exercise activation. All108 outcomes are retained.",
+  "bounds":{"prepare_seconds":60,"each_matrix_seconds":45,"each_n32_seconds":45,"each_n64_seconds":90,"analysis_seconds":900,"closure_seconds":300,"whole_admission_seconds":8280,"job_memory_bytes":4294967296},
+  "claim_limits":["No GPU or other platform claim","No MD or production observable claim","Microvolt near-threshold test, not arbitrary realistic bias","No generic algorithm novelty or speed claim","No upstream issue or PR publication","No prior sources, evidence or thresholds modified"]
+}

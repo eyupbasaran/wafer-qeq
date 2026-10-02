@@ -1,0 +1,31 @@
+--- a/platforms/reference/src/SimTKReference/ReferenceConstantPotential.cpp
++++ b/platforms/reference/src/SimTKReference/ReferenceConstantPotential.cpp
+@@ -361,14 +361,14 @@
+             gradStep[ii] -= grad0[ii];
+         }
+ 
+-        // If A qStep is small enough, stop to prevent, e.g., division by
+-        // zero in the calculation of alpha, or too large step sizes.
++        // A small A qStep is not evidence that the current projected
++        // gradient satisfies the requested potential tolerance.  If the
++        // step degenerates, leave converged false and report failure.
+         error = 0.0;
+         for (int ii = 0; ii < numElectrodeParticles; ii++) {
+             error += gradStep[ii] * gradStep[ii];
+         }
+-        if (error <= errorTarget) {
+-            converged = true;
++        if (!(error > 0.0) || !std::isfinite(error)) {
+             break;
+         }
+         
+@@ -376,6 +376,9 @@
+         paramScale = 0.0;
+         for (int ii = 0; ii < numElectrodeParticles; ii++) {
+             paramScale += qStep[ii] * gradStep[ii];
++        }
++        if (!(paramScale > 0.0) || !std::isfinite(paramScale)) {
++            break;
+         }
+         paramScale = 1.0 / paramScale;
+ 

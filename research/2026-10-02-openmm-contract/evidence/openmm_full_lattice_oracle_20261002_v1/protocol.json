@@ -1,0 +1,13 @@
+{
+  "registered_before_full_vector_analysis": true,
+  "question": "Resolve the explicit qualification gap left by the strict per-plane uniformity check, without relaxing that check or rerunning the solver. Evaluate every saved response charge vector using an independent full lattice Ewald operator.",
+  "scope": "All324 saved charge endpoints from all36 original/repaired CG/PCG warm/cold sequences. No new OpenMM, MD, CPU plugin, VM or timing experiment. Original uniform-mode analysis and its qualification failures remain unchanged.",
+  "operator": "For the two equal-width square planes, the charge operator is block-circulant in x,y. Construct its2x2 Fourier blocks directly from reciprocal Ewald sums, diagonal Gaussian/Ewald self terms, and all finite real-space Gaussian-corrected neighbors within0.4nm. Do not import or call OpenMM, its PME implementation, or the solver helper. Apply the resulting operator to the full saved charge vectors with NumPy FFT.",
+  "qualification": {"reciprocal_alias_bounds": [3,4], "z_wavevector_bounds": [48,64], "relative_operator_convergence_limit": 1e-10, "uniform_mode_relative_agreement_with_previous_direct_oracle": 1e-10, "dense_n4_phase_sum_relative_agreement": 1e-10, "dense_test_charge_patterns": "two deterministic seeded vectors, zero total charge, including nonuniform modes", "native_matrix_relative_uniform_mode_agreement": 1e-4},
+  "fixed_residual_tolerance_kj_mol_e": 0.0001,
+  "classification": "A full direct-Ewald projected RMS >1.01 times the unchanged tolerance is an independent direct-model violation. A value <= tolerance passes this independent physical-model check; values between are explicitly borderline. Direct Ewald and native PME differ by discretization, so this is not an interval certificate of native PME gradients. Exact zero and identical-charge-pair witnesses remain the oracle-free API counterexamples.",
+  "additional_reconciliation": "Recompute every saved identical-charge-pair witness using the separately implemented exact Fraction checker. Report counts whose separation is materially above2tol separately from tiny represented-word boundary differences. Never treat overlapping endpoint pairs as independent experiments.",
+  "bounds": {"analysis_seconds": 1800, "preservation_seconds": 300, "whole_admission_seconds": 2100, "job_memory_bytes": 4294967296, "output_max_bytes": 67108864},
+  "overall_deadline_utc": "2026-10-02T09:00:00Z",
+  "limits": ["Numerical Ewald convergence, not formal interval arithmetic", "No threshold relaxation", "No new solver run", "No changed native outputs", "One ideal vacuum geometry, not chemical capacitance", "No claim of external replication"]
+}

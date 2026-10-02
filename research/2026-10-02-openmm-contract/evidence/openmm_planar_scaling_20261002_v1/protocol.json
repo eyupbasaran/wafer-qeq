@@ -1,0 +1,19 @@
+{
+  "registered_before_native_execution":true,
+  "overall_deadline_utc":"2026-10-02T09:00:00Z",
+  "stage_deadline_utc":"2026-10-02T07:30:00Z",
+  "hypothesis":"Normalized PCG uses an identical-particle diagonal of1/N. Replicating an exactly periodic planar capacitor increases N while preserving its per-atom electrostatic solution. The small-Ap false-success exit may consequently appear at larger size even when electrode clouds are well separated. Exact zero-return witnesses need no electrostatic oracle. This is a prospective generalization test; no planar outcome has been observed.",
+  "native_sources":"Pinned OpenMM8.6.1 unmodified and single-file guarded-exit repaired static Reference libraries from the completed132-context causal qualification. Same driver, fixture and tolerance in both builds.",
+  "geometries":[
+    {"id":"A","lateral_spacing_nm":0.246,"plane_gap_nm":0.34,"gaussian_width_nm":0.04},
+    {"id":"B","lateral_spacing_nm":0.246,"plane_gap_nm":1.0,"gaussian_width_nm":0.04},
+    {"id":"C","lateral_spacing_nm":0.288,"plane_gap_nm":0.288,"gaussian_width_nm":0.08}
+  ],
+  "fixture":"Two n-by-n square electrode planes, all zero-mass particles, equal Gaussian widths, no Thomas-Fermi contribution, no solution charges, no LJ or bonded terms. Lateral periodic box n*a by n*a, z length4nm; planes centered at2 +/- gap/2; x,y=(i+.5)*a. Targets-u,+u and total charge zero. These are ideal static Gaussian-electrode models, not chemical material or solvent models. Geometric distances avoid the earlier extreme overlap; that does not establish production realism.",
+  "grid":{"n":[4,8,16,32,64],"half_potential_over_tolerance":[1.25,2.0],"cg_tolerance_kj_mol_e":0.0001,"note":"1e-4 is the pinned API constructor default, used explicitly and unchanged for every size/build.","alpha_nm_inverse":6,"real_cutoff_nm":0.4,"mesh":"[4*n,4*n,128] for constant mesh density","methods":["cg","pcg"],"builds":["original","repaired"]},
+  "counts":"3 geometries x5 sizes x2 target scales x2 iterative methods x2 builds=120 iterative contexts; Matrix at n4 for each geometry,target,build adds12, total132. Every context cold and fresh. No dynamic integration.",
+  "analysis":"For any returned all-zero charges, projected RMS is exactly abs(u), so u>tol proves a false-success independent of PME. For nonzero endpoints, compare per-plane uniformity and per-atom charges to the n4 Matrix reference; independent primitive-lattice Ewald curvature uses cutoffs(6,6,48) and(8,8,64), convergence1e-10 relative and matrix/direct agreement1e-4 relative. Qualified nonzero numerical witnesses require inferred RMS>1.01tol. Report actual residuals and charge/energy/force scales. Compare source prediction abs(lambda*u/N)<=tol for PCG and abs(lambda*u)<=tol for CG. Do not infer production observable error from a contract violation near a small absolute tolerance.",
+  "preservation":"All132 planned arms and all partial/failing outcomes retained. No threshold adaptation, fixture exclusions, tuning after outcomes, uncertain retries or source changes. Breakdown throws rather than becoming success.",
+  "bounds":{"each_compile_seconds":180,"compile_attempts":2,"native_seconds_by_n":{"4":15,"8":15,"16":15,"32":45,"64":90},"each_matrix_seconds":45,"analysis_seconds":900,"closure_seconds":300,"whole_stage_seconds":6420,"job_memory_bytes":4294967296},
+  "exclusions":["No MD or minimization","No CPU-optimized/GPU platform assertion from Reference-only runs","No VM or resource changes","No physical WSE","No timing superiority claim","No upstream issue or pull request submission","No claim of new preconditioning mathematics or publication readiness"]
+}
