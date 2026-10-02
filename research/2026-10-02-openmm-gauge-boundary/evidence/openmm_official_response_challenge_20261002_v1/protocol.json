@@ -1,0 +1,26 @@
+{
+  "registered_before_native_execution": true,
+  "question": "Does the retained-charge counterexample survive the official Python Reference wheel and predeclared width, polarity and common-gauge variations?",
+  "scope": "An exposed equal-width anchor and two prospective parameter challenges, not new chemistry, independent machine reproduction or an unbiased prevalence sample. Static calls only; all integrator step counts must be zero. No CPU plugin load, MD, VM, hardware, or policy changes.",
+  "fixtures": [
+    {"name": "equal-pos", "width_factor": 1.0, "bias_volts": 1.0, "gauge_volts": 0.0},
+    {"name": "unequal-pos", "width_factor": 1.01, "bias_volts": 1.0, "gauge_volts": 0.0},
+    {"name": "unequal-neg-gauge", "width_factor": 1.01, "bias_volts": -1.0, "gauge_volts": 10.0}
+  ],
+  "geometry": {"n": 128, "a_nm": 0.288, "gap_nm": 0.288, "width_nm": 0.08, "box_z_nm": 4.0, "electrode_particles": 32768, "fixed_particles": 0, "total_charge_e": 0.0, "alpha_per_nm": 6.0, "mesh": [512,512,128], "cutoff_nm": 0.4},
+  "matrix_qualification_n": 4,
+  "tolerance_kj_mol_e": 0.0001,
+  "increment_over_tolerance": 8,
+  "sequence_indices": [-2,-1,0,1,2,1,0,-1,-2],
+  "methods": ["pcg","cg"],
+  "modes": ["warm","cold"],
+  "operations": "Three small Matrix contexts, then twelve nine-point official Reference sequences, 108 endpoints. Exactly one getCharges call per point, no energy or force query. Warm calls update only targets via updateParametersInContext; cold calls use a new Context for every point.",
+  "primary_check": "Exact one-sided full-word-identical charge-pair contradiction at target projected RMS separation >2*tau, with pairs at least 1 percent beyond that boundary reported separately. An absence of a witness is inconclusive, not proof of acceptance.",
+  "secondary_checks": {"cold_cg_pcg_scaled_charge_agreement": 1e-7, "uniformity_abs_e": 1e-14, "uniformity_rel": 1e-8, "matrix_vs_direct_relative_curvature": 1e-4, "full_direct_operator_relative_cutoff_agreement": 1e-10, "direct_rms_accept": 1.0, "direct_rms_violation": 1.01},
+  "oracle_scope": "Independent full-vector two-plane Gaussian direct Ewald, with unequal per-plane diagonal coefficients and pair-width correction; physical-model check, not interval-certified native PME. Gauge is projected away. Preserve borderline and unqualified results. Original exposed datasets and gates are not modified.",
+  "bounds_seconds": {"matrix_children": 135, "sequence_children": 2160, "preparation": 120, "analysis": 600, "preservation": 600, "publication": 600, "closure": 300, "whole_admission": 4515},
+  "resource_bounds": {"child_committed_bytes": 4294967296, "child_rss_bytes": 4294967296, "child_output_bytes": 268435456, "aggregate_retained_bytes": 536870912, "disk_floor_plus_growth_archive_bytes": 12884901888},
+  "stage_deadline_utc": "2026-10-02T08:00:00Z",
+  "overall_deadline_utc": "2026-10-02T09:00:00Z",
+  "decision": "Report every admitted fixture and arm, including failed or inconclusive ones. No tuning, repeated sampling until positive, blind retry, threshold relaxation, general platform claim or MD interpretation. A native child failure terminates this cohort as partial."
+}

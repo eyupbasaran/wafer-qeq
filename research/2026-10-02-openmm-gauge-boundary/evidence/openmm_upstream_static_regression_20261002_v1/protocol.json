@@ -1,0 +1,19 @@
+{
+  "registered_before_execution": true,
+  "question": "Does the isolated Reference causal patch preserve the pinned upstream static charge, energy, force and parameter-update tests, including supplied SPC/E electrode reference charges?",
+  "source_commit": "b399af4725573963b46d6c1083fdcf7a37615857",
+  "patch_sha256": "c6cd47ea723300868cda2c6b075d0252728791c0dbe156fe08b0333914190323",
+  "scope": "Local Reference-only static subset, not the complete upstream suite, production patch qualification, MD or other-platform execution. Use unchanged upstream test function bodies, data and assertions with a restricted dispatcher. A Verlet subclass throws on every step request and counts attempted calls; successful groups require zero attempts.",
+  "variants": ["original","repaired"],
+  "groups": ["common","matrix","cg","pcg"],
+  "common_calls": ["testCoulomb(false)","testCoulomb(true)","testCoulombOverlap()","testCoulombNonNeutral()","testCoulombGaussian()","testElectrodesDisjoint()","testNoElectrodeExceptions()","testElectrodeMatrixNoMass()","testParallelPlateCapacitorDoubleCell()","testParallelPlateCapacitorFiniteField()"],
+  "per_method_calls": ["testSmallSystems","testNoConstraintWithoutElectrode","testConstrainCharge","testUpdate","testReferenceCharges(false)","testReferenceCharges(true)","testGradientFiniteDifference","testLargeNeighborList"],
+  "excluded": {"testFiniteFieldNonPeriodic":"contains an integration step", "testChargeUpdate":"contains an integration step", "testEnergyConservation":"MD integration", "testCompareToReferencePlatform":"not called by upstream Reference dispatcher, and comparing Reference to itself is not independent"},
+  "native_assertions": "Unchanged upstream thresholds and reference data; no assertion edits, numerical tuning or selective retry. Log every function begin/pass. A group returns a failure on the first thrown assertion or exception; its unfinished calls are recorded as unrun. Other independently bounded groups still run to expose the complete predeclared group matrix.",
+  "counts": {"functions_per_variant":34,"variant_function_calls":68,"groups":8},
+  "bounds_seconds": {"compilation":360,"common_groups":240,"matrix_groups":1200,"iterative_groups":960,"analysis":300,"preservation":600,"publication":600,"closure":300,"whole_admission":4560},
+  "resource_bounds": {"child_committed_bytes":4294967296,"rss_bytes":4294967296,"log_bytes_per_group":268435456,"aggregate_retained_bytes":2147483648,"disk_floor_plus_growth_and_archive_bytes":15032385536},
+  "stage_deadline_utc":"2026-10-02T08:15:00Z",
+  "overall_deadline_utc":"2026-10-02T09:00:00Z",
+  "decision":"All selected assertions passing improves regression coverage only. Any original/repaired discrepancy is retained and investigated before expanding patch claims. No new upstream submission, no security-policy change and no CPU-plugin workaround. No speed claims from these resource-guarded runs."
+}

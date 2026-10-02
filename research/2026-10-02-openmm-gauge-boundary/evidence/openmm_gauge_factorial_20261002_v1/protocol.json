@@ -1,0 +1,20 @@
+{
+  "registered_before_execution": true,
+  "question": "Separate polarity and a common target-potential shift in the previously observed official Reference warm-CG failure, without attributing a combined perturbation to gauge alone.",
+  "source_commit": "b399af4725573963b46d6c1083fdcf7a37615857",
+  "new_fixtures": [{"name":"unequal-neg","width_factor":1.01,"bias_volts":-1,"gauge_volts":0},{"name":"unequal-pos-gauge","width_factor":1.01,"bias_volts":1,"gauge_volts":10}],
+  "preserved_comparators": ["unequal-pos","unequal-neg-gauge"],
+  "comparator_scope": "The two existing corners are exposed earlier measurements on the same host and official wheel, not contemporaneous reruns or independent replication. Do not count them again as new endpoints.",
+  "geometry": {"n":128,"N":32768,"a_nm":0.288,"gap_nm":0.288,"base_width_nm":0.08,"box_z_nm":4,"total_charge_e":0,"cutoff_nm":0.4,"alpha":6,"mesh":[512,512,128]},
+  "matrix_qualification_n":4,
+  "methods":["pcg","cg"],"modes":["warm","cold"],"sequence_indices":[-2,-1,0,1,2,1,0,-1,-2],
+  "tolerance_kj_mol_e":0.0001,"half_increment_over_tolerance":8,
+  "operations":"Two small Matrix qualifications and eight nine-point official-wheel Reference sequences =72 new response endpoints. One getCharges call per endpoint, zero energy/force calls and integration steps. A separate existing qualified native derivative reader evaluates every saved vector and stores all 32768 raw gradients. No new executable compilation, CPU plugin, blocked water binary, VM or MD.",
+  "qualification":{"matrix_native_rms_max":1e-7,"cold_cg_pcg_scaled_charge_agreement_max":1e-7,"all_q_and_gradient_lengths_exact":true,"readback_charge_words_preserved":true},
+  "classification":{"pass_ratio_max":1,"violation_ratio_min_exclusive":1.01,"borderline_retained":true,"no_new_charge_materiality_threshold":true},
+  "comparison":"Compare true native PME residuals and complete charges across the two gauge levels separately at each bias sign. The sequence index convention is unchanged; polarity reversal is not assumed to create identical warm histories. Report the full factorial table, including negative and inconclusive results. No universal claim that disabling preconditioning fixes the solver.",
+  "bounds_seconds":{"preparation":120,"matrix_solves":90,"sequence_solves":1440,"native_readbacks":1040,"analysis":300,"preservation":600,"publication":600,"closure":300,"whole_admission":4490},
+  "resource_bounds":{"job_memory_bytes":4294967296,"rss_bytes":4294967296,"aggregate_bytes":536870912,"disk_reserve_bytes":12884901888},
+  "stage_deadline_utc":"2026-10-02T08:15:00Z","overall_deadline_utc":"2026-10-02T09:00:00Z",
+  "limits":"A targeted extension of already executed ideal-vacuum-plane science, not a replacement for the application-control-blocked water test. No bypass of that rejection is attempted. Native reader uses unchanged Reference PME function bodies and is not an independent electrostatic oracle. No repaired solver arm, production-platform, MD, timing, physical-impact or novelty guarantee. Native failure leaves a partial cohort; no blind retry."
+}

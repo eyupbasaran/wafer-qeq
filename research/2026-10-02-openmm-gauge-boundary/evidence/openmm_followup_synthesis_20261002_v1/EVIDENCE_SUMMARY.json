@@ -1,0 +1,121 @@
+{
+  "utc": "2026-10-02T06:00:44.758505+00:00",
+  "native_pme_distinct_response_endpoints": 504,
+  "native_pme_counts": {
+    "passes_native_pme": 460,
+    "violates_native_pme": 44
+  },
+  "boundary_endpoints_not_in_native_pme_count": 30,
+  "boundary_process_contexts": 18,
+  "boundary_predicted_classifications": 12,
+  "boundary_predictions_matched": 12,
+  "boundary_repeated_exact_inconsistent_pairs": 3,
+  "boundary_repeats_one_positive_size_not_three_independent_fixtures": true,
+  "factorial_new_endpoints": 72,
+  "factorial_exposed_endpoints_not_counted_twice": 72,
+  "warm_CG_native_violations": [
+    {
+      "fixture": "unequal-pos-gauge",
+      "point": 1,
+      "rms_over_tolerance": 8.69837156810379
+    },
+    {
+      "fixture": "unequal-neg-gauge",
+      "point": 1,
+      "rms_over_tolerance": 7.251491642965429
+    }
+  ],
+  "replay_numerical_correspondence_pass_count": 3,
+  "replay_case_count": 4,
+  "replay_unqualified": [
+    "unequal-pos-gauge"
+  ],
+  "alpha_counterfactual_native_pass_count": 4,
+  "alpha_counterfactual_max_native_rms": 3.4919961862867566e-11,
+  "selected_upstream_static_calls_passed": 68,
+  "selected_upstream_calls_per_build": 34,
+  "water_response_endpoints": 0,
+  "planned_water_response_endpoints": 288,
+  "water_block": 4551,
+  "source_freshness": {
+    "latest_release": {
+      "tag_name": "8.6.1",
+      "published_at": "2026-09-11T19:31:55Z",
+      "html_url": "https://github.com/openmm/openmm/releases/tag/8.6.1",
+      "target_commitish": "8.6_branch"
+    },
+    "head_sha": "5ee2cba0ccbfe5e11cd9f814470aa2b454180927",
+    "solver_body_identical_to_tested_pin": true,
+    "runtime_current_head_executed": false
+  },
+  "sources": [
+    {
+      "id": "native",
+      "path": "openmm_native_residual_readback_20261002_v1/RESULTS.json",
+      "bytes": 344350,
+      "sha256": "a72f3c383a680cda8a7488ff025ed115088dcf28079f8a7bba795d12837f9038"
+    },
+    {
+      "id": "factorial",
+      "path": "openmm_gauge_factorial_20261002_v1/RESULTS.json",
+      "bytes": 94122,
+      "sha256": "091c1e56f404767ded646ab63cd854e1f5025d7100afcbb6716833fed10f41f1"
+    },
+    {
+      "id": "boundary",
+      "path": "openmm_prospective_boundary_20261002_v1/RESULTS.json",
+      "bytes": 9191,
+      "sha256": "ea9159452b9b6e35d2b87ed1f81f059dc6c41fabe9aad783951705225c70f498"
+    },
+    {
+      "id": "replay",
+      "path": "openmm_cg_gauge_replay_20261002_v1/RESULTS.json",
+      "bytes": 6385,
+      "sha256": "835da054afae104a0b1b29240d54c465c412a725bbe75b6cca8552d9864f1dd7"
+    },
+    {
+      "id": "alpha",
+      "path": "openmm_gauge_alpha_intervention_20261002_v1/RESULTS.json",
+      "bytes": 8221,
+      "sha256": "82b3a1089851b25be30ffead28dc1f068e7ce2963c3cde6b04a893642b0b7c8f"
+    },
+    {
+      "id": "regression",
+      "path": "openmm_upstream_static_regression_20261002_v1/RESULTS.json",
+      "bytes": 3154,
+      "sha256": "1691e901e4a7271902223e92ddac9821db19055ba106b53308e29d3d7ba64261"
+    },
+    {
+      "id": "water",
+      "path": "openmm_water_response_20261002_v1/TERMINAL_SCOPE.json",
+      "bytes": 931,
+      "sha256": "99729d372269e8d0b92119a407b06c00b2dc14e81dfa77a4d029229629a6dd34"
+    },
+    {
+      "id": "source_freshness",
+      "path": "openmm_upstream_review_20261002_v1/CURRENT_SOURCE_CHECK.json",
+      "bytes": 1537,
+      "sha256": "3237438c449d5e75dfa2cc7f5d92d7107f0d88848de5d885368d9869fc825635"
+    },
+    {
+      "id": "raw_recovery",
+      "path": "openmm_native_residual_readback_20261002_v1/READBACK_RECOVERY_VALIDATION.json",
+      "bytes": 605,
+      "sha256": "e2658260b3ac1dfd63ea2756a1efc138ec1d6f81986f6661de8a359a0a6b659b"
+    },
+    {
+      "id": "raw_discrepancy",
+      "path": "openmm_native_residual_readback_20261002_v1/READBACK_BYTE_DISCREPANCY.json",
+      "bytes": 778,
+      "sha256": "0ff05404ebed01be04af144be990c81426ab3edba4653fdb05a265160ab52914"
+    },
+    {
+      "id": "logger",
+      "path": "local_log_integrity_20261002_v1/RESULTS.json",
+      "bytes": 1014,
+      "sha256": "2cd0dc4d8af57b9b665563d3a28bf4202702186415bcead8157877204e09f0f5"
+    }
+  ],
+  "interpretation": "Reproducible Reference-only stopping-contract and metamorphic verification result with bounded causal evidence. Not independent-machine reproduction, production MD impact, a new PCG theorem or confirmed publication readiness.",
+  "excluded_from_endpoint_aggregation": "Readback qualifications, replay iterations, counterfactual steps, upstream function calls, blocked water endpoints and earlier discovery/scaling tests are not pooled as independent response endpoints."
+}

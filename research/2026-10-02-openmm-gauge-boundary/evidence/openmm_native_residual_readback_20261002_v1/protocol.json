@@ -1,0 +1,17 @@
+{
+  "registered_before_execution": true,
+  "question": "Do saved successful charge returns meet the projected-gradient tolerance when recomputed with the pinned Reference PME derivative routine, outside the iterative solver?",
+  "purpose": "Separate a solver stopping-contract violation from the independent physical-model Ewald versus native PME difference. This is post-solve readback of already exposed data, not a held-out experiment.",
+  "source_commit": "b399af4725573963b46d6c1083fdcf7a37615857",
+  "source_file": "platforms/reference/src/SimTKReference/ReferenceConstantPotential.cpp",
+  "access_bridge": "Recompile the unchanged pristine source file with a mechanically derived header that adds only friend struct StaticResidualReadback to ReferenceConstantPotential. Link unchanged existing static-library dependencies. No solver function is called, no Context or Integrator is created, and no engine function body is edited. The test-only friend declaration changes access, not class layout or numerical code; this is not a public API reproducer or independently implemented operator.",
+  "data": ["all 324 saved native static-response endpoints", "all 108 saved official-wheel response-challenge endpoints", "three official small Matrix endpoints plus six exact-zero analytic readbacks"],
+  "qualification": {"matrix_projected_rms_max": 1e-7, "zero_analytic_max_abs_gradient_error": 1e-10, "matrix_charge_target_absolute_error": 1e-10, "input_charge_words_unchanged": true},
+  "acceptance": {"projected_rms_tolerance": 0.0001, "pass_ratio_max": 1.0, "violation_ratio_min_exclusive": 1.01, "borderline": "Ratios in (1,1.01] remain borderline. These interpretation margins do not alter the original API tolerance."},
+  "projection": "Retain every full unprojected derivative vector. Analyze with independent Python math.fsum projection and square-sum reduction, alongside the source-order double reduction. Record their difference. Preserve charge neutrality and all earlier independent-model results.",
+  "bounds_seconds": {"preparation": 120, "compile": 180, "qualification": 120, "n32_sequences": 540, "n64_sequences": 720, "n128_native_sequences": 1440, "official_sequences": 1440, "analysis": 300, "preservation": 600, "publication": 600, "closure": 300, "whole_admission": 6360},
+  "resource_bounds": {"child_committed_bytes": 4294967296, "rss_bytes": 4294967296, "aggregate_retained_bytes": 2147483648, "disk_floor_plus_growth_and_archive_bytes": 17179869184},
+  "stage_deadline_utc": "2026-10-02T08:30:00Z",
+  "overall_deadline_utc": "2026-10-02T09:00:00Z",
+  "limits": "No new charge solves, MD, optimized CPU/GPU plugin, VM, security changes, threshold edits, uncertain retry, timing claim or interval certificate. Same-host source-built native PME is complementary to, not independent of, OpenMM's operator. Official-wheel/source agreement is inherited from prior qualification and additionally tested at the saved Matrix endpoints. All admitted endpoints are included."
+}

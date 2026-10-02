@@ -1,5 +1,29 @@
 # Verified GitHub archival publication
 
+## OpenMM gauge sensitivity and prospective boundary checkpoint
+
+The [current report](research/2026-10-02-openmm-gauge-boundary/README.md) adds
+the complete twelve-study follow-up with 504 native-PME classifications,
+an exact audit over 10,543,104 saved gradient components and a prospectively
+registered boundary test at two previously unexecuted sizes. All 6,359 files
+were restored and hash-verified. Restored Python code passed 10 unit tests
+and returned the same full public-API output under the existing official
+wheel. This is same-host restoration, not external reproduction.
+
+The complete archive is 190,259,302 bytes; the minimal reproducer ZIP is
+7,657 bytes. Git contains a selected 503-file readable study layer, not every
+raw array or binary. The [private Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/openmm-gauge-boundary-20261002-v1)
+and its separate upload receipt distinguish local preservation from verified
+remote custody. The [previous stopping-contract upload receipt](research/2026-10-02-openmm-contract/PUBLICATION_RECEIPT.json)
+is now also preserved in the catalog.
+
+The gauge diagnosis retains one failed replay correspondence gate. The
+blocked water-response study produced zero of 288 planned endpoints. No
+security-policy bypass, MD, public upstream submission, resource purchase
+or renewed VM work occurred. Research-paper novelty and application-level
+materiality remain open; a substantial software defect finding is not an
+automatic publication guarantee.
+
 ## OpenMM stopping contract and static response checkpoint
 
 The [new checkpoint](research/2026-10-02-openmm-contract/README.md) completes the

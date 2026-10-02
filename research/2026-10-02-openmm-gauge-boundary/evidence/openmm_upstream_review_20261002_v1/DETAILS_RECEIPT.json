@@ -1,0 +1,179 @@
+{
+  "utc": "2026-10-02T04:48:57.030329+00:00",
+  "records": [
+    {
+      "name": "feature-pr",
+      "returncode": 0,
+      "seconds": 1.4070000000065193,
+      "bytes": 16224,
+      "sha256": "f42472e7b6f7496fbda924c7d6047d44b220703c6678c59890c4df00892fdf4f",
+      "title": "Add constant potential method",
+      "body": "See #4863 for discussion of features.\r\n\r\nProgress tracking for this draft PR:\r\n- [X] Public API\r\n- [x] Reference platform implementation\r\n- [x] CPU platform implementation\r\n- [x] GPU-accelerated platform implementations\r\n- [x] Serialization\r\n- [x] C++ test cases\r\n- [x] Python API test cases\r\n- [x] Documentation in user guide",
+      "merged": true,
+      "merge_commit_sha": "f55abcaa5f70fbafe25f290a008c7482e3dfce1a"
+    },
+    {
+      "name": "feature-review-comments",
+      "returncode": 0,
+      "seconds": 1.4839999999967404,
+      "bytes": 181153,
+      "sha256": "37621c5ef865ec4e2607e626cc0f48c6d091f7f4de173397361cab0d6d12b89b",
+      "comments_returned": 11,
+      "relevant": [
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#discussion_r2040657782",
+          "body": "It is units of charge.  The current convergence test essentially checks if the RMS difference between charge vectors in consecutive CG iterations is less than this.  It was originally testing the gradient which is in units of electric potential, but I don't know that there's a good way to estimate this when using the total charge constraint.  This is on my todo list to set properly in the Python API.  Ideally this would be a relative error tolerance but I didn't see an obvious way to find a reference charge scale for the system by which one could normalize the error.",
+          "path": "openmmapi/include/openmm/ConstantPotentialForce.h",
+          "line": null,
+          "original_line": 339
+        }
+      ]
+    },
+    {
+      "name": "feature-conversation",
+      "returncode": 0,
+      "seconds": 0.6410000000032596,
+      "bytes": 36456,
+      "sha256": "5bf2522a268b49c57de0a7e04b600474078b525ee11ba1b04a33795bfad5da7e",
+      "comments_returned": 14,
+      "relevant": [
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#issuecomment-2937548481",
+          "body": "@peastman The CPU platform and preconditioning flag should be ready now if you want to review.",
+          "path": null,
+          "line": null,
+          "original_line": null
+        },
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#issuecomment-3006196586",
+          "body": "@peastman I have the GPU implementation working locally for OpenCL single, double, and mixed precision using the Intel CPU implementation, and OpenCL single precision on my GPU.  OpenCL and CUDA are failing on CI though, and until markland-gpu is back I don't have any way to test CUDA to figure out what is going on.  Feel free to review the code if you want, or you can wait until whenever I'm able to test, fix, and profile.",
+          "path": null,
+          "line": null,
+          "original_line": null
+        },
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#issuecomment-3014580126",
+          "body": "I wanted to mention one of the problems that I found because it might affect another part of OpenMM.  I was using a (single thread block only) reduction identical to that in `rmsd.cc` for the charge solvers:\r\n\r\nhttps://github.com/openmm/openmm/blob/643473cee91fbf8e232d485012f7b8cf13d68829/platforms/common/src/kernels/rmsd.cc#L7-L23\r\n\r\nIs there a bug here?  I had to change the limiting step size value between the two loops from 32 to 16 to fix intermittent failures on CI only that I traced to bad results coming out of the reduction.  As is, unrolling the loops and ignoring bounds checks, the reduction seems to do\r\n\r\n```c\r\nif (thread % 2 == 0) temp[thread] = temp[thread] + temp[thread + 1]; SYNC_WARPS;\r\nif (thread % 4 == 0) temp[thread] = temp[thread] + temp[thread + 2]; SYNC_WARPS;\r\nif (thread % 8 == 0) temp[thread] = temp[thread] + temp[thread + 4]; SYNC_WARPS;\r\nif (thread % 16 == 0) temp[thread] = temp[thread] + temp[thread + 8]; SYNC_WARPS;\r\nif (thread % 32 == 0) temp[thread] = temp[thread] + temp[thread + 16]; SYNC_WARPS;   // should this one be SYNC_THREADS?\r\nif (thread % 64 == 0) temp[thread] = temp[thread] + temp[thread + 32]; SYNC_THREADS; // otherwise this add could be bad\r\n...\r\n```\r\n\r\nBut unless I am misunderstanding, *e.g.*, I think thread 0 could run `temp[0] = temp[0] + temp[32]` when thread 32 is still running or has yet to start modifying the value in `temp[32]`, since the previous synchronization was intra-warp only rather than across all threads.  I don't know why this doesn't cause detectable problems in the RMSD kernel other than that the failure I was seeing was intermittent (but enough to ruin a conjugate gradient run when it would occur).",
+          "path": null,
+          "line": null,
+          "original_line": null
+        },
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#issuecomment-3058390379",
+          "body": "Here is a faster version of `solve()`.  It avoids the reductions, which makes it about 3x faster on the test case you sent.\r\n\r\nThe profiler shows it still is the bottleneck, taking about 87% of the time.  The threads spend most of their time waiting on barriers (49%) and L1 cache (36%).\r\n\r\nIn practice I assume the matrix solver will usually be used with small systems, and larger ones will use the CG solver?  If the number of electrode particles is less than the thread block size, it should be possible to speed it up further by removing the inner loops and having each thread accumulate the charge in a local variable.  If that's likely to be a common case, it could be worth having a specialized version of the kernel for it.\r\n\r\n```c++\r\nKERNEL void solve(GLOBAL real* RESTRICT electrodeCharges, GLOBAL real* RESTRICT chargeDerivatives, GLOBAL real* RESTRICT capacitance\r\n#ifdef USE_CHARGE_CONSTRAINT\r\n    , GLOBAL real* RESTRICT constraintVector, real chargeTarget\r\n#endif\r\n) {\r\n    // This kernel expects to be executed in a single thread block.\r\n\r\n    for (int i = LOCAL_ID; i < NUM_ELECTRODE_PARTICLES; i += LOCAL_SIZE)\r\n        electrodeCharges[i] = -chargeDerivatives[i];\r\n    SYNC_THREADS;\r\n\r\n    // Cholesky solve step 1 (outer loop over rows).\r\n    for (int j = 0; j < NUM_ELECTRODE_PARTICLES; j++) {\r\n        if (LOCAL_ID == 0)\r\n            electrodeCharges[j] *= capacitance[j*NUM_ELECTRODE_PARTICLES+j];\r\n        SYNC_THREADS;\r\n        for (int i = LOCAL_ID+j+1; i < NUM_ELECTRODE_PARTICLES; i += LOCAL_SIZE)\r\n            electrodeCharges[i] -= electrodeCharges[j]*capacitance[j*NUM_ELECTRODE_PARTICLES+i];\r\n        SYNC_THREADS;\r\n    }\r\n\r\n    // Cholesky solve step 2 (outer loop over columns).\r\n    for (int j = NUM_ELECTRODE_PARTICLES-1; j >= 0; j--) {\r\n        if (LOCAL_ID == 0)\r\n            electrodeCharges[j] *= capacitance[j*NUM_ELECTRODE_PARTICLES+j];\r\n        SYNC_THREADS;\r\n        for (int i = LOCAL_ID; i < j; i += LOCAL_SIZE)\r\n            electrodeCharges[i] -= electrodeCharges[j]*capacitance[j*NUM_ELECTRODE_PARTICLES+i];\r\n        SYNC_THREADS;\r\n    }\r\n\r\n#ifdef USE_CHARGE_CONSTRAINT\r\n    LOCAL real temp[THREAD_BLOCK_SIZE];\r\n    real chargeOffset = 0;\r\n    for (int i = LOCAL_ID; i < NUM_ELECTRODE_PARTICLES; i += LOCAL_SIZE)\r\n        chargeOffset -= electrodeCharges[i];\r\n    chargeOffset = chargeTarget + reduceValue(chargeOffset, temp);\r\n    for (int i = LOCAL_ID; i < NUM_ELECTRODE_PARTICLES; i += LOCAL_SIZE)\r\n        electrodeCharges[i] += chargeOffset * constraintVector[i];\r\n#endif\r\n}\r\n```",
+          "path": null,
+          "line": null,
+          "original_line": null
+        },
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#issuecomment-3058719091",
+          "body": "I'm now profiling the CG solver.  There's room for at least some optimization.  Here's a timeline of a single iteration of the solver.\r\n\r\n<img width=\"1271\" height=\"399\" alt=\"image\" src=\"https://github.com/user-attachments/assets/cdbf4b69-7a39-4adc-863a-1e6d07390f18\" />\r\n\r\nA first thing to notice is the 7.1% of time spent in `sortBuckets()`, and another 4.3% in `computeRange()`.  Before spreading charges on the grid, it sorts them spatially to improve memory locality.  Since the particles don't move between iterations, there's no need to keep doing it.  Once per step is enough, and then it can reuse the sorted positions on every iteration.  (See #4982 for more information.)\r\n\r\nThe red bars in the \"memory\" row are device to host copies.  Since they create gaps where no kernels are being run, we'd like to eliminate them when possible.\r\n\r\nThe first one is after `getTotalCharge()`.  Is it really needed?  It looks to me like the result is only transferred to the host so we can do a trivial computation on it and send the result back again:\r\n\r\n```c++\r\n    getTotalChargeKernel->execute(threadBlockSize, threadBlockSize);\r\n    totalChargeBuffer.download(totalChargeVector, true);\r\n    double plasmaOffset = PLASMA_SCALE * totalChargeVector[0] / (boxVectors[0][0] * boxVectors[1][1] * boxVectors[2][2] * ewaldAlpha * ewaldAlpha);\r\n    if (cc.getUseDoublePrecision()) {\r\n        finishDerivativesKernel->setArg(5, plasmaOffset);\r\n        finishDerivativesKernel->setArg(10, mm_double4(externalField[0], externalField[1], externalField[2], 0));\r\n    } else {\r\n        finishDerivativesKernel->setArg(5, (float) plasmaOffset);\r\n        finishDerivativesKernel->setArg(10, mm_float4((float) externalField[0], (float) externalField[1], (float) externalField[2], 0));\r\n    }\r\n```\r\n\r\nCould we skip the data transfers and have `finishDerivatives()` load it directly from the device buffer?\r\n\r\nIn each iteration, you download results and check for convergence twice: once after `solveLoopStep1()` and once after `solveLoopStep3()`.  In a quick test, I never saw it break based on the first one.  Iteration always ended based on the result of `solveLoopStep3()`.  Could we skip the first one?  If it's needed for correctness (the comment implies it might be), you could have `solveLoopStep2()` and `solveLoopStep3()` check it and return immediately without doing anything if the condition is satisfied.",
+          "path": null,
+          "line": null,
+          "original_line": null
+        },
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#issuecomment-3058939014",
+          "body": "Thanks for doing this!  I'll try the faster kernel for the matrix solver, and I think your suggestions for the CG solver should all be possible to implement.  Both convergence checks turn out to be necessary to avoid very rare cases (more likely under single precision) that result in convergence failure or NaN charges, but I think I can rearrange things as you suggest so that fewer transfers are required.\r\n\r\n> In practice I assume the matrix solver will usually be used with small systems, and larger ones will use the CG solver? If the number of electrode particles is less than the thread block size, it should be possible to speed it up further by removing the inner loops and having each thread accumulate the charge in a local variable.\r\n\r\nThat's right, although the CG solver should get used unconditionally if electrode particle positions are not fixed.  The main point of the matrix solver is to have a (hopefully) faster option than the CG solver for small systems where the electrode positions are fixed.  I don't know that one will often have fewer electrode particles than threads in a block, though.  I'll have to do some timings with different system sizes.",
+          "path": null,
+          "line": null,
+          "original_line": null
+        },
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#issuecomment-3066060042",
+          "body": "It would be good if this can be tested on HIP since I can only check OpenCL and CUDA.",
+          "path": null,
+          "line": null,
+          "original_line": null
+        },
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#issuecomment-3066229732",
+          "body": "I just checked the HIP test cases, and they passed.",
+          "path": null,
+          "line": null,
+          "original_line": null
+        },
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#issuecomment-3070699348",
+          "body": "Here's an updated timeline with the latest code.\r\n\r\n<img width=\"1395\" height=\"434\" alt=\"image\" src=\"https://github.com/user-attachments/assets/294f3efe-84a4-49d7-b7e4-2110da02a5f2\" />\r\n\r\n`solveLoopStep1()` and `solveLoopStep2()` are the next place to look at optimizing.  Profiling reveals that the SM spends most of its time idle, waiting on shared memory access and barriers.  I believe that means it's the reductions that are the bottleneck.\r\n\r\nOn CUDA or HIP, you can do reductions in a more efficient way.  You use shfl operations to do the reduction within each warp, and only switch over to shared memory to reduce the values from different warps.  You can find an example [here](https://github.com/openmm/openmm/blob/d47ea1de35058f36287fff5693e1fc3002b9ecaa/platforms/common/src/kernels/customNonbondedGroups.cc#L15-L36).\r\n\r\nThe other thing to consider is whether you could redesign these kernels to use multiple thread blocks.  Even if it means having to split it into two kernels, that still might be faster if it lets you use more compute units.\r\n\r\nThe other expensive kernel is `evaluateDirectDerivatives()`, but the profile shows the main problem there is just that the grid isn't big enough to keep the GPU busy.  When simulating a larger system, it would take a smaller fraction of the time.",
+          "path": null,
+          "line": null,
+          "original_line": null
+        },
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#issuecomment-3193023535",
+          "body": "Current status of this feature:\r\n\r\n1. I found a way to accelerate the matrix solver: by processing 32x32 blocks on the diagonal followed by 32xN slices to the right of (or below) the blocks.  The blocks can be done entirely with warp shuffles if available, but even if not, it still ends up being faster, probably since no synchronization between threads is needed in the slices.  The capacitance matrix entries can be premultiplied to remove another thread barrier and scaling step per row.  I tested some other memory layouts for the matrix, and a special version of the kernel for 1024 or fewer electrode particles, but they didn't help.\r\n\r\n2. Reductions use warp shuffles if available now also.  I don't know whether or not it's worth redesigning the CG solver to use multiple thread blocks in the reductions.  An iteration involves between 5 and 9 reduction operations depending on charge constraint and preconditioning options, so there would be a lot of kernel launches.\r\n\r\n3. I have made a set of benchmarks with a few different system sizes for testing.  The above optimizations sped up overall performance on CUDA when using the matrix solver ~3-4x for systems with ~1000-3000 electrode atoms.  I'd present more concrete data but other people are using the shared cluster right now so I can't generate meaningful timings.  For the matrix solver on OpenCL (M4 Mac), a system with 1998 electrolyte atoms and 960 electrode atoms gets a 1.6x speedup with the above mentioned changes, and a system with 5972 electrolyte atoms and 3024 electrode atoms gets a 2.8x speedup.\r\n\r\n4. Hopefully all the tests are working.  I think I found a way around a strange bug in the Intel CPU OpenCL implementation that was causing crashes inside of its compiler, but it was not being triggered consistently, so I'll look out for any failures.  Also, when we have decided that this feature is completely done, it should be checked again on HIP before merging.\r\n\r\n5. Joseph is currently running some comparisons with LAMMPS for additional validation.",
+          "path": null,
+          "line": null,
+          "original_line": null
+        },
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#issuecomment-3215941759",
+          "body": "Here's a timeline showing an iteration of the CG solver with the latest code.  No kernels stand out anymore.  Further optimizations to them are unlikely to produce a lot of benefit, since no single kernel is a bottleneck.\r\n\r\n<img width=\"1188\" height=\"287\" alt=\"image\" src=\"https://github.com/user-attachments/assets/186ee434-e80e-44ba-a661-787ebcce0be6\" />\r\n\r\nThe one other obvious thing to consider (which may not be worth the trouble!) is trying to overlap some kernels with the data transfer.  In each iteration you synchronously transfer the converged flag, which creates a bubble in the queue.  If you could transfer it asynchronously while other kernels are running, that would improve efficiency.\r\n\r\nThe flag is set at the end of `solveLoopStep4()`.  If you start the transfer going, you could then have `solveLoopStep5()` run at the same time.  But that's such a tiny kernel, the benefit would be very small.  Are there any other kernels that could be done then?  I notice each iteration starts with clearing a few buffers.  If those could also be overlapped with the transfer, there would be more benefit.  But those are really part of the next iteration, so it might complicate the code a lot.\r\n\r\nAnyway, if you do decide to try it, here's how you do it.\r\n\r\n- In the call to `download()`, pass `false` for the `blocking` argument.\r\n- Asynchronous transfers are only possible to and from pinned memory.  You can call `getPinnedBuffer()` on the ComputeContext to get a pointer to memory you can use for it.\r\n- Use a ComputeEvent to handle synchronization.  Call `enqueue()` immediately after `download()`.  Now you can launch some more kernels, and finally call `wait()`.  It will block until the transfer is complete.",
+          "path": null,
+          "line": null,
+          "original_line": null
+        },
+        {
+          "html_url": "https://github.com/openmm/openmm/pull/4870#issuecomment-3222194010",
+          "body": "Contrary to what we thought, I seem to need to put the convergence flag download in a separate queue in order to allow the download to happen at the same time as kernels are executing on the device.  But doing that makes it work.  I was also able to get rid of an on-device copy by merging the work into other kernels.  Altogether, it seems to give a few more percent speedup, and only makes the code a bit more complicated.",
+          "path": null,
+          "line": null,
+          "original_line": null
+        }
+      ]
+    },
+    {
+      "name": "neighbor-list-fix",
+      "returncode": 0,
+      "seconds": 1.7179999999934807,
+      "bytes": 16047,
+      "sha256": "18c4ff42dae42fbea8e15ba3e783b9f8fdbc7631f6a7ea7735cd939ac8797a20",
+      "title": "Fix issue with constant potential and large neighbor lists",
+      "body": "Fixes an issue where `ConstantPotentialForce` could produce incorrect charges on the GPU platforms in cases where the neighbor list is too small and has to be resized.",
+      "merged": true,
+      "merge_commit_sha": "b64a82a89a52cbc6fba651a9f0e3f39bef647653"
+    },
+    {
+      "name": "reference-history",
+      "returncode": 0,
+      "seconds": 0.8440000000409782,
+      "bytes": 22236,
+      "sha256": "1c4dec35de02fab5aed414e4e1233cd40dcfba3d6d7c4bb1e192ccdec9705914",
+      "history": [
+        {
+          "sha": "74912095a9b4c8ac7d8e8be41d48bc069b1c21a0",
+          "message": "Refactor reference PME (#5131)",
+          "date": "2025-11-11T23:31:38Z"
+        },
+        {
+          "sha": "05472c9a812927c863be67abbb3376e944b2c7ef",
+          "message": "Update file headers (#5074)\n\n* Replace SimTK-containing file headers\n\n* Update file headers for new Tinker reader files added",
+          "date": "2025-09-23T17:27:26Z"
+        },
+        {
+          "sha": "f55abcaa5f70fbafe25f290a008c7482e3dfce1a",
+          "message": "Add constant potential method (#4870)\n\n* Initial implementation of C++ API\n\n* Add kernel interface and information for API generation\n\n* API updates for updating electrode parameters\n\n* Add serialization proxy for ConstantPotentialForce\n\n* Update file headers\n\n* Add CG error tolerance and fix units on getCharges() return value\n\n* Initial implementation of matrix solver\n\n* Fixes and conjugate gradient solver\n\n* Try to fix Linux and Windows builds\n\n* Make sure charge constraint target is on total charge\n\n* Restore handling of exceptions like NonbondedForce since they won't involve electrode atoms\n\n* Ameliorate numerical instability in constrained conjugate gradient\n\n* Fix uninitialized pointers, memory leak, and style\n\n* Set CG tolerance units in Python API\n\n* Test ConstantPotentialForce serialization\n\n* Read/write ExceptionsUsePeriodicBoundaryConditions as bool\n\n* Improve constrained conjugate gradient robustness to roundoff error accumulation\n\n* Recompute matrix if electrode atoms move due to setPositions()\n\n* Tolerance is now in gradient (potential) units again\n\n* Add neutralizing background correction\n\n* Add Python API tests\n\n* Fixes for CG and nonbonded exceptions\n\n* Add initial tests checking against existing NonbondedForce behavior\n\n* Expand test suite and fix some implementation issues\n\n* Add additional tests using larger reference system\n\n* Add Gaussian test\n\n* Finish test against reference computation\n\n* CPU platform implementation\n\n* Fixes for compilation on some platforms\n\n* Fixes for constant potential with AVX/AVX2\n\n* Test linking CPU PME library to constant potential test directly\n\n* Older SWIG versions don't support Python set to C++ set conversion\n\n* Add user guide entry\n\n* Increase speed of reference test\n\n* Conditional building constant potential CPU test is unreliable\n\n* Debugging\n\n* Miscellaneous fixes and improvements for CI\n\n* Cache charges so solver will not run if system and coordinates have not changed\n\n* Preconditioner flag, stability, and automatic detection improvements\n\n* Add GPU platform-specific constant potential kernel classes\n\n* PME and device-host I/O changes to support constant potential\n\n* Initial common constant potential implementation\n\n* Constant potential fixes:\n\n* Fix preconditioner PME position/charge save/restore logic\n\n* Fix reduction synchronization in constant potential solver kernels\n\n* Add double-float accumulation for conjugate gradient solver when\n  double unsupported by hardware\n\n* Improve conditioning of a test system, and make sure particles are in or\nout of cutoff for consistency and ease of comparing between platforms\n\n* Reorder guess charges for CG when atom reordering changes positions\n\n* Remove PME queue for now\n\n* Trying to debug optimized direct space derivative kernel\n\n* Remove extraneous debugging lines\n\n* Style updates; just make CPU preconditioner double precision\n\n* Debugging updated optimized direct derivatives kernel for all but OpenCL CPU\n\n* OpenCL CPU implementation of direct space derivatives, and cleanup\n\n* Try to make test even shorter to not time out on CI\n\n* Temporary - Debugging\n\n* Debugging\n\n* Debugging\n\n* Debugging\n\n* Debugging\n\n* Remove debugging code and fix reduction synchronization\n\n* Fix other reductions\n\n* Debugging - are tests hanging or just slow on CI?\n\n* Debugging\n\n* Debugging\n\n* Fix macro for case when double precision is available on hardware\n\n* Remove changes for debugging again\n\n* Try to improve matrix solver cache locality by uploading transpose\n\n* Fixes for atom ordering and periodic images\n\n* Can't rely on reorder listener for cell offset updates\n\n* Test reducing number of contexts and timing for CI\n\n* Debugging\n\n* Remove timing code and revert debugging changes\n\n* Matrix solver and plasma term optimizations\n\n* Reduce CG solver kernel calls and downloads\n\n* Don't read back convergence flag from global memory\n\n* Update PME due to refactoring in master branch\n\n* Faster matrix solver (1st step)\n\n* Faster matrix solver for CUDA\n\n* Faster matrix solver compatibility with non-CUDA platforms\n\n* Matrix solver fixes\n\n* Use warp shuffle reductions when possible\n\n* Attempt to work around intermittent compiler crash in Intel CPU OpenCL\n\n* Optimize CG solver kernel 1\n\n* Rework CG solver so some kernels can use more than 1 block\n\n* Don't run out of shared memory\n\n* Asynchronously download convergence flag while clearing buffers\n\n---------\n\nCo-authored-by: Evan Pretti <pretti@sh03-17n15.int>",
+          "date": "2025-09-12T20:55:50Z"
+        }
+      ]
+    },
+    {
+      "name": "stability-change",
+      "returncode": 0,
+      "seconds": 1.0939999999827705,
+      "bytes": 8268,
+      "sha256": "2ec063b34e643ac5a2542c5fa3bc2ed72fda671c1b598fa4f964ff19b8b0553c",
+      "sha": "31a902ecb1c3a92ce5ca6f708a7061fba3a2dc69",
+      "message": "Ameliorate numerical instability in constrained conjugate gradient",
+      "files": [
+        {
+          "filename": "platforms/reference/src/SimTKReference/ReferenceConstantPotential.cpp",
+          "status": "modified",
+          "patch": "@@ -341,7 +341,7 @@ void ReferenceConstantPotential::solve(\n         // Evaluate the initial gradient Aq - b.\n         getDerivatives(numParticles, numElectrodeParticles, posData, charges, exclusions, electrodeIndexMap, electrodeIndices, electrodeParamArray, grad, pmeData);\n \n-        // Project the current gradient and apply preconditioning.\n+        // Project the initial gradient with preconditioning.\n         offset = 0.0;\n         if (useChargeConstraint) {\n             for (int ii = 0; ii < numElectrodeParticles; ii++) {\n@@ -353,17 +353,6 @@ void ReferenceConstantPotential::solve(\n             projGrad[ii] = cg->precondVector[ii] * (grad[ii] - offset);\n         }\n \n-        // Check for convergence.\n-        error = 0.0;\n-        for (int ii = 0; ii < numElectrodeParticles; ii++) {\n-            error += projGrad[ii] * projGrad[ii];\n-        }\n-        if (error <= cgErrorTol * cgErrorTol * numElectrodeParticles) {\n-            // The charges already satisfy the constant potential equations to\n-            // within the requested tolerance and no iterations are required.\n-            return;\n-        }\n-\n         // Save the current charges, then evaluate the gradient with zero\n         // charges (-b) so that we can later compute Aq as (Aq - b) - (-b).\n         for (int ii = 0; ii < numElectrodeParticles; ii++) {\n@@ -410,7 +399,21 @@ void ReferenceConstantPotential::solve(\n                 grad[ii] += alpha * gradStep[ii];\n             }\n \n-            // Project the current gradient and apply preconditioning.\n+            // Check for convergence.  We have to check the step size (see\n+            // Shariff, Computers Math. Applic. 30, 11, 25-37, 1995); the\n+            // projected gradient with preconditioning may not give meaningful\n+            // convergence information.\n+            error = 0.0;\n+            for (int ii = 0; ii < numElectrodeParticles; ii++) {\n+                error += qStep[ii] * qStep[ii];\n+            }\n+            error *= alpha * alpha;\n+            if (error <= cgErrorTol * cgErrorTol * numElectrodeParticles) {\n+                converged = true;\n+                break;\n+            }\n+\n+            // Project the current gradient with preconditioning.\n             offset = 0.0;\n             if (useChargeConstraint) {\n                 for (int ii = 0; ii < numElectrodeParticles; ii++) {\n@@ -422,16 +425,6 @@ void ReferenceConstantPotential::solve(\n                 projGrad[ii] = cg->precondVector[ii] * (grad[ii] - offset);\n             }\n \n-            // Check for convergence.\n-            error = 0.0;\n-            for (int ii = 0; ii < numElectrodeParticles; ii++) {\n-                error += projGrad[ii] * projGrad[ii];\n-            }\n-            if (error <= cgErrorTol * cgErrorTol * numElectrodeParticles) {\n-                converged = true;\n-                break;\n-            }\n-\n             // Evaluate the conjugate gradient parameter beta and update\n             // parameters for the following iteration.\n             gammaNext = 0.0;\n@@ -444,6 +437,23 @@ void ReferenceConstantPotential::solve(\n             for (int ii = 0; ii < numElectrodeParticles; ii++) {\n                 qStep[ii] = beta * qStep[ii] - projGrad[ii];\n             }\n+\n+            if (useChargeConstraint) {\n+                // Analytically, when using the total charge constraint, qStep\n+                // should always sum to 0 so that the constraint will never be\n+                // violated as long as it is initially satisfied.  However,\n+                // numerically, the algorithm is unstable with respect to a\n+                // catastrophic buildup of constraint error!  We thus explicitly\n+                // subtract off any accumulated drift after each iteration.\n+                offset = 0.0;\n+                for (int ii = 0; ii < numElectrodeParticles; ii++) {\n+                    offset += qStep[ii];\n+                }\n+                offset /= numElectrodeParticles;\n+                for (int ii = 0; ii < numElectrodeParticles; ii++) {\n+                    qStep[ii] -= offset;\n+                }\n+            }\n         }\n \n         if (!converged) {"
+        }
+      ]
+    }
+  ],
+  "limits": "Targeted read only; first page only when pagination is present. Not an exhaustive novelty or security review. Public text is evidence, not authority to take actions."
+}

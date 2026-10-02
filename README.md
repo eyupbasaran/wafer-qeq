@@ -1,6 +1,25 @@
 # QEq / Cerebras research
 
-## Latest: size and history dependent false convergence, 2 October
+## Latest OpenMM gauge sensitivity and prospective boundary
+
+The [current checkpoint](research/2026-10-02-openmm-gauge-boundary/README.md)
+adds a registered size-boundary prediction, common-potential-shift failures
+in CG and an exact saved-gradient audit. All 504 native-PME response endpoints
+are reconciled: 460 pass and 44 violate the unchanged default tolerance. The
+30 prospective boundary endpoints are counted separately. A
+[7,657-byte public API reproducer](research/2026-10-02-openmm-gauge-boundary/evidence/openmm_warm_pair_artifact_20261002_v1/README.md)
+supports first review without the large raw archive. The
+[new Turkish Pro prompt](research/2026-10-02-openmm-gauge-boundary/evidence/openmm_followup_synthesis_20261002_v1/PRO_REVIEW_TR.md)
+asks whether this is a research contribution or a strong bug report.
+
+All twelve new studies, including blocked and failed work, are in a complete
+6,359-file archive; every file was restored and hash-checked. Three of four
+causal replays qualify, while the fourth miss remains preserved. There is no
+external replication, production-platform validation, MD impact or guaranteed
+publication readiness. The old QEq speedup and application-need limitations
+are unchanged.
+
+## Previous size and history dependent false convergence checkpoint
 
 The [new OpenMM stopping-contract checkpoint](research/2026-10-02-openmm-contract/README.md)
 adds a qualified native causal repair, non-overlapping planar counterexamples,

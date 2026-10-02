@@ -1,0 +1,19 @@
+{
+  "registered_before_execution": true,
+  "question": "Does the stopping-contract issue occur in the unchanged upstream SPC/E water and model-electrode snapshot, rather than only ideal vacuum planes, and does the isolated Reference patch preserve its small static target response?",
+  "source_commit": "b399af4725573963b46d6c1083fdcf7a37615857",
+  "fixture_source": "makeTestReferenceSystem and conp_positions.dat from pinned TestConstantPotentialForce.h",
+  "fixtures": ["external-field", "thomas-fermi"],
+  "model": {"particles":966,"electrode_particles":300,"spce_waters":222,"box_nm":[3,2,2],"electrode_targets_kj_mol_e":[100,200],"widths_nm":[0.05,0.1],"total_charge_e":0,"cutoff_nm":1,"ewald_error_tolerance":0.00005,"cg_error_tolerance_kj_mol_e":0.0001},
+  "fixture_details": "Use exactly the upstream positions, topology, fixed water charges, Gaussian widths and base targets. External-field case uses field [100,50,25] and zero Thomas-Fermi coefficients. Thomas-Fermi case uses [0.50625,0.225] and zero external field, as upstream. Freeze all electrode masses through the unchanged upstream helper for identical Matrix-compatible static models across arms; water masses remain the upstream values. Mass does not enter the charge operator. No integration, velocities, equilibration or thermodynamic interpretation.",
+  "grid": {"arms":["original-matrix","original-cg","original-pcg","repaired-pcg"],"modes":["warm","cold"],"half_increment_over_tolerance":[2,8],"indices":[-2,-1,0,1,2,1,0,-1,-2]},
+  "operations": "Eight base qualification calls (two fixtures by four arms), then 32 nine-point sequences =288 endpoints. For increment d, targets are [100-index*d,200+index*d]. Exactly one getCharges call per point. Native PME residual is recomputed afterward in separate evaluator/PME objects on a copied charge vector, without modifying the solving Context. Retain all charges and all unprojected electrode gradients. No force or energy query that could silently solve again.",
+  "qualification": {"base_matches_upstream_reference_charge_assertions":true,"matrix_native_projected_rms_max":1e-7,"all_saved_charge_words_preserved_by_readback":true,"non_electrode_charges_equal_parameters":true,"integrator_step_attempts":0},
+  "interpretation": {"api_tolerance":0.0001,"pass_ratio_max":1,"violation_ratio_min_exclusive":1.01,"matrix_comparison":"Report complete charge differences and static secants; do not use an invented charge threshold as physical materiality.","exact_witness":"Same input operator, full electrode charge words identical and projected target separation >2tol is a one-sided contradiction. Report pairs with >=1% margin separately. Absence of such a witness is inconclusive."},
+  "controls": "Original versus repaired PCG changes only the previously frozen one-file patch. Original CG is a comparison, not presumed correct. Matrix is a direct full-system comparator whose true residual must qualify. Original native build previously agreed with official wheel; this study itself is source-built Reference and is not official-wheel or external-machine replication.",
+  "bounds_seconds": {"preparation":120,"derived_archive":30,"compilation":360,"qualification":360,"matrix_sequences":960,"iterative_sequences":1440,"analysis":300,"preservation":600,"publication":600,"closure":300,"whole_admission":5070},
+  "resource_bounds": {"child_committed_bytes":4294967296,"rss_bytes":4294967296,"aggregate_retained_bytes":2147483648,"disk_floor_plus_growth_archive_bytes":17179869184},
+  "stage_deadline_utc":"2026-10-02T08:15:00Z",
+  "overall_deadline_utc":"2026-10-02T09:00:00Z",
+  "limits":"Prospective parameter-response study on previously exposed upstream test fixtures, not independent chemistry or a prevalence sample. No MD, CPU/GPU plugin, VM, purchases, timing or production-patch claim. No tuning, selective retry or relaxed old gate. Any native failure preserves a partial cohort. A null result must be reported."
+}

@@ -1,0 +1,30 @@
+{
+  "version": "8.6.1",
+  "platform": "Reference",
+  "n": 100,
+  "N": 20000,
+  "tolerance_kj_mol_e": 0.0001,
+  "contexts": 3,
+  "charge_solver_calls": 5,
+  "integration_steps": 0,
+  "energy_and_force_evaluations_requested": 0,
+  "findings": {
+    "pcg-warm": {
+      "verdict": "proven_inconsistent_pair",
+      "target_difference_rms_squared_exact": "792281625138950424241/1237940039285380274899124224",
+      "two_tolerance_radius_squared_exact": "54445178707350159372354900760041/1361129467683753853853498429727072845824",
+      "separation_over_two_tolerances_squared": 15.99999999992542,
+      "certifies_acceptance": false
+    },
+    "cg-warm": {
+      "verdict": "not_applicable_different_charges",
+      "certifies_acceptance": false
+    }
+  },
+  "controls": {
+    "first_point_scaled_charge_difference": 1.9220736113823023e-15,
+    "second_cold_control_scaled_charge_difference": 1.1518563880486e-15,
+    "both_within_predeclared_1e_minus7_gate": true
+  },
+  "scope": "One-sided exact full-vector witness. A proven inconsistent pair means at least one endpoint violates the potential-gradient contract. A different-vector label does not certify either endpoint. Reference-only static test; no MD or native derivative reader."
+}

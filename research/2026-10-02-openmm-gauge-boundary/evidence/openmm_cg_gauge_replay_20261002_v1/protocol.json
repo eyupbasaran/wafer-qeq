@@ -1,0 +1,29 @@
+{
+  "registered_before_execution": true,
+  "purpose": "Post-discovery diagnostic of the first warm unpreconditioned-CG update at all four exposed bias/gauge corners. Trace the pinned scalar algorithm with the already qualified unchanged native PME derivative reader; do not call this an official-library branch trace.",
+  "source_commit": "b399af4725573963b46d6c1083fdcf7a37615857",
+  "fixtures": ["unequal-pos", "unequal-neg", "unequal-pos-gauge", "unequal-neg-gauge"],
+  "point": 1,
+  "method": "unpreconditioned CG only",
+  "geometry": "Exactly the registered 32768-electrode unequal-width ideal-plane geometry; operator and targets copied from prior official records.",
+  "initial_state": "Exact returned charge words from point zero in each corresponding official warm sequence, then the unchanged source-order neutrality adjustment.",
+  "algorithm": "Python binary64 scalar arithmetic in the C++ source loop order, no NumPy reductions, no FMA assumption. getDerivatives and Ap=(Ap-b)-(-b) use the pinned existing native reader. No preconditioner, restart, tolerance change, repaired branch or new native compilation.",
+  "qualification": {
+    "complete_gradient_entries": 32768,
+    "readback_charges_bitwise_unchanged": true,
+    "matched_final_charge_absolute_error_max_e": 1e-10,
+    "matched_final_true_rms_absolute_difference_max": 1e-8,
+    "agreement_required_to_label_replay_numerically_corresponding": true,
+    "even_exact_output_agreement_is_not_in_process_instrumentation": true
+  },
+  "iteration_cap": 16,
+  "readbacks_per_case_max": 19,
+  "readback_seconds_max": 30,
+  "bounds_seconds": {"preparation":120,"readbacks":2280,"analysis":90,"preservation":600,"publication":1200,"closure":300,"whole_admission":4590},
+  "job_memory_bytes": 4294967296,
+  "aggregate_bytes_max": 536870912,
+  "disk_reserve_bytes": 12884901888,
+  "stage_deadline_utc": "2026-10-02T08:00:00Z",
+  "overall_deadline_utc": "2026-10-02T09:00:00Z",
+  "limits": "Exposed-input diagnostic, not independent replication, chemistry, MD, official-library execution trace, repair qualification or production-platform result. A mismatch remains a mismatch; no threshold adjustment or retry. The previously blocked water executable is not involved or replaced. This experiment reuses only the allowed ideal-plane derivative reader. No integration or Context creation."
+}
