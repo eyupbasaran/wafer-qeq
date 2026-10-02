@@ -1,6 +1,24 @@
 # QEq / Cerebras research
 
-## Latest OpenMM gauge sensitivity and prospective boundary
+## Latest OpenMM disordered geometry and repair diagnosis
+
+The [current checkpoint](research/2026-10-02-openmm-disorder-and-repair/README.md)
+adds three exact default-tolerance violations on displaced electrode sheets:
+cold PCG returns all-zero charges at eight times tolerance. Exact lattice
+symmetry is therefore unnecessary for this cold-start failure. The earlier
+prospective 1 V retained-history prediction on the same geometries failed,
+including five of six charge-comparison controls, and is retained as negative.
+
+A [6,228-byte minimal example](research/2026-10-02-openmm-disorder-and-repair/evidence/openmm_disordered_zero_artifact_20261002_v1/README.md)
+uses the official API without a compiler or large archive. The
+[manuscript source](research/2026-10-02-openmm-disorder-and-repair/evidence/openmm_manuscript_20261002_v1/manuscript.tex)
+states the supported software-verification case and its publication gaps;
+PDF compilation is unverified after an infrastructure failure. The full
+10,503,898-byte incremental archive preserves all 310 new files, failures
+included. Previous principal counts remain 504 native-PME endpoints, 460
+passes and 44 violations, separate from the new studies and repetitions.
+
+## Previous OpenMM gauge sensitivity and prospective boundary
 
 The [current checkpoint](research/2026-10-02-openmm-gauge-boundary/README.md)
 adds a registered size-boundary prediction, common-potential-shift failures

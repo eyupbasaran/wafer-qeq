@@ -1,5 +1,28 @@
 # Verified GitHub archival publication
 
+## Disordered geometry and repair diagnosis checkpoint
+
+The [current report](research/2026-10-02-openmm-disorder-and-repair/README.md)
+adds a complete six-directory increment: 310 logical files, 62,264,791 bytes,
+218 unique payloads, a 10,503,898-byte ZIP and a 6,228-byte small reproducer.
+Every file was restored into a fresh directory and hash-checked. Restored
+code passed seven unit tests and returned the same complete one-seed output
+using the existing official wheel; this is same-host, not external replication.
+
+The three exact disordered cold-zero violations are kept distinct from the
+failed 1 V retained-history generalization and its five failed comparison
+controls. All raw data, one lost-output harness failure, the separate recovery,
+diagnostic repair limitations and manuscript compiler failure are preserved.
+The [private Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/openmm-disorder-and-repair-20261002-v1)
+has a separate upload receipt; local verification alone is not remote custody.
+The [previous gauge and boundary upload receipt](research/2026-10-02-openmm-gauge-boundary/PUBLICATION_RECEIPT.json)
+is now preserved in the catalog. Old refs and Releases are unchanged.
+
+The manuscript is a human-review draft, not an accepted or submitted paper.
+Independent replication, maintained-platform repair review and practical
+materiality remain open. No public contact, MD, VM restart or policy bypass
+was performed.
+
 ## OpenMM gauge sensitivity and prospective boundary checkpoint
 
 The [current report](research/2026-10-02-openmm-gauge-boundary/README.md) adds

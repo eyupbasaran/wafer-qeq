@@ -1,0 +1,32 @@
+{
+  "registered_before_this_study_execution": true,
+  "motivation": "The earlier preregistered 1 V retained-history identical-vector prediction failed on all three disordered geometries. Retain that negative result. This distinct, mechanistic cold-zero-start test asks whether an exact lattice is necessary for any source-exit false acceptance, not whether the earlier operational-bias response generalized.",
+  "geometry_source": "openmm_disordered_pair_20261002_v1",
+  "seeds": [20261002, 91357, 271828],
+  "geometry_status": "Previously exposed coordinates, unchanged after the earlier result. No new random sampling, geometry rejection or tuning. All three old seeds retained.",
+  "n": 100,
+  "N": 20000,
+  "width_factor": 1.01,
+  "tolerance_kj_mol_e": 0.0001,
+  "groups": [
+    {"name": "pcg-small", "method": "pcg", "half_potential_kj_mol_e": 0.0008},
+    {"name": "cg-small", "method": "cg", "half_potential_kj_mol_e": 0.0008},
+    {"name": "pcg-strong", "method": "pcg", "half_potential_kj_mol_e": 0.008}
+  ],
+  "constraint": "Zero total charge. No fixed charges, external field, water or molecular force field. Cold fresh Context and one charge call for each group. Only built-in Reference platform from the existing official 8.6.1 wheel, plugins disabled.",
+  "prediction": "Small-target PCG returns exactly zero on all three exposed disordered geometries. At q=0 the projected gradient equals minus the two symmetric targets, so its RMS is exactly eight times the unchanged default tolerance. Small-target CG and stronger-target PCG return nonzero charges. These negative controls do not certify their residual accuracy.",
+  "decision": "Any small-target all-zero return proves a default-tolerance violation without exact lattice symmetry. A nonzero return is inconclusive, not a residual pass. Report all three seed outcomes and both nonzero-control outcomes without retuning. This is not a held-out geometric prediction and not evidence for 1 V response or chemistry.",
+  "charge_solver_calls": 9,
+  "contexts": 9,
+  "integration_steps": 0,
+  "per_group_seconds": 180,
+  "driver_seconds": 1800,
+  "bounds_seconds": {"driver_and_analysis": 1800, "preservation": 600, "publication": 1200, "closure": 300, "whole_admission": 3900},
+  "job_memory_bytes": 4294967296,
+  "disk_reserve_bytes": 12884901888,
+  "aggregate_bytes_max": 67108864,
+  "stage_deadline_utc": "2026-10-02T08:00:00Z",
+  "overall_deadline_utc": "2026-10-02T09:00:00Z",
+  "stop_rule": "Stop on process, identity, memory, disk or deadline failure; retain all partial evidence; no uncertain retries, replacement seeds or changed amplitudes. Failed predictions remain failed.",
+  "security": "No new native compilation or binary, no blocked CPU plugin or water-response program, no application-control workaround, VM, MD, resource purchase or physical WSE. Existing authorized Reference API only."
+}
