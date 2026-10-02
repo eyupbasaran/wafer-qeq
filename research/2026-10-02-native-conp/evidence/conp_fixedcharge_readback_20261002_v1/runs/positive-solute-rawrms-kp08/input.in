@@ -1,0 +1,22 @@
+units real
+atom_style full
+boundary p p p
+newton on
+read_data fixed.data
+mass * 12
+atom_modify sort 0 0
+pair_style lj/cut/point/long 10 10 point 1 2.93295072600296 point 2 2.93295072600296
+pair_modify mix geometric tail no
+pair_coeff * * 0 0
+neighbor 2 bin
+neigh_modify every 1 delay 0 check yes
+kspace_style pppm 1e-8
+kspace_modify mesh 16 16 32 gewald 0.225777
+compute ep all pe/atom pair kspace
+compute epsum all reduce sum c_ep
+thermo 1
+thermo_style custom step atoms pe ecoul elong c_epsum
+thermo_modify format float %.17g
+run 0
+write_dump all custom endpoint.dump id type q x y z c_ep fx fy fz modify sort id format float %.17g
+print "FIXED_CHARGE_READBACK_COMPLETE"

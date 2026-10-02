@@ -1,6 +1,18 @@
 # QEq / Cerebras research
 
-## Latest: CONP/ME feasibility and revised Pro prompt
+## Latest: native constant-potential verification, 2 October
+
+The [new native checkpoint](research/2026-10-02-native-conp/README.md) adds
+compiled legacy CONP/ME stopping tests, independently reconciled static bonded
+force loss and its isolated repair, 36 strong modern OpenMM controls, all
+negative results, and 13 exact false-success witnesses among 64 CG/PCG arms
+of a 96-context current OpenMM stress test. No MD, production-chemistry effect,
+new algorithm, or publication readiness is claimed. A causal native OpenMM
+repair study is separately in progress and is not part of this checkpoint.
+Complete raw custody and the Git-readable subset are explicitly distinguished;
+historical sources, branches and Releases remain preserved.
+
+## Previous checkpoint: CONP/ME feasibility and revised Pro prompt
 
 Use the [current Turkish Pro prompt](reviews/2026-10-02-pro-v2/PROMPT_TR.md)
 and [compact reading packet](reviews/2026-10-02-pro-v2/README.md). The

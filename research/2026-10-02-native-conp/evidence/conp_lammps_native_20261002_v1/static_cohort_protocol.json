@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "status": "prospective; frozen before the first native solve",
+  "stage_deadline_utc": "2026-10-02T03:00:00Z",
+  "scope": "Single-rank native LAMMPS run 0. No integrator, movement, minimization, MPI launch or dynamics. This is a small controlled electrostatic application test, not a trajectory benchmark.",
+  "geometry": "Upstream graphene lattice, NX=NY=2, four basis atoms per cell, two electrode planes at z=0.5 and 50.5 Angstrom in a z-periodic 51 Angstrom box. Two fixed solution atoms at (1.33,1.77,20.0) and (4.88,3.41,30.0). Deterministic x/y electrode displacement seeds 99131 and 83192, amplitudes 0.1 Angstrom. Expected 32 electrode atoms and 2 solution atoms; actual count is verified.",
+  "qualification": "One inverse-solver run of the balanced-solute case; native check and finite endpoint required. Qualification failure is preserved, never counted as an accepted solver result. Any input correction is a new version, not a silent retry.",
+  "cases": [
+    {"name":"zero-solute","solution_charges":[0,0]},
+    {"name":"balanced-solute","solution_charges":[1,-1]},
+    {"name":"positive-solute","solution_charges":[1,1]}
+  ],
+  "arms": [
+    {"name":"original-relb","build":"pinned solver plus disclosed build/integration repairs","solver":"pcg","tol_style":"rel_B"},
+    {"name":"original-res","build":"same original build","solver":"pcg","tol_style":"res"},
+    {"name":"inverse","build":"same original build","solver":"inv","tol_style":"res"},
+    {"name":"repaired-relb","build":"same integration repairs plus the single initial-energy qtmp-to-q_store_arr[iseq] expression repair","solver":"pcg","tol_style":"rel_B"}
+  ],
+  "common_settings": {"solver_tol":1e-8,"max_iterations":100,"native_potential_check_tol":1e-8,"check_first":0,"neutrality":"on","pair":"on","first":"off","selfGG":"off","sv_SOL":"off","symmetry":"off","pcg_mat":"normal","pshift_scale":0,"mesh":[16,16,32],"gewald":0.225777,"gaussian_eta":2.93295072600296,"electrode_initial_charges":[2,-2],"electrode_potentials_volt":[-1,1]},
+  "acceptance": "No process error, finite round-trippable charges/energies/forces and all expected atoms returned, and the unchanged native potential validation at 1e-8. The local source call path must establish whether run 0 invokes that validation; if it does not, this gate is not claimed. A later independent fixed-charge readback may certify it but is a separately recorded operation, never hidden setup. Exact neutrality sum, inverse-reference charge difference, and potential residual are reported without retrofitting the old FP32 gate.",
+  "counts": "run 0 setup can call equalize_Q more than once. f_conp[1] is the last curriter only; it is not total cold-solve iteration/H-product count. No wall-clock speedup claim from these tiny runs.",
+  "limits": {"seconds_per_run":120,"native_solve_attempts_including_qualification_max":24,"memory_bytes":4294967296,"evidence_bytes":268435456,"reserve_seconds":300},
+  "exclusions": "Do not equate these planes with a production electrochemical cell. No physical materiality or publication claim from a native defect alone. Do not use a failed REL_B arm as a numerical reference. Existing RES and inverse are strongest simple controls, not straw baselines."
+}

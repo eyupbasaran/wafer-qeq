@@ -1,0 +1,12 @@
+{
+  "status": "Native qualification in progress; original pristine source did not compile",
+  "first_failure": "build-original-v1.stdout: upstream func_macro.h has commas in place of required for-statement semicolons at lines 42 and 44. These are syntax errors even when the template is not instantiated.",
+  "changes": [
+    {"file":"integrated/src/func_macro.h","change":"Two comma-to-semicolon fixes in the unused mul_mat template, applied identically to all eventual solver arms.","solver_arithmetic_change":false},
+    {"file":"integrated/src/atom.cpp","change":"Apply all five documented upstream src_orig/atom.patch edits: initialize nfirst and exclude first-group atoms from sorting.","source":"conp-pristine/src_orig/atom.patch","note":"git apply --check treated the atom_patch.cpp output header as a target name and refused. The five exact source contexts were then applied explicitly to atom.cpp."},
+    {"file":"integrated/src/fix_conp_ME.cpp","change":"At matrix_scatter's non-Intel branch, replace undeclared size and size_Dipl with the declared size_EachProc and size_Disp parameters. Add braces around CELL::Q switch case to give initialized Uchem0 a legal scope.","failure_log":"build-original-v2.stdout","numerical_scope":"Required compilation repair outside the PCG iteration body; original matrix scatter could not compile in this branch."},
+    {"file":"integrated/src/STUBS/mpi.h and mpi.cpp","change":"Make Gatherv/Scatterv count/displacement pointer arguments const in declarations and definitions. Stub copies are unchanged; pointer arrays are not modified.","failure_log":"build-original-v2.stdout","numerical_scope":"Serial MPI-stub signature compatibility only; not a new reduction implementation."},
+    {"file":"integrated/src/STUBS/mpi.h and mpi.cpp","change":"Add the MPI_C_BOOL datatype and its sizeof(bool) byte count to the serial stub. Existing single-rank collective copy/in-place behavior is unchanged.","failure_log":"build-original-v3.stdout","numerical_scope":"Missing MPI datatype support required to compile pppm_la_conp_GA; the planned PPPM path is not LA. No multi-rank reduction is implemented or claimed."}
+  ],
+  "terminology": "Any resulting baseline is pinned source plus these disclosed build/integration repairs, not a byte-unmodified full source tree. The qtmp solver read and stopping rules remain unchanged in the baseline. Pristine sources and failed compilation logs are preserved."
+}

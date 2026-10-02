@@ -1,0 +1,42 @@
+In file included from harness.cpp:78:
+./original.inc:4:10: warning: unused variable 'j' [-Wunused-variable]
+    4 |   int i, j, ii, iter;
+      |          ^
+./original.inc:4:13: warning: unused variable 'ii' [-Wunused-variable]
+    4 |   int i, j, ii, iter;
+      |             ^~
+./original.inc:5:31: warning: unused variable 'type' [-Wunused-variable]
+    5 |   int nlocal = atom->nlocal, *type = atom->type, *tag = atom->tag;
+      |                               ^~~~
+./original.inc:5:51: warning: unused variable 'tag' [-Wunused-variable]
+    5 |   int nlocal = atom->nlocal, *type = atom->type, *tag = atom->tag;
+      |                                                   ^~~
+./original.inc:7:8: warning: unused variable 'GA_seq_end' [-Wunused-variable]
+    7 |   int* GA_seq_end = &localGA_seq.front() + localGA_num;
+      |        ^~~~~~~~~~
+./original.inc:71:20: warning: unused variable 'firstneigh_seq' [-Wunused-variable]
+   71 |   const int* const firstneigh_seq        = &localGA_firstneigh.front();
+      |                    ^~~~~~~~~~~~~~
+./original.inc:113:22: warning: variable 'qtmp' is uninitialized when used here [-Wuninitialized]
+  113 |       PE_ij_local += qtmp * B0_next[i];
+      |                      ^~~~
+./original.inc:9:21: note: initialize the variable 'qtmp' to silence this warning
+    9 |   double value, qtmp, alpha, beta, tmp, *q = atom->q;
+      |                     ^
+      |                      = 0.0
+./original.inc:587:7: warning: unused variable 'ntotal' [-Wunused-variable]
+  587 |   int ntotal      = atom->nlocal + atom->nghost;
+      |       ^~~~~~
+./original.inc:589:10: warning: unused variable 'value' [-Wunused-variable]
+  589 |   double value;
+      |          ^~~~~
+./original.inc:641:31: warning: comparison of integers of different signs: 'int' and 'size_type' (aka 'unsigned long long') [-Wsign-compare]
+  641 |     for (i_index = 0; i_index < localGA_firstneigh.capacity(); i_index++) {
+      |                       ~~~~~~~ ^ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+./original.inc:664:16: warning: unused variable 'neg_eps' [-Wunused-variable]
+  664 |   const double neg_eps        = -pos_eps;
+      |                ^~~~~~~
+./original.inc:666:24: warning: comparison of integers of different signs: 'size_t' (aka 'unsigned long long') and 'int' [-Wsign-compare]
+  666 |   for (size_t i = 0; i < localGA_num; i++) {
+      |                      ~ ^ ~~~~~~~~~~~
+12 warnings generated.

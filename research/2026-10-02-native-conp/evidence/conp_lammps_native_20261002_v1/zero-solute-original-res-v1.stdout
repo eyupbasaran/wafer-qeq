@@ -1,0 +1,100 @@
+LAMMPS (29 Sep 2021 - Update 3)
+Lattice spacing in x,y,z = 4.2600000 2.4595121 1.0000000
+Created orthogonal box = (0.0000000 0.0000000 0.0000000) to (8.5200000 4.9190243 51.000000)
+  1 by 1 by 1 MPI processor grid
+Created 16 atoms
+  using lattice units in orthogonal box = (0.0000000 0.0000000 0.0000000) to (8.5200000 4.9190243 51.000000)
+  create_atoms CPU = 0.001 seconds
+Created 16 atoms
+  using lattice units in orthogonal box = (0.0000000 0.0000000 0.0000000) to (8.5200000 4.9190243 51.000000)
+  create_atoms CPU = 0.000 seconds
+16 atoms in group GA_lo
+16 atoms in group GA_hi
+32 atoms in group SLG
+Displacing atoms ...
+Displacing atoms ...
+Created 1 atoms
+  using box units in orthogonal box = (0.0000000 0.0000000 0.0000000) to (8.5200000 4.9190243 51.000000)
+  create_atoms CPU = 0.000 seconds
+Created 1 atoms
+  using box units in orthogonal box = (0.0000000 0.0000000 0.0000000) to (8.5200000 4.9190243 51.000000)
+  create_atoms CPU = 0.000 seconds
+Setting atom values ...
+  16 settings made for charge
+Setting atom values ...
+  16 settings made for charge
+Setting atom values ...
+  1 settings made for charge
+Setting atom values ...
+  1 settings made for charge
+Set type[1] as Point charge;
+Set type[2] as Point charge;
+Atom type: [1] Eta: Inf, Sigma_width 0 
+Atom type: [2] Eta: Inf, Sigma_width 0 
+Atom type: [3] Eta: Inf, Sigma_width 0 
+Atom type: [4] Eta: Inf, Sigma_width 0 
+The default charge type are point charge. 
+eta_table = 
+0.0000000000 0.0000000000 0.0000000000 0.0000000000 
+0.0000000000 0.0000000000 0.0000000000 0.0000000000 
+0.0000000000 0.0000000000 0.0000000000 0.0000000000 
+0.0000000000 0.0000000000 0.0000000000 0.0000000000 
+[Pair] Calculate without the Gaussian Charge
+
+[Pair] Include the nonsingular self-energy
+[ConpGA] start Fix/conpGA 1.71 with RELEASE verion, no debug 
+[ConpGA] Using std::unordered_map from C++11
+[ConpGA] Using the default 32bit matrix library for MKL and other BLAS library
+[ConpGA] Linked with LAPACK
+[ConpGA] update electrode charge every 1 loop.
+[ConpGA] PCG using the criteria for minimal residual
+[ConpGA] Atom Type 1 is set as 1th electrode with POTENTIAL control at -1.0000000000
+[ConpGA] Atom Type 2 is set as 2th electrode with POTENTIAL control at 1.0000000000
+[ConpGA] The electrochemcial simulation cell in on POT_CONTROL model.
+PPPM initialization without OPT...
+  using 12-bit tables for long-range coulomb (src/kspace.cpp:340)
+  G vector (1/distance) = 0.225777
+  grid = 16 16 32
+  stencil order = 5
+  estimated absolute RMS force accuracy = 0.60946768
+  estimated relative force accuracy = 0.0018353938
+  using double precision KISS FFT
+  3d grid and FFT values/proc = 26325 8192
+Pair-lj/cut/gauss/long: Self_Capacitance = 1 / k_Self:
+Point-Q [1]: eta =     inf, k_Self:    388.5405  [Energy/e^2] Self-Cap.:    1.6150 [e^2/Hatree]
+Point-Q [2]: eta =     inf, k_Self:    388.5405  [Energy/e^2] Self-Cap.:    1.6150 [e^2/Hatree]
+Point-Q [3]: eta =     inf, k_Self:      0.0000  [Energy/e^2] Self-Cap.:inf        [e^2/Hatree]
+Point-Q [4]: eta =     inf, k_Self:      0.0000  [Energy/e^2] Self-Cap.:inf        [e^2/Hatree]
+[Pair] ndisptablebits = 12
+Neighbor list info ...
+  update every 1 steps, delay 0 steps, check yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 12
+  ghost atom cutoff = 12
+  binsize = 6, bins = 2 1 9
+  1 neighbor lists, perpetual/occasional/extra = 1 0 0
+  (1) pair lj/cut/point/long, perpetual
+      attributes: half, newton on
+      pair build: half/bin/newton
+      stencil: half/bin/3d
+      bin: standard
+Setting up Verlet run ...
+  Unit style    : real
+  Current step  : 0
+  Time step     : 1
+[ConpGA] type:1, self_GreenCoef: 388.540459
+[ConpGA] type:2, self_GreenCoef: 388.540459
+[ConpGA] type:3, self_GreenCoef: 0.000000
+[ConpGA] type:4, self_GreenCoef: 0.000000
+[ConpGA] cut_coul = 10.000000; cut_coulsq = 100.000000
+[ConpGA] g_ewald = 0.225777000000000005
+[ConpGA] the Coulomb's constant is   332.063710000000 [eneryg_unit/lenght_unit]
+[ConpGA] Resort Group [SLG] at the top automatically!
+[ConpGA] The total charge in solution is 0.0000000000000000
+[ConpGA] CPU[0]:local: 32, nb_ghost: 0, self_ghost: 1348, used:32;
+[ConpGA] all_ghostGA_num = 1348, used_ghostGA_num = 1348
+[ConpGA] localGA_neigh_build() pcg_cut = 10.000000 from [10.000000+0.000000] pcg_cutsq = 100.000000
+[ConpGA] The maximum number of neighbors is: 205
+[ConpGA] using optimized electrostatic solver: PPPM_conp/GA
+ERROR: There is not charge on the solution atoms, so the selfGG cannot be turned on! (src/fix_conp_ME.cpp:8138)
+Last command: run 0

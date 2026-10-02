@@ -1,6 +1,24 @@
 # Verified GitHub archival publication
 
-## Separate CONP/ME lead and latest review
+## Native constant-potential checkpoint, 2 October
+
+The [native verification report](research/2026-10-02-native-conp/README.md)
+supersedes the earlier *source-only* status without rewriting it. It includes
+native stopping-scale evidence, a causally isolated static force-assembly
+defect/repair in pinned legacy CONP/ME, a qualified modern control and
+independent direct-Ewald checks, negative gauge tests, and a new exact
+zero-charge stopping-contract witness in unmodified OpenMM 8.6.1 Reference.
+The latter is a synthetic overlap stress case, not demonstrated production
+materiality. Its source-build repair remains in progress outside this snapshot.
+
+The complete 14-study archive is locally verified at 64,248 logical files;
+the subsequent 96-context probe is preserved in full in Git. A selected
+readable subset is explicitly indexed. Remote Release publication has a
+separate receipt; do not infer remote completion from local byte verification.
+No publication-ready novelty, generic speedup, MD result or external
+replication is asserted. All earlier failed/negative evidence remains intact.
+
+## Previous: separate CONP/ME lead and review
 
 The [new local feasibility](workspace/conp_neutrality_feasibility_20261002_v1/DECISION.md)
 is classified **LEAD ONLY**. On pinned upstream example input charges, a

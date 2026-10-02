@@ -1,0 +1,272 @@
+LAMMPS (29 Sep 2021 - Update 3)
+# Static, whitelisted adaptation; no MD or upstream shell statements.
+
+units real
+atom_style full
+boundary p p p
+newton on
+bond_style harmonic
+angle_style harmonic
+read_data data.lammpsdata
+Reading data file ...
+  orthogonal box = (-1.5000000 0.0000000 0.0000000) to (50.060000 25.524000 24.000000)
+  1 by 1 by 1 MPI processor grid
+  reading atoms ...
+  2336 atoms
+  reading velocities ...
+  2336 velocities
+  scanning bonds ...
+  2 = max bonds/atom
+  scanning angles ...
+  1 = max angles/atom
+  reading bonds ...
+  1216 bonds
+  reading angles ...
+  608 angles
+Finding 1-2 1-3 1-4 neighbors ...
+  special bond factors lj:    0        0        0       
+  special bond factors coul:  0        0        0       
+     2 = max # of 1-2 neighbors
+     1 = max # of 1-3 neighbors
+     1 = max # of 1-4 neighbors
+     2 = max # of special neighbors
+  special bonds CPU = 0.000 seconds
+  read_data CPU = 0.010 seconds
+atom_modify sort 0 0
+pair_style lj/cut/point/long 10 10 point 1 2.934 point 2 2.934
+Set type[1] as Point charge;
+Set type[2] as Point charge;
+Atom type: [1] Eta: Inf, Sigma_width 0 
+Atom type: [2] Eta: Inf, Sigma_width 0 
+Atom type: [3] Eta: Inf, Sigma_width 0 
+Atom type: [4] Eta: Inf, Sigma_width 0 
+Atom type: [5] Eta: Inf, Sigma_width 0 
+Atom type: [6] Eta: Inf, Sigma_width 0 
+The default charge type are point charge. 
+eta_table = 
+0.0000000000 0.0000000000 0.0000000000 0.0000000000 0.0000000000 0.0000000000 
+0.0000000000 0.0000000000 0.0000000000 0.0000000000 0.0000000000 0.0000000000 
+0.0000000000 0.0000000000 0.0000000000 0.0000000000 0.0000000000 0.0000000000 
+0.0000000000 0.0000000000 0.0000000000 0.0000000000 0.0000000000 0.0000000000 
+0.0000000000 0.0000000000 0.0000000000 0.0000000000 0.0000000000 0.0000000000 
+0.0000000000 0.0000000000 0.0000000000 0.0000000000 0.0000000000 0.0000000000 
+[Pair] Calculate without the Gaussian Charge
+
+[Pair] Include the nonsingular self-energy
+bond_coeff      1 1900.5138 0.9572
+angle_coeff     1 2000.3850 104.52
+mass 1 12.011
+mass 2 12.011
+mass 3 15.9994
+mass 4 1.008
+mass 5  35.45
+mass 6  39.0983
+pair_coeff    1  1     0.000000000000e+000 0.000000000000
+pair_coeff    1  2     0.000000000000e+000 0.000000000000
+pair_coeff    1  3     0.114310385 3.275140000000
+pair_coeff    1  4     0.000000000000e+000 0.000000000000
+pair_coeff    1  5     0.227584676  3.706153914
+pair_coeff    1  6     0.114011346  3.231304897
+pair_coeff    2  2     0.000000000000e+000 0.000000000000
+pair_coeff    2  3     0.114310385 3.275140000000
+pair_coeff    2  4     0.000000000000e+000 0.000000000000
+pair_coeff    2  5     0.227584676  3.706153914
+pair_coeff    2  6     0.114011346  3.231304897
+pair_coeff    3  3     0.152108308  3.150580
+pair_coeff    3  4     0.000000000000e+000 0.000000000000
+pair_coeff    3  5     0.302837926  3.581593914
+pair_coeff    3  6     0.151710388  3.106744897
+pair_coeff    4  4     0.000000000000e+000 0.000000000000
+pair_coeff    4  5     0.000000000000e+000 0.000000000000
+pair_coeff    4  6     0.000000000000e+000 0.000000000000
+pair_coeff    5  5    0.60293097          4.012607827
+pair_coeff    5  6    0.302045694         3.53775881
+pair_coeff    6  6    0.15131351          3.062909793
+neighbor 2 bin
+neigh_modify every 1 delay 0 check yes
+set type 1 charge 0.001
+Setting atom values ...
+  240 settings made for charge
+set type 2 charge -0.001
+Setting atom values ...
+  240 settings made for charge
+set type 3 charge -0.834
+Setting atom values ...
+  608 settings made for charge
+set type 4 charge 0.417
+Setting atom values ...
+  1216 settings made for charge
+set type 5 charge -1
+Setting atom values ...
+  16 settings made for charge
+set type 6 charge 1
+Setting atom values ...
+  16 settings made for charge
+group ELE type 1 2
+480 atoms in group ELE
+kspace_style pppm_conp/ME 0.0001 sv_SOL off fixed on
+compute ep all pe/atom/ME coul kspace
+compute epsum all reduce sum c_ep
+compute cq all property/atom q
+compute qtot all reduce sum c_cq
+fix conp ELE conp/ME 1 ${solver} metal 1 0.5 metal 2 -0.5 tol 1e-8 tol_style ${stopping} max 100 printf_me -1 matrix inverse.binmat save symmetry off neutrality off pair on units eV first off check_first 0 1e-8 check on debug 0 selfGG on pcg_mat normal pshift_scale 0 Uchem_extract off
+fix conp ELE conp/ME 1 inv metal 1 0.5 metal 2 -0.5 tol 1e-8 tol_style ${stopping} max 100 printf_me -1 matrix inverse.binmat save symmetry off neutrality off pair on units eV first off check_first 0 1e-8 check on debug 0 selfGG on pcg_mat normal pshift_scale 0 Uchem_extract off
+fix conp ELE conp/ME 1 inv metal 1 0.5 metal 2 -0.5 tol 1e-8 tol_style res max 100 printf_me -1 matrix inverse.binmat save symmetry off neutrality off pair on units eV first off check_first 0 1e-8 check on debug 0 selfGG on pcg_mat normal pshift_scale 0 Uchem_extract off
+[ConpGA] start Fix/conpGA 1.71 with RELEASE verion, no debug 
+[ConpGA] Using std::unordered_map from C++11
+[ConpGA] Using the default 32bit matrix library for MKL and other BLAS library
+[ConpGA] Linked with LAPACK
+[ConpGA] update electrode charge every 1 loop.
+[ConpGA] PCG using the criteria for minimal residual
+[ConpGA] Atom Type 1 is set as 1th electrode with POTENTIAL control at 0.5000000000
+[ConpGA] Atom Type 2 is set as 2th electrode with POTENTIAL control at -0.5000000000
+[ConpGA] The electrochemcial simulation cell in on POT_CONTROL model.
+thermo 1
+thermo_style custom step atoms pe ecoul elong c_qtot f_conp f_conp[1] c_epsum
+thermo_modify format float %.17g
+run 0
+PPPM initialization without OPT...
+  using 12-bit tables for long-range coulomb (src/kspace.cpp:340)
+  G vector (1/distance) = 0.26797311378634692
+  grid = 24 15 15
+  stencil order = 5
+  estimated absolute RMS force accuracy = 0.017531466
+  estimated relative force accuracy = 5.2795489e-05
+  using double precision KISS FFT
+  3d grid and FFT values/proc = 14036 5400
+Pair-lj/cut/gauss/long: Self_Capacitance = 1 / k_Self:
+Point-Q [1]: eta =     inf, k_Self:    388.6795  [Energy/e^2] Self-Cap.:    1.6145 [e^2/Hatree]
+Point-Q [2]: eta =     inf, k_Self:    388.6795  [Energy/e^2] Self-Cap.:    1.6145 [e^2/Hatree]
+Point-Q [3]: eta =     inf, k_Self:      0.0000  [Energy/e^2] Self-Cap.:inf        [e^2/Hatree]
+Point-Q [4]: eta =     inf, k_Self:      0.0000  [Energy/e^2] Self-Cap.:inf        [e^2/Hatree]
+Point-Q [5]: eta =     inf, k_Self:      0.0000  [Energy/e^2] Self-Cap.:inf        [e^2/Hatree]
+Point-Q [6]: eta =     inf, k_Self:      0.0000  [Energy/e^2] Self-Cap.:inf        [e^2/Hatree]
+[Pair] ndisptablebits = 12
+Neighbor list info ...
+  update every 1 steps, delay 0 steps, check yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 12
+  ghost atom cutoff = 12
+  binsize = 6, bins = 9 5 4
+  1 neighbor lists, perpetual/occasional/extra = 1 0 0
+  (1) pair lj/cut/point/long, perpetual
+      attributes: half, newton on
+      pair build: half/bin/newton
+      stencil: half/bin/3d
+      bin: standard
+[ConpGA] type:1, self_GreenCoef: 388.679460
+[ConpGA] type:2, self_GreenCoef: 388.679460
+[ConpGA] type:3, self_GreenCoef: 0.000000
+[ConpGA] type:4, self_GreenCoef: 0.000000
+[ConpGA] type:5, self_GreenCoef: 0.000000
+[ConpGA] type:6, self_GreenCoef: 0.000000
+[ConpGA] cut_coul = 10.000000; cut_coulsq = 100.000000
+[ConpGA] g_ewald = 0.267973113786346917
+[ConpGA] the Coulomb's constant is   332.063710000000 [eneryg_unit/lenght_unit]
+[ConpGA] Resort Group [ELE] at the top automatically!
+[ConpGA] The total charge in solution is -0.0000000000000934
+[ConpGA] CPU[0]:local: 480, nb_ghost: 0, self_ghost: 2096, used:480;
+[ConpGA] all_ghostGA_num = 2096, used_ghostGA_num = 2096
+[ConpGA] localGA_neigh_build() pcg_cut = 10.000000 from [10.000000+0.000000] pcg_cutsq = 100.000000
+[ConpGA] The maximum number of neighbors is: 63
+[ConpGA] using optimized electrostatic solver: PPPM_conp/GA
+[ConpGA] Solving Eq=b with  GA<->GA interaction, selfGG_Flag = true.
+[ConpGA] gewald = 0.267973, grid = 24x15x15
+[ConpGA] Xi_self_index = 0/480 @ Proc. #0: [0<-479]
+[ConpGA] Ewald Xi_self = -9.3789055039092819 [Energ/Charge^2]
+[ConpGA] MIN allocate vector
+[ConpGA] allocate AAA_Global strucute for 0.000000[s]!
+[ConpGA] Compute the Ewald matrix via the default N times Ewald summation.
+[ConpGA] \frac{\pi}{\eta^2 V} = 0.229978 [energy unit]
+[ConpGA] \tidle{Q}    Mat: q_ii = 528.000000 = 49.000000 + 479.000000, q_ij = -1.000000
+[ConpGA] \tidle{Q}^-1 Mat: q_ii^-1 = 0.0019289379267775, q_ij^-1 = 0.0000385787585356
+WARNING: System is not charge neutral, net charge = 49.000000 (src/kspace.cpp:325)
+[ConpGA] Generate AAA matrix:
+progress = 0.21%% - 1/480, time elapsed:     0.00[s]
+progress = 10.62%% - 51/480, time elapsed:     0.07[s]
+progress = 21.04%% - 101/480, time elapsed:     0.13[s]
+progress = 31.46%% - 151/480, time elapsed:     0.20[s]
+progress = 41.88%% - 201/480, time elapsed:     0.27[s]
+progress = 52.29%% - 251/480, time elapsed:     0.33[s]
+progress = 62.71%% - 301/480, time elapsed:     0.40[s]
+progress = 73.12%% - 351/480, time elapsed:     0.47[s]
+progress = 83.54%% - 401/480, time elapsed:     0.53[s]
+progress = 93.96%% - 451/480, time elapsed:     0.60[s]
+[ConpGA] End of AAA Matrix calulation, Total elapsed: 0.641000[s]
+[ConpGA] Start of AAA Matrix calulation by AAA = inv(CCC)*BBB
+[ConpGA] Compute Ewald matrix for 0.641000!
+[ConpGA] Inverse AAA via LAPACK routine, 480 < 10000 !
+[ConpGA] LAPACK with mat_size = 480;
+[ConpGA] LAPACK with lwork = 30721
+[ConpGA] Matrix Inversion for elapsed: 0.648000[s]
+[ConpGA] Start to redistribute pAAA.
+[ConpGA] MPI communication to distribute matrix, Total elapsed: 0.649000[s]
+[ConpGA] C_{\Sigma}        = 5.0319653037812095 [e/V] from inverse method
+[ConpGA] C_{\Sigma}^{-1} = 0.1987295101674414 [V/e] from inverse method
+[ConpGA] End of Ewald Matrix calulation, Total elapsed: 0.649000[s]
+[ConpGA] Save AAA matrix to binary inverse.binmat file
+[ConpGA] Compute the ELE_matrix directly from the inv_E
+[ConpGA] LAPACK with mat_size = 2;
+[ConpGA] LAPACK with lwork = 129
+  Capactance Coeff. Matrix =   [units e/V]
+        1.60060624067   0.915376411218   Sum:   2.51598265189
+       0.915376411218    1.60060624067   Sum:   2.51598265189
+  Elastance  Coeff. Matrix =   [units V/e]
+       0.928411696358  -0.530952676023 Sum:   0.397459020335
+      -0.530952676023   0.928411696358 Sum:   0.397459020335
+[Conp] Vaccuum Capacitance =   0.342614914728 [e/V]
+[ConpGA] calculate without force clear!
+Per MPI rank memory allocation (min/avg/max) = 12.12 | 12.12 | 12.12 Mbytes
+Step Atoms PotEng E_coul E_long c_qtot f_conp f_conp[1] c_epsum 
+       0     2336 -8495.4824525757904 23981.522030405762 -33385.96286905944 -1.1242844767284927 0 1 -9404.440838653356 
+
+---------- [Conp] Electrode charge fluctuation for 1 MD invoking ---------------
+[Ele 1] <Q> = -0.156308329592; std{Q} = 0.000000000000 @ Pot 0.500000 V
+[Ele 2] <Q> = -0.967976147136; std{Q} = 0.000000000000 @ Pot -0.500000 V
+
+[Ele 1] <q_i> = -0.000651284707; std{q_i} = 0.000000000000; Ele. Atom = 240
+[Ele 2] <q_i> = -0.004033233946; std{q_i} = 0.000000000000; Ele. Atom = 240
+
+ ------ Differential Capacitance for TWO electrodes ------ 
+Cdff_s  = 0.000000000000 Cvac = 0.342614914728 [e/V]
+Cdff[1] = 0.000000000000 [e/V]; Ele. Atom = 240
+Cdff[2] = 0.000000000000 [e/V]; Ele. Atom = 240
+    Thermal votlage: 0.025852030236 eV @ 300.0000 K
+    Phi0   = 1.000000000000 [V]
+    Phi[0] = 0.500000000000 [V]
+    Phi[1] = -0.500000000000 [V]
+    <Uchem*Q>-<Uchem><Q> = 0.000000000000 [kbT]
+-------------End [Conp] Electrode charge fluctuation -------------
+
+Loop time of 9.53674e-07 on 1 procs for 0 steps with 2336 atoms
+
+0.0% CPU use with 1 MPI tasks x no OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 0          | 0          | 0          |   0.0 |  0.00
+Bond    | 0          | 0          | 0          |   0.0 |  0.00
+Kspace  | 0          | 0          | 0          |   0.0 |  0.00
+Neigh   | 0          | 0          | 0          |   0.0 |  0.00
+Comm    | 0          | 0          | 0          |   0.0 |  0.00
+Output  | 0          | 0          | 0          |   0.0 |  0.00
+Modify  | 0          | 0          | 0          |   0.0 |  0.00
+Other   |            | 9.537e-07  |            |       |100.00
+
+Nlocal:        2336.00 ave        2336 max        2336 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Nghost:        10866.0 ave       10866 max       10866 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Neighs:        627007.0 ave      627007 max      627007 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+
+Total # of neighbors = 627007
+Ave neighs/atom = 268.41053
+Ave special neighs/atom = 1.5616438
+Neighbor list builds = 0
+Dangerous builds = 0
+write_dump all custom endpoint.dump id type q x y z c_ep fx fy fz modify sort id format float %.17g
+print "HELDOUT_NATIVE_ENDPOINT_WRITTEN"
+HELDOUT_NATIVE_ENDPOINT_WRITTEN
+Total wall time: 0:00:00

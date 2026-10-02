@@ -1,0 +1,26 @@
+--- original/fix_conp_ME.cpp
++++ force-repaired/fix_conp_ME.cpp
+@@ -58,6 +58,10 @@
+ #include "fix_conp_ME.h"
+ 
+ #include "atom.h"
++#include "bond.h"
++#include "angle.h"
++#include "dihedral.h"
++#include "improper.h"
+ #include "comm.h"
+ #include "compute.h"
+ #include "domain.h"
+@@ -2261,6 +2265,12 @@
+   force_clear();
+   electro->calc_qsqsum();
+   force->pair->compute(3, 0);
++  if (atom->molecular != Atom::ATOMIC) {
++    if (force->bond) force->bond->compute(3, 0);
++    if (force->angle) force->angle->compute(3, 0);
++    if (force->dihedral) force->dihedral->compute(3, 0);
++    if (force->improper) force->improper->compute(3, 0);
++  }
+   electro->compute(3, 0);
+   if (newton_pair) {
+     comm->reverse_comm();

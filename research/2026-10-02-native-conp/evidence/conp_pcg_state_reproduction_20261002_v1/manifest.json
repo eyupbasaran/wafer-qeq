@@ -1,0 +1,30 @@
+{
+  "source_sha256": "9093a36c03e7c034f6b2badf66ca23c89572f12b3e18029f581788f4b258e66d",
+  "extracts": [
+    {
+      "signature": "void FixConpGA::update_charge_pcg()",
+      "line": 6030,
+      "sha256": "cfdd8758851419c91cc6152bb1badac4d8f7d9c0ead58c2817e81e901b9bc255"
+    },
+    {
+      "signature": "void FixConpGA::pcg_Matrix_Residual(",
+      "line": 6662,
+      "sha256": "107cb4f1b87065c84672a1448fe60e0d874bc1acfd57f3b80d6e75c9f892996a"
+    },
+    {
+      "signature": "int FixConpGA::reset_nonzero()",
+      "line": 7109,
+      "sha256": "c04a9ee9714b2b95bfa77cd8ef8e7fe4c4bc1a3f80c50beb836e0a216dc6f22e"
+    }
+  ],
+  "repair": {
+    "old": "PE_ij_local += qtmp * B0_next[i];",
+    "new": "PE_ij_local += q_store_arr[iseq] * B0_next[i];",
+    "occurrences": 1
+  },
+  "cases": 32,
+  "fixtures_sha256": "07a96b46e83838dac616a8a43e0298ae4ca9f604acee0d87cea998d0929235fa",
+  "original_sha256": "67708ffd2dec8466a7e3554ec0ea68e9e99400ad351e0cd6414027d3a5016a14",
+  "repaired_sha256": "8dcae9c6406159a12c986a24064a1c4483714e4bb4c574b966c481bcd27c3434",
+  "harness_sha256": "c60323e72b23b85581f22acd4bbe5293a4096fb05728cac1eca5fe349f75f5b5"
+}

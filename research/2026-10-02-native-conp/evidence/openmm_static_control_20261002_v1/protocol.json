@@ -1,0 +1,26 @@
+{
+  "registered_before_scientific_execution": true,
+  "stage_deadline_utc": "2026-10-02T05:30:00Z",
+  "overall_deadline_utc": "2026-10-02T09:00:00Z",
+  "question": "Do a current unmodified constant-potential implementation and an independent direct-Ewald oracle satisfy charge-stationarity, gauge/polarity invariants and static bonded-force composition on two defined test fixtures?",
+  "model": "New synthetic 35-particle periodic 4x4x6 nm fixture, 16 fixed electrode sites per plate at z=1 and 5 nm, x/y=.5,1.5,2.5,3.5 nm. Electrode Gaussian widths .04 and .08 nm, potentials -1,+1 V, no Thomas-Fermi term or external field. Three-site bonded molecule with O=(1.8,1.7,3), H1=(1.907,1.703,3), H2=(1.777,1.793,3) nm, charges -.834,.417,.417 e. Charged-solute variant adds +.5 e to O. Total system charge is constrained to zero. LJ is zero. Harmonic bonds K=450 kcal/mol/angstrom^2, r0=.9572 A; harmonic angle K=55 kcal/mol/radian^2, theta0=104.52 degrees. All molecule internal Coulomb pairs excluded. These are mechanistic fixtures, not production molecular models.",
+  "engine": "Unmodified OpenMM 8.6.1, commit b399af4725573963b46d6c1083fdcf7a37615857, official pinned Windows wheel, Reference platform only. Context creation and energy/force queries only; no integrator steps or MD. Matrix, CG without preconditioner, CG with preconditioner. CG RMS tolerance 1e-6 kJ/mol/e. Explicit PME alpha=3 /nm, grid=96,96,144, cutoff=1.5 nm. Fixed zero electrode initial charges, fresh context for every arm.",
+  "cohort": "2 solute-charge fixtures x 3 solvers x gauge shifts -10,0,+10 V x polarities +1,-1 = 36 contexts. Polarity multiplies all fixed charges and all electrode potentials (including gauge) by -1. Only gauge=0,polarity=+1 arms perform 9 solute-coordinate central differences at h=1e-4 and 5e-5 nm. No trajectories. Full all-particle q, forces, electrostatic/grand and bonded energies, actual mesh and source identities preserved.",
+  "independent_oracle": "NumPy double direct Ewald lattice and real-space sums, Gaussian self/pair terms, analytic forces, dense bordered charge-constraint solve, explicit Coulomb exclusions. Use reciprocal integer cutoffs (16,16,24) and (20,20,30), real-space cutoff 1.5nm, same exact physical constants, no PME code or OpenMM imports. Test oracle convergence and independent solute-coordinate energy derivatives. Same mathematical model but different electrostatic algorithm. This is not a cross-CONP benchmark; old tiny periodic cell violates OpenMM minimum-box cutoff constraint and is not silently remapped.",
+  "acceptance": {
+    "total_charge_abs_e": 1e-10,
+    "gauge_polarity_scaled_q_force_energy": 1e-8,
+    "matrix_vs_cg_charge_abs_e": 1e-7,
+    "matrix_vs_cg_force_abs_kj_mol_nm": 1e-5,
+    "direct_oracle_reciprocal_convergence_scaled": 1e-10,
+    "pme_vs_direct_charge_abs_e": 1e-5,
+    "pme_vs_direct_force_abs_plus_relative": "5e-4 kJ/mol/nm + 1e-6*abs(reference)",
+    "pme_vs_direct_grand_energy_abs_kj_mol": 1e-3,
+    "projected_direct_potential_rms_kj_mol_e": 1e-3,
+    "finite_difference_force_abs_plus_relative": "2e-3 kJ/mol/nm + 5e-4*abs(reference)",
+    "independent_bonded_force_scaled": 1e-10
+  },
+  "bounds": {"cohort_attempt_cap":36,"each_native_process_seconds":120,"oracle_process_seconds":900,"analysis_seconds":300,"closure_seconds":300,"whole_admission_seconds":5820,"memory_bytes":4294967296},
+  "failure_policy": "Preserve every outcome. No retries or threshold changes. A model-oracle qualification failure blocks cross-engine conclusions; invariant results may still be reported separately with that limitation. Runtime failures retain partial evidence and stop the cohort.",
+  "limitations": ["Two synthetic charge variants of one geometry, not two independent applications", "Known RMS stopping and known gauge/polarity relations, not new algorithms", "No iteration or speedup claim", "No MD or SHAKE implication", "Independent algorithm, not independent human replication"]
+}

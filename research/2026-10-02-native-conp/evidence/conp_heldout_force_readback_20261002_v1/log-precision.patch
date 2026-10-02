@@ -1,0 +1,11 @@
+--- original/pppm.cpp
++++ precision-only/pppm.cpp
+@@ -340,7 +340,7 @@
+   MPI_Allreduce(&nfft_both,&nfft_both_max,1,MPI_INT,MPI_MAX,world);
+ 
+   if (me == 0) {
+-    std::string mesg = fmt::format("  G vector (1/distance) = {:.8g}\n",g_ewald);
++    std::string mesg = fmt::format("  G vector (1/distance) = {:.17g}\n",g_ewald);
+     mesg += fmt::format("  grid = {} {} {}\n",nx_pppm,ny_pppm,nz_pppm);
+     mesg += fmt::format("  stencil order = {}\n",order);
+     mesg += fmt::format("  estimated absolute RMS force accuracy = {:.8g}\n",

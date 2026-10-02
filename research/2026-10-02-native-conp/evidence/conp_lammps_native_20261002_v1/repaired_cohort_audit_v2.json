@@ -1,0 +1,44 @@
+{
+  "generated_utc": "2026-10-02T01:54:35.421367+00:00",
+  "status": "ENDPOINT_AUDIT",
+  "review_scope": "All named returned atoms and binary/log/input identities. No fresh force-engine readback and no total-work or speedup claim.",
+  "units": "charges e; potentials V; c_ep kcal/mol",
+  "results": [
+    {
+      "name": "zero-solute-repaired-relb-v1",
+      "case": "zero-solute",
+      "solver": "pcg",
+      "stopping": "rel_B",
+      "returncode": 1,
+      "errors": [
+        "ERROR: There is not charge on the solution atoms, so the selfGG cannot be turned on! (src/fix_conp_ME.cpp:8138)"
+      ],
+      "accepted": false,
+      "endpoint_present": false
+    },
+    {
+      "name": "balanced-solute-repaired-relb-v1",
+      "case": "balanced-solute",
+      "solver": "pcg",
+      "stopping": "rel_B",
+      "returncode": 1,
+      "errors": [
+        "ERROR on proc 0: Invalid electrostatic potential by Fix Conp/GA!"
+      ],
+      "accepted": false,
+      "endpoint_present": false
+    },
+    {
+      "name": "positive-solute-repaired-relb-v1",
+      "case": "positive-solute",
+      "solver": "pcg",
+      "stopping": "rel_B",
+      "returncode": 1,
+      "errors": [
+        "ERROR on proc 0: Invalid electrostatic potential by Fix Conp/GA!"
+      ],
+      "accepted": false,
+      "endpoint_present": false
+    }
+  ]
+}

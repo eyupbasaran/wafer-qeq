@@ -1,0 +1,7 @@
+{
+  "trigger":"qual-inverse-balanced-v1 terminated with an output error after run 0 and native checking: Compute used in dump between runs is not current.",
+  "change":"static_case_v2.in adds a reduce-sum of c_ep to thermo output so pe/atom has been invoked at timestep 0 before write_dump. No geometry, solver, precision, stopping or checking threshold is changed.",
+  "classification":"v1 is a failed qualification attempt, not an accepted retained endpoint; logs and matrix remain preserved. v2 is a diagnosed fresh qualification attempt, not an uncertain retry.",
+  "source_evidence":"fix_conp_ME.cpp setup explicitly calls equalize_Q, pre_force and then pre_reverse(3,0). pre_reverse executes native potential validation when check on and check_first 0. Thus run 0 does traverse the frozen native check.",
+  "manifest_erratum":"preserved-builds/original-v1/source-manifest.json incorrectly selected the plugin's .clang-format as the before-file, despite integrate.py copying only .cpp/.h. No runtime source was affected. The source-changes.patch .clang-format hunk is not an actual edit against the LAMMPS pin. preserve_build.py now uses the exact .cpp/.h integration rule; a new verified snapshot will preserve the corrected manifest."
+}

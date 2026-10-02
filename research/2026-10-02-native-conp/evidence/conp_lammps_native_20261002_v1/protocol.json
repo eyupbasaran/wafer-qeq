@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "preparation_clock_utc": "2026-10-02T00:44:17Z",
+  "overall_deadline_utc": "2026-10-02T09:00:00Z",
+  "stage_deadline_utc": "2026-10-02T03:00:00Z",
+  "authority": "Renewed user request to continue all relevant experiments without routine approval until noon Istanbul. Local compilation and bounded stationary native CONP calculations only in this stage. No VM, paid resources, physical WSE, deletion or dynamic MD integration.",
+  "question": "Do the independently reproduced default-PCG initialization and stopping failures survive the real LAMMPS/CONP electrostatic/operator path on small fixed geometries?",
+  "sources": {
+    "lammps_commit": "6fd8b2b1772cd1f9cb0addd956df03401d35d193",
+    "lammps_tag": "stable_29Sep2021_update3",
+    "plugin_commit": "551b0a9c96a9fbd529795da3b2c82b4c7cbe103a",
+    "plugin_repository": "https://github.com/kylincaster/LAMMPS_conp-ME",
+    "compiler": "Existing project-local Zig 0.16.0, Clang C++, no fast math or FMA contraction",
+    "lapack": "Existing SciPy 1.17.1 OpenBLAS DLL, SHA256 64eda39e79589aedb16f58e5547eb599f0b5855505d56b9d40022e2eee354a0b. Imported symbols are renamed to scipy_ names at compilation; no numerical implementation is substituted. Binding must pass a small known-answer test before science."
+  },
+  "preparation": "Download official pinned LAMMPS source archive and pinned CONP archive. Extract only needed source/build/license paths into a fresh namespace. Preserve pristine sources; create a separate integration tree. Apply upstream atom patch only if its exact context matches. Portable CMake 3.29.6 and Ninja 1.11.1.1 are wheel-extracted locally, never globally installed. Preserve compatibility changes with before/after hashes; no silent solver changes.",
+  "bounds": {"download_seconds_each":600,"archive_bytes_each_max":536870912,"unpacked_source_bytes_max":2147483648,"stage_disk_growth_bytes_max":8589934592,"minimum_free_disk_bytes":8589934592,"compile_seconds_max":3600,"parallel_compile_jobs":2,"process_tree_rss_bytes_max":4294967296,"minimum_free_memory_bytes":1073741824,"static_run_seconds_each_max":120,"static_runs_max":24,"evidence_bytes_max":268435456,"cleanup_reserve_seconds":300},
+  "science_admission": "Successful native help/style listing and independent LAPACK known-answer check first. Freeze stationary cases and arms before first solve. Every run has an exclusive directory, timeout, retained stdout/stderr and return code. No existing saved run is overwritten or silently retried. No run or build may consume closure reserve or cross stage/overall deadline.",
+  "arms_planned": ["unmodified pinned PCG REL_B", "same source with one initial-energy expression repaired", "existing upstream RES stop", "native inverse reference when available"],
+  "output_contract": "Final raw binary64 q output or enough digits to round-trip, native iteration count, finite checks, potentials/energy and neutrality values. Existing exact-summation or FP32 acceptance thresholds are not retrofitted into this separate double-precision application. No native cost comparison without a common accepted-solution gate.",
+  "decision": "A genuine native failure is a software defect/engineering result until generalizable consequence and novelty are established. If native qualification cannot be completed within these bounds, retain the blocker and do not present an extracted operator as a physical native endpoint. Existing RES or a one-line repair winning is a negative result for a complicated exact-filter intervention."
+}

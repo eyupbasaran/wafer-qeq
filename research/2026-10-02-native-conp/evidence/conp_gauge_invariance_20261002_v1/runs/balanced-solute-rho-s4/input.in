@@ -1,0 +1,46 @@
+# Prospective stationary diagnostic, adapted from upstream tests/samples/cg.txt.
+# CLI variables: solver, stopping, qs1, qs2. All other settings frozen here.
+units real
+atom_style full
+boundary p p p
+processors * * 1
+newton on
+lattice custom 1.42 a1 3 0 0 a2 0 1.7320508075688772 0 a3 0 0 0.7042253521126761 &
+  basis 0 0 0.5 basis 0.16666666666666667 0.5 0.5 basis 0.5 0.5 0.5 basis 0.6666666666666666 0 0.5
+region box block 0 2 0 2 0 51
+create_box 4 box
+region lo block 0 2 0 2 0 1
+region hi block 0 2 0 2 50 51
+create_atoms 1 region lo
+create_atoms 2 region hi
+group GA_lo type 1
+group GA_hi type 2
+group SLG type 1 2
+displace_atoms GA_lo random 0.1 0.1 0 99131 units box
+displace_atoms GA_hi random 0.1 0.1 0 83192 units box
+create_atoms 3 single 1.33 1.77 20 units box
+create_atoms 4 single 4.88 3.41 30 units box
+set type 1 charge 2
+set type 2 charge -2
+set type 3 charge ${qs1}
+set type 4 charge ${qs2}
+mass * 12
+atom_modify sort 0 0
+pair_style lj/cut/point/long 10 10 point 1 2.93295072600296 point 2 2.93295072600296
+pair_modify mix geometric tail no
+pair_coeff * * 0 0
+neighbor 2 bin
+neigh_modify every 1 delay 0 check yes
+kspace_style pppm_conp/ME 1e-8 sv_SOL off fixed on
+kspace_modify mesh 16 16 32 gewald 0.225777
+compute ep all pe/atom pair kspace
+compute epsum all reduce sum c_ep
+compute cq all property/atom q
+compute qtot all reduce sum c_cq
+fix conp SLG conp/ME 1 ${solver} metal 1 9 metal 2 11 tol 1e-8 tol_style ${stopping} max 100 printf_me -1 matrix inverse.binmat save symmetry off neutrality on pair on units eV first off check_first 0 1e-8 check on debug 0 selfGG off pcg_mat normal pshift_scale 0
+thermo 1
+thermo_style custom step atoms pe ecoul elong c_qtot f_conp f_conp[1] c_epsum
+thermo_modify format float %.17g
+run 0
+write_dump all custom endpoint.dump id type q x y z c_ep fx fy fz modify sort id format float %.17g
+print "STATIC_NATIVE_ENDPOINT_WRITTEN"

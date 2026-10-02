@@ -1,0 +1,9 @@
+{
+  "registered_before_execution":true,
+  "stage_deadline_utc":"2026-10-02T05:30:00Z",
+  "purpose":"Refine only the independent reciprocal Ewald sums after v1 cutoffs failed the frozen 1e-10 scaled convergence criterion. Preserve v1 failure and all 36 original OpenMM endpoints; do not rerun them.",
+  "change":"Replace reciprocal validation levels (16,16,24)/(20,20,30) with (24,24,36)/(28,28,42). All physical parameters, fixtures, real cutoff, methods, acceptance gates, native outputs and previous finite-difference evidence remain unchanged.",
+  "acceptance":"New levels must agree in q, force, grand energy and kernel within 1e-10 scaled, and the prior (20,20,30) results must agree with the new high level within 1e-10 scaled. Independently recompute all 36 saved endpoints' direct-physics comparisons using new high-level kernel, forces, charges and energy with unchanged v1 bounds. If any gate fails, retain failure without promoting the old unqualified comparison.",
+  "bounds":{"oracle_seconds":900,"analysis_seconds":120,"closure_seconds":300,"whole_admission_seconds":1320,"memory_bytes":4294967296},
+  "scope":"Static mathematical oracle refinement only; no OpenMM context, MD, VM, dynamics or replacement science. This does not erase the initially failed qualification."
+}

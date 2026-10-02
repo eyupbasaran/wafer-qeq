@@ -1,0 +1,97 @@
+{
+  "utc": "2026-10-02T02:40:05.005973+00:00",
+  "status": "PASS_WITH_STATIC_ONLY_SCOPE",
+  "changed_source_files": [
+    "src/fix_conp_ME.cpp"
+  ],
+  "native_runs": [
+    {
+      "name": "minimal-fixed-full",
+      "binary_sha256": "040e50e20a20df58a8bd8d5e1fd4fa0e8fe516833161069899901e1309a004d8",
+      "endpoint_sha256": "0f3b05d40126c9c40b1c5a3ce7d6025b9619589e8b122cadc8eba9ca89d78c1b",
+      "returncode": 0
+    },
+    {
+      "name": "minimal-fixed-nonbonded",
+      "binary_sha256": "040e50e20a20df58a8bd8d5e1fd4fa0e8fe516833161069899901e1309a004d8",
+      "endpoint_sha256": "70aaef241613fa3e3f93c5588bafbda61527b3d600519eddb9967cc00eaff529",
+      "returncode": 0
+    },
+    {
+      "name": "minimal-original",
+      "binary_sha256": "040e50e20a20df58a8bd8d5e1fd4fa0e8fe516833161069899901e1309a004d8",
+      "endpoint_sha256": "39237168779d23f02cfe8c68865cf3576f7457594a0854cc523a3477af3ee839",
+      "returncode": 0
+    },
+    {
+      "name": "minimal-repaired",
+      "binary_sha256": "50c259b3b515e9f3ba6d1677fc20d01a35fc9ee500c35f2c75df3db3d5596e78",
+      "endpoint_sha256": "493f5702319cdc039f6dcb70e1a3640fd918c0957b79ed35aa92c237c2483058",
+      "returncode": 0
+    },
+    {
+      "name": "repaired-nanochannel",
+      "binary_sha256": "50c259b3b515e9f3ba6d1677fc20d01a35fc9ee500c35f2c75df3db3d5596e78",
+      "endpoint_sha256": "5ade9444d64ab3f106d99a9c85efcfc44a57a2d2646c13c4d7c7f9f9f968a835",
+      "returncode": 0
+    },
+    {
+      "name": "repaired-nonbonded-control",
+      "binary_sha256": "50c259b3b515e9f3ba6d1677fc20d01a35fc9ee500c35f2c75df3db3d5596e78",
+      "endpoint_sha256": "455f141bf084480e4a46fef3da426a01f3db15d01ca304dbf7c5ce6a83de0ec8",
+      "returncode": 0
+    },
+    {
+      "name": "repaired-slit2nm",
+      "binary_sha256": "50c259b3b515e9f3ba6d1677fc20d01a35fc9ee500c35f2c75df3db3d5596e78",
+      "endpoint_sha256": "12341892c1726cb52f237ae97708f1cb66a31f5fe09043dedcf0c21977faff88",
+      "returncode": 0
+    }
+  ],
+  "comparisons": [
+    {
+      "case": "minimal",
+      "atoms": 35,
+      "charge_xyz_electrostatic_words_unchanged": true,
+      "max_scaled_force_error": 0.0,
+      "reference_hash": "0f3b05d40126c9c40b1c5a3ce7d6025b9619589e8b122cadc8eba9ca89d78c1b"
+    },
+    {
+      "case": "slit2nm",
+      "atoms": 1934,
+      "charge_xyz_electrostatic_words_unchanged": true,
+      "max_scaled_force_error": 3.885780586188048e-15,
+      "reference_hash": "b0e4a036ae0451e7727b5232056dbddaee92bde58c03016f56c1b809df42b1d2"
+    },
+    {
+      "case": "nanochannel",
+      "atoms": 2336,
+      "charge_xyz_electrostatic_words_unchanged": true,
+      "max_scaled_force_error": 8.171241461241152e-14,
+      "reference_hash": "a409930674f3b114ca24246817a386387de7f0c09fdeecf77fa058bf55412ef2"
+    },
+    {
+      "case": "nonbonded",
+      "atoms": 34,
+      "charge_xyz_electrostatic_words_unchanged": true,
+      "max_scaled_force_error": 0.0,
+      "reference_hash": "455f141bf084480e4a46fef3da426a01f3db15d01ca304dbf7c5ce6a83de0ec8"
+    }
+  ],
+  "independent_bonded_energy_finite_differences": [
+    {
+      "h_angstrom": 0.0001,
+      "max_absolute_force_difference_kcal_mol_angstrom": 3.2787283998914063e-10
+    },
+    {
+      "h_angstrom": 1e-05,
+      "max_absolute_force_difference_kcal_mol_angstrom": 1.6279955161735415e-09
+    }
+  ],
+  "scientific_scope": "run-0 native setup only; no MD, SHAKE, new algorithm or speedup inference",
+  "hashes": {
+    "audit": "9a3f252a55434ccba42162af7f0eb3d993e407b2832c470b482da78406ea7352",
+    "protocol": "789bb877bc3b789783f24bd2568d3d7b564d5de813817374739f8d341e4b0851",
+    "experiment_results": "8b07b8b5411e0af2c7b4fdfb3c1b34d4d984eccff8a3dcb35d4538de115e1766"
+  }
+}

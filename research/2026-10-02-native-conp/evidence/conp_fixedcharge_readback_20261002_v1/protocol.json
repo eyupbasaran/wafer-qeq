@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "status": "Prospective fixed-charge qualification and readback, before native launch",
+  "deadline_utc": "2026-10-02T04:00:00Z",
+  "question": "Do the preserved scale-cohort endpoints reproduce their electrostatic potential errors under a fresh force calculation with fixed charges, no CONP fix, and ordinary LAMMPS PPPM? How large are charge, energy and force deviations from the matched inverse reference?",
+  "scope": "Local single-rank run 0 only. No charge solve, dynamics, VM or MPI process launch. Same Gaussian pair force and matched mesh/gewald/geometry. This is an independently restarted force path, not an independently implemented electrostatics oracle.",
+  "qualification": "Both preserved inverse endpoints must retain all q/coordinate binary64 words and reproduce per-atom electrostatic energies to 1e-10*max(1,abs(reference energy)), with no solver fix present. If qualification fails, do not run the endpoint cohort or silently enlarge tolerance.",
+  "cohort": "All 20 registered scale/norm endpoints, including 3 native-rejected outcomes. Fixed-charge words for rejected outcomes are from their pre-abort AUDIT_POT trace, not reconstructed from an accepted replacement. Matched original inverse charges are the reference, not exact truth. Two factor-two charge mutants are negative controls.",
+  "acceptance": "Independently apply the same 1e-8 native relative per-atom energy/potential gate to the fresh energy and the preserved target plus chemical-potential shift. Also report gauge-projected RMS electrode-potential error in volts, without claiming that its tolerance is a new application contract. No change to old FP32 or neutrality gates.",
+  "outcomes": ["fresh readback gate vs original native gate", "q/coordinate word preservation", "charge differences versus inverse", "solution-atom force differences versus inverse", "electrostatic energy differences versus inverse", "all negative controls rejected"],
+  "limits": {"native_seconds_each": 120, "attempts_max": 30, "job_memory_bytes": 4294967296, "minimum_free_disk_bytes": 8589934592, "minimum_available_memory_bytes": 1073741824, "logs_bytes_each": 268435456, "closure_reserve_seconds": 300},
+  "publication_limit": "Force/energy differences are descriptive unless tied to an externally justified application threshold. A failure of a stringent numerical gate alone is not proof of material trajectory bias or publishability."
+}

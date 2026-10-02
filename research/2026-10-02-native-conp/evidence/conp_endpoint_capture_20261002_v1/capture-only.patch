@@ -1,0 +1,17 @@
+--- original/fix_conp_ME.cpp
++++ capture-only/fix_conp_ME.cpp
+@@ -1642,6 +1642,14 @@
+         calc_Uchem_with_zero_Q_sol();
+       }
+ 
++      if(me==0) {
++        printf("CAPTURE_CHECK %lld %d %a\n",(long long)update->ntimestep,localGA_num,check_tol);
++        for(int ai=0;ai<localGA_num;++ai) {
++          int as=GA_seq_arr[ai];
++          printf("CAPTURE_POT %d %a %a %a\n",localGA_tag[ai],q[as],cl_atom[as]+kspace_eatom[as],localGA_Vext[ai]);
++        }
++        fflush(stdout);
++      }
+       for (i = 0; i < localGA_num; ++i) {
+         iseq     = GA_seq_arr[i];
+         ecoul    = cl_atom[iseq] + kspace_eatom[iseq];

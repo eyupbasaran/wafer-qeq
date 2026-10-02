@@ -1,0 +1,129 @@
+{
+  "upstream_source_sha256": "9093a36c03e7c034f6b2badf66ca23c89572f12b3e18029f581788f4b258e66d",
+  "extracts": [
+    {
+      "signature": "int FixConpGA::reset_nonzero()",
+      "start_line": 7109,
+      "sha256": "c04a9ee9714b2b95bfa77cd8ef8e7fe4c4bc1a3f80c50beb836e0a216dc6f22e"
+    },
+    {
+      "signature": "double FixConpGA::POST2ND_localGA_neutrality(double qsum_totalGA, double* q)",
+      "start_line": 7264,
+      "sha256": "823ea3fee1bfac5d4fe3d06fba77502efed8769e31fc9f2350f2f1a2464b8173"
+    }
+  ],
+  "cases": [
+    {
+      "name": "cancel_two_b0_0",
+      "branch_arg": 0.0,
+      "b0": false,
+      "post_enabled": true,
+      "provenance": "synthetic; no physical model",
+      "n": 2,
+      "electrodes": 2
+    },
+    {
+      "name": "cancel_two_b0_1",
+      "branch_arg": 0.0,
+      "b0": true,
+      "post_enabled": true,
+      "provenance": "synthetic; no physical model",
+      "n": 2,
+      "electrodes": 2
+    },
+    {
+      "name": "cancel_256",
+      "branch_arg": 0.0,
+      "b0": true,
+      "post_enabled": true,
+      "provenance": "synthetic; no physical model",
+      "n": 256,
+      "electrodes": 256
+    },
+    {
+      "name": "zeros_four",
+      "branch_arg": 0.0,
+      "b0": false,
+      "post_enabled": true,
+      "provenance": "synthetic zero control",
+      "n": 4,
+      "electrodes": 4
+    },
+    {
+      "name": "threshold_below",
+      "branch_arg": 4.9999999999999995e-14,
+      "b0": true,
+      "post_enabled": true,
+      "provenance": "synthetic boundary; normalized uniform weights",
+      "n": 256,
+      "electrodes": 256
+    },
+    {
+      "name": "threshold_equal",
+      "branch_arg": 5e-14,
+      "b0": true,
+      "post_enabled": true,
+      "provenance": "synthetic boundary; normalized uniform weights",
+      "n": 256,
+      "electrodes": 256
+    },
+    {
+      "name": "threshold_above",
+      "branch_arg": 5.000000000000001e-14,
+      "b0": true,
+      "post_enabled": true,
+      "provenance": "synthetic boundary; normalized uniform weights",
+      "n": 256,
+      "electrodes": 256
+    },
+    {
+      "name": "threshold_negative_equal",
+      "branch_arg": -5e-14,
+      "b0": true,
+      "post_enabled": true,
+      "provenance": "synthetic boundary; normalized uniform weights",
+      "n": 256,
+      "electrodes": 256
+    },
+    {
+      "name": "magnitude_two",
+      "branch_arg": 0.0,
+      "b0": false,
+      "post_enabled": true,
+      "provenance": "synthetic challenge to N*epsilon universality",
+      "n": 64,
+      "electrodes": 64
+    },
+    {
+      "name": "2nm_input",
+      "branch_arg": -4.028721800608537e-14,
+      "b0": true,
+      "post_enabled": true,
+      "provenance": {
+        "source": "examples/2nm_GRA/data.lammpsdata",
+        "sha256": "4d0b77fe22a90d7b745c827cb0447c05650879d27f8fadad7a3a1a8e06719e98",
+        "actual_solved_endpoint": false,
+        "note": "Stored input charges; artificial uniform correction weights and inverse capacitance. Grouped file-order argument is a diagnostic, not a recorded native solver argument."
+      },
+      "n": 1934,
+      "electrodes": 616
+    },
+    {
+      "name": "nano_input",
+      "branch_arg": -6.716849298982197e-14,
+      "b0": true,
+      "post_enabled": false,
+      "provenance": {
+        "source": "examples/GRA_nanochannel/data_small.lammpsdata",
+        "sha256": "ded78966ba55b908023fece1ecb88c9805fb4827f24ba6aaeb44f874b5c0dfbe",
+        "actual_solved_endpoint": false,
+        "note": "Stored input charges; artificial uniform correction weights and inverse capacitance. Grouped file-order argument is a diagnostic, not a recorded native solver argument."
+      },
+      "n": 2336,
+      "electrodes": 480
+    }
+  ],
+  "fixture_sha256": "87b9fa02850dc658d8e5c34cdca4f15e2d732dccb526c44a849483fdd15fb92a",
+  "harness_sha256": "0df349877b0fc67ba0ce14d1a7661624b76ce946e571c5bae2a43d0662064f33",
+  "limits": "No full LAMMPS, native solve, MPI or MD. This does not turn input charges into solver endpoints."
+}

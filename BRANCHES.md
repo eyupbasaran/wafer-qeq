@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/conp-native-stopping-20261002-v1` | Native legacy CONP stopping/force-assembly tests and isolated static repair, modern accurate OpenMM/direct-Ewald controls, negative gauge tests and exact current-library synthetic CG false-success witnesses; complete raw custody plus explicit readable subset, no MD/production-materiality/novelty claim |
 | `research/conp-neutrality-feasibility-20261002-v1` | Separate bounded local CONP source/input/scalar study, post-treatment consistency lead and revised Pro handoff; old FP32 E1 unpassed, no native/MPI/MD/VM run or publication claim |
 | `research/pro-status-review-20261002-v1` | Current Turkish Pro prompt, 30-source compact packet and byte-identical local plan/arithmetic check; application-need gate still open, no new solver/MD/benchmark, old refs preserved |
 | `research/pro-review-handoff-20261001-v1` | Independent Turkish Pro prompt, compact hash-pinned report packet and current navigation; additive documentation only, also advanced to main without rewriting history |

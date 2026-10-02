@@ -1,0 +1,162 @@
+
+Large-scale Atomic/Molecular Massively Parallel Simulator - 29 Sep 2021 - Update 3
+
+Usage example: C:\Users\eyupa\Documents\Cerebras 2\conp_lammps_native_20261002_v1\preserved-builds\original-v1\lmp.exe -var t 300 -echo screen -in in.alloy
+
+List of command line options supported by this LAMMPS executable:
+
+-echo none/screen/log/both  : echoing of input script (-e)
+-help                       : print this help message (-h)
+-in none/filename           : read input from file or stdin (default) (-i)
+-kokkos on/off ...          : turn KOKKOS mode on or off (-k)
+-log none/filename          : where to send log output (-l)
+-mdi '<mdi flags>'          : pass flags to the MolSSI Driver Interface
+-mpicolor color             : which exe in a multi-exe mpirun cmd (-m)
+-cite                       : select citation reminder style (-c)
+-nocite                     : disable citation reminder (-nc)
+-package style ...          : invoke package command (-pk)
+-partition size1 size2 ...  : assign partition sizes (-p)
+-plog basename              : basename for partition logs (-pl)
+-pscreen basename           : basename for partition screens (-ps)
+-restart2data rfile dfile ... : convert restart to data file (-r2data)
+-restart2dump rfile dgroup dstyle dfile ... 
+                            : convert restart to dump file (-r2dump)
+-reorder topology-specs     : processor reordering (-r)
+-screen none/filename       : where to send screen output (-sc)
+-skiprun                    : skip loops in run and minimize (-sr)
+-suffix gpu/intel/opt/omp   : style suffix to apply (-sf)
+-var varname value          : set index style variable (-v)
+
+OS: Windows 6.2 (9200) on x86_64
+
+Compiler: Clang C++ Clang 21.1.0 with OpenMP not enabled
+C++ standard: C++11
+MPI v1.2: LAMMPS MPI STUBS for LAMMPS version 29 Sep 2021
+
+Accelerator configuration:
+
+
+Active compile time flags:
+
+-DLAMMPS_SMALLBIG
+sizeof(smallint): 32-bit
+sizeof(imageint): 32-bit
+sizeof(tagint):   32-bit
+sizeof(bigint):   64-bit
+
+Installed packages:
+
+KSPACE MOLECULE 
+
+List of individual style options included in this LAMMPS executable
+
+* Atom styles:
+
+angle           atomic          body            bond            charge          
+ellipsoid       full            hybrid          line            molecular       
+sphere          template        tri             
+
+* Integrate styles:
+
+respa           verlet          
+
+* Minimize styles:
+
+cg              fire            fire/old        hftn            quickmin        
+sd              
+
+* Pair styles:
+
+born            born/coul/long  born/coul/msm   buck            buck/coul/cut   
+buck/coul/long  buck/coul/msm   buck/long/coul/long             coul/cut        
+coul/debye      coul/dsf        coul/long       coul/msm        coul/streitz    
+coul/wolf       reax            hbond/dreiding/lj               
+hbond/dreiding/morse            hybrid          hybrid/overlay  hybrid/scaled   
+lj/charmm/coul/charmm           lj/charmm/coul/charmm/implicit  
+lj/charmm/coul/long             lj/charmm/coul/msm              
+lj/charmmfsw/coul/charmmfsh     lj/charmmfsw/coul/long          lj/cut          
+lj/cut/coul/cut lj/cut/coul/long                lj/cut/coul/msm 
+lj/cut/point/long               lj/cut/tip4p/cut                
+lj/cut/tip4p/long               lj/expand       lj/long/coul/long               
+lj/long/tip4p/long              morse           soft            table           
+tip4p/cut       tip4p/long      yukawa          zbl             zero            
+
+* Bond styles:
+
+fene            fene/expand     gromos          harmonic        hybrid          
+morse           quartic         table           zero            
+
+* Angle styles:
+
+charmm          cosine          cosine/squared  harmonic        hybrid          
+table           zero            
+
+* Dihedral styles:
+
+charmm          charmmfsw       harmonic        hybrid          multi/harmonic  
+opls            table           zero            
+
+* Improper styles:
+
+cvff            harmonic        hybrid          umbrella        zero            
+
+* KSpace styles:
+
+ewald           ewald/dipole    ewald/dipole/spin               ewald/disp      
+ewald/disp/dipole               msm             msm/cg          pppm            
+pppm/cg         pppm_conp/ME    pppm/dipole     pppm/dipole/spin                
+pppm/disp       pppm/disp/tip4p pppm_la_conp/ME pppm/stagger    pppm/tip4p      
+
+* Fix styles
+
+adapt           addforce        ave/atom        ave/chunk       ave/correlate   
+ave/histo       ave/histo/weight                ave/time        aveforce        
+balance         box/relax       cmap            conp/ME         deform          
+deposit         ave/spatial     ave/spatial/sphere              dt/reset        
+efield          enforce2d       evaporate       external        gravity         
+halt            heat            indent          langevin        lineforce       
+momentum        move            nph             nph/sphere      npt             
+npt/sphere      null_print      nve             nve/limit       nve/noforce     
+nve/sphere      nvt             nvt/sllod       nvt/sphere      planeforce      
+press/berendsen print           property/atom   recenter        restrain        
+setforce        spring          spring/chunk    spring/self     store/force     
+store/state     temp/berendsen  temp/rescale    thermal/conductivity            
+tune/kspace     vector          viscous         wall/harmonic   wall/lj1043     
+wall/lj126      wall/lj93       wall/morse      wall/reflect    wall/region     
+
+* Compute styles:
+
+aggregate/atom  angle           angle/local     angmom/chunk    bond            
+bond/local      centro/atom     centroid/stress/atom            chunk/atom      
+chunk/spread/atom               cluster/atom    cna/atom        com             
+com/chunk       coord/atom      dihedral        dihedral/local  dipole          
+dipole/chunk    displace/atom   erotate/sphere  erotate/sphere/atom             
+fragment/atom   global/atom     group/group     gyration        gyration/chunk  
+heat/flux       improper        improper/local  inertia/chunk   ke              
+ke/atom         msd             msd/chunk       omega/chunk     orientorder/atom                
+pair            pair/local      pe              pe/atom         pe/atom/ME      
+pressure        property/atom   property/chunk  property/local  rdf             
+reduce          reduce/chunk    reduce/region   slice           stress/atom     
+temp            temp/chunk      temp/com        temp/deform     temp/partial    
+temp/profile    temp/ramp       temp/region     temp/sphere     torque/chunk    
+vacf            vcm/chunk       
+
+* Region styles:
+
+block           cone            cylinder        intersect       plane           
+prism           sphere          union           
+
+* Dump styles:
+
+atom            cfg             custom          image           local           
+movie           xyz             
+
+* Command styles
+
+balance         change_box      create_atoms    create_bonds    create_box      
+delete_atoms    delete_bonds    reset_ids       kim_init        kim_interactions                
+kim_param       kim_property    kim_query       displace_atoms  info            
+minimize        read_data       read_dump       read_restart    replicate       
+rerun           reset_atom_ids  reset_mol_ids   run             set             
+velocity        write_coeff     write_data      write_dump      write_restart   
+

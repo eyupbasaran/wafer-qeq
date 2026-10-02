@@ -1,0 +1,231 @@
+--- pinned/src/.clang-format
++++ integrated/src/.clang-format
+@@ -1,55 +1,32 @@
+ ---
+-BasedOnStyle: LLVM
+-
+-# Allow double brackets such as std::vector<std::vector<int>>.
+-Standard: Cpp11
+-
+-SortIncludes: true
+-
+-# Keep lines under 160 columns long.
+-ColumnLimit: 160
+-
+-# Always break before braces
+-BreakBeforeBraces: Custom
++Language:                             Cpp
++BasedOnStyle:                         LLVM
++AccessModifierOffset:                 -1
++AlignConsecutiveAssignments:          false
++AlignConsecutiveDeclarations:         false
++AlignEscapedNewlines:                 Left
++AlignOperands:                        false
++AllowShortBlocksOnASingleLine:        true
++AllowShortFunctionsOnASingleLine:     Inline
++AllowShortIfStatementsOnASingleLine:  WithoutElse
++AllowShortLambdasOnASingleLine:       None
++AllowShortLoopsOnASingleLine:         true
+ BraceWrapping:
+-  AfterClass: false
+-  AfterControlStatement: false
+-  AfterEnum: false
+-  AfterFunction: true
+-  AfterNamespace: true
+-  AfterStruct: false
+-  AfterUnion: false
+-  BeforeCatch: true
+-  BeforeElse: false
+-  IndentBraces: false
+-  SplitEmptyFunction: false
+-  SplitEmptyRecord: false
+-  SplitEmptyNamespace: false
+-
+-  # Keeps extern "C" blocks unindented.
+-  AfterExternBlock: false
+-
+-# Indent case labels.
+-IndentCaseLabels: true
+-
+-# Right-align pointers and references
+-PointerAlignment: Left
+-
+-# ANGLE likes to align things as much as possible.
+-AlignOperands: true
+-AlignConsecutiveAssignments: true
+-
+-# Use 2 space negative offset for access modifiers
+-AccessModifierOffset: -2
+-
+-# TODO(jmadill): Decide if we want this on. Doesn't have an "all or none" mode.
+-AllowShortCaseLabelsOnASingleLine: false
+-
+-# Useful for spacing out functions in classes
+-KeepEmptyLinesAtTheStartOfBlocks: true
+-
+-# Indent nested PP directives.
+-IndentPPDirectives: None
+-
+-AlwaysBreakTemplateDeclarations: Yes
+-AllowShortIfStatementsOnASingleLine: WithoutElse +  AfterFunction:                      true
++BreakBeforeBraces:                    Custom
++BreakConstructorInitializers:         AfterColon
++BreakInheritanceList:                 AfterColon
++ColumnLimit:                          100
++IndentCaseLabels:                     true
++IndentWidth:                          2
++NamespaceIndentation:                 Inner
++ObjCBlockIndentWidth:                 2
++PenaltyBreakAssignment:               4
++ReflowComments:                       false
++SpaceAfterCStyleCast:                 true
++SpacesBeforeTrailingComments:         4
++SpacesInContainerLiterals:            false
++Standard:                             Cpp11
++TabWidth:                             2
++UseTab:                               Never
++...
+--- pinned/src/atom.cpp
++++ integrated/src/atom.cpp
+@@ -91,6 +91,7 @@
+   nbondtypes = nangletypes = ndihedraltypes = nimpropertypes = 0;
+   nbonds = nangles = ndihedrals = nimpropers = 0;
+ 
++  nfirst = 0;
+   firstgroupname = nullptr;
+   sortfreq = 1000;
+   nextsort = 0;
+@@ -2095,7 +2096,7 @@
+ 
+   for (i = 0; i < nbins; i++) binhead[i] = -1;
+ 
+-  for (i = nlocal-1; i >= 0; i--) {
++  for (i = nlocal-1; i >= nfirst; i--) { // i >= nfirst
+     ix = static_cast<int> ((x[i][0]-bboxlo[0])*bininvx);
+     iy = static_cast<int> ((x[i][1]-bboxlo[1])*bininvy);
+     iz = static_cast<int> ((x[i][2]-bboxlo[2])*bininvz);
+@@ -2113,7 +2114,7 @@
+   // permute = desired permutation of atoms
+   // permute[I] = J means Ith new atom will be Jth old atom
+ 
+-  n = 0;
++  n = nfirst; // n = 0;
+   for (m = 0; m < nbins; m++) {
+     i = binhead[m];
+     while (i >= 0) {
+@@ -2126,7 +2127,7 @@
+   // current[I] = J means Ith current atom is Jth old atom
+ 
+   int *current = next;
+-  for (i = 0; i < nlocal; i++) current[i] = i;
++  for (i = nfirst; i < nlocal; i++) current[i] = i; // i = 0
+ 
+   // reorder local atom list, when done, current = permute
+   // perform "in place" using copy() to extra atom location at end of list
+@@ -2135,7 +2136,7 @@
+   // copy after inner-loop moves atom at end of list back into list
+   // empty = location in atom list that is currently empty
+ 
+-  for (i = 0; i < nlocal; i++) {
++  for (i = nfirst; i < nlocal; i++) { // i = 0;
+     if (current[i] == permute[i]) continue;
+     avec->copy(i,nlocal,0);
+     empty = i;
+--- pinned/src/fix_conp_ME.cpp
++++ integrated/src/fix_conp_ME.cpp
+@@ -2963,7 +2963,7 @@
+   }
+ #else
+   if (me == 0) utils::logmesg(lmp, "[ConpGA] Start to redistribute pAAA.\n");
+-  MPI_Scatterv(mat_all[0], size, size_Dipl, MPI_totalN, mat[0], size_EachProc[me], MPI_totalN, 0, world);
++  MPI_Scatterv(mat_all[0], size_EachProc, size_Disp, MPI_totalN, mat[0], size_EachProc[me], MPI_totalN, 0, world);
+ #endif
+   MPI_Type_free(&MPI_totalN);
+ }
+@@ -9163,7 +9163,7 @@
+           Ele_qsq[i] += Ele_qsum[i] * Ele_qsum[i];
+         }
+         break;
+-      case CELL::Q:
++      case CELL::Q: {
+         double Uchem0 = Ele_Uchem[0];
+         for (int i = 0; i < Ele_num; i++) {
+           double dU = Ele_Uchem[i] - Uchem0;
+@@ -9171,6 +9171,7 @@
+           Ele_qsq[i] += dU * dU;
+         }
+         break;
++      }
+       default:;
+     }
+     // printf("Ele_qsum[0] = %.10g, %.10g, %.10g\n", Ele_qsum[0], Ele_qave[0], Ele_qsq[0]);
+--- pinned/src/func_macro.h
++++ integrated/src/func_macro.h
+@@ -39,9 +39,9 @@
+ template <class T>
+ inline void mul_mat(T* mat, T* b, T* c, size_t n)
+ {
+-  for (size_t i = 0; i < n, i++) {
++  for (size_t i = 0; i < n; i++) {
+     double value = 0.0;
+-    for (size_t j = 0; j < n, j++) {
++    for (size_t j = 0; j < n; j++) {
+       value += mat[0] * b[j];
+       mat++;
+     }
+--- pinned/src/STUBS/mpi.cpp
++++ integrated/src/STUBS/mpi.cpp
+@@ -205,6 +205,8 @@
+     return sizeof(uint64_t);
+   else if (datatype == MPI_DOUBLE_INT)
+     return sizeof(double_int);
++  else if (datatype == MPI_C_BOOL)
++    return sizeof(bool);
+   else {
+     int i;
+     for (i = 0; i < nextra_datatype; i++)
+@@ -626,8 +628,8 @@
+ 
+ /* copy values from data1 to data2 */
+ 
+-int MPI_Gatherv(void *sendbuf, int sendcount, MPI_Datatype sendtype, void *recvbuf, int *recvcounts,
+-                int *displs, MPI_Datatype recvtype, int root, MPI_Comm comm)
++int MPI_Gatherv(void *sendbuf, int sendcount, MPI_Datatype sendtype, void *recvbuf, const int *recvcounts,
++                const int *displs, MPI_Datatype recvtype, int root, MPI_Comm comm)
+ {
+   int n = sendcount * stubtypesize(sendtype);
+ 
+@@ -654,7 +656,7 @@
+ 
+ /* copy values from data1 to data2 */
+ 
+-int MPI_Scatterv(void *sendbuf, int *sendcounts, int *displs, MPI_Datatype sendtype, void *recvbuf,
++int MPI_Scatterv(void *sendbuf, const int *sendcounts, const int *displs, MPI_Datatype sendtype, void *recvbuf,
+                  int recvcount, MPI_Datatype recvtype, int root, MPI_Comm comm)
+ {
+   int n = recvcount * stubtypesize(recvtype);
+--- pinned/src/STUBS/mpi.h
++++ integrated/src/STUBS/mpi.h
+@@ -41,6 +41,7 @@
+ #define MPI_LONG 6
+ #define MPI_LONG_LONG 7
+ #define MPI_DOUBLE_INT 8
++#define MPI_C_BOOL 9
+ 
+ #define MPI_SUM 1
+ #define MPI_MAX 2
+@@ -150,11 +151,11 @@
+                        MPI_Op op, MPI_Comm comm);
+ int MPI_Gather(void *sendbuf, int sendcount, MPI_Datatype sendtype, void *recvbuf, int recvcount,
+                MPI_Datatype recvtype, int root, MPI_Comm comm);
+-int MPI_Gatherv(void *sendbuf, int sendcount, MPI_Datatype sendtype, void *recvbuf, int *recvcounts,
+-                int *displs, MPI_Datatype recvtype, int root, MPI_Comm comm);
++int MPI_Gatherv(void *sendbuf, int sendcount, MPI_Datatype sendtype, void *recvbuf, const int *recvcounts,
++                const int *displs, MPI_Datatype recvtype, int root, MPI_Comm comm);
+ int MPI_Scatter(void *sendbuf, int sendcount, MPI_Datatype sendtype, void *recvbuf, int recvcount,
+                 MPI_Datatype recvtype, int root, MPI_Comm comm);
+-int MPI_Scatterv(void *sendbuf, int *sendcounts, int *displs, MPI_Datatype sendtype, void *recvbuf,
++int MPI_Scatterv(void *sendbuf, const int *sendcounts, const int *displs, MPI_Datatype sendtype, void *recvbuf,
+                  int recvcount, MPI_Datatype recvtype, int root, MPI_Comm comm);
+ int MPI_Alltoall(void *sendbuf, int sendcount, MPI_Datatype sendtype, void *recvbuf, int recvcount,
+                  MPI_Datatype recvtype, MPI_Comm comm);

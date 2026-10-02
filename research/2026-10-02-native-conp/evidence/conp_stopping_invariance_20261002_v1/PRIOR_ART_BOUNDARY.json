@@ -1,0 +1,11 @@
+{
+  "scope":"Targeted primary-source review; not a systematic novelty search",
+  "sources":[
+    {"url":"https://docs.openmm.org/development/api-python/generated/openmm.openmm.ConstantPotentialForce.html","claim":"OpenMM documents a CG stopping tolerance in physical energy-per-charge units, interpreted as RMS electrode-potential error. This directly precedes any generic claim that using a potential-residual norm is new."},
+    {"url":"https://gko-project.org/user-guide/concepts/preconditioners.html","claim":"Ginkgo documents convergence testing on the unpreconditioned residual independently of preconditioner placement. The simple raw-norm control used here is established practice."},
+    {"url":"https://gitlab.com/ampere2/metalwalls/-/wikis/system-configuration/diff?version_id=b66f854a2195a4b86c44a26c32146dfdabad9e96&w=0","claim":"Official MetalWalls documentation states residual norm below tolerance times square-root atom count. Search-visible documentation supports an existing RMS-style criterion; a full implementation audit has not been done."},
+    {"url":"https://docs.lammps.org/latest/fix_electrode.html","claim":"Current LAMMPS ELECTRODE is distinct from the pinned 2022 CONP/ME plugin. With a neutrality constraint, potential differences rather than their common absolute offset are physically relevant. No defect in current ELECTRODE is established here."},
+    {"url":"https://github.com/kylincaster/LAMMPS_conp-ME/tree/551b0a9c96a9fbd529795da3b2c82b4c7cbe103a","claim":"Pinned source documents several stopping choices and the native per-atom check. The native findings apply to this exact legacy revision plus disclosed build repairs, not all constant-potential implementations."}
+  ],
+  "conclusion":"The power-of-two scaling relation and elementary unpreconditioned norm are not new numerical algorithms. A publication argument would need a demonstrated software-testing/benchmark-integrity contribution, scope beyond this small case, and a justified application or operational consequence. The tested numerical gate failures alone do not establish material physical bias."
+}

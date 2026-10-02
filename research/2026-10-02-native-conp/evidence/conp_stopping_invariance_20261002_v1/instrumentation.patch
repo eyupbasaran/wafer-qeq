@@ -1,0 +1,89 @@
+--- qualified-repaired/fix_conp_ME.cpp
++++ instrumented/fix_conp_ME.cpp
+@@ -1642,6 +1642,14 @@
+         calc_Uchem_with_zero_Q_sol();
+       }
+ 
++      if(me==0) {
++        printf("AUDIT_CHECK %lld %d %a\n",(long long)update->ntimestep,localGA_num,check_tol);
++        for(int ai=0;ai<localGA_num;++ai) {
++          int as=GA_seq_arr[ai];
++          printf("AUDIT_POT %d %a %a %a\n",localGA_tag[ai],q[as],cl_atom[as]+kspace_eatom[as],localGA_Vext[ai]);
++        }
++        fflush(stdout);
++      }
+       for (i = 0; i < localGA_num; ++i) {
+         iseq     = GA_seq_arr[i];
+         ecoul    = cl_atom[iseq] + kspace_eatom[iseq];
+@@ -6030,6 +6038,11 @@
+ void FixConpGA::update_charge_pcg()
+ {
+   FUNC_MACRO(0)
++  static unsigned audit_call_counter = 0;
++  const unsigned audit_call = ++audit_call_counter;
++  const char* audit_raw_env = getenv("CONP_AUDIT_RAW_RMS");
++  const bool audit_raw = audit_raw_env && strcmp(audit_raw_env,"1")==0;
++  int audit_h_products=0;
+   int i, j, ii, iter;
+   int nlocal = atom->nlocal, *type = atom->type, *tag = atom->tag;
+   int* GA_seq_arr = &localGA_seq.front();
+@@ -6178,6 +6191,10 @@
+     res_localGA[i] = cl_atom[iseq];
+   }
+ 
++  if(me==0) {
++    printf("AUDIT_BEGIN %u %d %d\n",audit_call,localGA_num,int(audit_raw));
++    for(int ai=0;ai<localGA_num;++ai) printf("AUDIT_INITIAL %u %d %a %a\n",audit_call,localGA_tag[ai],q_store_arr[GA_seq_arr[ai]],res_localGA[ai]);
++  }
+   neighbor->ago      = 0; // Set to re-check the atom charge quantity
+   resnorm_local      = 0;
+   next_resnorm_local = 0;
+@@ -6234,6 +6251,7 @@
+     update_P_time += double(clock() - t_begin) / CLOCKS_PER_SEC;
+ 
+     time_t t_begin0 = clock();
++    ++audit_h_products;
+     electro->compute_GAtoGA();
+     electro->calc_GA_potential(STAT::E, STAT::E, SUM_OP::BOTH);
+     update_K_time += double(clock() - t_begin0) / CLOCKS_PER_SEC;
+@@ -6498,8 +6516,15 @@
+     // MPI_Allreduce(&next_Polak_resnorm_local, &next_Polak_resnorm_total, 1,
+     // MPI_DOUBLE, MPI_SUM, world);
+ 
++    double audit_rr_local=0, audit_rr=0;
++    for(int ai=0;ai<localGA_num;++ai) audit_rr_local+=res_localGA[ai]*res_localGA[ai];
++    MPI_Allreduce(&audit_rr_local,&audit_rr,1,MPI_DOUBLE,MPI_SUM,world);
++    if(me==0) {
++      printf("AUDIT_ITER %u %d %a %a %a\n",audit_call,iter,next_resnorm_total,audit_rr,totalGA_num*tolerance);
++      for(int ai=0;ai<localGA_num;++ai) printf("AUDIT_STATE %u %d %d %a %a\n",audit_call,iter,localGA_tag[ai],q_store_arr[GA_seq_arr[ai]],res_localGA[ai]);
++    }
+     if (tol_style == TOL::RES) {
+-      if (fabs(next_resnorm_total) < totalGA_num * tolerance) {
++      if (fabs(audit_raw ? audit_rr : next_resnorm_total) < totalGA_num * tolerance) {
+         qGA_incr = qlocalGA_incr_sum;
+         MPI_Reduce(&qGA_incr, &qGA_incr_sum, 1, MPI_DOUBLE, MPI_SUM, 0, world);
+ #ifndef CONP_NO_DEBUG
+@@ -6593,6 +6618,11 @@
+   // double *B_tmp; B_tmp = B0_next; B0_next = B0_prev; B0_prev = B_tmp;
+ 
+   reset_nonzero();
++  if(me==0) {
++    printf("AUDIT_END %u %d %d %a\n",audit_call,curriter,audit_h_products,Uchem);
++    for(int ai=0;ai<localGA_num;++ai) printf("AUDIT_FINAL %u %d %a\n",audit_call,localGA_tag[ai],q[GA_seq_arr[ai]]);
++    fflush(stdout);
++  }
+   // For the update of pppm/cg by 3001
+   if (neutrality_state == true) {
+     electro->set_qsqsum(0.0, 0.0);
+@@ -6712,6 +6742,11 @@
+     }
+   }
+ 
++  const char* scale_env=getenv("CONP_AUDIT_SCALE_LOG2");
++  const int scale_log2=scale_env ? atoi(scale_env) : 0;
++  if(scale_log2 != -16 && scale_log2 != -8 && scale_log2 != 0 && scale_log2 != 8 && scale_log2 != 16)
++    error->all(FLERR,"Unregistered audit preconditioner scale");
++  for(int ai=0;ai<localGA_num;++ai) z[ai]=ldexp(z[ai],scale_log2);
+   if (me == work_me && DEBUG_LOG_LEVEL > 1) {
+     printf("Mdiag = ");
+     for (i_index = 0; i_index < localGA_num; i_index++) {

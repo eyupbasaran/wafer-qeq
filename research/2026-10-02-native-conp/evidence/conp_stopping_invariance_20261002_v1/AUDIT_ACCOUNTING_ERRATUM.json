@@ -1,0 +1,8 @@
+{
+  "generated_utc": "2026-10-02T01:38:00Z",
+  "reason": "The first offline audit stopped before writing RESULTS.json because the frozen protocol and parser anticipated two PCG calls. The trace contains three. No native job was rerun.",
+  "source_evidence": "FixConpGA::meanSum_AAA_cg sets tolerance=1e-20 and tol_style=MAX_Q, invokes PCG to construct inverse-row sums, then restores the selected tolerance/style. Two charge equalizations follow during run-0 setup.",
+  "correct_accounting": "Call 1 is inverse-row-sum initialization; calls 2 and 3 are the selected RES charge solves. Total in-loop H includes all three, with initialization separately reported. Matrix generation and force validation remain excluded. Call 1's final MAX_Q iteration breaks before the shared RES logging point, so only the preceding states and its final returned state are available.",
+  "causal_check": "Compare first charge solve call 2's common iterate prefix and separately require invariance of all available initialization states, final words and H counts. Final native potential check uses call 3's returned charges.",
+  "unchanged": "Inputs, scales, policies, native acceptance gate, all binary files and all 20 runs remain unchanged. No result is dropped. This corrects audit interpretation, not the numerical or performance contract."
+}

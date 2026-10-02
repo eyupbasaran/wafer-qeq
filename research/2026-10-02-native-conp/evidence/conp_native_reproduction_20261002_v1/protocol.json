@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "objective": "Test whether the pinned CONP/ME post-treatment and later charge mutation reproduce in compiled C++, and determine whether this justifies consequential application research rather than merely an arithmetic observation.",
+  "authorization": {
+    "user_statement_tr": "saat 12ye kadar onay almana gerek yok. deneye komple devam et. 12ye kadar tek amacın publishable bir şey elde etmek.",
+    "observed_utc": "2026-10-02T00:16:58Z",
+    "overall_deadline_utc": "2026-10-02T09:00:00Z",
+    "overall_deadline_istanbul": "2026-10-02T12:00:00+03:00",
+    "interpretation": "Renewed authorization includes routine local native reproduction and project-local toolchain setup without another approval. The previous local-feasibility exclusion of native compilation is superseded for this new versioned experiment. Prior results and thresholds remain frozen.",
+    "excluded": ["physical WSE", "resource purchase or resize", "deleting preserved evidence", "changing previous acceptance thresholds", "VM or MD work in this first stage", "upstream writes"]
+  },
+  "stage_deadline_utc": "2026-10-02T01:16:58Z",
+  "bounds": {"toolchain_download_seconds": 600, "toolchain_archive_bytes_max": 157286400, "toolchain_unpacked_bytes_max": 2147483648, "compile_seconds_each": 600, "native_run_seconds_each": 30, "retained_output_bytes_max": 67108864, "local_free_disk_floor_bytes": 8589934592},
+  "upstream": {"repository": "https://github.com/kylincaster/LAMMPS_conp-ME", "commit": "551b0a9c96a9fbd529795da3b2c82b4c7cbe103a", "source_sha256": "9093a36c03e7c034f6b2badf66ca23c89572f12b3e18029f581788f4b258e66d"},
+  "toolchain": {"version": "zig 0.16.0", "url": "https://ziglang.org/download/0.16.0/zig-x86_64-windows-0.16.0.zip", "sha256": "68659eb5f1e4eb1437a722f1dd889c5a322c9954607f5edcf337bc3684a75a7e", "bytes": 97217739, "global_install_or_path_changes": false},
+  "source_contract": "Extract reset_nonzero and POST2ND_localGA_neutrality bodies exactly from pinned C++ source. Use a minimal class and state container plus a no-op logging macro. The driver invokes post-treatment followed by reset, matching the reviewed PCG/CG/inverse ordering; this is not full solver, MPI, or MD execution.",
+  "measurement_contract": "Correctness and state-flow reproduction only, no performance benchmark. Capture raw binary64 words for charges before correction, after correction and after reset, and capture weight, B0, Uchem, electrode statistic and Vext state. Check with an independent Python rational oracle.",
+  "cases": [
+    "synthetic ordinary cancelling charges with skip branch, with and without B0",
+    "synthetic zero charges, explicitly separate from physical input data",
+    "synthetic strict threshold predecessor, equality and successor with binary-exact uniform weights",
+    "synthetic larger charge magnitudes to challenge N*epsilon universality",
+    "both previously selected upstream example input charge files, retained regardless of outcome; original neutrality-on/off context preserved"
+  ],
+  "controls": ["unmodified extracted functions", "driver omits reset as a counterfactual diagnostic", "zero-only reset as a separately labeled candidate repair, not an upstream change"],
+  "decision": {
+    "reproduction": "A compiled identical-source reproduction establishes the local state transition only.",
+    "not_sufficient": ["small absolute net-charge deviations", "passing local tests", "source-level mismatch with a comment", "same input charge examples", "demonstrating a simple repair"],
+    "publication_gate": "A justified external final-state requirement and a consequential correctness or cost effect plus novelty and strong controls are still required. No physical harm, solver failure or publishability is inferred from local reproduction alone.",
+    "next_stage": "Only pursue a further bounded local experiment if this stage identifies a specific mechanism that could change the application-level decision; preserve negative outcomes and do not relabel a smaller result as the publication goal."
+  }
+}
