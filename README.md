@@ -1,5 +1,17 @@
 # QEq / Cerebras research
 
+## Noon research window closed
+
+The authorized window ended at **09:00 UTC on 2 October 2026**, noon in
+Istanbul. The [Turkish outcome](research/2026-10-02-window-closure/OUTCOME_TR.md)
+separates the concrete defect findings from the unresolved publication case.
+The [closure receipt](research/2026-10-02-window-closure/CLOSURE.json), completed
+at 09:00:42 UTC, found no recognized local scientific runtime besides its
+excluded observer, matched all six checked critical files, and verified the
+prior private checkpoint. This was a name-filtered local census and critical
+file check, not a fresh VM check, full archive audit or independent replication.
+No new science began after the deadline. No later window is inferred.
+
 ## Current critical review handoff
 
 The [later review addendum](research/2026-10-02-openmm-review-handoff/ADDENDUM_README.md)

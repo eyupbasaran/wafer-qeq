@@ -1,5 +1,18 @@
 # Verified GitHub archival publication
 
+## Noon window closure
+
+The [closing record](research/2026-10-02-window-closure/CLOSURE.json) passed at
+09:00:42 UTC on 2 October, after the authorized noon Istanbul deadline.
+The name-filtered local process census found no recognized scientific
+runtime other than its excluded observer; six critical file hashes and
+the previous private checkpoint matched. No VM connection or new experiment
+was made. This administrative increment preserves the [Turkish outcome](research/2026-10-02-window-closure/OUTCOME_TR.md)
+and the previous additive upload receipt without replacing any Release.
+Its five named payloads have a [manifest](research/2026-10-02-window-closure/MANIFEST.json).
+Private archival publication is not scientific publication acceptance;
+external reproduction, maintainer assessment and human review remain open.
+
 ## Critical review and exact model checkpoint
 
 The [post-packet addendum](research/2026-10-02-openmm-review-handoff/ADDENDUM_README.md)
