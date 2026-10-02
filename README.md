@@ -2,6 +2,14 @@
 
 ## Current critical review handoff
 
+The [later review addendum](research/2026-10-02-openmm-review-handoff/ADDENDUM_README.md)
+compares the OpenMM result with the separately qualified legacy CONP/ME static
+bonded-force omission. It also records a fresh five-archive custody check:
+84,679 manifest rows, with no changed, missing or unlisted source files.
+This small addendum is not inside the earlier compact ZIP and adds no new
+solver or MD run. The [review upload receipt](research/2026-10-02-openmm-review-handoff/PUBLICATION_RECEIPT.json)
+confirms the private Release and all five server-side asset digests.
+
 The [review handoff](research/2026-10-02-openmm-review-handoff/README.md)
 provides a **129,888-byte compact packet**, an updated
 [Turkish Pro prompt](research/2026-10-02-openmm-review-handoff/evidence/openmm_review_handoff_20261002_v1/PRO_REVIEW_TR.md),

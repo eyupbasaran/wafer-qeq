@@ -2,6 +2,14 @@
 
 ## Critical review and exact model checkpoint
 
+The [post-packet addendum](research/2026-10-02-openmm-review-handoff/ADDENDUM_README.md)
+preserves the verified upload receipt, compares the two strongest contract
+failures and records an 08:27 UTC local integrity check of five archives.
+All 84,679 manifest rows reconcile; no listed source changed or disappeared,
+and no unlisted file appeared within the enumerated complete study directories.
+This is custody verification, not new science or independent replication.
+The addendum is separate from the unchanged 129,888-byte review ZIP.
+
 The [current review handoff](research/2026-10-02-openmm-review-handoff/README.md)
 contains all 31 payloads of the 129,888-byte review packet, with explicit
 dependency and omission boundaries. All were restored and hash-checked;
