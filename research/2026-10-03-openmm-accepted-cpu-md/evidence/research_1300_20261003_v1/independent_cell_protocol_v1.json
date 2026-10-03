@@ -1,0 +1,9 @@
+{
+  "question":"Does the result generalize beyond replicas of the same 300-electrode water cell, when four initially tiled cells evolve together with independent thermal velocities?",
+  "registered_before_generation":true,
+  "base":{"electrodes":1200,"particles":3864,"waters":888,"initial_geometry":"1x2x2 replication of the upstream 300-electrode fixture","periodic_box_nm":[3,4,4],"pme_grid":[44,60,60],"electrostatics":"Unchanged 100/200 potentials, widths 0.05/0.1, Thomas-Fermi 0.50625/0.225, total Q=0, field=0, alpha=3.0348542587702925 and cutoff=1"},
+  "dynamics":{"platform":"official Reference Matrix","steps":1000,"dt_ps":0.001,"seed":20261007,"temperature_K":300,"friction_per_ps":1,"constraint_tolerance":1e-8,"independent_velocities":"Draw on the whole 3864-particle system, not copied from a smaller trajectory","electrodes_fixed":true,"bonds":"Map each periodic base-cell electrode bond to its corresponding neighboring supercell image, retaining the upstream force constants","saved_steps":[0,100,250,500,750,1000]},
+  "replay":{"replicas":"1x4x4 of each new 1200-electrode base frame","electrodes":19200,"particles":61824,"pme_grid":[44,240,240],"frozen_methods":["official-pcg","official-cg","rescaled-projected","projected-homogeneous"],"native_acceptance":"RMS projected native gradient <= float32(1e-4); unchanged external numerical contract","oracle":"Periodic replication of the 1200-electrode Reference Matrix q, independently checked by full-supercell Reference PME before using observable differences"},
+  "limits":["Short non-equilibrated trajectory, not a macroscopic property study", "A second spatial/velocity construction, not a different chemistry", "No tuning of frozen methods on these frames", "Periodic replicas remain correlated"],
+  "bounds":{"generation_seconds":480,"per_replay_seconds":420,"retrieval_seconds":75,"rss_bytes":4294967296,"max_added_stored_ram_bytes":67108864,"deadline_utc":"2026-10-03T10:00:00Z"}
+}

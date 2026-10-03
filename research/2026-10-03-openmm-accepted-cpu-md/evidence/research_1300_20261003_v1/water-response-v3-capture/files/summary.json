@@ -1,0 +1,36 @@
+{
+  "version": "8.6.1",
+  "endpoints": 16,
+  "seconds": 11.516101880930364,
+  "matrix_max_reference_rms": 2.9304238849838726e-13,
+  "comparisons": [
+    {
+      "platform": "Reference",
+      "method": "pcg",
+      "max_reference_rms_over_tau": 0.8052287149844848,
+      "response_dQleft_dhalfpotential": -0.029256763668106256,
+      "matrix_response": -0.02982472626103516,
+      "relative_response_error": 0.019043346381721116,
+      "max_abs_electrostatic_force_difference": 0.0001440290094478769
+    },
+    {
+      "platform": "CPU",
+      "method": "pcg",
+      "max_reference_rms_over_tau": 1.636112692747181,
+      "response_dQleft_dhalfpotential": -0.030634830636699917,
+      "matrix_response": -0.02982472626103516,
+      "relative_response_error": 0.027162173043080884,
+      "max_abs_electrostatic_force_difference": 0.0006680825574676419
+    },
+    {
+      "platform": "CPU",
+      "method": "cg",
+      "max_reference_rms_over_tau": 1.4313800656221616,
+      "response_dQleft_dhalfpotential": -0.029877826364099747,
+      "matrix_response": -0.02982472626103516,
+      "relative_response_error": 0.0017804053790748675,
+      "max_abs_electrostatic_force_difference": 0.0006966167413509083
+    }
+  ],
+  "scope": "Static upstream 966-particle SPC/E electrostatic fixture. Bond/LJ forces omitted identically: they do not enter charge equations and cancel in force differences. Reference native-PME readback does not solve or change q. CPU readback is a high-precision common-operator comparison, not a native CPU arithmetic residual certificate. No MD."
+}

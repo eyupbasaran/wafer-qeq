@@ -1,0 +1,12 @@
+{
+  "registered_utc": "2026-10-03T02:10:04Z",
+  "question": "Do the native stopping-contract failures persist on changing electrolyte configurations from a short actual molecular-dynamics trajectory, and does the frozen scale-aware reliable candidate remove them on the same frames?",
+  "source": "OpenMM pinned upstream makeTestReferenceSystem: 300 fixed model-electrode atoms, 222 rigid SPC/E waters, supplied positions and electrode bond topology; retain Lennard-Jones interactions and water constraints.",
+  "dynamics": {"platform":"official Reference","charge_method":"Matrix","electrode_masses":0,"temperature_K":300,"friction_per_ps":1,"dt_ps":0.001,"seed":20261003,"steps":1000,"saved_steps":[0,100,250,500,750,1000],"constraint_tolerance":1e-8},
+  "electrostatics": {"potentials_kj_mol_e":[100,200],"gaussian_widths_nm":[0.05,0.1],"thomas_fermi_per_nm":[0.50625,0.225],"external_field":[0,0,0],"charge_target_e":0,"pme_alpha":3.0348542587702925,"pme_mesh":[44,30,30],"cutoff_nm":1},
+  "replay": "Use the same six saved frames for each method. Replicate 1x8x8 parallel to the electrode plane and keep PME mesh spacing fixed. Retain solver history between frames, but all methods see identical positions in the same order. Frame replicas are physical-size transformations, not statistically independent trajectories.",
+  "frozen_methods": ["official CPU PCG", "official CPU CG", "rescaled-projected reliable CPU candidate, source f255ab9b615817b4173a458df3ab3b406e82d1275283152b130d5957eeb68c0c"],
+  "acceptance": "Unchanged native projected-gradient RMS <= actual float32 representation of 1e-4; record total-charge residual separately. Independently check each replicated Matrix oracle with the native Reference-PME body <=1e-7 before using observable comparisons.",
+  "nonclaims": ["Not an equilibrated sampling study", "Not proof of a macroscopic property shift or long-time energy drift", "Only one short base trajectory and six correlated snapshots", "No candidate tuning on these frames", "No full production qualification or guaranteed publication"],
+  "bounds": {"trajectory_seconds":360,"per_replay_stage_seconds":480,"retrieval_seconds":75,"rss_bytes":4294967296,"stored_ram_bytes":536870912,"deadline_utc":"2026-10-03T10:00:00Z"}
+}

@@ -1,0 +1,12 @@
+{
+  "registered_before_execution": true,
+  "motivation": "The retained default-four-thread baseline accepted at native RMS 9.3510e-5 but its next readback at identical charges had RMS1.09062e-4. Dynamic float reduction order is material to the endpoint contract.",
+  "intervention": "Replace only the CPU direct-derivative dynamic atomic block assignment by static strided assignment (block=threadIndex; block+=numThreads). Enable OpenMM's existing DeterministicForces=true so PME spreading also has fixed partitioning. Do not change physical-force routines, Krylov recurrence, reductions, model parameters, tau or restart/iteration caps.",
+  "matched_methods": ["baseline", "all-zero"],
+  "matched_control": "Both methods use the same new deterministic derivative object, same Context flag and the same memory-safe scatter. Baseline uses existing matched original PME and non-skipping direct kernels; all-zero uses frozen exact-zero skipping direct kernels and PME. The differing work is still only exact zero contributions.",
+  "source": "Frozen projected-homogeneous.cpp SHA256 7d8c2d9f83e2e41b560c0d304a8e143edbad7c74c9ddf649cc11b425de324e67, with one anchored loop replacement; preserve old sources and all default-four-thread failure records.",
+  "input_spec": "scale_thread_protocol_v1.json: same independently thermalized three shared frames, k=2,4,8 (1200,4800,19200 electrodes)",
+  "performance": "CPU4/PME4; three paired blocks per size, order baseline/all-zero, all-zero/baseline, baseline/all-zero. All three endpoints per run must meet unchanged native projected RMS <= float32(1e-4). Reject all timing pairs with any unaccepted endpoint; preserve every outcome. q, gradients and traces compared bitwise within pairs and repetitions.",
+  "scope": "A reproducible four-thread operator for a fixed thread count, not equality across thread counts or a new Krylov algorithm. Shared-frame charge-query benchmark, not a new MD trajectory. Same force field and one host; no general chemistry or GPU claim.",
+  "bounds": {"build_seconds":180,"stage_seconds":120,"stages":18,"retrieval_seconds_each":75,"complete_campaign_worst_seconds":3765,"maximum_added_stored_ram_bytes":20971520,"deadline_utc":"2026-10-03T10:00:00Z"}
+}

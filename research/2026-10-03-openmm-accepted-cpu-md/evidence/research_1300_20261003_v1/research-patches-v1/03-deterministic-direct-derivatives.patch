@@ -1,0 +1,17 @@
+--- a/platforms/cpu/src/CpuConstantPotentialForce.cpp
++++ b/platforms/cpu/src/CpuConstantPotentialForce.cpp
+@@ -985,12 +985,8 @@
+     }
+ 
+     // Direct space.
+-    while (true) {
+-        int nextBlock = atomicBlockCounter++;
+-        if (nextBlock >= neighborList->getNumBlocks()) {
+-            break;
+-        }
+-
++    // Reproducible float accumulation for a fixed thread count.
++    for (int nextBlock = threadIndex; nextBlock < neighborList->getNumBlocks(); nextBlock += numThreads) {
+         getDerivativesBlock(nextBlock, derivatives);
+     }
+ 

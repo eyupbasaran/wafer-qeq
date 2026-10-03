@@ -1,0 +1,16 @@
+{
+  "question": "Can the strongest accurate homogeneous Hessian control exploit exact zero solvent charges during inner products to reduce work further, without relaxing native acceptance or changing force-field parameters?",
+  "scope": "A new implementation-cost experiment, separate from all frozen solvers and previous timing results. Removing zero contributions is an engineering optimization, not a new electrostatic model or Krylov algorithm.",
+  "frozen_solver": "projected-homogeneous, source SHA256 7d8c2d9f83e2e41b560c0d304a8e143edbad7c74c9ddf649cc11b425de324e67; unchanged double scalar reductions, periodic refresh, true native acceptance, iteration and replacement caps",
+  "common_prerequisite": "New matched CPU builds guard the final scatter against sysToElec==-1. The old template writes a zero into derivatives[-4] for non-electrode lanes; no old source is modified. Both new baseline and optimized implementation receive this memory-safety guard.",
+  "variants": {
+    "baseline": "Memory-safe projected-homogeneous CPU with matched unmodified PME rebuild",
+    "direct-zero": "Same plus skip real-space blocks/pairs whose contributions to every requested electrode derivative are exactly zero",
+    "all-zero": "Same direct-zero variant plus skip PME spreading for exactly zero charge at finite coordinates"
+  },
+  "semantics": "Keep every nonzero contributing pair and its order; do not change PME grid, alpha, table lookup, charge precision, tolerance, or reciprocal solver. True native gradients remain checked on the full charged model.",
+  "scientific_data": "Existing preselected six frames from water-trajectory-v1, 19200 electrode / 61824 particle supercell, CPU1 and PME1, cold first frame then preserved charge history",
+  "qualification": "First one six-frame sequence per new implementation. Preserve every outcome. An unaccepted sequence is a failure, not a fast result. Compare full q and native-gradient hashes and trajectories with matched baseline; any differences must be reported, not dismissed.",
+  "performance": "If the qualified implementations are complete and native-accepted, three rotated-order blocks may compare the six-frame sequence bracket using the existing accepted-solution timing boundaries. Include the strongest accurate control and all observed outcomes. Do not compare failed original OpenMM endpoints as accepted speedup baselines.",
+  "bounds": {"build_seconds":240,"one_sequence_seconds":300,"retrieval_seconds":75,"max_added_stored_ram_bytes":33554432,"deadline_utc":"2026-10-03T10:00:00Z"}
+}

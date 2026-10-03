@@ -1,0 +1,83 @@
+{
+  "protocol": "independent_cell_protocol_v1.json",
+  "base_md_electrodes": 1200,
+  "base_md_waters": 888,
+  "base_md_steps": 1000,
+  "replay_electrodes": 19200,
+  "methods": {
+    "official-pcg": {
+      "source": "independent-cell-pcg-v1-capture\\files\\summary.json",
+      "source_sha256": "454d32043502dd68d2807da9b25351c831c977c21881761b5fdfdcae0a4a701f",
+      "complete_frames": 6,
+      "native_accepted": 0,
+      "native_rms_over_tau_range": [
+        1.6141484183381969,
+        8.929439799167938
+      ],
+      "solve_sequence_seconds": 75.30670176213607,
+      "max_charge_error_e": 1.5346837867608043e-06,
+      "max_force_error_kj_mol_nm": 0.0032608627914214594,
+      "max_matrix_oracle_residual": 2.912628740133474e-12,
+      "max_scaled_neutrality": 2.2641407392844983e-09
+    },
+    "official-cg": {
+      "source": "independent-cell-cg-v1-capture\\files\\summary.json",
+      "source_sha256": "70b885d3f0062351b929d6ec014c0e1886272de0cb2bbb4dd9820281e4911b73",
+      "complete_frames": 6,
+      "native_accepted": 0,
+      "native_rms_over_tau_range": [
+        1.2082657779682588,
+        1.8122796033065198
+      ],
+      "solve_sequence_seconds": 75.18962112767622,
+      "max_charge_error_e": 1.4676285613884898e-06,
+      "max_force_error_kj_mol_nm": 0.0034853858117003256,
+      "max_matrix_oracle_residual": 2.912628740133474e-12,
+      "max_scaled_neutrality": 1.7605668343028841e-09
+    },
+    "rescaled-projected": {
+      "source": "independent-cell-rescaled-v1-capture\\files\\summary.json",
+      "source_sha256": "19f65b92b366c2021f76f5424f6063e2d7995a862597dd81d43188a70d47176d",
+      "complete_frames": 6,
+      "native_accepted": 6,
+      "native_rms_over_tau_range": [
+        0.6450100513551683,
+        0.9498808435828947
+      ],
+      "solve_sequence_seconds": 56.17667382711079,
+      "max_charge_error_e": 1.5123320449700328e-06,
+      "max_force_error_kj_mol_nm": 0.0034213215592444612,
+      "max_matrix_oracle_residual": 2.912628740133474e-12,
+      "max_scaled_neutrality": 1.3588379924576865e-09
+    },
+    "projected-homogeneous": {
+      "source": "independent-cell-homogeneous-v1-capture\\files\\summary.json",
+      "source_sha256": "cc3324d8058369566e04a38f478fe0609923d196dda0290b119e3df9b7ff6346",
+      "complete_frames": 6,
+      "native_accepted": 6,
+      "native_rms_over_tau_range": [
+        0.5839630661721368,
+        0.8835909129432098
+      ],
+      "solve_sequence_seconds": 58.24658279016148,
+      "max_charge_error_e": 1.504881464373109e-06,
+      "max_force_error_kj_mol_nm": 0.0033650201280579495,
+      "max_matrix_oracle_residual": 2.912628740133474e-12,
+      "max_scaled_neutrality": 7.545697076343956e-09
+    }
+  },
+  "limitations": [
+    "One short non-equilibrated larger-cell trajectory, not six independent samples",
+    "Same chemistry as the original fixture; velocities and coupled spatial construction differ",
+    "Physical errors remain small and are not consistently reduced by native-gate certification",
+    "No accepted-solution speedup against unsuccessful official endpoints"
+  ],
+  "input_frame_sha256": [
+    "b388741d504fc0bfbdcfbc86c23d0e021fbec7f5fbd1b05af1d337f2b2f7c83e",
+    "66adec245f5f8a72039e9973460195cf54509a430b27b3061ab454139a6369a7",
+    "a68fde8d3c981947e01c1feb6f2df710493721f1492c0eaaf720e2cd073a0a2b",
+    "ca2c6ca05daaf144fddb7f312aae01ed9cb0ea09fada36cd4a14ef6b466d97e0",
+    "41a9ffcc3189ad35d81eaed93f9b3c0b5452d2ef86cd4de40abeed4d4a103780",
+    "493264f0e343980db8732b8f7c90a1b36c56a4b9b0eb6e8720fc53cdadb555d8"
+  ]
+}

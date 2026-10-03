@@ -1,0 +1,13 @@
+{
+  "deadline_utc": "2026-10-03T10:00:00Z",
+  "current_authority": "Human explicitly authorized continuation until 13:00 Istanbul and existing-VM use without routine approval.",
+  "vm": {"id":"i-05427334d0e0bf830","ip":"13.49.240.46","boot":"f8e6ec29-0289-483e-b26e-de0fb325fd54","ram_workspace":"/run/qeq-openmm-20261003-v2","guard_job":"openmm-linux-20261003-v1","guard_phase":"active, shutdown unarmed"},
+  "new_supported_result": "Official OpenMM 8.6.1 Linux CPU returned all-zero charges in the exposed N=20000 disordered cold fixture: exact RMS/tolerance = 8. Matched source-build original reproduces zero; diagnostic true-native-gradient trace identifies the secondary small-Ap exit at iteration 0. Removing only that successful exit and adding finite positive denominator/breakdown checks yields one update and native RMS 1.8324625366456545e-5 against approximately 1e-4 tolerance.",
+  "result_path": "cpu-causal-zero-v1-capture/files/summary.json",
+  "new_application_evidence": "Upstream SPC/E electrode-water snapshot and 1,4,16,64-cell physically equivalent supercells completed. Replicated Matrix oracle residuals remain below 4e-12. Reference PCG cold endpoints exceed tolerance by ~1.77 at 16 and 64 cells. CPU common-Reference-operator residual reaches 23.08 tau at 64 cells, but CG control also reaches 8.51 tau: cannot attribute all of this to stopping rather than coordinate/float arithmetic. Differential-response error is only 0.377% for CPU PCG at the selected 0.008 kJ/mol/e half-potential increment; not large physical impact.",
+  "next_decisive_work": "Use the matched CPU diagnostic original/fixed plugins to record actual native endpoint residuals on the water supercell and isolate the stopping mechanism from cross-arithmetic precision effects. Then target application-relevant response or a principled bounded failure/certificate repair, not more generic audit counts.",
+  "no_md_has_run": true,
+  "claims_not_established": ["Publication acceptance", "large physical effects", "GPU failure", "fully qualified production repair", "external researcher reproduction", "custom QEq speedup"],
+  "automation": "Existing heartbeat updated and ACTIVE through 10:00 UTC, no duplicate scheduler.",
+  "artifact_notes": "All stage source, stdout/stderr, small scientific outputs, binaries and receipts retrieved locally. Raw .o build intermediates retained on VM and hash-indexed but not downloaded. One /dev/shm setup vanished between sessions before any science launch; relocated to existing /run tmpfs. No old evidence deleted or persistent root-disk bulk science written."
+}

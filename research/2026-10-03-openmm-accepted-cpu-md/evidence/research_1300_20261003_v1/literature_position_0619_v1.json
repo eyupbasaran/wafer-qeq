@@ -1,0 +1,12 @@
+{
+  "date_utc":"2026-10-03",
+  "scope":"Targeted primary-source context for the current software-performance claim; not an exhaustive novelty review.",
+  "sources":[
+    {"url":"https://github.com/openmm/openmm/issues/4863","observed":"The original OpenMM proposal explicitly targets fixed and moving electrodes, total-charge constraints, Thomas-Fermi terms and periodic finite-field treatment.","implication":"Moving-electrode actual MD is a legitimate target of the maintained implementation, not an invented application. It does not validate this study's particular model metal."},
+    {"url":"https://docs.openmm.org/latest/userguide/theory/02_standard_forces.html","observed":"The guide distinguishes Matrix and CG approaches, permits only iterative CG for moving electrode atoms, and discusses preconditioner-roundoff tradeoffs.","implication":"Do not claim Matrix is generally inferior; compare iterative accepted solves in the moving-electrode use case. Tighter official CG controls and preconditioner choices are relevant."},
+    {"url":"https://arxiv.org/abs/2201.12963","observed":"Tee and Searles2022 report substantial savings from periodic rather than slab boundary treatment for CPM ionic-liquid simulations.","implication":"A constant-potential speedup by itself is not novel. Our within-pair model and PME/boundary settings do not change; the claim concerns source-aware native CPU work."},
+    {"url":"https://github.com/srtee/lammps-USER-CONP2","observed":"Previously inspected electrode-specific neighbor-list prior art.","implication":"Do not call electrode-only actions or source-specific interaction lists new algorithms."}
+  ],
+  "unavailable_full_text":"https://doi.org/10.1063/5.0171502 redirected to an inaccessible publisher endpoint. Search excerpt is not treated as a complete-paper review.",
+  "publication_position":"Supported implementation/performance manuscript candidate with measured actual-MD benefit. Novelty sufficiency, independent replay, clean full-tree build qualification and peer-review acceptance remain open. No public contact or submission performed."
+}

@@ -1,6 +1,35 @@
 # Verified GitHub archival publication
 
-## Noon window closure
+## 3 October: accepted CPU/MD performance checkpoint
+
+The [current report](research/2026-10-03-openmm-accepted-cpu-md/README.md)
+contains twelve paired continuous moving-electrode MD runs, all with accepted
+and matching retained endpoints. The large-system matched speedup is
+2.142–2.148x; three smaller1ps regimes give1.591–1.706x. A separate balanced
+shared-frame comparison retains27/27accepted endpoints, with2.099–2.122x
+candidate speedup over the stronger matched accurate control. Its4.340–4.393x
+comparison to a tested tolerance-tuned officialCG is not an MD speedup or
+compiler-independent algorithmic claim.
+
+The complete local October3 increment has **4,613 payload files**,
+914,151,984uncompressed payload bytes and a **649,522,974-byte ZIP**.
+[Manifest](research/2026-10-03-openmm-accepted-cpu-md/MANIFEST.json),
+[archive receipt](research/2026-10-03-openmm-accepted-cpu-md/ARCHIVE_RECEIPT.json),
+and [scope](research/2026-10-03-openmm-accepted-cpu-md/PACKAGE_README.md)
+distinguish complete local custody from a complete VM image or external replay.
+The Git-readable layer contains496source/result files,1,866,051bytes;
+raw arrays and binaries are Release assets, not large ordinary Git blobs.
+
+The [private Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/openmm-accepted-cpu-md-20261003-v1)
+has a [post-upload receipt](research/2026-10-03-openmm-accepted-cpu-md/PUBLICATION_RECEIPT.json)
+only after server-side asset hashes and old-branch preservation are confirmed.
+Private preservation is not peer-reviewed publication. External reproduction,
+clean full-tree building, novelty sufficiency and submission remain open. The
+manuscript source is retained; the built-in LaTeX compiler returned a platform
+directory error, so no verified PDF is claimed. The later13:00window closure
+will be a separate additive record, not a rewrite of this snapshot.
+
+## Historical noon window closure — 2 October
 
 The [closing record](research/2026-10-02-window-closure/CLOSURE.json) passed at
 09:00:42 UTC on 2 October, after the authorized noon Istanbul deadline.

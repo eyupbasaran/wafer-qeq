@@ -1,0 +1,16 @@
+{
+  "registered_before_execution":true,
+  "question":"Does accepted source-aware work elision persist for equal-width, zero-Thomas-Fermi metallic electrodes under a symmetric1V bias, outside the heterogeneous-preconditioner fixture regime?",
+  "methods":["baseline","all-zero"],
+  "source":"Use the already retained saline-preparation-v1 SystemXML and positions. This is a new parameter regime in the same model-electrode/SPCE/NaCl family, not independently validated material chemistry.",
+  "parameter_change":{"gaussian_width_nm":0.1,"thomas_fermi_inverse_nm":0,"electrode_potentials_kj_mol_per_e":[-48.242666061655,48.242666061655],"voltage_interpretation":"1V difference; numerical conversion uses elementary charge1.602176634e-19C and Avogadro constant6.02214076e23/mol. Total electrode charge remains zero; a common potential shift is irrelevant only under that constraint."},
+  "counts":{"particles":3800,"electrodes":1200,"mobile_electrodes":800,"fixed_anchors":400,"water":856,"Na+":16,"Cl-":16},
+  "unchanged":"Same periodic box, PME grid/alpha/cutoff, masses, electrode bonds, SPC/E and ion LJ/charge parameters, charge constraint and external native projected-gradient RMS<=float32(1e-4). Matched methods differ only by frozen exact-zero work elision.",
+  "preparation":"After the declared electrode parameter change, bounded100iteration minimization at10kJ/mol/nm and1281fs Langevin steps; finite physical state and independent accepted native gradient required before benchmarking. One shared prepared XML/NPZ is used by every timing arm. This is not equilibration.",
+  "md":{"steps":1000,"step_ps":0.001,"temperature_K":300,"friction_ps_inverse":1,"constraint_tolerance":1e-8,"seeds":[20261061,20261063,20261065]},
+  "order":[["baseline","all-zero"],["all-zero","baseline"],["baseline","all-zero"]],
+  "primary_timing":"One uninterrupted integrator.step(1000) through immediate getCharges return. Native solver gates stay active; no intermediate diagnostic observations/tracing. Setup, initial solve and initial/final independent native readbacks are outside this bracket.",
+  "scope":"Three seed pairs in an additional metallicity/potential regime, same host and force-field family. No equilibrium or material-property claim, no exhaustive fastest-solver claim and no externally observed intermediate acceptance claim.",
+  "bounds":{"preparation_seconds":480,"stages":6,"per_stage_seconds":480,"retrieval_per_stage_seconds":75,"total_admission_seconds":4100,"maximum_additional_stored_ram_bytes":1048576},
+  "launch_policy":"Only after saline campaign is known terminal/retrieved, with a fresh pinned boot/process/guard idle check, shutdown unarmed, enough storage under the unchanged512MiB cap and the entire4100s bound before10UTC. Each arm once; stop on first unaccepted/incomplete arm. No outcome-dependent substitution."
+}

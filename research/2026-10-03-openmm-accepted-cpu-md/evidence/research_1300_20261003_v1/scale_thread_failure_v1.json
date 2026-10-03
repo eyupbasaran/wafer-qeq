@@ -1,0 +1,12 @@
+{
+  "observed": "scale-k2-t4-b2-baseline-v1, final shared frame",
+  "terminal_state": "Process exit0 and all evidence retrieved, but native endpoint rejected; no retry",
+  "internal_gate_rms": 0.00009351046408787866,
+  "subsequent_endpoint_rms": 0.00010906209920100881,
+  "unchanged_tau": 0.0001,
+  "charge_words_preserved_during_readback": true,
+  "observed_scope": "Native readback changes at the same charges in four-thread mode. This does not affect retained thread-1 bit-identical MD and shared-frame results.",
+  "source_mechanism": "CPU direct derivatives use dynamic atomic block assignment; PME spreading also uses dynamic assignment when DeterministicForces=false. Parallel float summation order can therefore change the native derivative operator between calls.",
+  "interpretation": "Do not admit a complete four-thread accepted timing comparison. Deterministic direct partition plus existing deterministic PME mode is a prospective fix, not a validated result yet.",
+  "schedule_disposition": "The original serial campaign stopped. Preserve the 11 completed runs, including this failed endpoint. Remaining pre-registered thread-1 cells may be executed without relaunching any existing namespace; original four-thread default-scheduling cells will not be resumed as though the failure did not happen."
+}

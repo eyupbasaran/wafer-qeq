@@ -1,0 +1,64 @@
+{
+  "md_protocol": "mobile_1ps_protocol_v1.json",
+  "observer_protocol": "production_md_protocol_v2.json",
+  "single_cpu_library_paths": [
+    "/run/qeq-openmm-20261003-v2/cpu-production-md-build-v1/plugins/baseline/libOpenMMCPU.so"
+  ],
+  "variant": "baseline",
+  "trial": 2,
+  "seed": 20261103,
+  "build": {
+    "plugin_directory": "/run/qeq-openmm-20261003-v2/cpu-production-md-build-v1/plugins/baseline",
+    "cpu_sha256": "05cb01c7206d91ee03d278aa8893a7b0a6cb3aa6308d8312321b8299e7993914",
+    "pme_sha256": "fadb5a877a831db1222c28494931c4a63a0cb14db334fd5e98cd0dbbf68d9e80"
+  },
+  "setup_seconds": 0.377412791014649,
+  "initial_charge_solve_seconds": 0.3502496589208022,
+  "continuous_1000_step_seconds": 239.04025770293083,
+  "rows": [
+    {
+      "step": 0,
+      "native_rms": 7.829186278576881e-05,
+      "native_pass": true,
+      "charge_sum_e": 4.2105966713279486e-08,
+      "scaled_neutrality": 2.4692404208281574e-09,
+      "positions_sha256": "593de77789b5e2b27c6f89ecce5a7d38818119ad39b10cfc9442a13ae5e0d540",
+      "velocities_sha256": "11c5cb5689b17743d98b44a557b1f51d9d291076aee6e01232e58809b6541a6b",
+      "q_sha256": "46edac945adb54a151ee33e5a819384c08a6f3139249aa0379a1564c916166b3",
+      "native_gradient_sha256": "daa81ea9bc7077289e78bca4f8e435f1ffbc14b90a41dc35e5eb59f4cc8b6787",
+      "forces_sha256": "b280e07d707c8b88e0ba4f4575be66285a13de8ffeb1c58c463236a152dfb318",
+      "potential_kj_mol": -49741.74879431936,
+      "kinetic_kj_mol": 9530.10069448465,
+      "max_electrode_displacement_nm": 0.0,
+      "charge_words_preserved": true,
+      "derivative_symbol_owner": "/run/qeq-openmm-20261003-v2/cpu-production-md-build-v1/plugins/baseline/libOpenMMCPU.so",
+      "endpoint_readback_seconds": 0.03928481799084693
+    },
+    {
+      "step": 1000,
+      "native_rms": 8.264901083215154e-05,
+      "native_pass": true,
+      "charge_sum_e": 1.0411758921691217e-07,
+      "scaled_neutrality": 5.9385134218298595e-09,
+      "positions_sha256": "79c4790672d4c107b2c0f282006bfb81886237500e3251c5a79f658cbd48e3e2",
+      "velocities_sha256": "e8f953dada866c5e8e0f3d1a3cdcb7928dd6df15e2e3fda2606c4394667f8e67",
+      "q_sha256": "065284718d39db14abd5540ce77320c514332f4971375ab56c72130db69faf9f",
+      "native_gradient_sha256": "2510b4922a3d910492434e2475589961f570ccff8aea7bdf920be81b3d67c862",
+      "forces_sha256": "af024f34642350df6b3127bccdaf89675eb01a393a944f61a4d1b3b17ce29abc",
+      "potential_kj_mol": -47387.44047404831,
+      "kinetic_kj_mol": 8704.839024080953,
+      "max_electrode_displacement_nm": 0.0438302418372114,
+      "charge_words_preserved": true,
+      "derivative_symbol_owner": "/run/qeq-openmm-20261003-v2/cpu-production-md-build-v1/plugins/baseline/libOpenMMCPU.so",
+      "endpoint_readback_seconds": 0.04061562905553728
+    }
+  ],
+  "failure": null,
+  "completed_and_endpoint_accepted": true,
+  "all_internal_true_native_gates_retained": true,
+  "intermediate_external_gradients_retained": false,
+  "system_xml_sha256": "49a4ca362704a500c6d9c800d903ef398200d9f2cda855a8e8a5ae9f048b2c60",
+  "integrator_xml_sha256": "80f4e53ab86bc3b4ec59b3eb66aab0e1d6bd2c360f3e9ef938c1c7b7524ac2f6",
+  "timing_boundary": "Continuous integrator.step(1000) through immediate getCharges return. No intermediate Python observation, solver trace or diagnostic file writes. Initial solve, model/context construction and external initial/final native readbacks excluded and recorded separately.",
+  "scope": "One-ps segments remain short non-equilibrium dynamics. This extends the performance/equivalence horizon at1200electrodes; it does not extend the19200-electrode trajectory to1ps or establish equilibrium physical properties."
+}

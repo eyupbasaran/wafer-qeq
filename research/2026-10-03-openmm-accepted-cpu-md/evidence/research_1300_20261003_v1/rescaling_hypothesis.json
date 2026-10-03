@@ -1,0 +1,9 @@
+{
+  "question": "Does an exact-arithmetic-invariant scalar rescaling of the constrained preconditioned gradient reduce the finite-precision error of the affine-gradient Hessian action?",
+  "mechanism": "The existing constrained preconditioner has global normalization sum=1. For replicated systems this shrinks p by approximately 1/N. Computing Hp by subtracting g(0) from g(p) then loses an increasing relative fraction of the product to roundoff in their shared affine term. Separately the small-Hp success guard depends on that arbitrary scale.",
+  "intervention": "Multiply precGrad by N after its weighted constrained projection. Do not rescale the normalized weights used to calculate the weighted mean. Preserve the original affine-gradient action, charge/PME arithmetic, tau=1e-4, and the new true-native-residual gate.",
+  "two_ablations": ["Original float scalar recurrence plus post-projection N scaling", "Projected-alpha/double-scalar recurrence plus post-projection N scaling"],
+  "prediction": "Fewer false recursive convergence claims and lower accepted-solution iteration count at N=19200 relative to the corresponding unscaled reliable variants. A negative result will remain recorded.",
+  "novelty_limit": "Scalar PCG invariance is standard mathematics. The intended contribution is identifying its implementation-level loss and consequences in the maintained constant-potential engine, not inventing a new Krylov method.",
+  "bounds": {"stage_seconds":480,"retrieval_seconds":75,"deadline_utc":"2026-10-03T10:00:00Z"}
+}

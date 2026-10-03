@@ -1,0 +1,192 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\newcommand{\rms}{\operatorname{RMS}}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\title{Source-aware and reproducible matrix-free charge solves\newline for constant-potential molecular dynamics}
+\author{Working research manuscript\smallskip\\\small Human authorship, review and submission decisions pending}
+\date{3 October 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Constant-potential molecular dynamics repeatedly solves a constrained electrostatic problem for electrode charges. We investigate the OpenMM 8.6.1 CPU path and distinguish a direction-scale-dependent success exit, cancellation in affine-gradient matrix products, and schedule-dependent native residual evaluation. A projected homogeneous-action control verifies the full charged-model residual. Source-aware exact-zero work elision accelerates this already accurate control without changing its recurrence, numerical threshold, force field or PME settings. Across twelve paired continuous moving-electrode MD segments, three thermal seeds per setting, retained endpoint states and energies are bit-identical. The largest model has 19,200 electrodes and 61,824 particles: its 48-fs segments give 2.142--2.148-fold speedups without hot-path diagnostic tracing. At 1,200 electrodes, one-ps segments give 1.628--1.655-fold speedups in water, 1.591--1.618 with added NaCl, and 1.689--1.706 for equal-width, zero-Thomas--Fermi electrodes at a symmetric 1-V potential difference. Separate instrumented trajectories retain matching stepwise hashes and accepted native gradients. Three-size shared-frame experiments also show savings at one and four threads; the latter require deterministic derivative partitioning in the observed cases. Ordinary tighter-tolerance CG can meet the same outer accuracy requirement and is retained as a practical control. The result is an implementation-level reduction in accepted CPU computation cost, not a new Krylov theorem, an equilibrium material prediction, or a GPU/WSE performance claim. External reproduction and clean full-tree build qualification remain open.
+\end{abstract}
+
+\section{Question and contribution}
+The relevant performance quantity is time to a charge vector meeting a fixed accuracy requirement, not time to an ordinary API return. OpenMM documents iterative constant-potential charge minimization and a Matrix alternative for fixed electrode atoms~\cite{openmmdocs,openmmapi}. We study the maintained CPU path at upstream revision \texttt{b399af4725573963b46d6c1083fdcf7a37615857}, corresponding to the retained 8.6.1 wheel. Every comparison below retains the requested native projected-gradient tolerance, charge constraint, force field, and PME settings.
+
+The contribution is an implementation-level combination: (i) observed and causally isolated stopping-contract failures; (ii) a tested accurate iterative control that separates the homogeneous electrode action from fixed electrolyte sources; (iii) source-aware elimination of exact-zero work, measured against that control; and (iv) fixed-thread reproducible derivative evaluation when parallel reduction order otherwise changes acceptance. Homogeneous actions, preconditioning, residual replacement, and source-specific neighbor lists are established ideas~\cite{liang,cools,conp2}. We do not claim to introduce them. The substantive positive result is that their careful integration into this CPU path produces an accepted, substantially faster computation, including replicated short actual-MD segments.
+
+\section{Numerical formulation and failure mechanisms}
+At fixed atomic positions, write the electrode objective as
+\begin{equation}
+ E(q)=\tfrac12 q^T A q+c^Tq+E_0,\qquad \vect{1}^Tq=Q.
+\end{equation}
+For the total-charge constraint, the unpreconditioned projected gradient is
+\begin{equation}
+ P g(q),\quad g(q)=Aq+c,\quad P=I-\frac{\vect{1}\vect{1}^T}{N},\qquad
+ R(q)=\frac{\lVert P g(q)\rVert_2}{\sqrt N}.
+\end{equation}
+The requested endpoint condition is $R(q)\leq\tau$, with $\tau=10^{-4}$ in the engine's potential units. Stored float32 tolerance is used by the independent endpoint classification. This is a native-engine contract: CPU and high-precision Reference evaluations are not silently treated as identical operators.
+
+\subsection{A small direction product is not a residual certificate}
+The original implementation can return successfully when $\rms(Ap)\leq\tau$. In exact arithmetic, scaling a search direction by $s>0$ and its step length by $1/s$ leaves the charge update unchanged. The direction-product condition, however, scales by $s$, whereas $R(q)$ does not. Thus it cannot certify the endpoint independently of the direction normalization. This is a simple diagnostic observation, not a new convergence theorem.
+
+More explicitly, for any nonzero admissible direction $p$ with $p^TAp>0$, the projected line-search update satisfies
+\begin{equation}
+ \alpha(sp)\,sp=\alpha(p)\,p,\qquad
+ \alpha(p)=-\frac{p^TPg(q)}{p^TAp}.
+\end{equation}
+Nevertheless, if $R(q)>\tau$ and $Ap\ne0$, choosing
+$0<s\leq\tau\sqrt N/\lVert Ap\rVert_2$ makes the direction-product test pass at the same unacceptable $q$. This directly separates a scale-dependent breakdown heuristic from a scale-independent residual certificate. In the investigated preconditioner, normalizing diagonal weights by their sum introduces an explicit size-dependent direction scale. The construction does not predict a universal failure rate: the spectrum, input gradient, active preconditioner and floating-point arithmetic also matter.
+
+A preserved cold-zero Linux CPU example with 20,000 electrodes returns zero charges at iteration zero: its true native projected RMS is $7.9999997979\times10^{-4}$ while its direction-product RMS is approximately $9.23\times10^{-5}$. A causally isolated exit repair takes one update and reaches $1.8324625\times10^{-5}$. The bias is very small; this example establishes a contract failure, not a large physical error. The upstream guard was introduced for robustness against degenerate steps~\cite{openmmpr}; removing a success exit must preserve explicit breakdown handling.
+
+\subsection{Affine subtraction loses small actions}
+An affine evaluator can form $Ap$ as $g(p)-g(0)$. For a scaled direction,
+\begin{equation}
+ \widehat{A p}_s=\frac{\widehat g(sp)-\widehat g(0)}{s}
+ =Ap+\frac{\delta(sp)-\delta(0)}{s}.
+\end{equation}
+The error terms depend on their inputs, so this identity is not a universal error bound. It explains why subtracting large fixed-source contributions can obscure a small search-direction action. The normalized preconditioner makes this important near convergence.
+
+On four preserved original-solver exit directions at $N=19{,}200$, the affine action differs from the same CPU engine's homogeneous projected action by 15.01\%, 27.13\%, 23.20\%, and 21.37\%, respectively. Evaluating the amplified affine action with $s=N$ reduces these relative discrepancies to $2.85\times10^{-6}$--$1.59\times10^{-5}$. These are action discrepancies relative to a homogeneous CPU control, not exact-Hessian error bounds or physical force errors.
+
+\subsection{A changing parallel operator can change acceptance}
+With default four-thread scheduling, a retained $N=1{,}200$ control endpoint passes an internal native check at $9.3510464\times10^{-5}$ but its immediate diagnostic readback at the same charge words has RMS $1.0906210\times10^{-4}$. That run is rejected, and the original multi-thread campaign stops. Source inspection identifies dynamic direct-space block assignment and dynamic PME spreading, both of which change float summation order. The prospective replacement uses static strided direct-derivative assignment and OpenMM's existing deterministic PME mode. This fixes the partition for a given thread count; it does not promise equality across thread counts or arbitrary physical-force execution.
+
+\section{Implementation and experimental contract}
+\subsection{Accurate iterative control}
+The control keeps float32 charges and native electrostatic arithmetic, but uses double-precision scalar reductions and recurrence coefficients. The step numerator uses the projected gradient. The homogeneous Hessian action temporarily zeroes fixed electrolyte charges, imposed potentials, and external field; these are restored before evaluation of the actual charged-model residual. Successful convergence requires a freshly evaluated native residual. A false recursive convergence claim triggers residual replacement and restart. Degenerate curvature is failure rather than convergence. The preserved research build caps updates at 256 and replacements at 16; failures are not counted as fast solutions. Original periodic residual refreshes remain in place.
+
+An N-scaled affine-action alternative is also retained. On the first six-frame sequence it saves about 37\% time relative to the accurate affine control, but is essentially tied with the accurate homogeneous control. Therefore the homogeneous control, not the weaker affine implementation or a failed official endpoint, is the principal work-elision baseline.
+
+\subsection{Exact-zero work elision}
+For an off-diagonal real-space pair with finite kernel value $K_{ij}$ and electrode set $\mathcal E$, its charge-derivative updates are $g_i\mathrel{+}=q_jK_{ij}$ when $i\in\mathcal E$ and $g_j\mathrel{+}=q_iK_{ij}$ when $j\in\mathcal E$. Both contributions vanish under the predicate
+\begin{equation}
+ (i\notin\mathcal E\;\lor\;q_j=0)\;\land\;(j\notin\mathcal E\;\lor\;q_i=0).
+\end{equation}
+The vectorized implementation lifts this test to block membership and charge masks before expensive pair arithmetic. It changes neither the intended pair operator nor a nonzero term. Self terms and the reciprocal solve remain present. During a homogeneous action, fixed non-electrode sources are zero by construction; during a full residual evaluation, their actual charges are restored and the same predicate preserves their contributing work.
+
+The real-space derivative kernel skips a block or pair only when its contributions to every requested electrode derivative are exactly zero. During homogeneous electrode actions, all electrolyte charges are zero; many solvent interactions therefore need no distance, table or Gaussian calculation. Nonzero contributing pairs retain their order. A second small change omits PME charge spreading for an exactly zero source at finite coordinates, retaining the existing nonfinite-coordinate path. Grid dimensions, reciprocal-space solver, cutoff, alpha, force field, tolerance and recurrence do not change.
+
+Both arms also receive the same guard against a non-electrode derivative scatter with index $-1$. Performance differences are not attributed to that common memory-safety prerequisite. Separate patch files isolate the accurate instrumented control, exact-zero optimization, optional deterministic direct-derivative partition, and removal of hot-path diagnostic tracing. The continuous one-thread measurements apply the control and no-trace patches to both arms and the work-elision patch only to the optimized arm. They are research patches, not an upstream-reviewed production release. Equality is established empirically for the reported finite inputs; arbitrary-input IEEE equivalence, including singular geometries and signed-zero effects, is not asserted.
+
+\subsection{Inputs and measurement}
+The model derives from the pinned OpenMM electrode/SPC/E fixture: 300 electrode atoms and 222 rigid water molecules per 966-particle primitive cell, with distinct electrode Gaussian widths 0.05/0.1\,nm, Thomas--Fermi parameters 0.50625/0.225, electrode potentials 100/200\,kJ\,mol$^{-1}$\,$e^{-1}$, and total electrode charge zero. The largest supercell has 19,200 electrode atoms and 61,824 particles, box $3\times16\times16$\,nm and PME grid $44\times240\times240$. LJ interactions, water constraints and electrode harmonic bonds are present in actual-MD runs.
+
+The first shared-frame source is a one-ps Reference-Matrix trajectory of the primitive cell. A second source is a one-ps coupled 1,200-electrode cell with independent whole-system initial velocities, sampled at preselected times. Periodic replication is used to obtain larger systems. The frames are correlated and replicas are not independent physical samples; these are not equilibrated or chemically diverse datasets.
+
+Matched CPU/PME builds use optimization with fast-math and floating-point contraction disabled. Runs are serial on one existing four-vCPU Linux host exposing an Intel Xeon Platinum 8488C, with about 15.3\,GiB memory. The recorded toolchain is GCC 13.3.0, glibc 2.39 and Python 3.12.3. One-thread and four-thread settings apply to both CPU and PME. Shared-frame timing spans \texttt{setPositions} through \texttt{getCharges}, including the candidate's native gates and the same endpoint diagnostic in both matched arms, but excluding construction and serialization. Instrumented MD timing sums brackets from \texttt{integrator.step(1)} through the immediate charge return, excluding extra snapshot extraction and serialization. A separate primary continuous-MD measurement removes hot-path logging, diagnostic derivative evaluations and gradient-file writes from both solver variants. Its bracket spans one uninterrupted \texttt{integrator.step(48)} or \texttt{integrator.step(1000)} call through the immediate charge return. Setup, the initial solve, external endpoint readbacks and serialization are excluded and separately recorded. All true native residual gates remain in the timed solve path. Removing instrumentation does not turn the partial-link research build into a production-reviewed software release.
+
+\section{Results}
+\subsection{Contract failures persist on application-derived frames}
+On the first six-frame source, official CPU PCG and CG return six endpoints each but none meets the independently read native condition. PCG residual ratios $R/\tau$ range from 2.47 to 13.75; CG ratios range from 1.22 to 2.37. A 25-frame consecutive one-fs replay likewise yields 0/25 accepted original PCG or CG endpoints, versus 25/25 for both repaired projected alternatives. On the separate larger-cell source, the original PCG and CG again yield 0/6 accepted endpoints while both repairs yield 6/6. These counts describe correlated sequences, not independent statistical trials.
+
+Reference-operator checks show charge differences of order $10^{-6}e$ and maximum electrostatic force differences of order $3\times10^{-3}$\,kJ\,mol$^{-1}$\,nm$^{-1}$. Repairs do not consistently reduce the latter. Consequently, improved native acceptance is not evidence of a large physical improvement, and original failed endpoints are excluded from accepted-solution speedups.
+
+\subsection{Can tightening the official tolerance suffice?}
+Two prospective parameter screens test eight official CG/PCG configurations on the same three exposed $N=19{,}200$ frames, retaining the outer native acceptance threshold $\tau=10^{-4}$. Internal tolerances are $5\times10^{-5}$, $2.5\times10^{-5}$, $10^{-5}$ and $10^{-6}$ for each original solver. Each configuration is attempted once under a 180-s whole-sequence bound. Known timeouts retain partial returned states; they do not prove mathematical nonconvergence or unattainability.
+
+Tightening the official CG tolerance to $2.5\times10^{-5}$ does work on all three frames. Including external native acceptance, its total is 60.2042\,s, versus 29.0299\,s for the accurate homogeneous control and 13.8028\,s for its work-elision variant in the first screen. Official CG at $5\times10^{-5}$ accepts only one of three returned frames; PCG at that setting accepts none. PCG at $2.5\times10^{-5}$ returns two unacceptable points before the sequence bound. All four decade-tightened configurations hit that bound; only CG at $10^{-5}$ returns a point, which fails the unchanged outer gate. Thus ordinary tolerance tuning must not be described as universally ineffective. The accepted official setting was frozen after this exposed-input screen, before the following balanced comparison; no further parameter tuning was performed.
+
+Three balanced-order blocks then compare that official setting, the accurate homogeneous control and its work-elision variant, each with its own returned-charge history and a fresh Context. All nine three-frame sequences (27 endpoints) pass the unchanged outer requirement. Including external native acceptance, official CG takes 60.3093, 60.1537 and 60.3368\,s; the homogeneous control takes 29.1732, 29.0639 and 29.1957\,s; and the candidate takes 13.8976, 13.6933 and 13.8426\,s. Paired speedups are 2.0991--2.1225 over the stronger accurately converging control and 4.3395--4.3929 over the tested official configuration. All retained homogeneous/candidate charge and gradient hashes match. The official charge history need not equal theirs; each method instead meets the same declared accuracy requirement.
+
+This rules out rejected official endpoints as the basis of the reported accepted-time advantage on these inputs. It does not establish a global optimum over all tolerances or preconditioners. The frames were exposed during parameter selection and remain correlated; balanced repetitions measure timing repeatability, not held-out predictive performance or a confidence interval. The official wheel and separately linked research builds are identified independently, so the 4.34--4.39-fold configuration comparison is not a compiler-independent algorithmic speedup. The isolated work-elision and actual-MD claims use the matched accurate control.
+
+\subsection{Accepted shared-frame acceleration}
+Table~\ref{tab:first} gives three rotated-order blocks on the first six-frame source. Every charge word, native-gradient word and complete solver trace matches the accurate control in the measured work-elision runs. The direct-space optimization supplies most of the saving; zero-source PME spreading adds a smaller improvement.
+\begin{table}[ht]
+\centering
+\caption{First six-frame source, $N=19{,}200$, CPU1/PME1. Seconds per sequence; ranges are paired observed speedups, not confidence intervals.}\label{tab:first}
+\begin{tabular}{lrrr}\toprule
+Method & Median seconds & Min--max seconds & Paired speedup\\\midrule
+Accurate homogeneous control &56.223&56.127--56.407&1.000\\
+Direct zero-work elision &27.989&27.759--28.044&2.001--2.032\\
+Direct plus PME elision &26.613&26.516--26.701&2.106--2.127\\\bottomrule
+\end{tabular}
+\end{table}
+
+The separately thermalized source gives the size/thread results in Table~\ref{tab:scale}. All complete retained pairs pass the unchanged native condition. Within each reported pair, charges, gradients and traces are bit-identical. Small four-thread timings are more variable, so only their measured range is asserted. The rejected default-four-thread sequence remains in the evidence; deterministic results do not erase it.
+\begin{table}[ht]
+\centering
+\caption{Three paired blocks of three preselected shared frames from the second source. Speedup over the same accurate iterative control.}\label{tab:scale}
+\begin{tabular}{rrll}\toprule
+Electrodes & Particles & CPU1/PME1 & Deterministic CPU4/PME4\\\midrule
+1,200&3,864&1.632--1.687&1.211--1.555\\
+4,800&15,456&1.865--1.904&1.461--1.507\\
+19,200&61,824&2.120--2.138&1.635--1.667\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Actual molecular dynamics}
+Table~\ref{tab:md} collects the primary continuous moving-electrode timings. The paired ranges show all three registered seeds per setting, not selected successful subsets or confidence intervals. Different horizons and parameter regimes are listed explicitly; the rows are not a controlled asymptotic scaling experiment.
+\begin{table}[ht]
+\centering\small
+\caption{Continuous moving-electrode MD, CPU1/PME1. Median elapsed seconds for the accurate homogeneous control and its source-aware optimization. All twelve pairs pass the unchanged retained endpoint gates and have matching retained state hashes, energies and electrode arrays.}\label{tab:md}
+\begin{tabular}{lrrrr}\toprule
+Model, electrodes & Horizon & Control (s) & Optimized (s) & Paired speedup\\\midrule
+Water, 19,200 &48\,fs&387.687&181.009&2.142--2.148\\
+Water, 1,200 &1\,ps&240.509&147.427&1.628--1.655\\
+Water + NaCl, 1,200 &1\,ps&236.085&146.844&1.591--1.618\\
+Uniform metal + NaCl, 1,200 &1\,ps&332.523&196.848&1.689--1.706\\\bottomrule
+\end{tabular}
+\end{table}
+
+A 24-step, one-fs LangevinMiddle run of the complete largest supercell uses the full force field, water constraints and a 300\,K thermostat. Every one of its 25 sampled states meets the unchanged native criterion. The sum of measured integration/charge brackets is 185.0078\,s for the accurate control and 87.6380\,s for the optimized implementation, a 2.1110-fold speedup (52.63\% less time). Per-step position, velocity, charge and gradient hashes match; full force and energy snapshots at steps 0, 12 and 24 also match. This supports equality for these two finite runs, not a proof for all trajectories. The 24-fs horizon cannot establish equilibrium properties or long-time stability.
+
+The fixed-electrode case alone would not establish relevance where the precomputed Matrix alternative is unavailable. A second prospective pair therefore restores the upstream fixture's mobile-electrode mass pattern: 12,800 electrode atoms have mass 195.08\,Da and 6,400 are fixed anchors. Fresh whole-system 300\,K velocities and thermostat seed 20261017 initialize a 48-fs segment; velocities are not tiled with the replicated initial positions. Electrodes move by up to 0.022968\,nm, so this is not an effectively fixed-electrode replay. All 49 sampled states meet the native criterion, with maximum RMS $9.9863\times10^{-5}$ and maximum scaled neutrality $5.2207\times10^{-9}$. The control and optimized integration/charge brackets total 388.0517 and 183.2821\,s, respectively: 2.1172-fold speedup, or 52.77\% less time. All recorded stepwise position, velocity, charge and native-gradient hashes match, as do full force/energy snapshots at steps 0 and 48. Intermediate full positions and velocities are hashed rather than serialized. This remains one short non-equilibrium paired trajectory, not a material-specific prediction or a claim that the precomputed Matrix method is never useful.
+
+The continuous no-trace campaign uses three new whole-system velocity/thermostat seeds, with paired method order control--optimized, optimized--control, and control--optimized. Table~\ref{tab:continuous} includes every registered pair. The paired speedups are 2.142--2.148, with median 2.144; time saving is 53.31--53.44\%. Initial and final position, velocity, charge, native-gradient and force hashes match in every pair, as do retained energies and full electrode-charge/gradient arrays. All independent endpoint residuals pass, with maximum RMS $9.0099\times10^{-5}$. Internal native gates remain active throughout, but intermediate gradients are not externally read or retained in this campaign. Thus the continuous measurements establish finite-run endpoint equivalence and accepted timing, not a separately observed equality claim for every intermediate state. A preceding observer-library loading crash is retained; it yielded no MD timing. The prospectively corrected observer resolves the already loaded selected CPU plugin without loading a second official CPU library.
+\begin{table}[ht]
+\centering
+\caption{Continuous 48-fs moving-electrode MD, CPU1/PME1, 19,200 electrodes and 61,824 particles. No hot-path diagnostic tracing.}\label{tab:continuous}
+\begin{tabular}{rrrr}\toprule
+Seed & Control seconds & Optimized seconds & Speedup\\\midrule
+20261021&391.0772&182.0924&2.1477\\
+20261023&387.4116&180.6819&2.1442\\
+20261025&387.6874&181.0089&2.1418\\\bottomrule
+\end{tabular}
+\end{table}
+
+Three additional matched continuous 1-ps segments extend the time horizon at the unreplicated $N=1{,}200$ size (3,864 particles; 800 moving electrode atoms and 400 anchors). Control/optimized times are 240.5093/147.6949, 244.0022/147.4266 and 239.0403/145.5258\,s, respectively. The observed paired speedups are 1.6284, 1.6551 and 1.6426, with identical retained endpoint state hashes, energies and charge/gradient arrays in all pairs. The maximum independent endpoint RMS is $9.3566\times10^{-5}$ and the largest electrode displacement is 0.043830\,nm. These are three fresh thermal seeds and unchanged native gates, not an extension of the 19,200-electrode trajectories to one ps. Intermediate gradients are again not externally observed in the continuous segments.
+
+\subsection{A salt-containing electrolyte}
+A prospectively registered composition change replaces 32 water molecules by 16 Na$^+$ and 16 Cl$^-$ ions, removing their 64 hydrogen atoms through an explicit retained index map. The resulting model has 1,200 electrode atoms, 856 SPC/E waters and 3,800 total particles. Ion parameters come from the pinned OpenMM \texttt{amber14/spce.xml} file; the electrode model, PME parameters, charge constraint and native threshold are unchanged. A bounded 100-iteration minimization and 128-fs preparation produce one common saved starting system and positions. This is short preparation, not equilibration or a calibrated material model.
+
+All three prospectively ordered continuous 1-ps control/optimized pairs complete with independently accepted endpoints. Their times are 237.7487/147.7186, 233.6035/146.8436 and 236.0852/145.8692\,s, giving paired speedups 1.6095, 1.5908 and 1.6185. All retained initial/final state hashes, energies and full electrode-charge/gradient arrays match within each pair. The maximum endpoint RMS is $9.1422\times10^{-5}$, maximum scaled neutrality is $3.3238\times10^{-9}$, and the largest electrode displacement is 0.059295\,nm. Thus the observed saving is not restricted to the pure-water fixture. This is a second electrolyte composition within the same force-field family and host, not independent chemistry or hardware replication. Intermediate gradients remain externally unobserved in these continuous timing segments.
+
+\subsection{An additional electrode-parameter regime}
+The heterogeneous widths and Thomas--Fermi parameters of the original fixture could limit the performance observation. A separately registered regime therefore sets both Gaussian widths to 0.1\,nm, both Thomas--Fermi parameters to zero, and the potentials to $-48.242666061655$ and $+48.242666061655$\,kJ\,mol$^{-1}$\,$e^{-1}$, a symmetric 1-V difference. The same salt-containing composition, bonds, masses, box, PME settings and total-charge constraint remain. After one common bounded 100-iteration minimization and 128-fs preparation, three fresh thermal seeds are measured without intermediate external diagnostics.
+
+All three 1-ps pairs complete and pass the unchanged native endpoint requirement. Control/optimized times are 334.2824/197.8693, 332.5227/196.8476 and 332.4920/194.8821\,s, giving 1.6894, 1.6892 and 1.7061-fold speedups. Every retained endpoint state hash, energy and electrode-charge/gradient array matches within its pair. The largest endpoint RMS is $9.1893\times10^{-5}$, maximum scaled neutrality is $4.7572\times10^{-9}$, and maximum electrode displacement is 0.060840\,nm. This establishes a second electrode-parameter regime for the observed cost saving, not a calibrated second material, an equilibrated electrolyte or an unseen-family generalization.
+
+\section{Limitations and publication scope}
+The positive finding is accepted iterative CPU performance, including actual short MD with moving electrodes, with explicitly retained mathematical and experimental boundaries. It is stronger than a stopping-contract counterexample alone. Its generality remains limited: one host, one force-field family, short non-equilibrium trajectories, no GPU implementation, no independent external reproduction, and no production-reviewed clean full-tree build. A Matrix method may be preferable for small fixed electrodes, and no universal fastest-solver claim is made. The phrase accurate control refers to the fastest-tested accurate iterative control, not an exhaustive search over solvers or parameters.
+
+The implementation is not an invention of residual replacement or electrode-only actions. A software or numerical-methods paper would have to justify novelty through the combined maintained-engine diagnosis, reproducible implementation, and measured application cost, while acknowledging prior work. Prior constant-potential work also obtains substantial speedups by changing electrostatic boundary treatment~\cite{teesearles}; our matched comparisons keep the periodic model and PME parameters unchanged. Generic electrostatics-based implementations and savings from switching dedicated Ewald calculations to PPPM also predate this work~\cite{sitlapersad}. Our paired experiment retains the existing PME and Gaussian-electrode model; no head-to-head superiority over those implementations is established. The project explicitly targets moving as well as fixed electrodes~\cite{openmmproposal}, but our model-metal trajectories do not establish calibrated material behavior. Peer-review acceptance is unknown. Private repository preservation is not scientific publication, and no maintainer contact, public submission or public issue has been made.
+
+\section{Conclusion}
+For the reported inputs, the CPU implementation can satisfy the declared native charge-solve requirement and reduce actual moving-electrode MD time without modifying the force field or numerical threshold. The strongest large-system continuous result is a 2.142--2.148-fold matched-control speedup across three seeds; smaller one-ps pure-water and salt-containing segments also retain accepted, matching endpoints with lower cost. A practical tolerance-tuned official CG control succeeds on the exposed large-system frames, so the result is not presented as universal failure of the unmodified solver. The proposed contribution is a measured implementation and numerical-contract case study, with external reproducibility and novelty review still required before any publication-readiness judgment.
+
+\section*{Reproducibility and retained negative evidence}
+The versioned local research directory retains raw per-stage source, compile/link commands, binary hashes, input arrays, gradients, solver traces, timing records and retrieval receipts. Its \texttt{REPRODUCTION\_GUIDE.md} maps the patches, measured builds, retained inputs and nonportable original orchestration paths. The principal derived records are \texttt{action\_comparison\_v1.json}, \texttt{accepted\_timing\_comparison\_v1.json}, \texttt{zero\_work\_comparison\_v1.json}, \texttt{scale\_thread\_comparison\_v1.json}, \texttt{full\_supercell\_md\_comparison\_v1.json}, and \texttt{mobile\_electrode\_md\_comparison\_v1.json}. The four complete continuous-MD campaigns are recorded in \texttt{production\_md\_comparison\_v2.json}, \texttt{mobile\_1ps\_comparison\_v1.json}, \texttt{saline\_md\_comparison\_v1.json} and \texttt{uniform\_metal\_md\_comparison\_v1.json}. Both tighter-control screens and the balanced \texttt{practical\_comparison\_v1.json} remain separate records. The no-trace patch has its own manifest in \texttt{research-no-trace-patch-v1}; it is not silently substituted for the instrumented source. The default-four-thread rejection is preserved separately. Older observer and setup failures are not removed. Object intermediates explicitly omitted from transport remain hash-indexed on the VM; necessary source and linked libraries are retained. External regeneration is not claimed solely from a hash match.
+
+\begin{thebibliography}{9}
+\bibitem{openmmdocs} OpenMM developers. \emph{User Guide, ConstantPotentialForce}. \url{https://docs.openmm.org/latest/userguide/theory/02_standard_forces.html}. Accessed 3 October 2026.
+\bibitem{openmmapi} OpenMM developers. \emph{ConstantPotentialForce C++ API}. \url{https://docs.openmm.org/latest/api-c++/generated/ConstantPotentialForce.html}. Accessed 3 October 2026.
+\bibitem{openmmpr} E. Pretti and OpenMM contributors. \emph{Add constant potential method}, OpenMM pull request 4870 (merged 2025). \url{https://github.com/openmm/openmm/pull/4870}.
+\bibitem{cools} S. Cools, E. F. Yetkin, E. Agullo, L. Giraud and W. Vanroose. \emph{Analyzing the effect of local rounding error propagation on the maximal attainable accuracy of the pipelined Conjugate Gradient method}. \url{https://arxiv.org/abs/1601.07068}.
+\bibitem{liang} H. Li, P. Wang, J. Z. Liu and G. Jiang. \emph{A Simple and Efficient Lattice Summation Method for Metallic Electrodes in Constant Potential Molecular Dynamics Simulation}. arXiv:2111.06704v2 (2022). \url{https://arxiv.org/abs/2111.06704}.
+\bibitem{conp2} S. R. Tee and contributors. \emph{lammps-USER-CONP2}, source and documentation for electrode-specific neighbor lists. \url{https://github.com/srtee/lammps-USER-CONP2}.
+\bibitem{teesearles} S. R. Tee and D. J. Searles. \emph{Fully Periodic, Computationally Efficient Constant Potential Molecular Dynamics Simulations of Ionic Liquid Supercapacitors}. J. Chem. Phys. 156, 184101 (2022). \url{https://arxiv.org/abs/2201.12963}.
+\bibitem{openmmproposal} E. Pretti and OpenMM contributors. \emph{Constant potential simulations}, issue 4863 (2025). \url{https://github.com/openmm/openmm/issues/4863}.
+\bibitem{sitlapersad} R. S. Sitlapersad, A. R. Thornton and W. K. den Otter. \emph{A simple efficient algorithm for molecular simulations of constant potential electrodes}. J. Chem. Phys. 160, 034107 (2024). \url{https://doi.org/10.1063/5.0171502}.
+\end{thebibliography}
+\end{document}

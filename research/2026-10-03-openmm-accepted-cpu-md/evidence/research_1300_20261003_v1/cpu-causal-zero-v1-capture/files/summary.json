@@ -1,0 +1,74 @@
+[
+  {
+    "variant": "plain-original",
+    "plugin_sha256": "d278642db64c3f010d61a1882f9e303344ce4c8a3d89f0125750260b3570c268",
+    "all_zero": true,
+    "charge_words_sha256": "b9ce164d30e4101b009fe4be765a070593cfbdd48f897853de159a8c177fabe8",
+    "exact_zero_witness": {
+      "verdict": "proven_violation",
+      "exact_residual_over_tolerance": "8",
+      "certifies_acceptance": false
+    },
+    "native_trace": []
+  },
+  {
+    "variant": "plain-fixed",
+    "plugin_sha256": "3003987cbd04edc436c8ca9ff28ddbf95db1504df7b8082d807a87b9b36b7187",
+    "all_zero": false,
+    "charge_words_sha256": "169c74a60009813476fb7036041b9152757b081a1ea42398f094951c15a23eb6",
+    "exact_zero_witness": {
+      "verdict": "not_applicable_nonzero_charge",
+      "certifies_acceptance": false
+    },
+    "native_trace": []
+  },
+  {
+    "variant": "trace-original",
+    "plugin_sha256": "cf0e3bb280c96cb3f88efb5234dce2709bdcced567f692067188fd655b8ce77b",
+    "all_zero": true,
+    "charge_words_sha256": "b9ce164d30e4101b009fe4be765a070593cfbdd48f897853de159a8c177fabe8",
+    "exact_zero_witness": {
+      "verdict": "proven_violation",
+      "exact_residual_over_tolerance": "8",
+      "certifies_acceptance": false
+    },
+    "native_trace": [
+      {
+        "native_trace": true,
+        "N": 20000,
+        "iteration": 0,
+        "reason": "small_ap",
+        "preconditioner_active": true,
+        "rms": 0.000799999979790268,
+        "tau": 9.999999747378752e-05,
+        "ap_rms": 9.23043945609936e-05,
+        "charge_words_preserved": true,
+        "gradient_file": "native-gradient-000.f32"
+      }
+    ]
+  },
+  {
+    "variant": "trace-fixed",
+    "plugin_sha256": "165fa8c906f7bbfc9268e37572d351adb7792382e7ae8e433957acfef394032c",
+    "all_zero": false,
+    "charge_words_sha256": "06b80398719c10f0a48007822926d647b53823f2a2698463f5aeb88a7de1c197",
+    "exact_zero_witness": {
+      "verdict": "not_applicable_nonzero_charge",
+      "certifies_acceptance": false
+    },
+    "native_trace": [
+      {
+        "native_trace": true,
+        "N": 20000,
+        "iteration": 0,
+        "reason": "recursive_residual",
+        "preconditioner_active": true,
+        "rms": 1.8324625366456545e-05,
+        "tau": 9.999999747378752e-05,
+        "ap_rms": -1,
+        "charge_words_preserved": true,
+        "gradient_file": "native-gradient-000.f32"
+      }
+    ]
+  }
+]

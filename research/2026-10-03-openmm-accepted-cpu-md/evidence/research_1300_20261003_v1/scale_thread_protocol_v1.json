@@ -1,0 +1,24 @@
+{
+  "registered_before_execution": true,
+  "question": "Does the frozen source-aware zero-contribution optimization remain useful across problem size and four-thread CPU execution on a separately thermalized application input?",
+  "methods": ["baseline", "all-zero"],
+  "build": "Frozen cpu-zero-work-build-v1; same strongest projected-homogeneous solver, native gate, tolerance, caps, charge precision, model and matched memory guard in both methods.",
+  "base": "independent-cell-frames-v1, 1200-electrode / 3864-particle cell independently thermalized with full-system velocities; three preselected shared frames at steps 0,500,1000",
+  "input_sha256": {
+    "0": "b388741d504fc0bfbdcfbc86c23d0e021fbec7f5fbd1b05af1d337f2b2f7c83e",
+    "500": "ca2c6ca05daaf144fddb7f312aae01ed9cb0ea09fada36cd4a14ef6b466d97e0",
+    "1000": "493264f0e343980db8732b8f7c90a1b36c56a4b9b0eb6e8720fc53cdadb555d8"
+  },
+  "sizes": [
+    {"k":2,"electrodes":1200,"particles":3864,"base_cell_repetitions_per_yz_dimension":1},
+    {"k":4,"electrodes":4800,"particles":15456,"base_cell_repetitions_per_yz_dimension":2},
+    {"k":8,"electrodes":19200,"particles":61824,"base_cell_repetitions_per_yz_dimension":4}
+  ],
+  "thread_settings": [1,4],
+  "threads_semantics": "Set CPU Context Threads and PME OPENMM_CPU_THREADS to the same value; no change to default DeterministicForces=false. Multi-thread reduction/order differences are expected and are recorded, not presented as bitwise equivalence or independent physical replication.",
+  "replications": "Three complete timing blocks per size/thread configuration, baseline then all-zero in blocks0,2 and reverse in block1. Each method starts a cold context and retains charge history across the same three frames. No outcome-dependent selection of successful timings.",
+  "timing_boundary": "setPositions through getCharges return, including native true-residual gates and diagnostic readback; excludes context creation, hashing and endpoint serialization",
+  "acceptance": "All three endpoints must pass unchanged native projected-gradient RMS <= float32(1e-4); failures are retained and make that pair ineligible for an accepted-solution speedup claim. Neutrality, full q and native gradients are also retained. Thread-1 endpoint/trace bitwise equality is checked; thread-4 differences are quantified, never assumed absent.",
+  "scope": "Shared-frame charge-query performance, not actual MD timing. Same chemical force field across sizes. One host and three correlated application frames, not three chemical systems or independent physical samples.",
+  "bounds": {"stages":36,"per_stage_seconds":120,"per_stage_retrieval_seconds":75,"all_stages_worst_bound_seconds":7020,"maximum_additional_stored_ram_bytes":25165824,"deadline_utc":"2026-10-03T10:00:00Z"}
+}

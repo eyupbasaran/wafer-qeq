@@ -1,0 +1,217 @@
+--- a/platforms/cpu/src/CpuConstantPotentialForce.cpp
++++ b/platforms/cpu/src/CpuConstantPotentialForce.cpp
+@@ -1,3 +1,6 @@
++#include <cstdio>
++#include <cstring>
++#include <fstream>
+ /* -------------------------------------------------------------------------- *
+  *                                   OpenMM                                   *
+  * -------------------------------------------------------------------------- *
+@@ -248,8 +251,38 @@
+     ensureValid(conp, threads, pmeKernel);
+ 
+     double offset;
+-    float error, paramScale, alpha, beta;
++    double error, paramScale, alpha, beta;
+     const float errorTarget = conp.cgErrorTol * conp.cgErrorTol * numElectrodeParticles;
++    int traceIteration=-1;
++    int replacements=0;
++    double traceApRms=-1;
++    const char* traceReason="unknown";
++    auto traceEndpoint = [&]() {
++        std::vector<float> before(numElectrodeParticles);
++        for(int ii=0;ii<numElectrodeParticles;ii++)before[ii]=conp.posq[4*conp.elecToSys[ii]+3];
++        conp.getDerivatives(threads,pmeKernel);
++        double mean=0;
++        if(conp.useChargeConstraint) {
++            for(float x:conp.chargeDerivatives)mean+=x;
++            mean/=numElectrodeParticles;
++        }
++        double ss=0;
++        for(float x:conp.chargeDerivatives){double d=x-mean;ss+=d*d;}
++        bool preserved=true;
++        for(int ii=0;ii<numElectrodeParticles;ii++) {
++            float after=conp.posq[4*conp.elecToSys[ii]+3];
++            if(std::memcmp(&after,&before[ii],sizeof(float)))preserved=false;
++        }
++        static int serial=0;
++        char name[128];std::snprintf(name,sizeof(name),"native-gradient-%03d.f32",serial++);
++        std::ofstream out(name,std::ios::binary);
++        out.write(reinterpret_cast<const char*>(conp.chargeDerivatives.data()),sizeof(float)*numElectrodeParticles);
++        out.close();
++        std::fprintf(stderr,"{\"native_trace\":true,\"N\":%d,\"iteration\":%d,\"reason\":\"%s\",\"preconditioner_active\":%s,\"rms\":%.17g,\"tau\":%.17g,\"ap_rms\":%.17g,\"charge_words_preserved\":%s,\"gradient_file\":\"%s\"}\n",numElectrodeParticles,traceIteration,traceReason,precondActivated?"true":"false",std::sqrt(ss/numElectrodeParticles),(double)conp.cgErrorTol,traceApRms,preserved?"true":"false",name);
++        std::fflush(stderr);
++        if(!preserved)throw OpenMMException("Diagnostic readback changed q");
++    };
++
+ 
+     // Set initial guess charges as linear extrapolations from the current and
+     // previous charges fed through the solver, and save the current charges as
+@@ -293,9 +326,10 @@
+     // Check for convergence at the initial guess charges.
+     error = 0.0f;
+     for (int ii = 0; ii < numElectrodeParticles; ii++) {
+-        error += projGrad[ii] * projGrad[ii];
++        error += (double)projGrad[ii] * projGrad[ii];
+     }
+     if (error <= errorTarget) {
++        traceReason="initial_residual";traceEndpoint();
+         return;
+     }
+ 
+@@ -332,39 +366,57 @@
+ 
+     // Perform conjugate gradient iterations.
+     bool converged = false;
+-    for (int iter = 0; iter <= numElectrodeParticles; iter++) {
++    for (int iter = 0; iter < std::min(numElectrodeParticles+1,256); iter++) {
++        traceIteration=iter;
+         // Evaluate the matrix-vector product A qStep.
+         for (int ii = 0; ii < numElectrodeParticles; ii++) {
+             conp.posq[4 * conp.elecToSys[ii] + 3] = qStep[ii];
+         }
+-        conp.getDerivatives(threads, pmeKernel);
+-        gradStep.assign(conp.chargeDerivatives.begin(), conp.chargeDerivatives.end());
+-        for (int ii = 0; ii < numElectrodeParticles; ii++) {
+-            gradStep[ii] -= grad0[ii];
+-        }
++        // Evaluate the homogeneous Hessian action, avoiding cancellation
++        // between two affine gradients with a large shared constant term.
++        std::vector<float> fixedSave(numParticles);
++        for(int i=0;i<numParticles;i++)if(conp.sysToElec[i]<0) {
++            fixedSave[i]=conp.posq[4*i+3];conp.posq[4*i+3]=0.0f;
++        }
++        auto potentialSave=conp.electrodePotentials;
++        auto fieldSave=conp.externalField;
++        std::fill(conp.electrodePotentials.begin(),conp.electrodePotentials.end(),0.0f);
++        conp.externalField=fvec4(0.0f);
++        auto restoreFixed = [&]() {
++            for(int i=0;i<numParticles;i++)if(conp.sysToElec[i]<0)conp.posq[4*i+3]=fixedSave[i];
++            conp.electrodePotentials=potentialSave;conp.externalField=fieldSave;
++        };
++        try {conp.getDerivatives(threads,pmeKernel);}
++        catch(...) {restoreFixed();throw;}
++        restoreFixed();
++        gradStep.assign(conp.chargeDerivatives.begin(),conp.chargeDerivatives.end());
+ 
+         // If A qStep is small enough, stop to prevent, e.g., division by
+         // zero in the calculation of alpha, or too large step sizes.
+         error = 0.0f;
+         for (int ii = 0; ii < numElectrodeParticles; ii++) {
+-            error += gradStep[ii] * gradStep[ii];
+-        }
+-        if (error <= errorTarget) {
+-            converged = true;
++            error += (double)gradStep[ii] * gradStep[ii];
++        }
++        // Diagnostic repair: a small A*p is not a residual certificate.
++        // A degenerate step is failure, never successful convergence.
++        if (!(error > 0.0f) || !std::isfinite(error)) {
+             break;
+         }
+ 
+         // Evaluate the scalar 1 / (qStep^T A qStep).
+         paramScale = 0.0f;
+         for (int ii = 0; ii < numElectrodeParticles; ii++) {
+-            paramScale += qStep[ii] * gradStep[ii];
++            paramScale += (double)qStep[ii] * gradStep[ii];
++        }
++        if (!(paramScale > 0.0f) || !std::isfinite(paramScale)) {
++            break;
+         }
+         paramScale = 1.0f / paramScale;
+ 
+         // Evaluate the conjugate gradient parameter alpha.
+         alpha = 0.0f;
+         for (int ii = 0; ii < numElectrodeParticles; ii++) {
+-            alpha -= qStep[ii] * grad[ii];
++            alpha -= (double)qStep[ii] * projGrad[ii];
+         }
+         alpha *= paramScale;
+ 
+@@ -415,13 +467,35 @@
+         }
+ 
+         // Check for convergence.
++        traceReason="recursive_residual";
+         error = 0.0f;
+         for (int ii = 0; ii < numElectrodeParticles; ii++) {
+-            error += projGrad[ii] * projGrad[ii];
+-        }
+-        if (error <= errorTarget) {
+-            converged = true;
+-            break;
++            error += (double)projGrad[ii] * projGrad[ii];
++        }
++        bool restartDirection=false;
++        if(error <= errorTarget) {
++            const double recursiveError=std::sqrt((double)error/numElectrodeParticles);
++            for(int ii=0;ii<numElectrodeParticles;ii++)
++                conp.posq[4*conp.elecToSys[ii]+3]=q[ii];
++            conp.getDerivatives(threads,pmeKernel);
++            grad.assign(conp.chargeDerivatives.begin(),conp.chargeDerivatives.end());
++            offset=0.0;
++            if(conp.useChargeConstraint) {
++                for(float v:grad)offset+=v;
++                offset/=numElectrodeParticles;
++            }
++            double actualError=0.0;
++            for(int ii=0;ii<numElectrodeParticles;ii++) {
++                double d=grad[ii]-offset;
++                actualError+=d*d;projGrad[ii]=d;
++            }
++            const bool accepted=actualError <= (double)conp.cgErrorTol*conp.cgErrorTol*numElectrodeParticles;
++            std::fprintf(stderr,"{\"gate\":true,\"iteration\":%d,\"recursive_rms\":%.17g,\"true_rms\":%.17g,\"accepted\":%s,\"replacement\":%d}\n",iter,recursiveError,std::sqrt(actualError/numElectrodeParticles),accepted?"true":"false",replacements);
++            std::fflush(stderr);
++            if(accepted) {traceReason="true_residual";converged=true;break;}
++            replacements++;
++            restartDirection=true;
++            if(replacements>=16)break;
+         }
+ 
+         // Project the current gradient with preconditioning.
+@@ -443,9 +517,10 @@
+         // Evaluate the conjugate gradient parameter beta.
+         beta = 0.0f;
+         for (int ii = 0; ii < numElectrodeParticles; ii++) {
+-            beta += precGrad[ii] * gradStep[ii];
++            beta += (double)precGrad[ii] * gradStep[ii];
+         }
+         beta *= paramScale;
++        if(restartDirection)beta=0.0f;
+ 
+         // Update the step vector.
+         for (int ii = 0; ii < numElectrodeParticles; ii++) {
+@@ -468,13 +543,19 @@
+     }
+ 
+     if (!converged) {
+-        throw OpenMMException("Constant potential conjugate gradient iterations not converged");
++        for(int ii=0;ii<numElectrodeParticles;ii++)conp.posq[4*conp.elecToSys[ii]+3]=q[ii];
++        std::ofstream partial("unaccepted-electrode-q.f32",std::ios::binary);
++        partial.write(reinterpret_cast<const char*>(q.data()),sizeof(float)*numElectrodeParticles);
++        partial.close();
++        traceReason="bounded_nonconvergence";traceEndpoint();
++        throw OpenMMException("Bounded diagnostic: did not reach the unchanged true residual tolerance");
+     }
+ 
+     // Store the final charges in posq.
+     for (int ii = 0; ii < numElectrodeParticles; ii++) {
+         conp.posq[4 * conp.elecToSys[ii] + 3] = q[ii];
+     }
++    traceEndpoint();
+ }
+ 
+ void CpuConstantPotentialCGSolver::ensureValid(CpuConstantPotentialForce& conp, ThreadPool& threads, Kernel& pmeKernel) {
+--- a/platforms/cpu/include/CpuConstantPotentialForceFvec.h
++++ b/platforms/cpu/include/CpuConstantPotentialForceFvec.h
+@@ -299,7 +299,8 @@
+     float blockAtomDerivativesArray[blockSize];
+     blockAtomDerivatives.store(blockAtomDerivativesArray);
+     for (int k = 0; k < blockSize; k++) {
+-        derivatives[4 * iiArray[k]] += blockAtomDerivativesArray[k];
++        if (iiArray[k] >= 0)
++            derivatives[4 * iiArray[k]] += blockAtomDerivativesArray[k];
+     }
+ }
+ 

@@ -1,0 +1,13 @@
+{
+  "question": "Does normalizing the preconditioner by global electrode count break intensive charge/force and differential-response consistency in physically equivalent periodic supercells?",
+  "status_at_registration": "Exploratory mechanism-directed extension; base water geometry and stopping mechanism already exposed. No supercell endpoints observed before registration.",
+  "fixture": "Upstream OpenMM SPC/E snapshot, Thomas-Fermi variant, 966 particles and 300 electrodes per cell; zero external field; potentials 100 and 200 kJ/mol/e; widths 0.05/0.1 nm; TF 0.50625/0.225.",
+  "replication": "1xkxk in the two directions parallel to electrodes; k=1,2,4,8; unchanged local geometry, density, potential, Gaussian widths and PME mesh spacing.",
+  "frozen_tolerance": 0.0001,
+  "potential_excursion_kj_mol_e": [0, 0.008, -0.008, 0],
+  "methods": ["official Reference Matrix base oracle", "official CPU CG", "official CPU PCG", "official Reference PCG where bounded"],
+  "oracle": "Replicate the base Matrix charges at each potential. Require common high-precision native-PME projected RMS <= 1e-7 before using the replicated oracle at that size. Otherwise stop interpretation of supercell equivalence.",
+  "observables": ["projected common-operator RMS", "charge per cell", "per-cell differential response", "fixed-charge electrostatic force difference", "return-point charge drift"],
+  "interpretation_limits": ["CPU residual readback uses Reference arithmetic, not the native CPU arithmetic", "nearby finite-difference responses require absolute signal size alongside relative error", "no MD trajectory or bulk physical prediction", "no external reproduction claim"],
+  "bounds": {"per_stage_seconds": 480, "per_stage_retrieval_seconds": 75, "rss_bytes": 4294967296, "ram_storage_bytes": 536870912, "deadline_utc": "2026-10-03T10:00:00Z"}
+}

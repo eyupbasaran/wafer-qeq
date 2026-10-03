@@ -1,0 +1,23 @@
+{
+  "registered_after": "dynamics_comparison_v1.json",
+  "question": "Does post-projection scaling avoid the extra work caused by an affine Hessian action, compared with true-residual-certified controls on the same six dynamic configurations?",
+  "candidate_frozen_before_frames": true,
+  "methods": {
+    "projected-affine": {"plugin_sha256":"9f0c3172ef2ae934f6b6bae8fc5793a55e878421c42a9819aec972b51505c021","role":"reliable true-residual control with projected/f64 scalar reductions but original normalized affine action"},
+    "projected-homogeneous": {"plugin_sha256":"21847426ef315bd38f8b1d1b086f93263cb0a302c6c6cd256fee63aa0a84e63e","role":"strong cancellation-avoiding true-residual control"},
+    "rescaled-projected": {"plugin_sha256":"3aec7a7a7f7e0509817f0e4990ddaf755ad2b60efe3473e2bee6dedf99bd3bc2","role":"frozen N-rescaled constrained direction, affine action, true-residual candidate"}
+  },
+  "frames": "Identical six saved frames in dynamics_replay_protocol.json, in their original order, one new cold context per sequence then preserved charge history between positions.",
+  "k": 8,
+  "blocks": [
+    ["projected-affine", "projected-homogeneous", "rescaled-projected"],
+    ["rescaled-projected", "projected-affine", "projected-homogeneous"],
+    ["projected-homogeneous", "rescaled-projected", "projected-affine"]
+  ],
+  "threads": {"cpu":1,"pme":1},
+  "acceptance": "Each returned endpoint must independently satisfy unchanged projected native-gradient RMS <= float32(1e-4). Total-charge residual reported separately. Failures remain failures; no tuning, replacement, or omitted unfavorable timing.",
+  "primary_measure": "Total native derivative evaluations inferred exactly from preserved source and trace for a completed six-frame sequence: initial gradient + zero-charge affine term + one action per update + periodic refresh at positive multiples of 32 + explicit true gates + final diagnostic readback.",
+  "secondary_measure": "Sum of per-frame monotonic wall brackets, each from setPositions through getCharges return, including each method's identical endpoint trace design and its own gates. Context construction excluded and separately recorded. No independent Reference force readback inside the bracket. Three rotated-order same-host timing repetitions, not independent physical samples.",
+  "speedup_rule": "Only compare complete six-frame all-native-accepted sequences. Report all three methods, including the strongest accurate control; do not claim speedup over official failed baselines or over an unmeasured production implementation.",
+  "bounds": {"one_stage_seconds":300,"retrieval_seconds":75,"stages":9,"max_added_stored_ram_bytes":33554432,"deadline_utc":"2026-10-03T10:00:00Z"}
+}

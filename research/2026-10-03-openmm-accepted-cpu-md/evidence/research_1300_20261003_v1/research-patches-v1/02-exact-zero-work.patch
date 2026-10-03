@@ -1,0 +1,35 @@
+--- a/platforms/cpu/include/CpuConstantPotentialForceFvec.h
++++ b/platforms/cpu/include/CpuConstantPotentialForceFvec.h
+@@ -253,10 +253,18 @@
+     // Check if any block atoms are electrode atoms.
+     IVEC iiInclude = ii != IVEC(-1);
+     bool iiIncludeAny = any(iiInclude);
++    const bool blockChargeAny = any(blockAtomCharge != FVEC(0.0f));
++    if (!iiIncludeAny && !blockChargeAny)
++        return;
++
+ 
+     CpuNeighborList::NeighborIterator neighbors = neighborList->getNeighborIterator(blockIndex);
+     while (neighbors.next()) {
+         int atom = neighbors.getNeighbor();
++        const bool neighborIsElectrode = sysToElec[atom] != -1;
++        if ((!iiIncludeAny || posq[4*atom+3] == 0.0f) &&
++            (!neighborIsElectrode || !blockChargeAny))
++            continue;
+ 
+         FVEC dx, dy, dz, r2;
+         fvec4 atomPos(posq + 4 * atom);
+--- a/plugins/cpupme/src/CpuPmeKernels.cpp
++++ b/plugins/cpupme/src/CpuPmeKernels.cpp
+@@ -81,6 +81,11 @@
+ 
+         int end = min(start + groupSize, numParticles);
+         for (int i = start; i < end; ++i) {
++            // Exact zero sources contribute nothing to charge spreading. Retain
++            // the original nonfinite-coordinate path rather than hiding it.
++            if (posq[4*i+3] == 0.0f && std::isfinite(posq[4*i]) &&
++                std::isfinite(posq[4*i+1]) && std::isfinite(posq[4*i+2]))
++                continue;
+             // Find the position relative to the nearest grid point.
+ 
+             fvec4 pos(&posq[4*i]);

@@ -1,0 +1,15 @@
+{
+  "question": "Does the qualified zero-contribution optimization accelerate an actual coupled 61824-particle molecular-dynamics segment while preserving the strong accurate control's trajectory, rather than only accelerating shared-frame charge queries?",
+  "registered_before_execution": true,
+  "initial_state": "independent-cell-frames-v1/independent-frame-1000.npz, SHA256 493264f0e343980db8732b8f7c90a1b36c56a4b9b0eb6e8720fc53cdadb555d8; replicate positions and velocities 1x4x4",
+  "system": {"particles":61824,"electrodes":19200,"rigid_spce_waters":14208,"box_nm":[3,16,16],"force_field":"Same full LJ, constrained SPC/E water, electrode bonds and constant-potential parameters as the registered independent-cell trajectory; electrode masses zero; correct periodic bond mapping in the full supercell"},
+  "integrator": {"type":"LangevinMiddle","temperature_K":300,"friction_per_ps":1,"dt_ps":0.001,"seed":20261013,"constraint_tolerance":1e-8,"steps":24},
+  "methods": ["baseline","all-zero"],
+  "frozen_build": "cpu-zero-work-build-v1: baseline is strongest reliable projected-homogeneous control; all-zero skips exact zero contributions in real-space derivatives and PME spreading. No numerical or model changes after qualification.",
+  "threads":{"cpu":1,"pme":1},
+  "records": "At steps0..24, record position/velocity/charge hashes, native projected-gradient RMS, neutrality and step duration. Save full position/velocity/q/force snapshots and energies at0,12,24; retain compressed System and Integrator XML and all solver trace/readback files. Hashes are a compact comparison for unsaved intermediate full configurations, not independent samples.",
+  "acceptance": "Unchanged native projected-gradient RMS <= float32(1e-4) at every sampled step; record failures and stop the trial rather than relax. Full trajectory hash equality is an empirical equality claim limited to these two runs, not a proof of all trajectories.",
+  "primary_timing": "Sum of24 brackets, each from integrator.step(1) through immediate getCharges return; includes full force/constraint/integration work and the next-position charge solve, excluding snapshot extraction/hashing, energy-force readback, and file serialization. Initial charge solve and context setup reported separately. Do not label this an uninstrumented production-throughput benchmark.",
+  "scope": "An actual coupled full-supercell MD segment with stochastic thermostat; 24fs is not an equilibrium, long-time energy-drift, or macroscopic-property study. One paired performance run, not three timing repetitions.",
+  "bounds":{"per_method_seconds":480,"retrieval_seconds":75,"max_added_stored_ram_bytes":33554432,"rss_bytes":4294967296,"deadline_utc":"2026-10-03T10:00:00Z"}
+}

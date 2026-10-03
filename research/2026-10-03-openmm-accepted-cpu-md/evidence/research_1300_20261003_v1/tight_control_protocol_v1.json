@@ -1,0 +1,14 @@
+{
+  "registered_before_execution":true,
+  "question":"Could a simple tighter internal tolerance in the unchanged official CPU CG/PCG deliver the same fixed outer accuracy faster than the repaired homogeneous or exact-zero optimized methods?",
+  "external_acceptance":"Native CPU unpreconditioned projected-gradient RMS<=float32(1e-4), unchanged for every method. Lower official internal solver tolerances are control parameters, not changes to the external numerical requirement.",
+  "controls":[{"name":"official-pcg-1e-5","method":"pcg","internal_tau":0.00001},{"name":"official-cg-1e-5","method":"cg","internal_tau":0.00001},{"name":"homogeneous","method":"pcg","internal_tau":0.0001},{"name":"zero-work","method":"pcg","internal_tau":0.0001},{"name":"official-pcg-1e-6","method":"pcg","internal_tau":0.000001},{"name":"official-cg-1e-6","method":"cg","internal_tau":0.000001}],
+  "frames":[0,500,1000],
+  "system":"Independent-cell Reference trajectory frames replicated1x4x4 to19200electrodes/61824particles. Same electrostatic model,PME,source charges,widths,TF,potentials and Q0 as the existing shared-frame comparisons. CPU1/PME1. No MD in this screen.",
+  "timing":"Record position-update-through-charge-return and external native-acceptance observation separately, plus their sum. Observer computes native derivative only, no Reference action or extra physical force/energy query. Each configuration uses its own returned charges as warm history, including rejected points, consistent with exposed shared-frame replay.",
+  "screen_scope":"One prospective exposed-input block per configuration. This tests a critical practical baseline, not replicated speedup or unseen-input generalization. Keep all rejected returns/timeouts; never use them as accepted-solution timing wins.",
+  "retention":"Every returned full native gradient as losslessfloat32 NPZ and independently computed RMS, fullcharge-word SHA256, charge constraint diagnostics, exact build hash and timing. Fullq vectors not retained in this screen; q-word preservation around observation is checked.",
+  "bounds":{"per_stage_seconds":180,"retrieval_per_stage_seconds":75,"stages":6,"total_admission_seconds":1710,"maximum_additional_stored_ram_bytes":1835008},
+  "continuation":"Known terminal wall-bound or numerical rejection in one control does not cancel the other predeclared controls. Any uncertain launch/transport, identity mismatch, memory/storage bound or conflicting work stops the screen. No arm is retried or replaced.",
+  "launch_policy":"Only after the currentmobile1pscampaign is complete and retrieved; use a fresh pinned identity/idle/unarmed/storage admission under the unchanged512MiB limit. No conflicting remote science."
+}

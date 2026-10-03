@@ -1,0 +1,111 @@
+{
+  "protocol": "dynamics_replay_protocol.json",
+  "methods": [
+    {
+      "stage": "dynamics-official-pcg-k8-v1",
+      "variant": "official-pcg",
+      "summary_sha256": "23766a8961fc3f315657135a1ecf148d2cefb19c8edac054e9fcdf0dd9b02282",
+      "frames_returned": 6,
+      "frames_native_accepted": 0,
+      "complete_six_frame_sequence": true,
+      "native_rms_over_tau": [
+        4.0447346060915095,
+        13.746519330594106,
+        4.3594315848859395,
+        2.4663077368199477,
+        5.532628297246055,
+        9.071521471283171
+      ],
+      "solve_seconds": [
+        11.976886408985592,
+        14.614427766995504,
+        12.675955892074853,
+        12.27817489800509,
+        12.744615090079606,
+        12.18030212703161
+      ],
+      "solve_sequence_seconds": 76.47036218317226,
+      "max_charge_error_e": 1.0655672948913647e-06,
+      "max_force_error_kj_mol_nm": 0.0027016235070220773,
+      "max_scaled_neutrality": 2.3202759179426337e-09,
+      "max_matrix_oracle_rms": 5.144420000713159e-12,
+      "eligible_as_an_accepted_solution_timing": false
+    },
+    {
+      "stage": "dynamics-official-cg-k8-v1",
+      "variant": "official-cg",
+      "summary_sha256": "1d5139cdfc7a9b7ea153753182d93d39bfbcaa3ad46ede18a5e882c1eafa64e0",
+      "frames_returned": 6,
+      "frames_native_accepted": 0,
+      "complete_six_frame_sequence": true,
+      "native_rms_over_tau": [
+        1.2348550898084534,
+        2.303215450570976,
+        2.302540731877822,
+        1.8444136426334907,
+        2.3678770003892833,
+        1.2194285698866538
+      ],
+      "solve_seconds": [
+        11.048518153023906,
+        12.413353663054295,
+        12.192202751990408,
+        11.542058586026542,
+        12.741165117942728,
+        10.860117673990317
+      ],
+      "solve_sequence_seconds": 70.7974159460282,
+      "max_charge_error_e": 1.0302049695230797e-06,
+      "max_force_error_kj_mol_nm": 0.002760899633969416,
+      "max_scaled_neutrality": 1.4361640307575375e-09,
+      "max_matrix_oracle_rms": 5.144420000713159e-12,
+      "eligible_as_an_accepted_solution_timing": false
+    },
+    {
+      "stage": "dynamics-repaired-k8-v1",
+      "variant": "rescaled-projected",
+      "summary_sha256": "9368faaca09caa00c36c75cc37fa6d2cb6b55ea891647e4bf0194fea010558e9",
+      "frames_returned": 6,
+      "frames_native_accepted": 6,
+      "complete_six_frame_sequence": true,
+      "native_rms_over_tau": [
+        0.6213274743010371,
+        0.798760343914477,
+        0.639516446171114,
+        0.6679429142127234,
+        0.6877554286677248,
+        0.610063562518944
+      ],
+      "solve_seconds": [
+        9.411721911048517,
+        9.19782603206113,
+        9.553131261025555,
+        9.01362053793855,
+        9.512702643987723,
+        9.481268971925601
+      ],
+      "solve_sequence_seconds": 56.170271357987076,
+      "max_charge_error_e": 1.047434437153466e-06,
+      "max_force_error_kj_mol_nm": 0.0027142734134599777,
+      "max_scaled_neutrality": 4.688849556999066e-09,
+      "max_matrix_oracle_rms": 5.144420000713159e-12,
+      "eligible_as_an_accepted_solution_timing": true
+    }
+  ],
+  "input_frame_sha256": [
+    "a8e52052297e141fbf90c8edd0d60ff4afd5a442a1cdc2c77e2259e1e7328cb7",
+    "5a2e1e91a8c04d6cab3e09f52603232dc78cca9297f7cee736f7ca17e7a09706",
+    "db0442b1f170200ebafa3092d10d1c42ee7dfab442209b621a2d2dfad6015d5e",
+    "28cad0b754a698e150ad61e30d363d2bc053d6937d0bac0ebdd6cc4a6feb198d",
+    "c833c68b25009329405aafbcfb6bbde25d3535a6c99501997a5c3ed580f5e1d5",
+    "b9b6a3f2279a55e555e41e6c421a9c453a2d63d6f0f05af33d427a1a0e033d59"
+  ],
+  "timing_boundary": "setPositions plus getCharges, excluding context construction, independent official observer for the unmodified methods, and Reference readback. The candidate includes its own gate and diagnostic endpoint trace. This is not a fair accepted-to-accepted speedup measurement: failed endpoints are ineligible, and diagnostic overhead differs between official and candidate methods.",
+  "nonclaims": [
+    "One short non-equilibrated trajectory; six correlated frames",
+    "Periodic replicas are not independent samples",
+    "No full supercell MD",
+    "Small force/charge deviations do not establish a macroscopic physical effect",
+    "No candidate tuning on these prospectively selected frames"
+  ]
+}

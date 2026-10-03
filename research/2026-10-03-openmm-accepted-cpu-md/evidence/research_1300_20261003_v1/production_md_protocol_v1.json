@@ -1,0 +1,18 @@
+{
+  "registered_before_execution": true,
+  "question": "Does the accepted source-aware acceleration survive removal of all hot-path diagnostic tracing and continuous actual moving-electrode MD timing?",
+  "deadline_utc": "2026-10-03T10:00:00Z",
+  "methods": ["baseline", "all-zero"],
+  "parent_solver_sha256": "7d8c2d9f83e2e41b560c0d304a8e143edbad7c74c9ddf649cc11b425de324e67",
+  "build_change": "Remove the endpoint diagnostic lambda, its extra derivative evaluation and gradient file, and diagnostic stderr tracing in both matched methods. Preserve initial residual evaluation, true native convergence gate, residual replacement, scalar arithmetic, q precision, refresh schedule, update/replacement caps, all derivative kernels, source restoration, and nonconvergence exception. Failure q is still retained.",
+  "not_a_production_release": "Research CPU plugins still use the compatible retained partial-link build; removal of hot-path instrumentation alone does not establish an upstream-reviewed clean release.",
+  "system": "61824 particles,19200 electrodes of which12800 mobile195.08Da and6400 fixed;14208 rigidSPCE waters; full upstream LJ and electrode harmonic bonds; independent-frame-1000 replicated1x4x4; box3x16x16nm, PME44x240x240, taufloat32(1e-4), totalQ0, CPU1/PME1",
+  "input_sha256": "493264f0e343980db8732b8f7c90a1b36c56a4b9b0eb6e8720fc53cdadb555d8",
+  "md": {"steps":48,"step_ps":0.001,"temperature_K":300,"friction_ps_inverse":1,"constraint_tolerance":1e-8,"seeds":[20261021,20261023,20261025]},
+  "order": [["baseline","all-zero"],["all-zero","baseline"],["baseline","all-zero"]],
+  "primary_timing": "One uninterrupted integrator.step(48) call through immediate getCharges return. No per-step Python observation, native diagnostic readback, file writes or tracing in the timing bracket. Initial charge solve, setup, endpoint readbacks, hashes and serialization excluded and separately recorded.",
+  "acceptance": "Every solver success retains the frozen internal native full-model residual requirement. Before and after the continuous segment, an external private-ABI observer recomputes the native projected gradient, verifies derivative-symbol owner and unchanged q words, and independently classifies RMS<=float32(1e-4). Both endpoints and both arms must pass; all failures are retained. There is no independently retained per-intermediate-step native gradient in this new measurement.",
+  "paired_evidence": "Initial and final full positions/velocities/q/forces/energy hashes, full electrode q/native gradient arrays, neutrality and electrode displacement. Intermediate trajectories not serialized. Identical final hashes support equality of the measured endpoints, not an independently checked equality assertion for every intermediate state.",
+  "bounds": {"build_seconds":180,"stages":6,"per_stage_seconds":480,"retrieval_per_stage_seconds":75,"total_execution_and_retrieval_bound_seconds":3600,"maximum_additional_stored_ram_bytes":7340032},
+  "scope": "Three short matched non-equilibrium timing segments with different velocity/thermostat seeds on one host and one force-field family; not long-time MD, equilibrium data, cross-platform reproducibility or a universal fastest-solver claim. No outcome-dependent retry or replacement. Stop campaign on any incomplete or unaccepted stage."
+}

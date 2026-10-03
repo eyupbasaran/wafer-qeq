@@ -1,0 +1,15 @@
+{
+  "registered_before_execution": true,
+  "question": "Does the measured exact-zero speedup survive actual coupled molecular dynamics with mobile electrodes, where OpenMM's fixed-electrode Matrix solver is inapplicable?",
+  "parent_script_sha256": "b1f0165f7b098cf19de17f3609801ec1401d30aabea4bdd9746d3d1154330214",
+  "initial_state": "Existing independent-cell-frames-v1/independent-frame-1000.npz (SHA256493264f0e343980db8732b8f7c90a1b36c56a4b9b0eb6e8720fc53cdadb555d8), positions replicated1x4x4. Generate fresh300K whole-system velocities with seed20261017; do not describe this as an equilibrated mobile-electrode state or exact continuation.",
+  "system": {"particles":61824,"electrodes":19200,"mobile_electrodes":12800,"fixed_anchor_electrodes":6400,"rigid_spce_waters":14208,"box_nm":[3,16,16],"mass_pattern":"Pinned upstream makeTestReferenceSystem(false):195.08Da for electrode indices0..99 and200..299 per966-particle primitive cell, indices100..199 fixed. Same LJ, electrode harmonic bonds, rigid water constraints, widths, TF parameters, potentials, PME grid/cutoff and zero total-charge target as previous full-MD pair.","scope":"Upstream model electrode/water fixture; not a parameter-validated prediction for a particular material."},
+  "integrator": {"type":"LangevinMiddle","temperature_K":300,"friction_per_ps":1,"dt_ps":0.001,"seed":20261017,"constraint_tolerance":1e-8,"steps":48,"active_degrees_of_freedom":123648},
+  "methods": ["baseline","all-zero"],
+  "frozen_build": "The same cpu-zero-work-build-v1 matched strong projected-homogeneous control and exact-zero optimized variant used in the fixed-electrode24fs MD comparison. CPU1/PME1. No new solver change or threshold relaxation.",
+  "records": "At steps0..48 preserve p,v,q and native-gradient hashes, measured electrode displacement, native RMS, neutrality and step timings. Save full p,v,q,force/native-gradient snapshots and energies at0 and48, and compressed System/Integrator XML. Intermediate p/v/q full arrays are hashed but not retained; all native gradient binary files and solver logs retained.",
+  "acceptance": "Every sampled step must satisfy unchanged native projected-gradient RMS <= float32(1e-4). All returned arrays must be finite. Do not report an accepted-solution speedup for incomplete/unaccepted runs. Record actual electrode movement rather than inferring it from positive masses.",
+  "primary_timing": "Sum of48 integrator.step(1)-through-immediate-getCharges brackets, including full force/constraint/integration and next-position charge solve; exclude hashing, snapshot serialization and additional energy/force readback. Setup and initial solve reported separately.",
+  "scope": "One paired48fs coupledMD segment with moving model electrodes, not equilibrium, long-time stability, macroscopic-property improvement or uninstrumented production throughput. Compare only to the same accurate iterative control; no global fastest-solver claim.",
+  "bounds":{"per_method_seconds":480,"retrieval_seconds":75,"max_added_stored_ram_bytes":29360128,"rss_bytes":4294967296,"deadline_utc":"2026-10-03T10:00:00Z"}
+}

@@ -1,0 +1,51 @@
+{
+  "question": "Actual coupled MD performance against the matched strongest accurate control",
+  "runs": {
+    "baseline": {
+      "stage_returncode": 0,
+      "stage_reason": "completed",
+      "summary_sha256": "63916e56e7dc7784e26c13602f97e19e1326c1755e04806d9b3f892432e91b1a",
+      "completed_24_md_steps_and_native_accepted": true,
+      "completed_positions": 25,
+      "sum_24_step_brackets_seconds": 185.00776425586082,
+      "initial_charge_solve_seconds": 9.617797674029134,
+      "setup_seconds": 0.053620667080394924,
+      "max_native_rms": 9.890927779098143e-05,
+      "max_scaled_neutrality": 4.516975656161209e-09,
+      "build": {
+        "plugin_directory": "/run/qeq-openmm-20261003-v2/cpu-zero-work-build-v1/plugins/baseline",
+        "cpu_sha256": "ff1022c088d9df556dc3f15eb1765ffac8c1085ab1e51a3a9f2fda8cca9ff6ca",
+        "pme_sha256": "fadb5a877a831db1222c28494931c4a63a0cb14db334fd5e98cd0dbbf68d9e80"
+      }
+    },
+    "all-zero": {
+      "stage_returncode": 0,
+      "stage_reason": "completed",
+      "summary_sha256": "c858daf58df02e155c6af34851257819c2200c4e761823167e99687917a3488f",
+      "completed_24_md_steps_and_native_accepted": true,
+      "completed_positions": 25,
+      "sum_24_step_brackets_seconds": 87.63800015300512,
+      "initial_charge_solve_seconds": 4.581719727953896,
+      "setup_seconds": 0.05348055902868509,
+      "max_native_rms": 9.890927779098143e-05,
+      "max_scaled_neutrality": 4.516975656161209e-09,
+      "build": {
+        "plugin_directory": "/run/qeq-openmm-20261003-v2/cpu-zero-work-build-v1/plugins/all-zero",
+        "cpu_sha256": "acd559460fcd1bfd77bf8fa156c4cc12f76fc239ed6c5103d2bf24c175592d3f",
+        "pme_sha256": "e8f40057100a6e70fa345bec5ff6b670776b7f39acc9725f9df45996744effac"
+      }
+    }
+  },
+  "scope": "One paired 24 fs segment, 61824 particles and 19200 electrodes, CPU1/PME1. Not equilibrium or long-time dynamics, and not independent timing replications.",
+  "timing_boundary": "Sum of 24 integrator.step(1)-through-getCharges brackets, including force, constraint and integration work; excludes extraction, hashing, snapshot serialization and additional energy/force readbacks. Initial solve and setup excluded and reported separately.",
+  "both_complete_and_native_accepted": true,
+  "stepwise_bitwise_equal": {
+    "positions_sha256": true,
+    "velocities_sha256": true,
+    "q_sha256": true,
+    "native_gradient_sha256": true
+  },
+  "snapshot_force_and_energy_equal": true,
+  "paired_speedup": 2.111045025364113,
+  "paired_time_saved_fraction": 0.5263009609055969
+}

@@ -1,0 +1,126 @@
+{
+  "protocol": "production_md_protocol_v1.json + production_md_protocol_v2.json",
+  "pairs": [
+    {
+      "trial": 0,
+      "seed": 20261021,
+      "complete_and_endpoint_accepted": true,
+      "baseline_seconds": 391.07724024995696,
+      "optimized_seconds": 182.092421740992,
+      "speedup": 2.1476854254057023,
+      "time_saved_fraction": 0.5343824620818955,
+      "initial_and_final_hashes_equal": {
+        "positions_sha256": true,
+        "velocities_sha256": true,
+        "q_sha256": true,
+        "native_gradient_sha256": true,
+        "forces_sha256": true
+      },
+      "retained_energies_equal": true,
+      "retained_arrays_bitwise_equal": {
+        "0": {
+          "electrode_q": true,
+          "native_gradient": true,
+          "system_indices": true
+        },
+        "48": {
+          "electrode_q": true,
+          "native_gradient": true,
+          "system_indices": true
+        }
+      },
+      "summary_sha256": {
+        "baseline": "6a6994a0580b181d4f4cdcf478ae63a29a7c002279294e98c413b09974f1e3eb",
+        "all-zero": "d2bf1ff36529a219a42fa9e906829520fdbdf04c96fb92c228a10faa31fb633e"
+      },
+      "max_endpoint_native_rms": 8.726968185169687e-05,
+      "max_scaled_neutrality": 3.1839589648411516e-09,
+      "max_electrode_displacement_nm": 0.022577729636091382
+    },
+    {
+      "trial": 1,
+      "seed": 20261023,
+      "complete_and_endpoint_accepted": true,
+      "baseline_seconds": 387.411642209976,
+      "optimized_seconds": 180.68194694595877,
+      "speedup": 2.1441635357507476,
+      "time_saved_fraction": 0.5336176633328182,
+      "initial_and_final_hashes_equal": {
+        "positions_sha256": true,
+        "velocities_sha256": true,
+        "q_sha256": true,
+        "native_gradient_sha256": true,
+        "forces_sha256": true
+      },
+      "retained_energies_equal": true,
+      "retained_arrays_bitwise_equal": {
+        "0": {
+          "electrode_q": true,
+          "native_gradient": true,
+          "system_indices": true
+        },
+        "48": {
+          "electrode_q": true,
+          "native_gradient": true,
+          "system_indices": true
+        }
+      },
+      "summary_sha256": {
+        "baseline": "fc06b276045609fe6de12bbd130f8eac2eeeb1841d01a39475f94058adee6075",
+        "all-zero": "845a61a5eb268201188bf7fee3a653f80496e45f6cb2954188298b7944b71bfc"
+      },
+      "max_endpoint_native_rms": 8.951218896910598e-05,
+      "max_scaled_neutrality": 1.8535309090162012e-09,
+      "max_electrode_displacement_nm": 0.025133606305287562
+    },
+    {
+      "trial": 2,
+      "seed": 20261025,
+      "complete_and_endpoint_accepted": true,
+      "baseline_seconds": 387.68744864093605,
+      "optimized_seconds": 181.00891745998524,
+      "speedup": 2.1418140834229353,
+      "time_saved_fraction": 0.5331060675435226,
+      "initial_and_final_hashes_equal": {
+        "positions_sha256": true,
+        "velocities_sha256": true,
+        "q_sha256": true,
+        "native_gradient_sha256": true,
+        "forces_sha256": true
+      },
+      "retained_energies_equal": true,
+      "retained_arrays_bitwise_equal": {
+        "0": {
+          "electrode_q": true,
+          "native_gradient": true,
+          "system_indices": true
+        },
+        "48": {
+          "electrode_q": true,
+          "native_gradient": true,
+          "system_indices": true
+        }
+      },
+      "summary_sha256": {
+        "baseline": "e676279ec21ccb7fedf4a54f529a126fc01847a816b8870f2e8df71ed0e7a14f",
+        "all-zero": "f3566bbdcd65222862af3ac728e528b531773d917b51dc4ea071180994cf3a3e"
+      },
+      "max_endpoint_native_rms": 9.009884827466801e-05,
+      "max_scaled_neutrality": 2.5362015213603413e-09,
+      "max_electrode_displacement_nm": 0.024155523789239033
+    }
+  ],
+  "all_registered_pairs_accepted": true,
+  "all_retained_endpoint_states_bitwise_equal": true,
+  "scope": "Three matched48fs continuous MD segments, distinct whole-system thermal/thermostat seeds, moving model electrodes/SPCE, CPU1/PME1, one host. Not equilibrium sampling or independent chemistry/hardware replication.",
+  "timing_boundary": "Continuous integrator.step(48) through immediate getCharges return; no hot-path tracing or intermediate Python/native readback. Initial solve, setup, endpoint observations and serialization excluded.",
+  "readback_boundary": "Independent native gradients retained only at initial and final states. Internal unchanged full-model true-residual gate retained throughout; no externally observed every-step acceptance claim for this campaign.",
+  "retained_failure": "production-md-b0-baseline-v1 SIGSEGV is separate retained negative evidence, not counted as a timing. v2 prospectively fixes mixed CPU-library loading without changing solver or model.",
+  "paired_speedup_range": [
+    2.1418140834229353,
+    2.1476854254057023
+  ],
+  "median_paired_speedup": 2.1441635357507476,
+  "median_baseline_seconds": 387.68744864093605,
+  "median_optimized_seconds": 181.00891745998524
+}

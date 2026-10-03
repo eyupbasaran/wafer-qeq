@@ -6,6 +6,7 @@ All old branches remain available; none are renamed destructively or force-pushe
 
 | Maintained branch | Purpose |
 |---|---|
+| `research/openmm-accepted-cpu-md-20261003-v1` | Source-aware CPU acceleration over an accurate control; twelve accepted continuous moving-electrode MD pairs, salt and electrode-regime extensions, balanced27-endpoint practical control comparison, research patch stack and full raw private Release; no equilibrium, clean-build, external-replication or publication-acceptance claim |
 | `research/openmm-review-handoff-20261002-v1` | Exact rational explanation with nine tests and 102 audited trace rows, 129,888-byte critical-review packet, updated Turkish Pro prompt and unsubmitted maintainer draft; no new OpenMM endpoints, external reproduction, public contact or publication-readiness claim |
 | `research/openmm-disorder-and-repair-20261002-v1` | Three exact cold-zero violations on exposed disordered geometries, failed prospective 1 V warm prediction, eight-arm guarded-exit diagnosis, small official-API artifact, complete restored 310-file increment and manuscript source; no external, production, MD or publication-readiness claim |
 | `research/openmm-gauge-boundary-20261002-v1` | Native PME and exact-word reconciliation of 504 response endpoints, prospective held-out size boundary, gauge-sensitive CG diagnosis, retained replay miss, complete restored twelve-study evidence and small public API artifact; no external/production/MD/publication-readiness claim |

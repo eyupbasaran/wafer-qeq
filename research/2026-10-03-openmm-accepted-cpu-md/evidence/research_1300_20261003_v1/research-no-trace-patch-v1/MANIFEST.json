@@ -1,0 +1,13 @@
+{
+  "upstream_revision": "b399af4725573963b46d6c1083fdcf7a37615857",
+  "patch": "04-no-hot-path-tracing.patch",
+  "patch_sha256": "4a907b8a6aad37e257d81be7be9257f0f992c0be2f1482a0827a448be40674a2",
+  "source_path": "platforms/cpu/src/CpuConstantPotentialForce.cpp",
+  "before_sha256": "7d8c2d9f83e2e41b560c0d304a8e143edbad7c74c9ddf649cc11b425de324e67",
+  "after_sha256": "e3cf3c309c06f67c62c85369afe477c41ec59a2ef5ac9764a5384c39b4cceacb",
+  "application_order": "01-instrumented-accurate-control.patch, then04. Apply02-exact-zero-work.patch only to the optimized arm. Both arms retain the same safe scatter prerequisite in01.",
+  "not_combined_with": "03-deterministic-direct-derivatives.patch was not used in the continuous CPU1/PME1 MD campaign. A combined four-thread/no-trace build is not claimed.",
+  "effect": "Remove endpoint tracing, redundant diagnostic derivative evaluation, stderr logging and success-path gradient file writes. Keep all true-native acceptance gates, recurrence, source restoration, caps and failed-q evidence.",
+  "tested_build": "cpu-production-md-build-v1-capture/files/build.json",
+  "scope": "Exact exported transform used by the measured partial-link research build; not a clean full-tree build qualification or an upstream-reviewed release."
+}

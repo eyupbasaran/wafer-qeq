@@ -1,0 +1,69 @@
+{
+  "upstream_revision": "b399af4725573963b46d6c1083fdcf7a37615857",
+  "kind": "Instrumented research patch stack, not a reviewed production release or public upstream submission",
+  "application_order": [
+    "01-instrumented-accurate-control.patch",
+    "02-exact-zero-work.patch",
+    "03-deterministic-direct-derivatives.patch (optional fixed-thread reproducibility)"
+  ],
+  "control_definition": "For exact-zero performance comparisons, both arms apply01; only the candidate applies02. Deterministic comparisons apply03 to both arms and pass Context DeterministicForces=true.",
+  "unchanged_contracts": [
+    "float32 engine/charge arithmetic",
+    "PME model/grid/alpha and cutoff",
+    "native projected-gradient RMS tolerance1e-4",
+    "same force field and charge constraint"
+  ],
+  "research_limitations": [
+    "Trace readback writes native-gradient-NNN.f32 and stderr diagnostics in current directory",
+    "Repair caps iterations at256 and false-recursive-gate replacements at16; failed endpoints are not accepted timings",
+    "Builds were tested by relinking pinned compatible objects, not a new clean portable full-tree build",
+    "Third-party OpenMM copyright/license headers are preserved",
+    "No guarantee of bitwise equality for arbitrary models, compilers, hardware or thread counts",
+    "Matrix solver may be a faster alternative for small fixed-electrode systems; global fastest-solver claim is not made"
+  ],
+  "patches": [
+    {
+      "file": "01-instrumented-accurate-control.patch",
+      "sha256": "df3c082fcb1a7f43d3080783da608e3a22f573b81f51357cb177f2564af69d1b",
+      "transforms": [
+        {
+          "path": "platforms/cpu/src/CpuConstantPotentialForce.cpp",
+          "before_sha256": "2c657b93581785d2b8816a48a04259df0754e9b7209370ab193b4a8a6f8db898",
+          "after_sha256": "7d8c2d9f83e2e41b560c0d304a8e143edbad7c74c9ddf649cc11b425de324e67"
+        },
+        {
+          "path": "platforms/cpu/include/CpuConstantPotentialForceFvec.h",
+          "before_sha256": "a9add27c687b47441756382a53209129cee28c07aac067c8f7e903ff5fc2a53b",
+          "after_sha256": "c8e3ed52c057643e09dbf8975949c19407281b28adafa7c661a1f510c28fff0a"
+        }
+      ]
+    },
+    {
+      "file": "02-exact-zero-work.patch",
+      "sha256": "fba969fb75b87c7e3ce54d7faa7c5c5a328cbacb350ef02dca336bab4bae4577",
+      "transforms": [
+        {
+          "path": "platforms/cpu/include/CpuConstantPotentialForceFvec.h",
+          "before_sha256": "c8e3ed52c057643e09dbf8975949c19407281b28adafa7c661a1f510c28fff0a",
+          "after_sha256": "3552e59e06a0a46c701e5036b1c28c862ae9e1ee42a276688ce994ac5e5337c1"
+        },
+        {
+          "path": "plugins/cpupme/src/CpuPmeKernels.cpp",
+          "before_sha256": "fb7957b3f42a5795f2efb7ae933c4577ef119b9869ee96e02e9e9c2224755f04",
+          "after_sha256": "823c872ac8453020ba7bdd35c032f22b039a5cf50e26cc6bd5b1dd81793850b8"
+        }
+      ]
+    },
+    {
+      "file": "03-deterministic-direct-derivatives.patch",
+      "sha256": "22e79f742a0787d243cfe41dbc924a5427c4c06cb558178b3f742b5cbf4e65b7",
+      "transforms": [
+        {
+          "path": "platforms/cpu/src/CpuConstantPotentialForce.cpp",
+          "before_sha256": "7d8c2d9f83e2e41b560c0d304a8e143edbad7c74c9ddf649cc11b425de324e67",
+          "after_sha256": "02f8256347b5552a0dd5f1089a6b4d5209a68acd13c9c92884bb9a15f5bde82d"
+        }
+      ]
+    }
+  ]
+}

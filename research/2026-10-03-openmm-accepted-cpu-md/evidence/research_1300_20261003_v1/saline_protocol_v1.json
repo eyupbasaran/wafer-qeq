@@ -1,0 +1,19 @@
+{
+  "registered_before_execution":true,
+  "question":"Does the same accepted exact-zero work elision accelerate uninterrupted mobile-electrode MD after adding a neutral salt population, rather than only the pure-water fixture?",
+  "deadline_utc":"2026-10-03T10:00:00Z",
+  "methods":["baseline","all-zero"],
+  "system":"1200 model electrode atoms,800mobile195.08Da and400fixed anchors,856rigidSPCEwater molecules,16Na+and16Cl-ions,3800totalparticles; box3x4x4nm,PME44x60x60. Same electrode bonds,LJ,Gaussian/TF parameters,potentials100/200kJ/mol/e, Q0 and native tau=float32(1e-4).",
+  "source_revision":"b399af4725573963b46d6c1083fdcf7a37615857",
+  "ion_parameters":"Pinned OpenMM wrappers/python/openmm/app/data/amber14/spce.xml; Joung-Cheatham SPC/E monovalent ion parameters, not independently fitted material-specific electrode interactions.",
+  "parameter_file_sha256":"b964862a2f11f30bff45d2e0cfad6edea98d96ad701078e5eb1bb8ae258a4577",
+  "composition":"Replace32water molecules by alternating Na/Cl atoms at their oxygen sites and physically remove their64hydrogen atoms. Select sites with fixed RNG seed20261041, minimum0.35nm from electrode atoms and0.65nm between selected sites. Preserve all unaffected interactions/indices through an explicit retained map. No dummy hydrogen particles.",
+  "preparation":"Use same independently thermalized pure-water frame1000 as geometry source; perform bounded100iteration,10kJ/mol/nm force-tolerance minimization followed by1281fs Langevin steps with the already accepted optimized CPU solver. Save one shared initial SystemXML and positions for both timing methods. Minimized/prepared output must have finite physical state and independent accepted native gradient. This short preparation is not equilibration.",
+  "md":{"steps":1000,"step_ps":0.001,"temperature_K":300,"friction_ps_inverse":1,"constraint_tolerance":1e-8,"seeds":[20261043,20261045,20261047]},
+  "order":[["baseline","all-zero"],["all-zero","baseline"],["baseline","all-zero"]],
+  "primary_timing":"One uninterrupted integrator.step(1000) through immediate getCharges return. No intermediate Python observation, native readback, trace or diagnostic file writes. Initial solve/setup/readbacks/serialization excluded and recorded separately.",
+  "acceptance":"Frozen internal native full-model acceptance gate on every solver return. Independent initial/final native projected RMS<=float32(1e-4), same selected CPU library and unchanged q words. Every registered arm retained; stop on first unaccepted/incomplete arm, without selecting successful alternatives.",
+  "scope":"Second electrolyte composition within the same model-electrode/SPCE force-field family and on the same host, not independent chemistry/material validation, equilibrium physical predictions, cross-platform replication or a universal fastest-solver claim.",
+  "bounds":{"preparation_seconds":480,"stages":6,"per_stage_seconds":480,"retrieval_per_stage_seconds":75,"total_admission_seconds":4100,"maximum_additional_stored_ram_bytes":2097152},
+  "launch_policy":"Currentmobile1pscampaign must be known terminal and retrieved first; then fresh pinned identity/idle/unarmed/storage check must admit2MiB under unchanged512MiB cap. Sequential remote actions only. If preparation fails, preserve failure and do not launch timing arms."
+}

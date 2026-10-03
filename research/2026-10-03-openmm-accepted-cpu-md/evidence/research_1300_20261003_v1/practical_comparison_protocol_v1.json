@@ -1,0 +1,13 @@
+{
+  "registered_before_execution":true,
+  "question":"How does the candidate compare in replicated accepted-solution time with both the accurate homogeneous control and the best accepted official tolerance setting found in the completed exposed-input screen?",
+  "selection_rule":"The completed v1/v2 screen found officialCG at2.5e-5 accepted3/3 and all other tested official configurations failed at least one fixed outer gate or exhausted the180s sequence bound. Freeze that official setting now; no further tolerance search in this campaign.",
+  "controls":[{"name":"official-cg-2p5e-5","method":"cg","internal_tau":0.000025},{"name":"homogeneous","method":"pcg","internal_tau":0.0001},{"name":"zero-work","method":"pcg","internal_tau":0.0001}],
+  "order":[["official-cg-2p5e-5","homogeneous","zero-work"],["zero-work","official-cg-2p5e-5","homogeneous"],["homogeneous","zero-work","official-cg-2p5e-5"]],
+  "frames":[0,500,1000],
+  "external_acceptance":"Native unpreconditioned projected-gradient RMS<=float32(1e-4) for all9 configuration-runs. Own returned charge history within each three-frame sequence; fresh Context per sequence. Same19200electrode/61824particle source frames, CPU1/PME1.",
+  "timing":"Same frozen tighter-control worker: setPositions through charge return, independent selected-CPU native acceptance readback separately, and their sum. Retain solve-only and solve-plus-acceptance. No construction, serialization, Reference or physical-force timing.",
+  "screen_scope":"Three balanced-order repetitions on exposed, correlated inputs selected in the prior screen; not held-out method selection or a statistical confidence interval. Compare accepted sequences only. Official wheel versus separately identified no-trace research binaries; no compiler-independent claim. Primary actual-MD matched-control results remain separate.",
+  "bounds":{"stages":9,"per_stage_seconds":180,"retrieval_per_stage_seconds":75,"total_admission_seconds":2400,"maximum_additional_stored_ram_bytes":1048576},
+  "launch_policy":"Only after uniform-metal campaign is terminal/retrieved with fresh pinned idle/unarmed identity and1MiB storage under unchanged512MiB cap. All2400s bounds must fit before10UTC. Attempt each arm once. Stop at first incomplete/unaccepted arm, retaining all partial evidence; no substituted successes."
+}

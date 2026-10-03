@@ -1,0 +1,10 @@
+{
+  "registered_before_execution":true,
+  "inherits":"All scientific, timing, seed, method-order, bounds and acceptance conditions of production_md_protocol_v1.json.",
+  "prior_failure":"production-md-b0-baseline-v1 terminal SIGSEGV, no endpoint or timing result; original capture retained and other v1 arms not launched.",
+  "observed_loader_problem":"A simulation-free inspection showed the old observer loads a second official libOpenMMCPU.so alongside the selected custom CPU plugin, through its DT_NEEDED/RUNPATH. This is an observed unsafe mixed-library condition; the original exact SIGSEGV instruction was not recorded.",
+  "correction":"Same observer source, rebuilt without CPU DT_NEEDED dependency; CPU symbols resolved from the selected RTLD_GLOBAL-loaded plugin. Require exactly one loaded CPU plugin pathname and check native symbol ownership. Add faulthandler and phase prints outside the timed MD region.",
+  "observer_sha256":"25f57af2df0cd676bc1cd36bfcacea340c223aca3c258cd3de3f03b8e83816ee",
+  "not_changed":"Solver binary, mathematical stopping condition, recurrence, tolerance, model, input, seeds, MD interval and measurement boundary.",
+  "namespaces":"production-md-b{0,1,2}-{baseline,all-zero}-v2; each launched at most once. Stop on first incomplete or unaccepted stage; no outcome-dependent replacement."
+}

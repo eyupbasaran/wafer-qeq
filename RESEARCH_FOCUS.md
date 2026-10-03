@@ -1,6 +1,31 @@
 # Current contribution question and historical reviews
 
-## Latest separate lead, after the original E1 gate
+## Current contribution — 3 October 2026
+
+The strongest current result is **accepted source-aware CPU acceleration in
+actual moving-electrode molecular dynamics**, not the older precision-filter
+or stopping-counterexample-only story. Read the
+[new manuscript and evidence map](research/2026-10-03-openmm-accepted-cpu-md/README.md).
+
+The controlled change skips exactly zero direct-space derivative and PME source
+work in a correctly converging homogeneous-action control. Twelve paired
+continuous MD segments preserve the native requirement and retained endpoint
+state hashes, energies and electrode arrays. Large-system48fs pairs give
+2.142–2.148x; smaller1ps water, salt and uniform-metal regimes give1.591–1.706x.
+A separate three-block practical comparison confirms that a working tighter
+officialCG exists and that the matched accurate control is still the stronger
+baseline. It does not promote a failed original endpoint into a speed result.
+
+The publication case is an implementation/performance contribution with
+mechanistic stopping/action/reduction-order evidence. Electrode-only actions,
+residual replacement and source-specific lists are known techniques. No new
+Krylov theorem, universal fastest solver, equilibrium chemistry, GPU/WSE result
+or guaranteed acceptance is claimed. The key remaining gaps are independent
+external reproduction, a clean full-tree build and a critical novelty/venue
+assessment. Do not spend the current session repeating minor arithmetic or
+same-output checks as a substitute for this substantive result.
+
+## Historical separate lead, after the original E1 gate
 
 The [FP32 application-need decision](workspace/research_noon_20261002_v1/E1_DECISION.md)
 does not pass E1. A separately authorized [CONP/ME local feasibility](workspace/conp_neutrality_feasibility_20261002_v1/DECISION.md)

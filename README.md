@@ -1,6 +1,39 @@
 # QEq / Cerebras research
 
-## Noon research window closed
+## Current result: accepted CPU acceleration in actual MD — 3 October 2026
+
+The [new result and manuscript](research/2026-10-03-openmm-accepted-cpu-md/README.md)
+go beyond the earlier stopping-contract counterexamples. Exact-zero source
+work elision accelerates an already accurate OpenMM CPU iterative control,
+without changing its recurrence, native threshold, force field or PME settings.
+
+- **Actual moving-electrode MD:** three 19,200-electrode/61,824-particle,
+  continuous48fs pairs give **2.142–2.148x** speedups. Three-seed1ps campaigns
+  at1,200electrodes give1.628–1.655x in water,1.591–1.618x with NaCl, and
+  1.689–1.706x with equal-width,zero-TF electrodes at a symmetric1V difference.
+  All twelve pairs have accepted, matching retained endpoint states.
+- **Practical accurate controls:** all27endpoints in three balanced shared-frame
+  blocks pass the same outer1e-4 gate. The candidate is2.099–2.122x faster than
+  the matched accurate control and4.340–4.393x faster than the tested
+  tolerance-tuned officialCG configuration. The latter is not an MD or
+  compiler-independent speedup, held-out selection, or a global solver optimum.
+
+Start with the [manuscript source](research/2026-10-03-openmm-accepted-cpu-md/evidence/research_1300_20261003_v1/manuscript_v1.tex),
+[reproduction map](research/2026-10-03-openmm-accepted-cpu-md/evidence/research_1300_20261003_v1/REPRODUCTION_GUIDE.md),
+and [complete evidence manifest](research/2026-10-03-openmm-accepted-cpu-md/MANIFEST.json).
+The full raw increment is in the private
+[October3 Release](https://github.com/eyupbasaran/wafer-qeq/releases/tag/openmm-accepted-cpu-md-20261003-v1);
+the readable Git layer does not require downloading the large archive.
+
+This is a software/numerical-engineering manuscript candidate, not guaranteed
+publication acceptance. One host, short model-electrode trajectories,
+partial-link research builds and no independent external replication limit
+the claim. No new Krylov theorem, equilibrium physical improvement, GPU/WSE
+result or custom full-size Cerebras speedup is established. The13:00Istanbul
+October3 window is separately authorized; the historical closure below is not
+the current window's status. No public submission or maintainer contact is made.
+
+## Historical noon research window closure — 2 October
 
 The authorized window ended at **09:00 UTC on 2 October 2026**, noon in
 Istanbul. The [Turkish outcome](research/2026-10-02-window-closure/OUTCOME_TR.md)
@@ -12,7 +45,7 @@ prior private checkpoint. This was a name-filtered local census and critical
 file check, not a fresh VM check, full archive audit or independent replication.
 No new science began after the deadline. No later window is inferred.
 
-## Current critical review handoff
+## Historical critical review handoff — 2 October
 
 The [later review addendum](research/2026-10-02-openmm-review-handoff/ADDENDUM_README.md)
 compares the OpenMM result with the separately qualified legacy CONP/ME static

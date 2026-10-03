@@ -1,0 +1,28 @@
+{
+  "command": [
+    "g++",
+    "-shared",
+    "-fPIC",
+    "-O2",
+    "-pthread",
+    "-msse4.1",
+    "-std=c++17",
+    "-I/run/qeq-openmm-20261003-v2/site/OpenMM.libs/include",
+    "-I/run/qeq-openmm-20261003-v2/site/OpenMM.libs/include/openmm/reference",
+    "-I/run/qeq-openmm-20261003-v2/cpu-build-v2/source/platforms/cpu/include",
+    "-I/run/qeq-openmm-20261003-v2/cpu-build-v2/source/libraries/jama/include",
+    "official-observer-v2.cpp",
+    "-L/run/qeq-openmm-20261003-v2/site/OpenMM.libs/lib/plugins",
+    "-lOpenMMCPU",
+    "-L/run/qeq-openmm-20261003-v2/site/OpenMM.libs/lib",
+    "-lOpenMM",
+    "-ldl",
+    "-Wl,-rpath,/run/qeq-openmm-20261003-v2/site/OpenMM.libs/lib/plugins",
+    "-Wl,-rpath,/run/qeq-openmm-20261003-v2/site/OpenMM.libs/lib",
+    "-o",
+    "official-observer.so"
+  ],
+  "official_cpu_sha256": "8681807a6f29d1ac272c1baf4a354dcad778c02c71f12331c052495550dd5df0",
+  "observer_sha256": "8c2704b18975251b8068d1a01e2ce9d7d2bdcf9d4d0e888d814ef355e4c942e8",
+  "repair": "Replace shallow copies of owning AlignedArray objects with deep scalar-value snapshots. Original failed observer and failed science capture preserved."
+}

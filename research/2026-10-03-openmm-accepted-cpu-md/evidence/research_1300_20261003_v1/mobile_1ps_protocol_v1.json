@@ -1,0 +1,16 @@
+{
+  "registered_before_execution":true,
+  "question":"Does the same accepted zero-work optimization retain its speed and endpoint equivalence over a longer moving-electrode MD horizon, rather than only48fs timing segments?",
+  "deadline_utc":"2026-10-03T10:00:00Z",
+  "methods":["baseline","all-zero"],
+  "system":"Unreplicated independently thermalized3864-particle cell:1200electrodes including800mobile195.08Da and400fixed anchors,888rigidSPCE waters, full same LJ/bonds/constraints, box3x4x4nm and PME44x60x60. CPU1/PME1; electrode widths0.05/0.1nm, TF0.50625/0.225, potentials100/200kJ/mol/e, totalQ0, native taufloat32(1e-4).",
+  "md":{"steps":1000,"step_ps":0.001,"temperature_K":300,"friction_ps_inverse":1,"constraint_tolerance":1e-8,"seeds":[20261031,20261101,20261103]},
+  "order":[["baseline","all-zero"],["all-zero","baseline"],["baseline","all-zero"]],
+  "input_sha256":"493264f0e343980db8732b8f7c90a1b36c56a4b9b0eb6e8720fc53cdadb555d8",
+  "primary_timing":"Continuous integrator.step(1000) through immediate getCharges return. No intermediate Python observation, solver trace or diagnostic file writes. Initial solve, model/context construction and external initial/final native readbacks excluded and recorded separately.",
+  "acceptance":"Unchanged internal full-model native residual gate on every solve. Independent initial/final native projected RMS<=float32(1e-4), unchanged q words, single selected CPU library, correct observer symbol owner; both arms must pass. All failure records preserved and campaign stops at first incomplete/unaccepted arm.",
+  "retention":"Initial/final electrode q/native gradient/index arrays and full state hashes/force/energy values. No full trajectory or intermediate native-gradient claim; three seeds are timing/trajectory replications within one force-field family, not independent chemical systems.",
+  "scope":"One-ps segments remain short non-equilibrium dynamics. This extends the performance/equivalence horizon at1200electrodes; it does not extend the19200-electrode trajectory to1ps or establish equilibrium physical properties.",
+  "bounds":{"stages":6,"per_stage_seconds":480,"retrieval_per_stage_seconds":75,"campaign_admission_seconds":3510,"maximum_additional_stored_ram_bytes":2097152},
+  "launch_policy":"Only after the currently active production-md-v2 campaign reaches a known terminal state, all its outputs are retrieved, and an idle identity/storage inspection shows at least2MiB available under the unchanged512MiB cap. Fresh namespaces only; no concurrent remote science."
+}

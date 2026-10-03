@@ -1,0 +1,13 @@
+{
+  "question": "Does the stopping failure and frozen repair persist in the intended predictor/warm-start regime of consecutive 1 fs molecular-dynamics configurations, rather than widely spaced snapshots?",
+  "parent":"water-trajectory-v1-capture/files/frame-1000.npz",
+  "parent_sha256":"b9b6a3f2279a55e555e41e6c421a9c453a2d63d6f0f05af33d427a1a0e033d59",
+  "system":"Unchanged serialized full 966-particle SPC/E/electrode system from water-trajectory-v1, official Reference Matrix",
+  "segment":{"steps":24,"dt_ps":0.001,"seed":20261005,"initial_positions_and_velocities":"exact parent snapshot","temperature_K":300,"friction_per_ps":1,"constraint_tolerance":1e-8,"rng":"New registered seed; not a bitwise restart of the parent's random stream"},
+  "replay":{"frames":25,"stride_steps":1,"replicas":"1x8x8","electrodes":19200,"particles":61824,"history":"new cold context on frame 0, then the same consecutive positions with solver charge history preserved"},
+  "frozen_methods":["official-pcg","official-cg","rescaled-projected","projected-homogeneous"],
+  "native_gate":"unchanged RMS projected native gradient <= float32(1e-4); total-charge residual reported separately",
+  "physical_readback_frames":[0,8,16,24],
+  "scope":"One short correlated sequence. This addresses actual successive-step charge-solver usage, not equilibrium sampling, macroscopic capacitance or long-time energy drift. Replicas are not independent samples. Do not tune the frozen methods on the new sequence.",
+  "bounds":{"generation_seconds":120,"per_replay_seconds":480,"retrieval_seconds":75,"max_added_stored_ram_bytes":67108864,"deadline_utc":"2026-10-03T10:00:00Z"}
+}
