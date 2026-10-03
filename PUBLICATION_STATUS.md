@@ -1,5 +1,17 @@
 # Verified GitHub archival publication
 
+## 3 October research window closure
+
+The [closure record](research/2026-10-03-window-closure/CLOSURE.json) passed
+at 10:01:40 UTC, after the 13:00 Istanbul deadline. Only today's completed
+job was finished and receipt-acknowledged; all 135 earlier jobs were unchanged.
+The pinned VM was idle except for the observer and shutdown remained unarmed.
+It was not stopped. The [existing heartbeat is paused](research/2026-10-03-window-closure/AUTOMATION_RECEIPT.json).
+No new science or later window is authorized. The [dated outcome](research/2026-10-03-window-closure/OUTCOME_TR.md)
+summarizes the manuscript candidate and remaining publication gaps.
+This is a small administrative addendum; the frozen research Release below
+is unchanged, and no scientific campaign was repeated.
+
 ## 3 October: accepted CPU/MD performance checkpoint
 
 The [current report](research/2026-10-03-openmm-accepted-cpu-md/README.md)
@@ -26,8 +38,8 @@ only after server-side asset hashes and old-branch preservation are confirmed.
 Private preservation is not peer-reviewed publication. External reproduction,
 clean full-tree building, novelty sufficiency and submission remain open. The
 manuscript source is retained; the built-in LaTeX compiler returned a platform
-directory error, so no verified PDF is claimed. The later13:00window closure
-will be a separate additive record, not a rewrite of this snapshot.
+directory error, so no verified PDF is claimed. The 13:00 window closure
+above is a separate additive record, not a rewrite of this snapshot.
 
 ## Historical noon window closure — 2 October
 
